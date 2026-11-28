@@ -95,7 +95,7 @@ function loadLevel(cp) {
   G.section = Math.max(0, LV.sections.findIndex(s => s.x === cp));
   G.banner = { s: LV.sections[G.section].name, t: 200 };
   G.big = { s: LV.startText || 'MISSION START!', t: 130 };
-  G.shake = 0; G.goT = 0; G.warnT = 0; G.winT = 0; G.intro = false;
+  G.shake = 0; G.sflash = 0; G.goT = 0; G.warnT = 0; G.winT = 0; G.intro = false;
   if (LV.load) LV.load(cp);
 }
 

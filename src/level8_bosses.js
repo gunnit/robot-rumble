@@ -50,9 +50,11 @@ L8.BSFX = BSFX;
 
 // A giant's hit flash. Small robots blink white on every hit, like everything else in the game. A giant fills far
 // too much of the screen for that (a pistol held down lands six or seven hits a second: a white flicker over a third
-// of the picture), so a giant only glints: a white tint for FL_LEN frames, at most three times a second (the usual
-// limit for flashing pictures). Every hit keeps its sound and its sparks, and the health bar shows the rest.
-const FL_GAP = 20, FL_LEN = 3, FL_TINT = 0.45;
+// of the picture), so a giant only glints: a white tint for FL_LEN frames, at most twice a second. The usual limit
+// for flashing pictures is three flashes a second; the third is left for whatever else changes in the same second
+// (measured with tools/m8/flash-meter.js: three glints and the screen shake of the Rex's bite read as three and a
+// half). Every hit keeps its sound and its sparks, and the health bar shows the rest.
+const FL_GAP = 30, FL_LEN = 3, FL_TINT = 0.45;
 const flashTick = e => { if (e.hitT >= 3 && G.t - (e.flAt ?? -99) >= FL_GAP) e.flAt = G.t; };      // (from update)
 // paint() draws the giant and returns what its painter returns; on a glint frame it is painted once more in white,
 // see-through, on top

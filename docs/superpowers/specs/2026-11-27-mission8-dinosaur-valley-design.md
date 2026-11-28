@@ -25,8 +25,9 @@ dinosaurs are the enemies and the real dinosaurs are friends to rescue, and one 
 
 ## Non-goals
 
-- No engine rewrite. One hook was added (`ENEMY_TYPES[type].shield`, see `docs/engine-api.md`); everything else uses
-  the hooks that were there (`load`, `update`, `drawHUD`, rides, props, POW kinds, the intro).
+- No engine rewrite. One hook was added (`ENEMY_TYPES[type].shield`, see `docs/engine-api.md`) and one line
+  (`loadLevel` clears the light of an explosion); everything else uses the hooks that were there (`load`, `update`,
+  `drawHUD`, rides, props, POW kinds, the intro).
 - No new art pipeline and no generated images: the scenery and the cast are painted by code, like Missions 1 to 5.
 - No gating: Mission 8 is selectable from the start like every other mission.
 
@@ -45,11 +46,15 @@ dinosaurs are the enemies and the real dinosaurs are friends to rescue, and one 
 - **Every escape works a quarter of a second late.** For each attack the escape the game teaches is tested in the
   real game, begun 15 frames after its warning shows (`tools/m8/paths-test.mjs dodge`).
 - **Giants glint, they do not flash.** A robot flashes white when hit; a giant under steady fire would be white all
-  the time and its warnings could not be read, so it only glints (a short white tint, three times a second at most).
+  the time and its warnings could not be read, so it only glints (a short white tint, twice a second at most: the
+  usual limit for flashing pictures is three flashes a second, and the third is left for whatever else changes in
+  the picture in that second).
 - **A giant's arena holds the giant and nothing else.** When WARNING shows, every small robot that is not part of
   that lock clears off (walking ones run off the screen, flying ones climb away).
 - **Hearts.** A robot beaten while the hero is on his last heart leaves a heart, at most one every 20 seconds.
   CLUBTAIL throws one at every wall crash, the OGGLE REX at two thirds and at one third of its health.
+- **Every try gets its tips.** DUCK TO SHOOT THE LITTLE ONES!, STICKY TAR! and the keys of TOPS are said once in
+  every try from the start (two children take turns in one sitting), and not again after a continue from further on.
 
 ## The mission
 

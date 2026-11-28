@@ -661,7 +661,7 @@ function loadLevel(cp) {
   G.section = Math.max(0, LV.sections.findIndex(s => s.x === cp));
   G.banner = { s: LV.sections[G.section].name, t: 200 };
   G.big = { s: LV.startText || 'MISSION START!', t: 130 };
-  G.shake = 0; G.goT = 0; G.warnT = 0; G.winT = 0; G.intro = false;
+  G.shake = 0; G.sflash = 0; G.goT = 0; G.warnT = 0; G.winT = 0; G.intro = false;
   if (LV.load) LV.load(cp);
 }
 
@@ -59367,7 +59367,8 @@ var L8 = L8 || {};
 //                           240 px ahead and waits there with two pips back (L8.topsRest says how far she may go;
 //                           there L8.topsEnd turns her into a bystander). A hero who gets off and walks on does not
 //                           lose her: as the screen leaves her behind she trots after him and waits ahead.
-//   L8.newTops()            a fresh ride object; L8.parkTops(x, facing, ride) puts her down as a prop
+//   L8.newTops()            a fresh ride object; L8.parkTops(x, facing, ride) puts her down as a prop;
+//                           L8.topsHelpAgain(): her keys are shown again the next time the hero gets on
 // Looks: level8_friends.js. Everything is private to the block. rand() only in update code.
 // =====================================================================================================================
 {
@@ -59507,7 +59508,8 @@ ITEMS.D = {
 // ---------------------------------------------------------------------------------------------------------------------
 const T_SPEED = 2.3, T_HOP = -4.7, T_G = 0.26, JAB_T = 14, JAB_CD = 20, JAB_REACH = [14, 60], CH_T = 45, CH_V = 4.4, CH_CD = 150, PIPS = 4;
 const HELP = 'X: HORNS  C: CHARGE!  DOWN+Z: OFF';
-let helped = false;
+let helped = false;                     // her keys are shown once in a try: the level's load starts the next one
+L8.topsHelpAgain = () => { helped = false; };
 L8.newTops = () => ({ type: 'tops', pips: PIPS, jab: 0, jcd: 0, charge: 0, ccd: 0, hitT: 0, t: 0, hits: null, cheer: 0 });
 // everything the horns reach: robots, props, cages, eggs in the air. z = the zone, dmg, once = a Set of what this
 // charge has already hit (a jab hits everything once anyway)
@@ -59793,9 +59795,11 @@ L8.BSFX = BSFX;
 
 // A giant's hit flash. Small robots blink white on every hit, like everything else in the game. A giant fills far
 // too much of the screen for that (a pistol held down lands six or seven hits a second: a white flicker over a third
-// of the picture), so a giant only glints: a white tint for FL_LEN frames, at most three times a second (the usual
-// limit for flashing pictures). Every hit keeps its sound and its sparks, and the health bar shows the rest.
-const FL_GAP = 20, FL_LEN = 3, FL_TINT = 0.45;
+// of the picture), so a giant only glints: a white tint for FL_LEN frames, at most twice a second. The usual limit
+// for flashing pictures is three flashes a second; the third is left for whatever else changes in the same second
+// (measured with tools/m8/flash-meter.js: three glints and the screen shake of the Rex's bite read as three and a
+// half). Every hit keeps its sound and its sparks, and the health bar shows the rest.
+const FL_GAP = 30, FL_LEN = 3, FL_TINT = 0.45;
 const flashTick = e => { if (e.hitT >= 3 && G.t - (e.flAt ?? -99) >= FL_GAP) e.flAt = G.t; };      // (from update)
 // paint() draws the giant and returns what its painter returns; on a glint frame it is painted once more in white,
 // see-through, on top
@@ -60679,7 +60683,8 @@ const VALLEY = {
   },
   load(cp) {
     S.wet = null; S.tip = null; S.heartAt = -PITY; S.clubOn = false; S.nestOn = false; L8.dawnAt = null;
-    if (!cp) S.duck = false;                // (a continue does not repeat the tip)
+    // a try from the start says the three tips again (a continue from further on does not repeat them)
+    if (!cp) { S.duck = false; S.tarSaid = false; L8.topsHelpAgain(); }
     L8.sceneWarm();
     // a checkpoint that is not the start of an area (CLUBTAIL's arena): the engine picked area 1
     let sec = 0;
@@ -60704,7 +60709,7 @@ L8.CLUB_AT = CLUB_AT; L8.BOSS_AT = BOSS_AT; L8.GATE_X = GATE_X; L8.CAGE_X = CAGE
 
 // Mission 8 state (all of it reset by load)
 const PITY = 1200;                      // frames of play between two hearts for a hero on his last one
-const S = { wet: null, tip: null, heartAt: -PITY, clubOn: false, clubDone: false, nestOn: false, duck: false };
+const S = { wet: null, tip: null, heartAt: -PITY, clubOn: false, clubDone: false, nestOn: false, duck: false, tarSaid: false };
 const inM8 = () => LV === VALLEY;
 L8.inM8 = inM8;
 

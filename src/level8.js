@@ -127,7 +127,8 @@ const VALLEY = {
   },
   load(cp) {
     S.wet = null; S.tip = null; S.heartAt = -PITY; S.clubOn = false; S.nestOn = false; L8.dawnAt = null;
-    if (!cp) S.duck = false;                // (a continue does not repeat the tip)
+    // a try from the start says the three tips again (a continue from further on does not repeat them)
+    if (!cp) { S.duck = false; S.tarSaid = false; L8.topsHelpAgain(); }
     L8.sceneWarm();
     // a checkpoint that is not the start of an area (CLUBTAIL's arena): the engine picked area 1
     let sec = 0;
@@ -152,7 +153,7 @@ L8.CLUB_AT = CLUB_AT; L8.BOSS_AT = BOSS_AT; L8.GATE_X = GATE_X; L8.CAGE_X = CAGE
 
 // Mission 8 state (all of it reset by load)
 const PITY = 1200;                      // frames of play between two hearts for a hero on his last one
-const S = { wet: null, tip: null, heartAt: -PITY, clubOn: false, clubDone: false, nestOn: false, duck: false };
+const S = { wet: null, tip: null, heartAt: -PITY, clubOn: false, clubDone: false, nestOn: false, duck: false, tarSaid: false };
 const inM8 = () => LV === VALLEY;
 L8.inM8 = inM8;
 

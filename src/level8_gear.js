@@ -19,7 +19,8 @@ var L8 = L8 || {};
 //                           240 px ahead and waits there with two pips back (L8.topsRest says how far she may go;
 //                           there L8.topsEnd turns her into a bystander). A hero who gets off and walks on does not
 //                           lose her: as the screen leaves her behind she trots after him and waits ahead.
-//   L8.newTops()            a fresh ride object; L8.parkTops(x, facing, ride) puts her down as a prop
+//   L8.newTops()            a fresh ride object; L8.parkTops(x, facing, ride) puts her down as a prop;
+//                           L8.topsHelpAgain(): her keys are shown again the next time the hero gets on
 // Looks: level8_friends.js. Everything is private to the block. rand() only in update code.
 // =====================================================================================================================
 {
@@ -159,7 +160,8 @@ ITEMS.D = {
 // ---------------------------------------------------------------------------------------------------------------------
 const T_SPEED = 2.3, T_HOP = -4.7, T_G = 0.26, JAB_T = 14, JAB_CD = 20, JAB_REACH = [14, 60], CH_T = 45, CH_V = 4.4, CH_CD = 150, PIPS = 4;
 const HELP = 'X: HORNS  C: CHARGE!  DOWN+Z: OFF';
-let helped = false;
+let helped = false;                     // her keys are shown once in a try: the level's load starts the next one
+L8.topsHelpAgain = () => { helped = false; };
 L8.newTops = () => ({ type: 'tops', pips: PIPS, jab: 0, jcd: 0, charge: 0, ccd: 0, hitT: 0, t: 0, hits: null, cheer: 0 });
 // everything the horns reach: robots, props, cages, eggs in the air. z = the zone, dmg, once = a Set of what this
 // charge has already hit (a jab hits everything once anyway)

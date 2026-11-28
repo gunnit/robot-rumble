@@ -7,7 +7,7 @@
 //   RR_GAME=$PWD node tools/m8/paths-test.mjs                        (src/)
 //   RR_GAME=$PWD RR_HTML=$PWD/index.html node tools/m8/paths-test.mjs   (the built file)
 //   ... paths-test.mjs tops chase                                    (only the scenes named)
-// Scenes: tops, chase, foot, raptor, intro, continue, rex, dodge, giants, draw. Exit code 1 when a check fails.
+// Scenes: tops, chase, foot, raptor, intro, continue, again, rex, dodge, giants, glint, draw. Exit code 1 when a check fails.
 import fs from 'node:fs';
 import v8 from 'node:v8';
 import vm from 'node:vm';
@@ -357,6 +357,63 @@ if (on('continue')) {
     if (cp === 5700) { play(g, 60, ['left']); ok(J(g, P).x >= 5600, name + ': no way back over the chasm'); }
     clean(g, name);
   }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// One more try in the same sitting (the other child's turn, or "again!" from the title): the mission says its three
+// tips again. A continue does not repeat a tip that was said.
+// ---------------------------------------------------------------------------------------------------------------------
+if (on('again')) {
+  await rest(); const g = mk();
+  const DUCK = '/DUCK TO SHOOT THE LITTLE ONES/', TAR = '/STICKY TAR/', KEYS = '/X: HORNS  C: CHARGE!  DOWN[+]Z: OFF/';
+  const said = re => g.run('G.texts.some(t => ' + re + '.test(t.s))');
+  // a game over with checkpoint cp reached, and Enter: the continue (as in the scene above)
+  const cont = cp => { g.run("G.checkpoint = " + cp + "; G.lives = 0; G.state = 'over'; G.overT = 500; Music.stop();"); g.step(1, ['enter']); play(g, 2, []); g.run('dbg.god = true;'); };
+  // walks on until the first compys come / through the first tar pool (x 3296 to 3424) / onto TOPS: was the tip said?
+  function duck() { const n = until(g, 'G.texts.some(t => ' + DUCK + '.test(t.s))', ['right', 'fire'], 1200); return { tip: n > 0, there: g.run("G.enemies.some(e => e.type === 'compy' && e.active)") }; }
+  function tar() {
+    let tip = false, there = false;
+    for (let i = 0; i < 900 && g.run('G.p.x') < 3440; i++) { g.step(1, ['right']); tip = tip || said(TAR); there = there || g.run('L8.sticky(G.p.x) && G.p.y > L8.poolAt(G.p.x).y + 1'); }
+    return { tip, there };
+  }
+  function tops() { const n = ride(g); return { tip: said(KEYS), there: n > 0 }; }
+  // from the title to the first frame of play: Enter on the mission select (it opens on the mission just left), on the
+  // hero select, on the briefing (twice) and in the opening scene
+  function fromTitle() {
+    const seen = []; let flash = null;
+    for (let i = 0; i < 40 && !g.run("G.state === 'play' && !STORY.briefing() && !G.intro"); i++) {
+      const st = g.run("G.state + (STORY.briefing() ? ':briefing' : G.intro ? ':intro' : '')"); if (seen[seen.length - 1] !== st) seen.push(st);
+      if (st === 'play:briefing' && flash == null) flash = g.run('G.sflash');      // the new try, before its first frame of play
+      g.step(1, ['enter']); play(g, 24, []);
+    }
+    return { way: seen.join(' > '), flash };
+  }
+  for (const turn of ['the first try', 'the second try']) {
+    if (turn === 'the first try') { g.run('devStart({ level: 8 })'); play(g, 12, []); g.step(1, ['enter']); until(g, '!G.intro', [], 120); }
+    else {
+      // (a big explosion lights the whole screen for a third of a second: the child quits in that light)
+      g.run('boom(G.p.x + 60, G.p.y - 40, 2);'); const lit = g.run('G.sflash');
+      g.step(1, ['pause']); play(g, 2, []); g.step(1, ['quit']); play(g, 2, []);
+      const st = g.run('G.state'), { way, flash } = fromTitle();
+      ok(st === 'title' && g.run("G.state === 'play' && G.level === 7 && G.continues === 0 && G.checkpoint === 0") && way === 'title > missions > select > play:briefing > play:intro',
+        'again: P and Q leave for the title, Enter starts Mission 8 again from its beginning (' + st + ', then ' + way + ')');
+      ok(lit > 0.2 && flash === 0, 'again: the light of an explosion that was on the screen at the quit (' + lit + ') is not on the new try (' + flash + ')');
+    }
+    g.run('dbg.god = true;');
+    const d = duck();
+    ok(d.there && d.tip, 'again, ' + turn + ': DUCK TO SHOOT THE LITTLE ONES! is said when the first little robots come');
+    cont(2900); const t = tar();
+    ok(t.there && t.tip, 'again, ' + turn + ': STICKY TAR! is said in the first tar pool');
+    cont(4300); const k = tops();
+    ok(k.there && k.tip, 'again, ' + turn + ': the keys of TOPS are shown when the hero gets on');
+    // a continue, and the same three places once more: nothing is said twice in one try
+    cont(2900); const t2 = tar();
+    ok(t2.there && !t2.tip, 'again, ' + turn + ': after a continue the tar tip is not repeated');
+    cont(4300); const k2 = tops();
+    ok(k2.there && !k2.tip, 'again, ' + turn + ': after a continue the keys of TOPS are not repeated');
+  }
+  g.run('dbg.god = false;');
+  clean(g, 'again');
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -733,6 +790,32 @@ if (on('giants')) {
     const t = toSwitch(g, dx === -26 ? 1500 : 400);
     ok(t.thrown >= 50 && t.thrown < 720 && (dx !== -26 || t.state === 'win'), 'giants: he walks to it and throws it' + (dx === -26 ? ': the mission is won' : '') + ' (' + t.thrown + ' frames after the Rex lay still)');
     clean(g, 'giants (switch, ' + where + ')');
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// A giant under fire glints, and never more than twice in a second. (The usual limit for flashing pictures is three
+// flashes a second; the third is left for whatever else changes in the same second: a screen shake, a cloud of dust.)
+// ---------------------------------------------------------------------------------------------------------------------
+if (on('glint')) {
+  for (const [name, x0, at, type, painter, home] of [['CLUBTAIL', 3560, 3780, 'clubtail', 'clubtail', 'walk'], ['the OGGLE REX', 7300, 7380, 'ogglerex', 'rex', 'idle']]) {
+    await rest(); const g = mk(); start(g, x0, true);
+    const B = "G.enemies.find(e => e.type === '" + type + "')";
+    until(g, "G.locks.some(l => l.at === " + at + " && l.active)", ['right', 'fire'], 900);
+    const there = until(g, B + " && " + B + ".state === '" + home + "'", [], 900);
+    // its painter, watched: a glint paints the giant once more in white (FLASH), see-through, on top
+    g.run("window.__white = []; window.__f = 0; { const paint = M8." + painter + "; M8." + painter + " = function () { if (FLASH) __white.push(__f); return paint.apply(this, arguments); }; }");
+    // six seconds with a hit every 5 frames (a pistol held down lands six or seven a second), every frame painted
+    for (let f = 0; f < 360; f++) {
+      g.run("__f = " + f + "; if (__f % 5 === 0) { const e = " + B + "; e.hitT = 4; }");
+      g.step(1, []); g.run('draw()');
+    }
+    const white = [...new Set(J(g, '__white'))], starts = white.filter(f => !white.includes(f - 1)), lens = starts.map(f => { let n = 0; while (white.includes(f + n)) n++; return n; });
+    const most = Math.max(0, ...starts.map(f => starts.filter(x => x >= f && x < f + 60).length));
+    ok(there > 0 && starts.length === 12, 'glint: ' + name + ' under steady fire glints 12 times in six seconds (' + starts.length + ': at frames ' + starts.slice(0, 5).join(', ') + ', ...)');
+    ok(lens.length > 0 && lens.every(n => n === 3), 'glint: each glint of ' + name + ' lasts 3 frames (' + [...new Set(lens)].join(', ') + ')');
+    ok(most === 2, 'glint: no more than two glints of ' + name + ' begin within any second (' + most + ')');
+    clean(g, 'glint (' + name + ')');
   }
 }
 

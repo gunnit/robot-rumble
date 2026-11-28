@@ -128,7 +128,7 @@ worked example for nearly everything).
 | `G.texts.push({ x, y, s, t, c })` | floating text for `t` frames |
 | `G.later.push({ t, x, y, s })` | `boom(x, y, s)` after `t` frames |
 | `G.markers.push({ x, t })` | Mission 1 target marker; a missile drops on it at `t = 50` |
-| `G.shake`, `G.sflash` | screen shake (px, decays) / white screen flash (0..0.6) |
+| `G.shake`, `G.sflash` | screen shake (px, decays) / white screen flash (0..0.6); `loadLevel` sets both to 0 |
 | `makeEnemy(spec, lock)` | create an enemy, then push it to `G.enemies` (e.g. a boss calling wolves: `const w = makeEnemy({ t: 'wolf', x }); w.active = true; G.enemies.push(w);`). An unknown type gives a dead stand-in plus one warning, so this never crashes; the stand-in is dropped on the next update |
 | `damageEnemy(e, dmg)` → bool | damage (ignored while `e.inv`, `e.dying` or `e.state === 'dying'`; a type's `shield(e, dmg)` may cut it down or turn it away); kills at 0 hp |
 | `hurtPlayer()` | one hit on the hero (or its ride); does nothing while invulnerable, in god mode, during an intro or after the boss is beaten (`G.winT > 0`) |
@@ -642,7 +642,8 @@ Registry names it adds: enemies `compy raptor ptero spitter robonest boulderwall
 `amber tops topscage topsrun topswait rexwreck`; POW kind `hatchling`; ride `tops`; weapon `dinorang` with item `D`;
 projectiles `dinoegg spitgoo tailspike rexrock` (its ground waves are the engine's built-in `wave`); tracks
 `dinovalley dinochase clubtail ogglerex dinodawn`.
-The engine gained one hook for it, `ENEMY_TYPES[type].shield(e, dmg)` (section 4; CLUBTAIL's armour). Mission 8 also
+The engine gained one hook for it, `ENEMY_TYPES[type].shield(e, dmg)` (section 4; CLUBTAIL's armour), and one line:
+`loadLevel` sets `G.sflash` to 0, so the light of an explosion cannot stay on into the next try. Mission 8 also
 wraps three hooks of Mission 5's `oggle` (`onKill`, `update`, `contact`): in any other level they behave as before.
 Level rules, none of them in the engine: wading (water 65 % of the hero's speed, tar 45 %); the hearts rule (a robot
 beaten while the hero is on his last heart leaves one, at most every 20 s); CLUBTAIL's lock is a checkpoint of its
@@ -651,7 +652,9 @@ own (`L8.CLUB_AT`, and `L8.CLUB_AT + 1` once she is beaten); a giant's arena hol
 its third pass, so no lock waits for it; the chase's Rex is a level object, not an enemy (`L8.chase`); the OGGLE REX
 comes back after a continue with the health it had, at most 75 % (`L8.rexKeep`); the scenery is painted ahead a
 little at a time, on the mission card, in the briefing, in the opening scene and every fourth frame of play
-(`L8.sceneWarm`, `L8.bakeSome(ms)`; `M8.queued()` says how many pictures still wait).
+(`L8.sceneWarm`, `L8.bakeSome(ms)`; `M8.queued()` says how many pictures still wait); the three tips (duck, the
+tar, the keys of TOPS) are said once in every try from the start, not once per page (`load(0)`,
+`L8.topsHelpAgain()`); a giant does not blink white when hit, it glints, twice a second at most.
 The story's last two pictures and the eighth clue are wired in `src/story.js` (pictures: `level8_story.js`).
 
 Verification: `node tools/harness/harness.mjs sim --level 8 --seed 1 --hero 1`; the three never-dodging test players
@@ -663,4 +666,5 @@ attack and its escape, the giants' arenas, the chase, TOPS, every checkpoint):
 `RR_GAME=$PWD node tools/m8/paths-test.mjs`. A real browser with sound against the test rig's run:
 `node tools/m8/browser-check.mjs`. The harness extras behind them (`audio-check.js`: strict sound calls;
 `paint-apart.js`: painting cannot change a run; `keys-rec.js`: a run's keys for a replay; `coverage.mjs`: which lines
-no test ran) are described in their headers. Parity of Missions 1 to 7 and the measured numbers: `tools/m8/notes.md`.
+no test ran; `flash-meter.js`: how much a mission flashes, with its own test `flash-meter-test.mjs`) are described
+in their headers. Parity of Missions 1 to 7 and the measured numbers: `tools/m8/notes.md`.
