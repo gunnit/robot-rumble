@@ -241,6 +241,10 @@ Reading:
   size: the aim line of the MEGA BEAR's laser, one pixel thin, blinks red and white. It is about 350 px2 of red and
   reads as 39 cells. By single pixels none of Missions 1, 2, 3, 5, 6, 7 and 8 has more than three red flashes a
   second on 3600 px2 (Mission 1 has three).
+- Mission 8's red reading of 3.0 is the word WARNING! in the engine's banner before a giant (`screens.js`): on
+  and off every 10 frames for 160 frames, three times a second, the limit itself and the same on all three seeds.
+  It reads as 40 cells and is about 1100 px2 of red. Every mission with a boss shows that banner (the same 40
+  cells are in the red counts of Missions 2, 3, 5, 6 and 7).
 - The last column is not a strobe: it is detail that moves or trembles. In Mission 8, seed 1, the red is the lava
   ground going past in the chase (it reads like the volcano of Mission 3), and the light is the two seconds in
   which the beaten OGGLE REX trembles while small explosions go off all over it (the engine's screen shake moves
