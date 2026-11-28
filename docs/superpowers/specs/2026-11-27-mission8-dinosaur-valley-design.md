@@ -46,9 +46,11 @@ dinosaurs are the enemies and the real dinosaurs are friends to rescue, and one 
 - **Every escape works a quarter of a second late.** For each attack the escape the game teaches is tested in the
   real game, begun 15 frames after its warning shows (`tools/m8/paths-test.mjs dodge`).
 - **Giants glint, they do not flash.** A robot flashes white when hit; a giant under steady fire would be white all
-  the time and its warnings could not be read, so it only glints (a short white tint, twice a second at most: the
-  usual limit for flashing pictures is three flashes a second, and the third is left for whatever else changes in
-  the picture in that second).
+  the time and its warnings could not be read, so it only glints: it lightens a little for a tenth of a second,
+  twice a second at most. The glint is kept too faint to be a flash by the published limits for flashing pictures
+  (a flash is a change of a tenth of white or more, and three a second are the most there may be on an area the
+  size of a giant): a giant is large, and whatever else changes in the same second, a screen shake or an explosion,
+  counts with it. A stronger glint at twice a second still measured three and a half with two screen shakes.
 - **A giant's arena holds the giant and nothing else.** When WARNING shows, every small robot that is not part of
   that lock clears off (walking ones run off the screen, flying ones climb away).
 - **Hearts.** A robot beaten while the hero is on his last heart leaves a heart, at most one every 20 seconds.

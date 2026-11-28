@@ -654,7 +654,9 @@ comes back after a continue with the health it had, at most 75 % (`L8.rexKeep`);
 little at a time, on the mission card, in the briefing, in the opening scene and every fourth frame of play
 (`L8.sceneWarm`, `L8.bakeSome(ms)`; `M8.queued()` says how many pictures still wait); the three tips (duck, the
 tar, the keys of TOPS) are said once in every try from the start, not once per page (`load(0)`,
-`L8.topsHelpAgain()`); a giant does not blink white when hit, it glints, twice a second at most.
+`L8.topsHelpAgain()`); a giant does not blink white when hit, it glints: it lightens a little for a tenth of a
+second, twice a second at most, too faintly to count as a flash by the limits for flashing pictures (a white tint
+of 15 %; `tools/m8/flash-meter.js` has the limits, `paths-test.mjs glint` holds it there).
 The story's last two pictures and the eighth clue are wired in `src/story.js` (pictures: `level8_story.js`).
 
 Verification: `node tools/harness/harness.mjs sim --level 8 --seed 1 --hero 1`; the three never-dodging test players

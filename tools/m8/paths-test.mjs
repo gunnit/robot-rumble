@@ -41,6 +41,13 @@ const clean = (g, name) => ok(g.errors.length === 0 && g.warnings.length === 0, 
 const P = "({ x: Math.round(G.p.x), y: Math.round(G.p.y), hearts: G.p.hearts, lives: G.lives, dead: !!G.p.dead, ride: G.p.ride ? G.p.ride.pips : null, inv: G.p.inv, ground: Math.round(groundAt(G.p.x)), cam: Math.round(G.cam.x) })";
 const CH = "({ mode: L8.chase.state.mode, off: Math.round(L8.chase.state.off), gate: L8.chase.state.gate, bridge: L8.chase.state.bridge })";
 const ride = (g) => until(g, '!!G.p.ride', ['right'], 900);
+// the picture as it stands: the relative luminance of each of its 480 x 270 pixels (0 = black, 1 = white)
+const LIN = Array.from({ length: 256 }, (_, i) => { const c = i / 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); });
+function lums(g) {
+  const d = g.canvas.getContext('2d').getImageData(0, 0, 480, 270).data, L = new Float32Array(480 * 270);
+  for (let i = 0, q = 0; i < L.length; i++, q += 4) L[i] = 0.2126 * LIN[d[q]] + 0.7152 * LIN[d[q + 1]] + 0.0722 * LIN[d[q + 2]];
+  return L;
+}
 
 // ---------------------------------------------------------------------------------------------------------------------
 // TOPS: every key of the ride
@@ -794,8 +801,11 @@ if (on('giants')) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// A giant under fire glints, and never more than twice in a second. (The usual limit for flashing pictures is three
-// flashes a second; the third is left for whatever else changes in the same second: a screen shake, a cloud of dust.)
+// A giant under fire glints: it lightens a little, for a tenth of a second, never more than twice in a second. The
+// glint has to be seen, and it must not be a flash. By the published limits for flashing pictures (the header of
+// tools/m8/flash-meter.js has them) a flash is a change of a tenth of white or more, it counts from 3600 px2 of this
+// picture, and three a second are the most there may be. A giant is 4000 to 9000 px2, and whatever else changes in
+// the same second (a screen shake, an explosion) counts with it: so the glint itself stays under a tenth of white.
 // ---------------------------------------------------------------------------------------------------------------------
 if (on('glint')) {
   for (const [name, x0, at, type, painter, home] of [['CLUBTAIL', 3560, 3780, 'clubtail', 'clubtail', 'walk'], ['the OGGLE REX', 7300, 7380, 'ogglerex', 'rex', 'idle']]) {
@@ -803,6 +813,15 @@ if (on('glint')) {
     const B = "G.enemies.find(e => e.type === '" + type + "')";
     until(g, "G.locks.some(l => l.at === " + at + " && l.active)", ['right', 'fire'], 900);
     const there = until(g, B + " && " + B + ".state === '" + home + "'", [], 900);
+    // one glint as a picture: the same frame painted without it, with it, and without it again
+    play(g, 40, []); g.run('G.shake = 0;');            // (the hero's last shots have landed; the picture stands still)
+    const pic = lit => { g.run(B + '.flAt = ' + (lit ? 'G.t' : '-99') + '; draw();'); return lums(g); };
+    const plain = pic(false), lit = pic(true), again = pic(false);
+    let seen = 0, flash = 0;
+    for (let i = 0; i < plain.length; i++) { const d = lit[i] - plain[i]; if (d >= 0.02) seen++; if (Math.abs(d) >= 0.1 && Math.min(lit[i], plain[i]) < 0.8) flash++; }
+    ok(plain.every((v, i) => v === again[i]), 'glint: ' + name + ' painted twice without a glint is the same picture twice (so the comparison is fair)');
+    ok(seen >= 2000, 'glint: a glint of ' + name + ' is seen: it lightens ' + seen + ' px2 by a fiftieth of white or more');
+    ok(flash < 900, 'glint: a glint of ' + name + ' is no flash: ' + flash + ' px2 change by a tenth of white or more (a flash counts from 3600 px2)');
     // its painter, watched: a glint paints the giant once more in white (FLASH), see-through, on top
     g.run("window.__white = []; window.__f = 0; { const paint = M8." + painter + "; M8." + painter + " = function () { if (FLASH) __white.push(__f); return paint.apply(this, arguments); }; }");
     // six seconds with a hit every 5 frames (a pistol held down lands six or seven a second), every frame painted
@@ -813,7 +832,7 @@ if (on('glint')) {
     const white = [...new Set(J(g, '__white'))], starts = white.filter(f => !white.includes(f - 1)), lens = starts.map(f => { let n = 0; while (white.includes(f + n)) n++; return n; });
     const most = Math.max(0, ...starts.map(f => starts.filter(x => x >= f && x < f + 60).length));
     ok(there > 0 && starts.length === 12, 'glint: ' + name + ' under steady fire glints 12 times in six seconds (' + starts.length + ': at frames ' + starts.slice(0, 5).join(', ') + ', ...)');
-    ok(lens.length > 0 && lens.every(n => n === 3), 'glint: each glint of ' + name + ' lasts 3 frames (' + [...new Set(lens)].join(', ') + ')');
+    ok(lens.length > 0 && lens.every(n => n === 6), 'glint: each glint of ' + name + ' lasts 6 frames, a tenth of a second (' + [...new Set(lens)].join(', ') + ')');
     ok(most === 2, 'glint: no more than two glints of ' + name + ' begin within any second (' + most + ')');
     clean(g, 'glint (' + name + ')');
   }
