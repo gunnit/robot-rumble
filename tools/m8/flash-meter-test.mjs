@@ -85,13 +85,14 @@ const on = (f, hz) => Math.floor(f / (30 / hz)) % 2 === 0;      // hz flashes a 
   ok(r.light.small.turns === 0, 'a blue square 5 times a second (luminance 0.07, under a tenth of white): not a flash'); }
 { const r = run(2, (d, f) => { if (f >= 30 && f < 36) rect(d, 100, 100, 80, 80, 255, 255, 255); });
   ok(r.light.small.turns === 2 && r.light.small.most === 1, 'one flash alone (lit for 6 frames): ' + r.light.small.turns + ' turns, ' + r.light.small.most + ' flash'); }
-{ // the glint of Mission 8's giants (level8_bosses.js): a white tint of 45 % for 3 frames on 11000 px2, 30 frames apart
-  // or more; and 20 frames apart, as the giants were first built: three a second, the limit itself
-  const tint = v => Math.round(v + (255 - v) * 0.45);
-  const glints = gap => run(4, (d, f) => { const g = f % gap < 3; rect(d, 150, 60, 110, 100, g ? tint(60) : 60, g ? tint(150) : 150, g ? tint(80) : 80); });
-  const r = glints(30), r20 = glints(20);
-  ok(r.light.small.most === 2 && r.light.small.over === 0, 'a glint of 3 frames every 30 frames on 11000 px2: ' + r.light.small.most + ' flashes a second');
-  ok(r20.light.small.most === 3 && r20.light.small.over === 0, 'a glint of 3 frames every 20 frames: ' + r20.light.small.most + ' flashes a second, which is the limit and not over it'); }
+{ // The glint of Mission 8's giants (level8_bosses.js), on 11000 px2 in a giant's green. As it is: a white tint of 15 %
+  // for 6 frames, 30 frames apart or more, too faint to be a flash (a change of 0.07 of white). As it was built first:
+  // a tint of 45 % for 3 frames, a flash each time: two a second 30 frames apart, three (the limit itself) 20 apart.
+  const glints = (gap, len, a) => run(4, (d, f) => { const t = v => (f % gap < len ? Math.round(v + (255 - v) * a) : v); rect(d, 150, 60, 110, 100, t(60), t(150), t(80)); });
+  const now = glints(30, 6, 0.15), r = glints(30, 3, 0.45), r20 = glints(20, 3, 0.45);
+  ok(now.light.small.turns === 0 && now.light.moving === 0, 'a glint of 15 % white for 6 frames every 30 frames on 11000 px2: not a flash (' + now.light.small.turns + ' turns)');
+  ok(r.light.small.most === 2 && r.light.small.over === 0, 'a glint of 45 % white for 3 frames every 30 frames: ' + r.light.small.most + ' flashes a second');
+  ok(r20.light.small.most === 3 && r20.light.small.over === 0, 'the same every 20 frames: ' + r20.light.small.most + ' flashes a second, which is the limit and not over it'); }
 { const r = run(2, (d, f) => { if (on(f, 5)) rect(d, 0, 0, W, H, 255, 255, 255); });
   ok(r.frames === 120 && typeof r.light.small.at === 'number' && r.light.small.at > 0 && r.light.small.at < 120, 'the meter says how many frames it saw (' + r.frames + ') and at which frame the worst second ended (' + r.light.small.at + ')'); }
 { // The part that hangs the meter on a game, tried on a little game of its own (120 x 80): played for 119 frames, over

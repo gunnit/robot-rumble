@@ -18,7 +18,10 @@
 // harness's plain run, where the picture of every 15th frame takes the screen shake's numbers from the game's own:
 // Mission 8, seed 1, is 206.4 s and 27550 points in both, with one of the eleven hits in another area.) The picture
 // is cut into cells of 10 x 10 pixels and each cell's mean luminance (and redness) is followed: a change of the size
-// above, opposite to the cell's last one, is a "turn"; two turns are a flash.
+// above, opposite to the cell's last one, is a "turn"; two turns are a flash. A cell counts whole or not at all, so
+// area is rough: a solid shape reads up to twice its size, a bright line one pixel thin reads as every cell it runs
+// through (ten times its size), and specks spread thinly over many cells are not seen. Near 3600 px2, look at the
+// frames before believing a reading.
 //   in step   cells that turn the same way within 3 frames, more of them one way than the other by the area named
 //             (3600 px2, or a quarter of the picture). That is a strobe: a hit flash, a blinking banner, lightning.
 //             Counted: the most flashes within any one second, and for how long there were more than three.
