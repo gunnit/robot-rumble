@@ -450,7 +450,7 @@ function makeBot(env) {
 }
 
 // ---------------------------------------------------------------- modes
-function sim() {
+async function sim() {
   const env = boot(opt.seed != null ? +opt.seed : null), { g, call } = env;
   const maxFrames = num(opt.frames, 30000);
   const hits = [];
@@ -471,6 +471,10 @@ function sim() {
     if (dead && !wasDead) deaths++;
     wasDead = dead;
     if (G.state === 'win' || G.state === 'allclear' || G.state === 'title' || env.errors.length > 25) break;
+    // A turn of the event loop now and then: the canvas library gives the memory of a picture that was read back
+    // (getImageData) only there. An --extra that reads every frame would otherwise hold half a megabyte per frame to
+    // the end of the run (tools/m8/flash-meter.js: about 6 GB for Mission 8). No game code runs in the turn.
+    if (frames % 256 === 255) await new Promise(setImmediate);
   }
   const L = env.legacy ? { sections: g('SECTIONS') } : g('LV');
   const n = L && L.sections ? L.sections.length : 1;

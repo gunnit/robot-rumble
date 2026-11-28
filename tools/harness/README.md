@@ -45,7 +45,10 @@ enemies within 40px horizontally above it; otherwise walks right. It jumps every
 (holding jump 10 frames), throws a grenade every 150 frames when the target is wider than 40px,
 walks into parked rides (props whose kind is a `RIDES` key) and presses Enter to continue after
 game over. It never dodges. `draw()` runs every 15 frames so drawing code is exercised.
-The run stops at the win screen.
+The run stops at the win screen. Every 256 frames the loop lets Node's event loop turn once (no game
+code runs there): `@napi-rs/canvas` gives the memory of a picture read back with `getImageData` only
+then, and an `--extra` that reads every frame (`tools/m8/flash-meter.js`) would otherwise hold half a
+megabyte per frame to the end of the run.
 
 In a ride the bot doesn't crouch (the ride's gun is its own): it drives up to its target (within
 60px, or within 24px under a flyer, where it holds Up so a gun that can swing up does). When nothing
