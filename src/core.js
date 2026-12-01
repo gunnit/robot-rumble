@@ -167,10 +167,20 @@ const OUT = '#1a1a26';
 // Robot metal palette shared by every robot enemy
 const MET = '#8a97a8', METD = '#56606e', METL = '#c3cdd8', METDD = '#3b424d', EVIL = '#ff3b30';
 let FLASH = false; // when true, sprites draw white (hit flash)
-function R(x, y, w, h, c) { ctx.fillStyle = FLASH ? '#ffffff' : c; ctx.fillRect(x, y, w, h); }
+// A big robot's glint, piece by piece (src/engine.js, paintGlintPieces): while GLINT is above 0, every piece that R,
+// RO and spr paint gets white laid over it, see-through at GLINT (a mission's own sprite painter does the same with
+// glintOver). Piece by piece, so pieces lying over each other are not whitened twice.
+let GLINT = 0;
+function glintOver(img, x, y) { const a = ctx.globalAlpha; ctx.globalAlpha = a * GLINT; ctx.drawImage(img, x, y); ctx.globalAlpha = a; }
+function glintRect(x, y, w, h) {
+  const a = ctx.globalAlpha, f = ctx.fillStyle;
+  ctx.globalAlpha = a * GLINT; ctx.fillStyle = '#ffffff'; ctx.fillRect(x, y, w, h); ctx.globalAlpha = a; ctx.fillStyle = f;
+}
+function R(x, y, w, h, c) { ctx.fillStyle = FLASH ? '#ffffff' : c; ctx.fillRect(x, y, w, h); if (GLINT) glintRect(x, y, w, h); }
 function RO(x, y, w, h, c) {
   ctx.fillStyle = OUT; ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
   ctx.fillStyle = FLASH ? '#ffffff' : c; ctx.fillRect(x, y, w, h);
+  if (GLINT) glintRect(x, y, w, h);
 }
 // Draw several rects as one outlined shape (no outline lines between them)
 function blob(rects, col) {
@@ -215,4 +225,4 @@ function makeSprite(rows, pal) {
   };
   return { img: make(false), white: make(true), w, h };
 }
-function spr(s, x, y) { ctx.drawImage(FLASH ? s.white : s.img, Math.round(x), Math.round(y)); }
+function spr(s, x, y) { ctx.drawImage(FLASH ? s.white : s.img, Math.round(x), Math.round(y)); if (GLINT) glintOver(s.white, Math.round(x), Math.round(y)); }

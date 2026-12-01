@@ -82,6 +82,21 @@ worked example for nearly everything).
   `ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y)); ctx.scale(e.facing, 1);`.
 - **Hit flash:** while the global `FLASH` is true, `R/RO/spr/blob` paint white. Enemy draw code sets
   `FLASH = e.hitT > 0` itself and resets it to `false`; the engine does it for props.
+- **A big robot glints instead (no flashing).** A robot whose white blink would cover 2000 px2 or more (a boss,
+  a mini-boss) must not turn white at every hit: under fire that is a flash several times a second over a big part
+  of the screen, over the limit for photosensitive players (three a second, WCAG 2.3.1). It glints: for
+  `GLINT_LEN` (6) frames after a hit it is painted a little lighter, `GLINT_TINT` (15 %) of white, and a new glint
+  starts `GLINT_GAP` (30) frames after the last at the earliest. The engine starts it (`e.flAt`); the draw paints
+  it with one of three helpers (`src/engine.js`):
+  - `paintGlint(e, () => { ...paint... })`: paints it, then once more in white at 15 %. For a robot painted in a
+    few big pieces (Mission 8's giants, the Ink Captain).
+  - `paintGlintPieces(e, () => { ...paint... })`: paints it once while the core global `GLINT` is set, so every
+    `R/RO/spr` piece gets its own white at 15 % (`glintOver(img, x, y)`, `glintRect(x, y, w, h)` for your own
+    pieces). For a robot of many pieces lying over each other, which a second coat would whiten twice (the MEGA
+    CRAB, both bears).
+  - `glintTint(e)`: 0.15 while it glints, else 0, for a draw that lays a white copy over its own parts.
+  Never 0 to 15 % while it is beaten (`e.dying` or `state === 'dying'`). A new big robot goes into the list `BIG` of
+  `tools/flash/glint-test.mjs`, which holds every big robot to it (`node tools/flash/glint-test.mjs`).
 - **Randomness:** use `rand(a, b)`; the harness makes `Math.random` deterministic with `--seed`.
   In drawing code prefer `hsh(n)` (stable 0..1 per n) so scenery doesn't flicker.
 - **Performance:** never create canvases per frame. Build sprites once (`makeSprite` at load).
@@ -128,7 +143,7 @@ worked example for nearly everything).
 | `G.texts.push({ x, y, s, t, c })` | floating text for `t` frames |
 | `G.later.push({ t, x, y, s })` | `boom(x, y, s)` after `t` frames |
 | `G.markers.push({ x, t })` | Mission 1 target marker; a missile drops on it at `t = 50` |
-| `G.shake`, `G.sflash` | screen shake (px, decays) / white screen flash (0..0.6); `loadLevel` sets both to 0 |
+| `G.shake`, `G.sflash` | screen shake (px, decays) / white screen flash (0..0.6); `loadLevel` sets both to 0. A `boom` of size 1.5 or more lights it through `lightUp(a)`: a boom while it is lit holds the light 12 frames instead of flaring again, and a new flare comes only once it is out and 30 frames after the last, so twice a second at most (a chain of explosions used to read as ten flashes a second). Set `G.sflash` yourself only for one event (a beam, a landing) |
 | `makeEnemy(spec, lock)` | create an enemy, then push it to `G.enemies` (e.g. a boss calling wolves: `const w = makeEnemy({ t: 'wolf', x }); w.active = true; G.enemies.push(w);`). An unknown type gives a dead stand-in plus one warning, so this never crashes; the stand-in is dropped on the next update |
 | `damageEnemy(e, dmg)` → bool | damage (ignored while `e.inv`, `e.dying` or `e.state === 'dying'`; a type's `shield(e, dmg)` may cut it down or turn it away); kills at 0 hp |
 | `hurtPlayer()` | one hit on the hero (or its ride); does nothing while invulnerable, in god mode, during an intro or after the boss is beaten (`G.winT > 0`) |

@@ -184,10 +184,20 @@ const OUT = '#1a1a26';
 // Robot metal palette shared by every robot enemy
 const MET = '#8a97a8', METD = '#56606e', METL = '#c3cdd8', METDD = '#3b424d', EVIL = '#ff3b30';
 let FLASH = false; // when true, sprites draw white (hit flash)
-function R(x, y, w, h, c) { ctx.fillStyle = FLASH ? '#ffffff' : c; ctx.fillRect(x, y, w, h); }
+// A big robot's glint, piece by piece (src/engine.js, paintGlintPieces): while GLINT is above 0, every piece that R,
+// RO and spr paint gets white laid over it, see-through at GLINT (a mission's own sprite painter does the same with
+// glintOver). Piece by piece, so pieces lying over each other are not whitened twice.
+let GLINT = 0;
+function glintOver(img, x, y) { const a = ctx.globalAlpha; ctx.globalAlpha = a * GLINT; ctx.drawImage(img, x, y); ctx.globalAlpha = a; }
+function glintRect(x, y, w, h) {
+  const a = ctx.globalAlpha, f = ctx.fillStyle;
+  ctx.globalAlpha = a * GLINT; ctx.fillStyle = '#ffffff'; ctx.fillRect(x, y, w, h); ctx.globalAlpha = a; ctx.fillStyle = f;
+}
+function R(x, y, w, h, c) { ctx.fillStyle = FLASH ? '#ffffff' : c; ctx.fillRect(x, y, w, h); if (GLINT) glintRect(x, y, w, h); }
 function RO(x, y, w, h, c) {
   ctx.fillStyle = OUT; ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
   ctx.fillStyle = FLASH ? '#ffffff' : c; ctx.fillRect(x, y, w, h);
+  if (GLINT) glintRect(x, y, w, h);
 }
 // Draw several rects as one outlined shape (no outline lines between them)
 function blob(rects, col) {
@@ -232,7 +242,7 @@ function makeSprite(rows, pal) {
   };
   return { img: make(false), white: make(true), w, h };
 }
-function spr(s, x, y) { ctx.drawImage(FLASH ? s.white : s.img, Math.round(x), Math.round(y)); }
+function spr(s, x, y) { ctx.drawImage(FLASH ? s.white : s.img, Math.round(x), Math.round(y)); if (GLINT) glintOver(s.white, Math.round(x), Math.round(y)); }
 </script>
 <script>
 // ---- src/audio.js ----
@@ -584,7 +594,7 @@ const EB_TYPES = {};        // custom enemy-projectile kinds
 const G = {
   state: 'title', t: 0, hero: 0, level: 0, score: 0, lives: 3, best: 0, time: 0, checkpoint: 0, section: 0,
   cam: { x: 0 }, p: null, enemies: [], pb: [], eb: [], grenades: [], props: [], pows: [], items: [],
-  parts: [], rings: [], texts: [], later: [], markers: [], locks: [], fw: [], sflash: 0,
+  parts: [], rings: [], texts: [], later: [], markers: [], locks: [], fw: [], sflash: 0, sfHold: 0, sfAt: -99,
   freed: new Set(), continues: 0, fade: 0, shake: 0, banner: null, big: null, goT: 0, warnT: 0, winT: 0, overT: 0, endT: 0,
   intro: false, introKeys: {}, lockT: 0
 };
@@ -661,7 +671,7 @@ function loadLevel(cp) {
   G.section = Math.max(0, LV.sections.findIndex(s => s.x === cp));
   G.banner = { s: LV.sections[G.section].name, t: 200 };
   G.big = { s: LV.startText || 'MISSION START!', t: 130 };
-  G.shake = 0; G.sflash = 0; G.goT = 0; G.warnT = 0; G.winT = 0; G.intro = false;
+  G.shake = 0; G.sflash = 0; G.sfHold = 0; G.sfAt = -99; G.goT = 0; G.warnT = 0; G.winT = 0; G.intro = false;
   if (LV.load) LV.load(cp);
 }
 
@@ -723,8 +733,21 @@ function boom(x, y, s = 1) {
   for (let i = 0; i < n; i++) G.parts.push({ type: 'spark', x, y, vx: rand(-3.5, 3.5), vy: rand(-4, 1), g: 0.18, life: rand(15, 30), max: 30, size: 2 });
   G.rings.push({ x, y, r: 24 * s, t: 0, max: 10 });
   G.shake = Math.max(G.shake, 3 * s);
-  if (s >= 1.5) G.sflash = Math.max(G.sflash, Math.min(0.6, s * 0.2));
+  if (s >= 1.5) lightUp(Math.min(0.6, s * 0.2));
   Snd.boom(s > 1.3);
+}
+
+// The pale light of big explosions (G.sflash, painted over the whole picture). A big explosion lights it. Another one
+// while it is still lit holds it where it is for LIGHT_HOLD frames instead of lighting it anew, and it lights up again
+// only once it has gone out, LIGHT_GAP frames after the last time at the earliest. So a chain of explosions (a boss
+// blowing up) gives one light: it used to flare up at every explosion of the chain, up to ten times a second over the
+// whole picture, where the usual limit for photosensitive players is three flashes a second (WCAG 2.3.1). Missions
+// that light it themselves for one event (a beam, a landing) set G.sflash directly. tools/flash/glint-test.mjs, light.
+const LIGHT_HOLD = 12, LIGHT_GAP = 30;
+function lightUp(a) {
+  if (G.sflash > 0) { G.sfHold = LIGHT_HOLD; return; }
+  if (G.t - G.sfAt < LIGHT_GAP) return;
+  G.sflash = a; G.sfAt = G.t;
 }
 function dust(x, y, n, dir = 0) {
   for (let i = 0; i < n; i++) G.parts.push({ type: 'dust', x: x + rand(-3, 3), y: y - rand(0, 3), vx: (dir || (i % 2 ? 1 : -1)) * rand(0.2, 0.9), vy: rand(-0.5, -0.1), life: rand(16, 26), max: 26, size: rand(2, 4) });
@@ -943,6 +966,7 @@ function updateEnemies() {
     if (!e.active) { if (e.x <= G.cam.x + W + (type.activateMargin ?? 30)) e.active = true; else continue; }
     e.t++;
     if (e.hitT > 0) e.hitT--;
+    if (e.hitT >= 3 && G.t - (e.flAt ?? -99) >= GLINT_GAP) e.flAt = G.t;    // a hit starts a glint (see glintTint)
     try { type.update(e); } catch (err) { e.dead = true; errorOnce(err); continue; } // a broken enemy is dropped
     if (!e.dead && !p.dead && !offStage(e)) {
       const c = typeof type.contact === 'function' ? type.contact(e) : type.contact || 'hurt';
@@ -1278,7 +1302,7 @@ function updatePlay() {
   if (G.goT > 0) G.goT--;
   if (G.warnT > 0) G.warnT--;
   G.shake *= 0.88; if (G.shake < 0.2) G.shake = 0;
-  if (G.sflash > 0) G.sflash = Math.max(0, G.sflash - 0.03);
+  if (G.sfHold > 0) G.sfHold--; else if (G.sflash > 0) G.sflash = Math.max(0, G.sflash - 0.03);
   if (LV.update) LV.update();
   if (G.winT > 0 && --G.winT === 0) toWin();
 }
@@ -1362,6 +1386,34 @@ function drawProp(o) { FLASH = o.hitT > 0; try { PROP_TYPES[o.k].draw(o); } catc
 function drawPow(o) { POW_KINDS[o.kind].draw(o); }
 function drawItem(it) { ITEMS[it.k].draw(it); }
 function drawEnemy(e) { try { ENEMY_TYPES[e.type].draw(e); } catch (err) { e.dead = true; throw err; } }
+
+// A big robot's hit glint. A small robot turns white for a few frames at every hit (FLASH). A big one doing that would
+// turn a big part of the screen white again and again under fire, over the usual limit for photosensitive players:
+// three flashes a second, a flash being a swing of a tenth of white in brightness on more than a small area (about
+// 3600 px2 of this picture; WCAG 2.3.1). So a robot whose white blink measured 2000 px2 or more (the list is BIG in
+// tools/flash/glint-test.mjs) only glints: for GLINT_LEN frames after a hit it is painted a little lighter, GLINT_TINT
+// of white, which changes a few pixels by a tenth of white at most (under 900 px2, far from a flash), and a new glint
+// begins GLINT_GAP frames after the last at the earliest: at most twice a second. The hit keeps its sound, its sparks and the health
+// bar. The engine starts the glint (e.flAt, in updateEnemies, read only by painting); the robot's draw paints it with
+// paintGlint(e, paint) or tints its parts by glintTint(e). tools/flash/glint-test.mjs holds every big robot to it.
+const GLINT_GAP = 30, GLINT_LEN = 6, GLINT_TINT = 0.15;
+// GLINT_TINT while e glints (never while it is beaten), else 0
+function glintTint(e) { return !e.dying && e.state !== 'dying' && G.t - (e.flAt ?? -99) < GLINT_LEN ? GLINT_TINT : 0; }
+// paint() as it is, then (while tint, by default while e glints) once more over it in white, see-through at tint;
+// returns what paint() returns. For a robot painted in a few big pieces (Mission 8's giants, the Ink Captain).
+function paintGlint(e, paint, tint = glintTint(e)) {
+  const o = paint();
+  if (!tint) return o;
+  ctx.save(); ctx.globalAlpha *= tint; FLASH = true;
+  try { paint(); } finally { FLASH = false; ctx.restore(); }
+  return o;
+}
+// paint() once, every piece it paints getting white over it at tint (while e glints by default): GLINT in src/core.js.
+// For a robot made of many pieces lying over each other, where paintGlint's second coat would whiten them twice.
+function paintGlintPieces(e, paint, tint = glintTint(e)) {
+  GLINT = tint;
+  try { return paint(); } finally { GLINT = 0; }
+}
 
 function drawPlayer() {
   const p = G.p;
@@ -8632,17 +8684,19 @@ const BROWS = [sprite(buildBrow(1)), sprite(buildBrow(-1))];
 // ============================================================
 // Drawing
 // ============================================================
-function put(s, dx = 0, dy = 0) { ctx.drawImage(FLASH && s.white ? s.white : s.img, s.x0 + dx, s.y0 + dy); }
+function put(s, dx = 0, dy = 0) { ctx.drawImage(FLASH && s.white ? s.white : s.img, s.x0 + dx, s.y0 + dy); if (GLINT && s.white) glintOver(s.white, s.x0 + dx, s.y0 + dy); }
 // sprite s with its rest point (ax, ay) at (x, y); its columns slide by ky px per px of x (a hinge at the rest point)
 function shearY(s, x, y, ax, ay, ky) {
   ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.transform(1, ky, 0, 1, 0, 0);
   ctx.drawImage(FLASH ? s.white : s.img, s.x0 - ax, s.y0 - ay);
+  if (GLINT) glintOver(s.white, s.x0 - ax, s.y0 - ay);
   ctx.restore();
 }
 // the same with rows sliding by kx px per px of y (an upright limb leaning)
 function shearX(s, x, y, ax, ay, kx) {
   ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.transform(1, 0, kx, 1, 0, 0);
   ctx.drawImage(FLASH ? s.white : s.img, s.x0 - ax, s.y0 - ay);
+  if (GLINT) glintOver(s.white, s.x0 - ax, s.y0 - ay);
   ctx.restore();
 }
 function dark(x, y, w, h) { ctx.fillStyle = OUT; ctx.fillRect(x, y, w, h); }
@@ -8685,60 +8739,60 @@ function drawCrab(e) {
     ctx.fillStyle = 'rgba(12,10,22,0.3)';
     for (let j = 0; j < 4; j++) { const w = Math.round(96 * Math.sqrt(1 - ((j + 0.5) / 4.3) ** 2)); ctx.fillRect(-6 - w, Math.round(fy) - 1 + j, w * 2, 1); }
   }
-  // hit flash: a 2-frame blink at most every 24 frames, like the Mega Bear (under the H.M.G. the crab stayed white)
-  if (e.hitT >= 3 && G.t - (e.flashAt ?? -99) >= 24) e.flashAt = G.t;
-  FLASH = G.t - (e.flashAt ?? -99) < 2;
+  // a hit: the crab glints, piece by piece (src/engine.js): a white blink of it, even twice a second, was over the
+  // limit for photosensitive players together with the screen shake
   const hang = Math.min(5, air / 5);                // in the air the legs stretch a little
-  for (let i = 0; i < 3; i++) drawLeg(LEGS[i], A.legs[i], wk, fy, hang);
-  // missile pod: the missiles and the lid's struts rise behind the pod's front
-  const hatch = e.hatch || 0, hh = Math.round(hatch);
-  if (hatch > 0) {
-    const my = -87 - Math.round(hatch * 0.875);
-    const away = e.state === 'missile' && e.st >= 20 && e.st <= 54 && e.st % 10 < 5;   // the middle tube has just fired
-    for (let i = 0; i < 3; i++) if (i !== 1 || !away) put(MISSILE, 14 + i * 8, my);
-    for (const x of [12, 35]) { dark(x - 1, -90 - hh, 3, hh + 2); R(x, -90 - hh, 1, hh + 2, S3); }
-  }
-  put(A.body);
-  const lost = e.gift | 0;                          // armour pieces broken off so far (0..2)
-  if (lost > 0) put(A.gaps[0]);
-  if (lost > 1) put(A.gaps[1]);
-  put(LID, 0, -hh);
-  for (const x of [13, 33]) { R(x, -86, 3, 3, hatch > 0 ? '#c22a20' : '#6e1c1c'); R(x, -86, 1, 1, hatch > 0 ? '#ff8a80' : '#a23a36'); }   // launch lamps (the tells blink them)
-  // glowing core
-  const pulse = Math.sin(e.t * 0.2);
-  if (FLASH) { R(-3, -57, 10, 8, WHITE); R(-1, -58, 6, 10, WHITE); }
-  else {
-    ctx.globalAlpha = 0.6 + pulse * 0.4; put(A.halo, 2, -53); ctx.globalAlpha = 1;
-    put(A.core[pulse < -0.4 ? 0 : pulse < 0.5 ? 1 : 2], 2, -53);
-  }
-  if (ph2 && !FLASH && (e.t >> 3) % 3) { R(38, -64, 2, 1, (e.t >> 3) % 2 ? '#ffb52e' : '#ff5e3a'); R(41, -61, 1, 1, '#ff9f1c'); }   // embers in the blast hole
-  // mandibles
-  const mb = Math.floor(e.t / 8) % 2;
-  RO(-66, -40 + mb, 6, 3, S1); R(-66, -40 + mb, 6, 1, S3); R(-67, -39 + mb, 1, 1, S4);
-  RO(-66, -35 - mb, 6, 3, S1); R(-66, -35 - mb, 6, 1, S2); R(-67, -34 - mb, 1, 1, S3);
-  // eyes on stalks: they look at the hero, blink now and then, and bob a little as it walks
-  // (it squints along the cannon while it aims, glances up after its missiles and down at the floor in the stomp)
-  const bt = e.t % 180, squint = e.state === 'spread' && !ph2 ? 2 : 0;
-  const lid = dying ? 0 : bt < 2 ? 4 : bt < 5 ? 8 : bt < 7 ? 4 : squint;
-  const look = clamp(Math.round((G.p.x - e.x) / 60), -3, 0);
-  const up = e.state === 'missile' && e.st > 15 && e.st < 75 ? -1 : e.state === 'stomp' && oy < -8 ? 1 : 0;
-  drawEye(e, A, -39, -103 + Math.round(Math.sin(wk * 2) * 0.7), 0, ph2, look, up, lid);
-  drawEye(e, A, -25, -107 + Math.round(Math.sin(wk * 2 + 2.2) * 0.7), 1, ph2, look, up, lid);
-  for (let i = 3; i < 6; i++) drawLeg(LEGS[i], A.legs[i], wk, fy, hang);
-  // big claw with the cannon: the jaws hinge at the wrist
-  // (while it walks about the claw snaps a little now and then)
-  const op = dying ? 4 : Math.max(e.claw || 0, e.state === 'idle' && e.t % 96 < 7 ? 1.5 : 0);
-  put(ARM); put(CANNON);
-  shearY(A.jawU, -76, 0, -76, 0, op / 30);
-  shearY(A.jawL, -76, 0, -76, 0, -op / 30);
-  put(WRIST, -76, -52);
-  // small claw: it clacks twice every couple of seconds
-  const ct = e.t % 150, so = dying ? 2 : ct < 6 || (ct >= 12 && ct < 18) ? 2 : ct < 24 ? -1 : 0;
-  put(SARM);
-  shearY(A.sjawU, -71, 0, -71, 0, so / 19);
-  shearY(A.sjawL, -71, 0, -71, 0, -so / 19);
-  put(KNUCKLE, -71, -29);
-  FLASH = false;
+  paintGlintPieces(e, () => {
+    for (let i = 0; i < 3; i++) drawLeg(LEGS[i], A.legs[i], wk, fy, hang);
+    // missile pod: the missiles and the lid's struts rise behind the pod's front
+    const hatch = e.hatch || 0, hh = Math.round(hatch);
+    if (hatch > 0) {
+      const my = -87 - Math.round(hatch * 0.875);
+      const away = e.state === 'missile' && e.st >= 20 && e.st <= 54 && e.st % 10 < 5;   // the middle tube has just fired
+      for (let i = 0; i < 3; i++) if (i !== 1 || !away) put(MISSILE, 14 + i * 8, my);
+      for (const x of [12, 35]) { dark(x - 1, -90 - hh, 3, hh + 2); R(x, -90 - hh, 1, hh + 2, S3); }
+    }
+    put(A.body);
+    const lost = e.gift | 0;                          // armour pieces broken off so far (0..2)
+    if (lost > 0) put(A.gaps[0]);
+    if (lost > 1) put(A.gaps[1]);
+    put(LID, 0, -hh);
+    for (const x of [13, 33]) { R(x, -86, 3, 3, hatch > 0 ? '#c22a20' : '#6e1c1c'); R(x, -86, 1, 1, hatch > 0 ? '#ff8a80' : '#a23a36'); }   // launch lamps (the tells blink them)
+    // glowing core
+    const pulse = Math.sin(e.t * 0.2);
+    if (FLASH) { R(-3, -57, 10, 8, WHITE); R(-1, -58, 6, 10, WHITE); }
+    else {
+      ctx.globalAlpha = 0.6 + pulse * 0.4; put(A.halo, 2, -53); ctx.globalAlpha = 1;
+      put(A.core[pulse < -0.4 ? 0 : pulse < 0.5 ? 1 : 2], 2, -53);
+    }
+    if (ph2 && !FLASH && (e.t >> 3) % 3) { R(38, -64, 2, 1, (e.t >> 3) % 2 ? '#ffb52e' : '#ff5e3a'); R(41, -61, 1, 1, '#ff9f1c'); }   // embers in the blast hole
+    // mandibles
+    const mb = Math.floor(e.t / 8) % 2;
+    RO(-66, -40 + mb, 6, 3, S1); R(-66, -40 + mb, 6, 1, S3); R(-67, -39 + mb, 1, 1, S4);
+    RO(-66, -35 - mb, 6, 3, S1); R(-66, -35 - mb, 6, 1, S2); R(-67, -34 - mb, 1, 1, S3);
+    // eyes on stalks: they look at the hero, blink now and then, and bob a little as it walks
+    // (it squints along the cannon while it aims, glances up after its missiles and down at the floor in the stomp)
+    const bt = e.t % 180, squint = e.state === 'spread' && !ph2 ? 2 : 0;
+    const lid = dying ? 0 : bt < 2 ? 4 : bt < 5 ? 8 : bt < 7 ? 4 : squint;
+    const look = clamp(Math.round((G.p.x - e.x) / 60), -3, 0);
+    const up = e.state === 'missile' && e.st > 15 && e.st < 75 ? -1 : e.state === 'stomp' && oy < -8 ? 1 : 0;
+    drawEye(e, A, -39, -103 + Math.round(Math.sin(wk * 2) * 0.7), 0, ph2, look, up, lid);
+    drawEye(e, A, -25, -107 + Math.round(Math.sin(wk * 2 + 2.2) * 0.7), 1, ph2, look, up, lid);
+    for (let i = 3; i < 6; i++) drawLeg(LEGS[i], A.legs[i], wk, fy, hang);
+    // big claw with the cannon: the jaws hinge at the wrist
+    // (while it walks about the claw snaps a little now and then)
+    const op = dying ? 4 : Math.max(e.claw || 0, e.state === 'idle' && e.t % 96 < 7 ? 1.5 : 0);
+    put(ARM); put(CANNON);
+    shearY(A.jawU, -76, 0, -76, 0, op / 30);
+    shearY(A.jawL, -76, 0, -76, 0, -op / 30);
+    put(WRIST, -76, -52);
+    // small claw: it clacks twice every couple of seconds
+    const ct = e.t % 150, so = dying ? 2 : ct < 6 || (ct >= 12 && ct < 18) ? 2 : ct < 24 ? -1 : 0;
+    put(SARM);
+    shearY(A.sjawU, -71, 0, -71, 0, so / 19);
+    shearY(A.sjawL, -71, 0, -71, 0, -so / 19);
+    put(KNUCKLE, -71, -29);
+  });
   if (ENEMY_TYPES.crab.tells) ENEMY_TYPES.crab.tells(e);
   ctx.restore();
 }
@@ -11528,142 +11582,149 @@ function drawBear(e) {
   else if (s === 'recover') { pose = e.st < 10 ? BPOSE.half : BPOSE.four; arms = 'down'; }
   else if (s === 'dying') { jit = e.st % 4 < 2 ? 1 : -1; headI = (e.st >> 3) % 2; hdy = 2; }
   ctx.save(); ctx.translate(Math.round(e.x) + jit, Math.round(e.y)); ctx.scale(e.facing, 1);
-  FLASH = e.hitT > 0 || (s === 'dying' && e.st % 12 < 2);
-  const four = pose === BPOSE.four, up = pose === BPOSE.up;
-  const hipX = pose.hip[0], hipY = pose.hip[1] + bob, shX = pose.sh[0] + lean, shY = pose.sh[1] + bob;
-  // legs: [joint x, joint y, hind?, near?, phase offset]
-  const LEGS = [[hipX + 4, hipY, true, false, 0.5], [shX + 3, shY, false, false, 0], [hipX, hipY, true, true, 0], [shX, shY, false, true, 0.5]];
-  const legPos = L => {
-    const [jx, , hind, near, off] = L;
-    let fx = jx + (hind ? -1 : 1), fy = 0;
-    if (!four && hind) fx = jx + (near ? 3 : 8);
-    if (gait && four) {
-      const stride = gait === 2 ? 20 : 12, lift = gait === 2 ? 6 : 3;
-      const q = ((ph + off + (gait === 2 && !hind ? 0.25 : 0)) % 1 + 1) % 1;
-      if (q < 0.55) fx += stride / 2 - stride * q / 0.55;
-      else { const u = (q - 0.55) / 0.45; fx += -stride / 2 + stride * u; fy = -Math.sin(Math.PI * u) * lift; }
+  // A hit: a bear blinks white. The ROBO BEAR, a big one (a white blink of it covers 2300 px2), glints instead, piece
+  // by piece (src/engine.js), and while it falls apart it glints where it blinked white five times a second: with the
+  // screen shaking, that blink was over the limit for photosensitive players.
+  const body = () => {
+    const four = pose === BPOSE.four, up = pose === BPOSE.up;
+    const hipX = pose.hip[0], hipY = pose.hip[1] + bob, shX = pose.sh[0] + lean, shY = pose.sh[1] + bob;
+    // legs: [joint x, joint y, hind?, near?, phase offset]
+    const LEGS = [[hipX + 4, hipY, true, false, 0.5], [shX + 3, shY, false, false, 0], [hipX, hipY, true, true, 0], [shX, shY, false, true, 0.5]];
+    const legPos = L => {
+      const [jx, , hind, near, off] = L;
+      let fx = jx + (hind ? -1 : 1), fy = 0;
+      if (!four && hind) fx = jx + (near ? 3 : 8);
+      if (gait && four) {
+        const stride = gait === 2 ? 20 : 12, lift = gait === 2 ? 6 : 3;
+        const q = ((ph + off + (gait === 2 && !hind ? 0.25 : 0)) % 1 + 1) % 1;
+        if (q < 0.55) fx += stride / 2 - stride * q / 0.55;
+        else { const u = (q - 0.55) / 0.45; fx += -stride / 2 + stride * u; fy = -Math.sin(Math.PI * u) * lift; }
+      }
+      if (s === 'paw' && !hind && near) { const q = (e.st % 16) / 16; fx = jx + 9 - q * 15; fy = -Math.max(0, Math.sin(q * Math.PI)) * 7; }
+      if (s === 'skid' && !hind) fx = jx + 10;
+      if (s === 'skid' && hind) fx = jx - 3;
+      return [fx, fy];
+    };
+    // plantigrade legs: thick thigh under an armour cap, a narrower shin, a big flat paw with three steel claws
+    const drawLeg = L => {
+      const [jx, jy, hind, near] = L, [fx, fy] = legPos(L);
+      const ax = sx(jx), ay = sx(jy), ank = sx(4);
+      const k = knee(ax, ay, sx(fx), sx(fy) - ank, sx(hind ? 9.5 : 9), sx(9), hind ? -0.6 : 0.6), kx = k[0], ky = k[1], px = k[2], py = k[3];
+      const c = near ? BLG : BLGD, hi = near ? BLGL : null;
+      limb([kx, ky, px, py + ank - 2], sx(near ? 6 : 5), c, hi);
+      limb([ax, ay, kx, ky], sx(near ? 8 : 7), c, hi);
+      const tw = sx(10), th = sx(7), tx = Math.round(lerp(ax, kx, 0.3)) - (tw >> 1), ty = Math.round(lerp(ay, ky, 0.3)) - (th >> 1);
+      blob([[tx, ty + 1, tw, th - 1], [tx + 1, ty, tw - 2, 1]], near ? A : AD);
+      R(tx + 1, ty, tw - 2, 1, near ? AL : A); R(tx, ty + th - 1, tw, 1, near ? AD : ADD); if (near) R(tx + 2, ty + 2, 1, 1, METL);
+      joint(kx, ky, METDD, near ? METL : METD);
+      const pw = sx(11), phh = sx(4), pxx = Math.round(px) - (pw >> 1) + 1, pyy = Math.round(py) + ank - phh;
+      blob([[pxx, pyy, pw, phh], [pxx + 1, pyy - 1, pw - 4, 1]], near ? METDD : '#262b33');
+      R(pxx + 1, pyy - 1, pw - 4, 1, near ? METD : METDD); R(pxx + 1, pyy, pw - 2, 1, near ? METD : METDD);
+      for (let i = 0; i < 3; i++) R(pxx + pw, pyy + i * (phh > 4 ? 2 : 1) + 1, 2, 1, near ? TEETH : METL);
+    };
+    // standing up, the front legs are arms: [elbow, paw] per pose
+    const trail = s === 'swipe' && e.st < 12;
+    const armPts = (near) => {
+      let ex, ey, px, py;
+      const m = arms;
+      if (m === 'raise') [ex, ey, px, py] = near ? [-3, -55, 0, -67] : [12, -56, 16, -70];
+      else if (m === 'swipe' && near) {
+        const k = clamp(e.st / 6, 0, 1), a = swipeAng(k);
+        px = shX + Math.cos(a) * 27; py = shY + Math.sin(a) * 27; ex = shX + Math.cos(a - 0.35) * 14; ey = shY + Math.sin(a - 0.35) * 14;
+        return [ex, ey, px, py];
+      } else if (m === 'swipe') [ex, ey, px, py] = [12, -56, 16, -70];
+      else if (m === 'roar') [ex, ey, px, py] = near ? [14, -53, 21, -63 + (t % 6 < 3 ? 0 : 1)] : [-4, -54, -3, -66 + (t % 6 < 3 ? 1 : 0)];
+      else if (m === 'hold') [ex, ey, px, py] = near ? [12, -55, 8, -68] : [5, -56, 1, -68];
+      else if (m === 'throw') [ex, ey, px, py] = near ? [15, -48, 26, -45] : [13, -50, 24, -48];
+      else [ex, ey, px, py] = near ? [10, -34, 14, -22] : [12, -35, 17, -23];
+      return [ex + lean, ey + bob, px + lean, py + bob];
+    };
+    const drawArm = near => {
+      const [ex, ey, px, py] = armPts(near), jx = shX + (near ? 0 : 3), jy = shY - (near ? 0 : 2);
+      const c = near ? BLG : BLGD, hi = near ? BLGL : null;
+      limb([sx(ex), sx(ey), sx(px), sx(py)], sx(near ? 6 : 5), c, hi);
+      limb([sx(jx), sx(jy), sx(ex), sx(ey)], sx(near ? 7 : 6), c, hi);
+      const cw = sx(9), ch = sx(6), cx = sx(lerp(jx, ex, 0.3)) - (cw >> 1), cy = sx(lerp(jy, ey, 0.3)) - (ch >> 1);
+      blob([[cx, cy, cw, ch]], near ? A : AD); R(cx, cy, cw, 1, near ? AL : A);
+      joint(sx(ex), sx(ey), METDD, near ? METL : METD);
+      // paw + claws pointing along the forearm
+      const d = Math.hypot(px - ex, py - ey) || 1, ux = (px - ex) / d, uy = (py - ey) / d, pw = sx(8);
+      const qx = sx(px) - (pw >> 1), qy = sx(py) - (pw >> 1);
+      blob([[qx, qy + 1, pw, pw - 2], [qx + 1, qy, pw - 2, pw]], near ? MET : METD); R(qx + 1, qy, pw - 2, 1, near ? METL : MET);
+      R(qx + 1, qy + pw - 2, pw - 2, 1, near ? METD : METDD); R(qx + (pw >> 1) - 1, qy + (pw >> 1) - 1, 2, 2, METDD);
+      const cl = near ? TEETH : METL;
+      for (let i = -1; i <= 1; i++) {
+        const bx = sx(px) + ux * (pw / 2) - uy * i * 2.5, by = sx(py) + uy * (pw / 2) + ux * i * 2.5;
+        pl(bx, by, bx + ux * 3, by + uy * 3, 1, cl);
+      }
+      // claw trails while swiping
+      if (trail && near && !FLASH) {
+        const k = clamp(e.st / 6, 0, 1);
+        for (let i = 0; i < 3; i++) arcDots(sx(shX), sx(shY), sx(22 + i * 4), swipeAng(Math.max(0, k - 0.7)), swipeAng(k), 10, i === 1 ? '#ffffff' : '#ffe9a0');
+      }
+    };
+    // far side: hind leg, front leg or arm
+    drawLeg(LEGS[0]);
+    if (four) drawLeg(LEGS[1]); else drawArm(false);
+    // stubby tail and two exhaust pipes on the back
+    const pr = pose.prof;
+    blob([[sx(pr[0][0]) - 3, sx(pr[0][1]) + 2 + bob, 4, 4]], AD);
+    const pipeX = sx(up ? -9 : -16), pipeY = up ? sx(-44) + bob : sx(-36) + bob;
+    for (let i = 0; i < 2; i++) { const px = pipeX + i * 4 - (up ? 4 : 0), py = pipeY - i * 2; RO(px, py - sx(5), 3, sx(6), METDD); R(px, py - sx(5), 3, 1, METL); }
+    // body: metal frame below, scalloped armour plates on top (on the back when upright), rivets along the edge
+    const prof = pr.map(q => [sx(q[0]), sx(q[1]), sx(q[2])]);
+    colBody(prof, () => bob, METL, MET, METD, 1, 2);
+    const x0 = prof[0][0], x1 = prof[prof.length - 1][0], pw = sx(9), frac = four ? 0.55 : up ? 0.3 : 0.5;
+    for (let x = x0; x <= x1; x++) {
+      const tp = topAt(x), bt = botAt(x), u = ((x - x0) % pw) / pw;
+      let dep = Math.round((bt - tp) * frac) + Math.round(Math.sin(u * Math.PI) * 2);
+      if (up && x < sx(-7)) dep = bt - tp - 3;
+      R(x, tp, 1, dep, A); R(x, tp, 1, 1, AL); R(x, tp + 1, 1, 1, u < 0.5 ? AL : A); R(x, tp + dep - 1, 1, 1, AD);
+      if (u * pw < 1 && x > x0 + 1 && x < x1 - 1) { R(x, tp + 1, 1, dep - 1, ADD); R(x + 1, tp + 2, 1, dep - 4, AL); }
+      if (Math.round(u * pw) === (pw >> 1) && x > x0 + 2 && x < x1 - 2) R(x, tp + dep - 3, 1, 1, METL);
+      // standing up, the belly shows: rounded steel plates (a seam, a lit edge) with a lighter middle
+      if (!four) {
+        if (x > x0 + 2 && x < x1 - 2) R(x, tp + dep + 1, 1, Math.max(0, bt - tp - dep - 4), x > sx(-2) && x < sx(8) ? METL : MET);
+        for (const k of [10, 17, 24]) { const yy = sx(-k) + bob; if (yy > tp + dep + 1 && yy < bt - 2) { R(x, yy, 1, 1, METD); R(x, yy + 1, 1, 1, METL); } }
+      }
     }
-    if (s === 'paw' && !hind && near) { const q = (e.st % 16) / 16; fx = jx + 9 - q * 15; fy = -Math.max(0, Math.sin(q * Math.PI)) * 7; }
-    if (s === 'skid' && !hind) fx = jx + 10;
-    if (s === 'skid' && hind) fx = jx - 3;
-    return [fx, fy];
-  };
-  // plantigrade legs: thick thigh under an armour cap, a narrower shin, a big flat paw with three steel claws
-  const drawLeg = L => {
-    const [jx, jy, hind, near] = L, [fx, fy] = legPos(L);
-    const ax = sx(jx), ay = sx(jy), ank = sx(4);
-    const k = knee(ax, ay, sx(fx), sx(fy) - ank, sx(hind ? 9.5 : 9), sx(9), hind ? -0.6 : 0.6), kx = k[0], ky = k[1], px = k[2], py = k[3];
-    const c = near ? BLG : BLGD, hi = near ? BLGL : null;
-    limb([kx, ky, px, py + ank - 2], sx(near ? 6 : 5), c, hi);
-    limb([ax, ay, kx, ky], sx(near ? 8 : 7), c, hi);
-    const tw = sx(10), th = sx(7), tx = Math.round(lerp(ax, kx, 0.3)) - (tw >> 1), ty = Math.round(lerp(ay, ky, 0.3)) - (th >> 1);
-    blob([[tx, ty + 1, tw, th - 1], [tx + 1, ty, tw - 2, 1]], near ? A : AD);
-    R(tx + 1, ty, tw - 2, 1, near ? AL : A); R(tx, ty + th - 1, tw, 1, near ? AD : ADD); if (near) R(tx + 2, ty + 2, 1, 1, METL);
-    joint(kx, ky, METDD, near ? METL : METD);
-    const pw = sx(11), phh = sx(4), pxx = Math.round(px) - (pw >> 1) + 1, pyy = Math.round(py) + ank - phh;
-    blob([[pxx, pyy, pw, phh], [pxx + 1, pyy - 1, pw - 4, 1]], near ? METDD : '#262b33');
-    R(pxx + 1, pyy - 1, pw - 4, 1, near ? METD : METDD); R(pxx + 1, pyy, pw - 2, 1, near ? METD : METDD);
-    for (let i = 0; i < 3; i++) R(pxx + pw, pyy + i * (phh > 4 ? 2 : 1) + 1, 2, 1, near ? TEETH : METL);
-  };
-  // standing up, the front legs are arms: [elbow, paw] per pose
-  const trail = s === 'swipe' && e.st < 12;
-  const armPts = (near) => {
-    let ex, ey, px, py;
-    const m = arms;
-    if (m === 'raise') [ex, ey, px, py] = near ? [-3, -55, 0, -67] : [12, -56, 16, -70];
-    else if (m === 'swipe' && near) {
-      const k = clamp(e.st / 6, 0, 1), a = swipeAng(k);
-      px = shX + Math.cos(a) * 27; py = shY + Math.sin(a) * 27; ex = shX + Math.cos(a - 0.35) * 14; ey = shY + Math.sin(a - 0.35) * 14;
-      return [ex, ey, px, py];
-    } else if (m === 'swipe') [ex, ey, px, py] = [12, -56, 16, -70];
-    else if (m === 'roar') [ex, ey, px, py] = near ? [14, -53, 21, -63 + (t % 6 < 3 ? 0 : 1)] : [-4, -54, -3, -66 + (t % 6 < 3 ? 1 : 0)];
-    else if (m === 'hold') [ex, ey, px, py] = near ? [12, -55, 8, -68] : [5, -56, 1, -68];
-    else if (m === 'throw') [ex, ey, px, py] = near ? [15, -48, 26, -45] : [13, -50, 24, -48];
-    else [ex, ey, px, py] = near ? [10, -34, 14, -22] : [12, -35, 17, -23];
-    return [ex + lean, ey + bob, px + lean, py + bob];
-  };
-  const drawArm = near => {
-    const [ex, ey, px, py] = armPts(near), jx = shX + (near ? 0 : 3), jy = shY - (near ? 0 : 2);
-    const c = near ? BLG : BLGD, hi = near ? BLGL : null;
-    limb([sx(ex), sx(ey), sx(px), sx(py)], sx(near ? 6 : 5), c, hi);
-    limb([sx(jx), sx(jy), sx(ex), sx(ey)], sx(near ? 7 : 6), c, hi);
-    const cw = sx(9), ch = sx(6), cx = sx(lerp(jx, ex, 0.3)) - (cw >> 1), cy = sx(lerp(jy, ey, 0.3)) - (ch >> 1);
-    blob([[cx, cy, cw, ch]], near ? A : AD); R(cx, cy, cw, 1, near ? AL : A);
-    joint(sx(ex), sx(ey), METDD, near ? METL : METD);
-    // paw + claws pointing along the forearm
-    const d = Math.hypot(px - ex, py - ey) || 1, ux = (px - ex) / d, uy = (py - ey) / d, pw = sx(8);
-    const qx = sx(px) - (pw >> 1), qy = sx(py) - (pw >> 1);
-    blob([[qx, qy + 1, pw, pw - 2], [qx + 1, qy, pw - 2, pw]], near ? MET : METD); R(qx + 1, qy, pw - 2, 1, near ? METL : MET);
-    R(qx + 1, qy + pw - 2, pw - 2, 1, near ? METD : METDD); R(qx + (pw >> 1) - 1, qy + (pw >> 1) - 1, 2, 2, METDD);
-    const cl = near ? TEETH : METL;
-    for (let i = -1; i <= 1; i++) {
-      const bx = sx(px) + ux * (pw / 2) - uy * i * 2.5, by = sx(py) + uy * (pw / 2) + ux * i * 2.5;
-      pl(bx, by, bx + ux * 3, by + uy * 3, 1, cl);
+    if (robo) for (let i = 0; i < 3; i++) { // gold spikes along the hump
+      const kx = sx(four ? -10 + i * 7 : -10 + i * 5), ky = topAt(kx);
+      blob([[kx - 1, ky - 3, 3, 3], [kx, ky - 5, 1, 2]], A); R(kx, ky - 5, 1, 2, AL);
     }
-    // claw trails while swiping
-    if (trail && near && !FLASH) {
-      const k = clamp(e.st / 6, 0, 1);
-      for (let i = 0; i < 3; i++) arcDots(sx(shX), sx(shY), sx(22 + i * 4), swipeAng(Math.max(0, k - 0.7)), swipeAng(k), 10, i === 1 ? '#ffffff' : '#ffe9a0');
+    // belly vents
+    const vx = sx(four ? -8 : -2), vy = botAt(vx) - sx(5);
+    for (let i = 0; i < 3; i++) R(vx + i * 3, vy, 2, sx(3), METDD);
+    // the chest light: a blinking red lamp; robo bear: a big glowing core (cyan, red when hurt)
+    if (robo) {
+      const cxp = sx(four ? 9 : 5), cyp = Math.round(lerp(topAt(cxp), botAt(cxp), 0.62)), pulse = (Math.sin(t * 0.15) + 1) / 2;
+      RO(cxp - 3, cyp - 3, 7, 7, METDD);
+      if (!FLASH) { ctx.fillStyle = ph2 ? 'rgba(255,80,60,' + (0.25 + pulse * 0.25).toFixed(2) + ')' : 'rgba(110,240,255,' + (0.25 + pulse * 0.25).toFixed(2) + ')'; ctx.fillRect(cxp - 5, cyp - 5, 11, 11); }
+      R(cxp - 2, cyp - 2, 5, 5, ph2 ? EVIL : '#6ff0ff'); R(cxp - 1, cyp - 1, 2, 2, '#ffffff');
+    } else {
+      const cxp = sx(four ? 9 : 5), cyp = Math.round(lerp(topAt(cxp), botAt(cxp), 0.66));
+      RO(cxp - 2, cyp - 2, 5, 4, METDD); R(cxp - 1, cyp - 1, 3, 2, (t >> 4) % 2 ? EVIL : '#ff8a80');
     }
+    // head
+    const hd = (robo ? ROBO_HEAD : BEAR_HEAD)[headI];
+    const nx = sx(pose.neck[0] + lean), ny = sx(pose.neck[1]) + bob + hdy;
+    sp(hd, nx, ny);
+    const flash = s === 'rear' || s === 'paw' || s === 'lift' || (s === 'roar' && e.st > 10) || (s === 'dying' && e.st % 16 < 8);
+    if (flash && !FLASH) {
+      const on = (e.st >> 2) % 2, ex2 = nx + 5, ey2 = ny - 9 - (robo ? 2 : 0);
+      ctx.fillStyle = 'rgba(255,70,50,0.45)'; ctx.fillRect(ex2 - 2, ey2 - 3, 9, 6);
+      R(ex2, ey2 - 1, 5, 2, on ? '#ffffff' : EVIL); R(ex2 + 1, ey2 - 2, 3, 4, on ? '#ffffff' : EVIL);
+    }
+    if (s === 'paw' && e.st % 16 < 9 && !FLASH) { ctx.fillStyle = 'rgba(235,240,245,0.75)'; const q = e.st % 16; circ(nx + 21 + (robo ? 2 : 0) + q, ny - 8 - q * 0.3, 1.5 + q * 0.3); }
+    // near side
+    if (four) drawLeg(LEGS[3]); else drawArm(true);
+    drawLeg(LEGS[2]);
+    if (hold) drawHeld(sx(4) + lean, sx(-75) + bob, hold);
   };
-  // far side: hind leg, front leg or arm
-  drawLeg(LEGS[0]);
-  if (four) drawLeg(LEGS[1]); else drawArm(false);
-  // stubby tail and two exhaust pipes on the back
-  const pr = pose.prof;
-  blob([[sx(pr[0][0]) - 3, sx(pr[0][1]) + 2 + bob, 4, 4]], AD);
-  const pipeX = sx(up ? -9 : -16), pipeY = up ? sx(-44) + bob : sx(-36) + bob;
-  for (let i = 0; i < 2; i++) { const px = pipeX + i * 4 - (up ? 4 : 0), py = pipeY - i * 2; RO(px, py - sx(5), 3, sx(6), METDD); R(px, py - sx(5), 3, 1, METL); }
-  // body: metal frame below, scalloped armour plates on top (on the back when upright), rivets along the edge
-  const prof = pr.map(q => [sx(q[0]), sx(q[1]), sx(q[2])]);
-  colBody(prof, () => bob, METL, MET, METD, 1, 2);
-  const x0 = prof[0][0], x1 = prof[prof.length - 1][0], pw = sx(9), frac = four ? 0.55 : up ? 0.3 : 0.5;
-  for (let x = x0; x <= x1; x++) {
-    const tp = topAt(x), bt = botAt(x), u = ((x - x0) % pw) / pw;
-    let dep = Math.round((bt - tp) * frac) + Math.round(Math.sin(u * Math.PI) * 2);
-    if (up && x < sx(-7)) dep = bt - tp - 3;
-    R(x, tp, 1, dep, A); R(x, tp, 1, 1, AL); R(x, tp + 1, 1, 1, u < 0.5 ? AL : A); R(x, tp + dep - 1, 1, 1, AD);
-    if (u * pw < 1 && x > x0 + 1 && x < x1 - 1) { R(x, tp + 1, 1, dep - 1, ADD); R(x + 1, tp + 2, 1, dep - 4, AL); }
-    if (Math.round(u * pw) === (pw >> 1) && x > x0 + 2 && x < x1 - 2) R(x, tp + dep - 3, 1, 1, METL);
-    // standing up, the belly shows: rounded steel plates (a seam, a lit edge) with a lighter middle
-    if (!four) {
-      if (x > x0 + 2 && x < x1 - 2) R(x, tp + dep + 1, 1, Math.max(0, bt - tp - dep - 4), x > sx(-2) && x < sx(8) ? METL : MET);
-      for (const k of [10, 17, 24]) { const yy = sx(-k) + bob; if (yy > tp + dep + 1 && yy < bt - 2) { R(x, yy, 1, 1, METD); R(x, yy + 1, 1, 1, METL); } }
-    }
-  }
-  if (robo) for (let i = 0; i < 3; i++) { // gold spikes along the hump
-    const kx = sx(four ? -10 + i * 7 : -10 + i * 5), ky = topAt(kx);
-    blob([[kx - 1, ky - 3, 3, 3], [kx, ky - 5, 1, 2]], A); R(kx, ky - 5, 1, 2, AL);
-  }
-  // belly vents
-  const vx = sx(four ? -8 : -2), vy = botAt(vx) - sx(5);
-  for (let i = 0; i < 3; i++) R(vx + i * 3, vy, 2, sx(3), METDD);
-  // the chest light: a blinking red lamp; robo bear: a big glowing core (cyan, red when hurt)
-  if (robo) {
-    const cxp = sx(four ? 9 : 5), cyp = Math.round(lerp(topAt(cxp), botAt(cxp), 0.62)), pulse = (Math.sin(t * 0.15) + 1) / 2;
-    RO(cxp - 3, cyp - 3, 7, 7, METDD);
-    if (!FLASH) { ctx.fillStyle = ph2 ? 'rgba(255,80,60,' + (0.25 + pulse * 0.25).toFixed(2) + ')' : 'rgba(110,240,255,' + (0.25 + pulse * 0.25).toFixed(2) + ')'; ctx.fillRect(cxp - 5, cyp - 5, 11, 11); }
-    R(cxp - 2, cyp - 2, 5, 5, ph2 ? EVIL : '#6ff0ff'); R(cxp - 1, cyp - 1, 2, 2, '#ffffff');
-  } else {
-    const cxp = sx(four ? 9 : 5), cyp = Math.round(lerp(topAt(cxp), botAt(cxp), 0.66));
-    RO(cxp - 2, cyp - 2, 5, 4, METDD); R(cxp - 1, cyp - 1, 3, 2, (t >> 4) % 2 ? EVIL : '#ff8a80');
-  }
-  // head
-  const hd = (robo ? ROBO_HEAD : BEAR_HEAD)[headI];
-  const nx = sx(pose.neck[0] + lean), ny = sx(pose.neck[1]) + bob + hdy;
-  sp(hd, nx, ny);
-  const flash = s === 'rear' || s === 'paw' || s === 'lift' || (s === 'roar' && e.st > 10) || (s === 'dying' && e.st % 16 < 8);
-  if (flash && !FLASH) {
-    const on = (e.st >> 2) % 2, ex2 = nx + 5, ey2 = ny - 9 - (robo ? 2 : 0);
-    ctx.fillStyle = 'rgba(255,70,50,0.45)'; ctx.fillRect(ex2 - 2, ey2 - 3, 9, 6);
-    R(ex2, ey2 - 1, 5, 2, on ? '#ffffff' : EVIL); R(ex2 + 1, ey2 - 2, 3, 4, on ? '#ffffff' : EVIL);
-  }
-  if (s === 'paw' && e.st % 16 < 9 && !FLASH) { ctx.fillStyle = 'rgba(235,240,245,0.75)'; const q = e.st % 16; circ(nx + 21 + (robo ? 2 : 0) + q, ny - 8 - q * 0.3, 1.5 + q * 0.3); }
-  // near side
-  if (four) drawLeg(LEGS[3]); else drawArm(true);
-  drawLeg(LEGS[2]);
-  if (hold) drawHeld(sx(4) + lean, sx(-75) + bob, hold);
-  FLASH = false; ctx.restore();
+  const blink = s === 'dying' && e.st % 12 < 2;
+  if (robo) paintGlintPieces(e, body, glintTint(e) || (blink ? GLINT_TINT : 0));
+  else { FLASH = e.hitT > 0 || blink; body(); FLASH = false; }
+  ctx.restore();
 }
 
 function drawHeld(x, y, k) {
@@ -12549,9 +12610,13 @@ function rig(e) {
 // sprite s with its rest point (ax, ay) placed at (x, y), turned by ang (0 = as painted, pixel-exact)
 function part(s, x, y, ang, ax, ay) {
   const img = FLASH ? s.white : s.img;
-  if (Math.abs(ang) < 0.03) { ctx.drawImage(img, Math.round(x + s.x0 - ax), Math.round(y + s.y0 - ay)); return; }
+  if (Math.abs(ang) < 0.03) {
+    const X = Math.round(x + s.x0 - ax), Y = Math.round(y + s.y0 - ay);
+    ctx.drawImage(img, X, Y); if (GLINT) glintOver(s.white, X, Y);
+    return;
+  }
   ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.rotate(ang);
-  ctx.drawImage(img, s.x0 - ax, s.y0 - ay);
+  ctx.drawImage(img, s.x0 - ax, s.y0 - ay); if (GLINT) glintOver(s.white, s.x0 - ax, s.y0 - ay);
   ctx.restore();
 }
 // a pixel disc (crisp, no anti-aliasing)
@@ -12611,7 +12676,7 @@ function drawTorso(e, P) {
   const s = e.ph2 ? SPR.torso2 : SPR.torso;
   ctx.save(); ctx.translate(Math.round(P.hip[0]), Math.round(P.hip[1]) + P.br);
   if (Math.abs(P.th) >= 0.03) ctx.rotate(P.th);
-  ctx.drawImage(FLASH ? s.white : s.img, s.x0 - HIP[0], s.y0 - HIP[1]);
+  ctx.drawImage(FLASH ? s.white : s.img, s.x0 - HIP[0], s.y0 - HIP[1]); if (GLINT) glintOver(s.white, s.x0 - HIP[0], s.y0 - HIP[1]);
   const cx = CORE[0] - HIP[0], cy = CORE[1] - HIP[1];
   if (!FLASH) {
     // warning light on the hump
@@ -12683,17 +12748,17 @@ function drawBear(e) {
   const P = e.P || rig(e);
   ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y));
   drawShadow(e);
-  // hits flash it white for 2 frames, at most every 24 (a flash per hit strobes at the H.M.G.'s 15 shots a second)
-  if (e.hitT >= 3 && G.t - (e.flashAt ?? -99) >= 24) e.flashAt = G.t;
-  FLASH = G.t - (e.flashAt ?? -99) < 2;
-  drawLeg(P, 1);
-  if (!e.lost.pawF) drawArm(P, 1);
-  drawLeg(P, 0);
-  drawTorso(e, P);
-  drawHead(e, P);
-  if (!e.lost.pawN) drawArm(P, 0);
-  if (!e.lost.paul) part(e.ph2 ? SPR.paul2 : SPR.paul, P.sh[0][0], P.sh[0][1] + P.br, P.th, SH[0][0], SH[0][1]);
-  FLASH = false;
+  // a hit: it glints, piece by piece (src/engine.js). A white blink of it, even held to twice a second, was over the
+  // limit for photosensitive players together with the screen shake of its attacks.
+  paintGlintPieces(e, () => {
+    drawLeg(P, 1);
+    if (!e.lost.pawF) drawArm(P, 1);
+    drawLeg(P, 0);
+    drawTorso(e, P);
+    drawHead(e, P);
+    if (!e.lost.pawN) drawArm(P, 0);
+    if (!e.lost.paul) part(e.ph2 ? SPR.paul2 : SPR.paul, P.sh[0][0], P.sh[0][1] + P.br, P.th, SH[0][0], SH[0][1]);
+  });
   drawBearFx(e, P);
   ctx.restore();
 }
@@ -23126,7 +23191,8 @@ function pose(e) {
 // ============================================================
 // Drawing
 // ============================================================
-function part(s, x, y, white) { ctx.drawImage(s.img, Math.round(x + s.x0), Math.round(y + s.y0)); if (white) { ctx.globalAlpha = 0.5; ctx.drawImage(s.white, Math.round(x + s.x0), Math.round(y + s.y0)); ctx.globalAlpha = 1; } }
+// white: how much of its hit-flash copy goes over it (the boss's glint, src/engine.js glintTint)
+function part(s, x, y, white) { ctx.drawImage(s.img, Math.round(x + s.x0), Math.round(y + s.y0)); if (white) { const a = ctx.globalAlpha; ctx.globalAlpha = a * white; ctx.drawImage(s.white, Math.round(x + s.x0), Math.round(y + s.y0)); ctx.globalAlpha = a; } }
 
 // the mouth's cavity at gape k (design coordinates, offset ox, oy): a dark maw with a ribbed roof, the white-hot
 // throat and the intake fan silhouetted in it
@@ -23309,7 +23375,9 @@ function drawLakeFx(e, P, wl) {
 }
 
 function drawWhale(e) {
-  const P = e.P || pose(e), wh = e.hitT > 2 && e.state !== 'dying', t = G.t;
+  // a hit: it glints (src/engine.js): it turned half white at every hit, eight times a second under fire, on a
+  // sixth of the picture
+  const P = e.P || pose(e), wh = glintTint(e), t = G.t;
   const wl = e.y - AY + LY;                       // the lava surface (world y)
   drawMarks(e);
   drawLakeFx(e, P, wl);
@@ -35410,26 +35478,27 @@ function drawCaptain(e) {
   const x = Math.round(e.x), y = Math.round(e.y - 14), tell = e.state === 'tell', t = e.t || 0, f = e.face || -1;
   const k = tellK(e), ph = Math.floor(t / 8) % 6, hatUp = tell && k > 0.25 && k < 0.95 ? 1 : 0;
   if (tell && k > 0.3 && e.targetX != null) { const g = L4.gun(e); for (const dy of [-28, 0, 28]) aimDots(g.x, g.y, e.targetX, e.targetY + dy, t, (k - 0.3) / 0.55, 12); }
-  FLASH = e.hitT > 0;
+  // a hit: the Ink Captain glints (src/engine.js, paintGlint): a white blink of it covers 2400 px2
   ctx.save(); ctx.translate(x, y); ctx.scale(f, 1);
-  if (!FLASH) glow(-34, -1, 6 + Math.sin(t * 0.2) * 1.5, '#9ef6ff', 0.4);
-  blit(capSprite(ph, hatUp), 0, 0);
-  if (!FLASH) {
-    // bubbles rising in the ink tanks, fast and glowing while it gets ready
-    for (const [tx, top] of [[-21, -20], [-9, -17]]) {
-      if (tell) glow(tx, -16, 10, '#b46cff', 0.25 + 0.35 * k);
-      for (let i = 0; i < (tell ? 4 : 2); i++) {
-        const sp = tell ? 0.5 : 0.18, yy = -11 - ((t * sp + i * 11 + tx + 40) % (-11 - top + 1));
-        ctx.fillStyle = '#e8d2ff'; ctx.fillRect(tx - 2 + ((i * 3 + tx) & 3), Math.round(yy), 1, 1);
+  paintGlint(e, () => {
+    if (!FLASH) glow(-34, -1, 6 + Math.sin(t * 0.2) * 1.5, '#9ef6ff', 0.4);
+    blit(capSprite(ph, hatUp), 0, 0);
+    if (!FLASH) {
+      // bubbles rising in the ink tanks, fast and glowing while it gets ready
+      for (const [tx, top] of [[-21, -20], [-9, -17]]) {
+        if (tell) glow(tx, -16, 10, '#b46cff', 0.25 + 0.35 * k);
+        for (let i = 0; i < (tell ? 4 : 2); i++) {
+          const sp = tell ? 0.5 : 0.18, yy = -11 - ((t * sp + i * 11 + tx + 40) % (-11 - top + 1));
+          ctx.fillStyle = '#e8d2ff'; ctx.fillRect(tx - 2 + ((i * 3 + tx) & 3), Math.round(yy), 1, 1);
+        }
       }
+      // the ink funnel glows purple
+      if (tell) { glow(25, 11, 5 + 9 * k, '#b46cff', 0.3 + 0.45 * k); ctx.fillStyle = '#e6ccff'; ctx.fillRect(25, 10, 2, 2); }
+      // the eye glows
+      glow(20, -7.5, tell ? 10 : 7, '#ff4a3a', tell ? 0.5 : 0.3);
     }
-    // the ink funnel glows purple
-    if (tell) { glow(25, 11, 5 + 9 * k, '#b46cff', 0.3 + 0.45 * k); ctx.fillStyle = '#e6ccff'; ctx.fillRect(25, 10, 2, 2); }
-    // the eye glows
-    glow(20, -7.5, tell ? 10 : 7, '#ff4a3a', tell ? 0.5 : 0.3);
-  }
+  });
   ctx.restore();
-  FLASH = false;
   if (tell) bang(x + f * 14, y - 54, t, 'INK!');
 }
 
@@ -36284,7 +36353,8 @@ L4.bossArt = {
 // ============================================================
 let GA = 1;                                   // the boss's own alpha (it fades out at the very end of the defeat)
 function blit(s, x, y) { ctx.drawImage(s.img, Math.round(x) + s.x0, Math.round(y) + s.y0); }
-function part(s, x, y, white) { blit(s, x, y); if (white) { ctx.globalAlpha = 0.55 * GA; ctx.drawImage(s.white, Math.round(x) + s.x0, Math.round(y) + s.y0); ctx.globalAlpha = GA; } }
+// white: how much of its hit-flash copy goes over it (the boss's glint, src/engine.js glintTint)
+function part(s, x, y, white) { blit(s, x, y); if (white) { ctx.globalAlpha = white * GA; ctx.drawImage(s.white, Math.round(x) + s.x0, Math.round(y) + s.y0); ctx.globalAlpha = GA; } }
 function dsc(set, x, y, r) { const s = set[clamp(Math.round(r * 2) - 3, 0, set.length - 1)]; ctx.drawImage(s.img, Math.round(x) + s.x0, Math.round(y) + s.y0); }
 // crisp pixel ellipse, crisp pixel disc
 function pell(cx, cy, rx, ry, col) {
@@ -36435,7 +36505,7 @@ function drawArm(e, i, ox, oy, st, i0 = 0) {
   drawChain(PTS, n, S, i0);
   drawCups(PTS, n, side, S.cup, Math.max(1, i0));
   if (hot > 0) { ctx.globalAlpha = hot * GA; drawChain(PTS, n, Ar.H, i0); ctx.globalAlpha = GA; lit(() => { for (let j = 3; j < n; j += 4) glow(PTS[j].x, PTS[j].y, 8 + PTS[j].r, '#ff7a20', 0.25 * hot); }); }
-  if (st.white) { ctx.globalAlpha = 0.5 * GA; drawChain(PTS, n, Ar.W, i0); ctx.globalAlpha = GA; }
+  if (st.white) { ctx.globalAlpha = st.white * GA; drawChain(PTS, n, Ar.W, i0); ctx.globalAlpha = GA; }
   return PTS[n - 1];
 }
 
@@ -36503,7 +36573,9 @@ function drawOcto(e) {
   const jit = low && G.t % 47 < 3 ? (G.t & 1 ? 1 : -1) : dying && dt < 30 ? (dt & 2 ? 1 : -1) : 0;
   const ox = Math.round(e.x) + jit, oy = Math.round(e.y);
   const dir = e.targetX > e.x ? 1 : -1, armI = dir < 0 ? 0 : 4;
-  const st = { dying, dt, low, tell, k, row: e.targetY, dir, armI, white: e.hitT > 0 && !dying };
+  // a hit: it glints (src/engine.js): it turned half white at every hit, up to fifteen times a second, on a sixth of
+  // the picture; a hit on the dome glints the dome as faintly
+  const st = { dying, dt, low, tell, k, row: e.targetY, dir, armI, white: glintTint(e) };
   if (tell === 'arm') drawRow(e, k);
   GA = dying && dt > 84 ? clamp(1 - (dt - 84) / 36, 0, 1) : 1;
   ctx.save(); ctx.globalAlpha = GA;
@@ -36517,8 +36589,9 @@ function drawOcto(e) {
     if (i === STUB && low) stubTip = { x: tip.x, y: tip.y };
   }
   part(Ar.body[low ? 1 : 0], ox, oy, st.white);
-  part(Ar.dome[low ? 1 : 0], ox, oy, st.white || e.domeT > 6);
-  if (e.domeT > 0) lit(() => { glow(ox + DOMEC[0], oy + DOMEC[1], 14 + e.domeT, '#9ff6ff', 0.06 * e.domeT); });
+  part(Ar.dome[low ? 1 : 0], ox, oy, st.white);
+  // a shot on the glass: its sparks, the x2 and the dome's glint show it. The cyan glow it also had came and went at
+  // every hit, up to six times a second over 1700 px2; even faint, on top of the glint it was too bright: gone
   // exhaust: bubbles out of both stacks (smoky puffs when damaged)
   for (let s = 0; s < 2; s++) {
     const tx = ox + STACKS[s][2], ty = oy + STACKS[s][3];
@@ -36720,7 +36793,6 @@ function weakSpot(e) {
     if (b.oceanTorpedo && b.onHit) b.onHit(b, e);       // its blast does the other 8
     damageEnemy(e, d); e.domeDmg = (e.domeDmg || 0) + (b.oceanTorpedo ? 16 : d);
     sparks(b.x, b.y, 4, '#c4f6ff'); L4.bubbles(b.x, b.y, 3); sfx.glass();
-    e.domeT = 10;
     if (G.t - (e.x2T || -99) > 14) { e.x2T = G.t; G.texts.push({ x: cx, y: cy - DOMER - 8, s: 'x2', t: 28, c: '#9ff6ff' }); }
     if (e.dead || e.dying) return;
   }
@@ -36789,7 +36861,6 @@ ENEMY_TYPES.megaoctopus = {
   box: e => OCTO_BOX(e),
   update(e) {
     if (baked < STEPS.length) STEPS[baked++]();          // finish painting while it swims in
-    if (e.domeT > 0) e.domeT--;
     if (e.dying) {
       e.timer++; e.y += (174 - e.y) * 0.03;              // it sinks a little, limp (the white flag stays clear of the HUD)
       if (e.timer % 12 === 0) L4.bubbles(e.x + Math.sin(e.timer) * 30, e.y - 12, 12);
@@ -42099,7 +42170,7 @@ function drawMarks(e) {
 
 function drawBoss(e) {
   art();
-  const t = e.t, ox = offX(e), oy = offY(e), by = Math.round(e.by), dk = e.deck - oy, flash = e.hitT > 0;
+  const t = e.t, ox = offX(e), oy = offY(e), by = Math.round(e.by), dk = e.deck - oy;
   drawMarks(e);
   ctx.save(); ctx.translate(ox, oy);
   const squash = e.sx !== 1 || e.sy !== 1;
@@ -42124,7 +42195,9 @@ function drawBoss(e) {
     drawAntenna(i, Math.round(w + dr * [-13, 9, 15][i]), Math.round(dr * [17, 22, 18][i] + Math.abs(w) * 0.3), e.lamp[i], t);
   }
   part(e.ph2 ? A.body2 : A.body, 0, 0);
-  if (e.hitT >= 3) { ctx.globalAlpha = 0.22; ctx.drawImage((e.ph2 ? A.body2 : A.body).white, A.body.x0, A.body.y0); ctx.globalAlpha = 1; }
+  // a hit: it glints (src/engine.js glintTint): a white tint of 22 % at every hit changed 4300 px2 by a tenth of white
+  const gl = glintTint(e);
+  if (gl) { const a = ctx.globalAlpha; ctx.globalAlpha = a * gl; ctx.drawImage((e.ph2 ? A.body2 : A.body).white, A.body.x0, A.body.y0); ctx.globalAlpha = a; }
   // collar lamps
   COLLAR_LAMPS.forEach(([x, y], i) => { if ((Math.floor(t / 5) + i) % 3 === 0 && e.skirt) { ctx.fillStyle = AMBL; ctx.fillRect(x, y, 2, 2); } });
   // the furnace flickering behind the grille; another mouth for ouch / dizzy
@@ -42134,7 +42207,8 @@ function drawBoss(e) {
   if (e.anger > 0) drawAnger(t);
   // the eye: iris, lids, brow
   const ix = EX + Math.round(e.lx), iy = EY + Math.round(e.ly);
-  if (flash) { disc(EX, EY, LR - 1, '#ffd6d1'); }
+  // the lens goes pale with the glint, not at every hit (a full pale lens at every hit flickered 1700 px2)
+  if (gl) { const a = ctx.globalAlpha; ctx.globalAlpha = a * gl; disc(EX, EY, LR - 1, '#ffd6d1'); ctx.globalAlpha = a; }
   const ir = e.iris === 'spin' ? A.iris.spin[Math.floor(t / 4) % 4] : A.iris[e.iris];
   ctx.drawImage(ir.img, ix - 15, iy - 15);
   if (e.iris === 'warn' && Math.floor(t / 4) % 2) { ctx.fillStyle = WHITE; ctx.fillRect(ix - 1, iy - 1, 3, 3); }
@@ -42597,7 +42671,8 @@ function stepDying(e) {
   if (st < 50 && st % 4 === 0) sparks(ox + rand(300, 420), oy + rand(90, 190), 3, st % 8 ? BEAML : WHITE);
   // it spins like a top, slower and slower
   if (st === 16) sfx.spin();
-  const u = clamp((st - 16) / 80, 0, 1), c = Math.cos(Math.PI * 2 * 3 * (1 - (1 - u) * (1 - u)));
+  // (one turn: three turns narrowed and widened the whole body five times a second, a flash by the meter)
+  const u = clamp((st - 16) / 80, 0, 1), c = Math.cos(Math.PI * 2 * (1 - (1 - u) * (1 - u)));
   const spin = st < 16 || u >= 1 ? 1 : Math.abs(c) < 0.14 ? (c < 0 ? -0.14 : 0.14) : c;
   // POP! POP! POP! the pods in the hold burst open (off the right edge): glass flies in
   for (const [f, y] of [[62, 150], [72, 108], [82, 182]]) if (st === f) {
@@ -51196,7 +51271,12 @@ const CaveBossArt6 = (() => {
     };
     return {img:make(false),white:make(true),left,top};
   }
-  function draw(p,x=0,y=0,flash=false) {ctx.drawImage(flash?p.white:p.img,Math.round(x+p.left),Math.round(y+p.top));}
+  // flash: how much of the white copy goes over the part (a boss's glint, src/engine.js glintTint; 1: all white)
+  function draw(p,x=0,y=0,flash=0) {
+    const X=Math.round(x+p.left),Y=Math.round(y+p.top);
+    ctx.drawImage(p.img,X,Y);
+    if(flash){const a=ctx.globalAlpha;ctx.globalAlpha=a*flash;ctx.drawImage(p.white,X,Y);ctx.globalAlpha=a;}
+  }
   function pixelLine(x1,y1,x2,y2,col,width=1){
     ctx.fillStyle=col;
     const n=Math.max(1,Math.ceil(Math.max(Math.abs(x2-x1),Math.abs(y2-y1))));
@@ -51326,7 +51406,8 @@ const CaveBossArt6 = (() => {
   function count(e) {
     const t=e.t||0, broken=e.state==='dying', chime=e.state==='chimeWind' || e.state==='chimeStrike';
     const flight=e.state==='flight'||e.state==='intro', f=flight?Math.round(3+3*Math.sin(t*.15)):chime?6:Math.round(2+2*Math.sin(t*.07));
-    const flash=e.hitT>0;
+    // a hit: he glints (src/engine.js): he turned white at every hit, on 6400 px2
+    const flash=glintTint(e);
     ctx.save();ctx.translate(Math.round(e.x),Math.round(e.y));ctx.scale(e.facing||1,1);
     const sink=broken?clamp((120-e.timer)*.13,0,16):0;
     ctx.translate(0,Math.round(sink));
@@ -51408,8 +51489,9 @@ const CaveBossArt6 = (() => {
     const f=swoop?2:Math.round((1+Math.sin(t*(down?.08:.16)))*3.5);
     ctx.save();ctx.translate(Math.round(e.x),Math.round(e.y));ctx.scale(e.facing||1,1);
     const w=cached('mw'+f,()=>part(-4,-50,78,86,p=>batWing(p,f)));
-    for(const s of [-1,1]){ctx.save();ctx.scale(s,1);draw(w,11,-25,!!e.hitT);ctx.restore();}
-    draw(cached('mbody',()=>part(-23,-59,47,64,matriarchBody)),0,0,!!e.hitT);
+    // a hit: she glints (src/engine.js): she turned white at every hit, on 4400 px2
+    for(const s of [-1,1]){ctx.save();ctx.scale(s,1);draw(w,11,-25,glintTint(e));ctx.restore();}
+    draw(cached('mbody',()=>part(-23,-59,47,64,matriarchBody)),0,0,glintTint(e));
     ctx.restore();
   }
   return {count,matriarch};
@@ -54121,10 +54203,18 @@ const L7Foes = (() => {
     return result;
   }
 
-  function drawPose(e, sprite, mirror = true) {
+  // big: a big robot (the bell heron, the storm manta) glints at a hit instead of turning white (src/engine.js): a
+  // white blink of them covered 2600 and 5600 px2. The white copy is the sprite under 80 % of cream, so a glint lays it
+  // over the sprite at GLINT_TINT / 0.8.
+  function drawPose(e, sprite, mirror = true, big = false) {
     ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y));
     if (mirror) ctx.scale(e.facing || 1,1);
-    ctx.drawImage(e.hitT > 0 ? sprite.white : sprite.img,-sprite.ox,-sprite.oy);
+    if (!big) ctx.drawImage(e.hitT > 0 ? sprite.white : sprite.img,-sprite.ox,-sprite.oy);
+    else {
+      ctx.drawImage(sprite.img,-sprite.ox,-sprite.oy);
+      const gl = glintTint(e);
+      if (gl) { ctx.globalAlpha *= gl / 0.8; ctx.drawImage(sprite.white,-sprite.ox,-sprite.oy); }
+    }
     ctx.restore();
   }
 
@@ -55194,7 +55284,7 @@ const L7Foes = (() => {
       }
       const f=Math.floor(e.t/(score?6:9))%4;
       const striking=e.state==='spear'||e.state==='spearHit'||e.state==='scoreStrike'||e.state==='stun';
-      drawPose(e,heronPose(f,striking));
+      drawPose(e,heronPose(f,striking),true,true);
       if(e.state==='tell')tellBell(e,84);
       if(e.movement===2){
         const sx=e.x-e.facing*11,sy=e.y-66;
@@ -55432,7 +55522,7 @@ const L7Foes = (() => {
         else targetLabel(e,'LEAVE THE MARKS');
       }
       const wing=e.state==='stun'?2:Math.floor(e.t/(e.state==='bank'?6:10))%4;
-      drawPose(e,mantaPose(wing,!!e.phase,e.state==='dying'&&e.timer<111),false);
+      drawPose(e,mantaPose(wing,!!e.phase,e.state==='dying'&&e.timer<111),false,true);
       if(e.state==='tell')tellBell(e,81);
       stunHalo(e,80);
     },
@@ -59793,26 +59883,10 @@ const BSFX = {
 };
 L8.BSFX = BSFX;
 
-// A giant's hit flash. Small robots blink white on every hit, like everything else in the game. A giant fills far
-// too much of the screen for that (a pistol held down lands six or seven hits a second: a white flicker over a third
-// of the picture), so a giant only glints: it lightens a little for FL_LEN frames, at most twice a second. And the
-// glint is kept too faint to be a flash at all. By the published limits for flashing pictures a flash is a change of
-// a tenth of white or more, and three a second are the most there may be on an area the size of a giant. A white
-// tint of FL_TINT changes no colour by more than 0.08 of white (where parts of a giant lie over each other it adds
-// up, on a few hundred pixels; a flash counts from 3600). A stronger glint, even at twice a second, counted
-// together with whatever else changed in the same second: two glints and two screen shakes read as three and a
-// half flashes (tools/m8/flash-meter.js). Every hit keeps its sound and its sparks, and the health bar shows the rest.
-const FL_GAP = 30, FL_LEN = 6, FL_TINT = 0.15;
-const flashTick = e => { if (e.hitT >= 3 && G.t - (e.flAt ?? -99) >= FL_GAP) e.flAt = G.t; };      // (from update)
-// paint() draws the giant and returns what its painter returns; on a glint frame it is painted once more in white,
-// see-through, on top
-function glint(e, paint) {
-  const o = paint();
-  if (e.dying || G.t - (e.flAt ?? -99) >= FL_LEN) return o;
-  ctx.save(); ctx.globalAlpha = FL_TINT; FLASH = true;
-  try { paint(); } finally { FLASH = false; ctx.restore(); }
-  return o;
-}
+// A giant's hit flash: like every big robot of the game, a giant only glints (the engine's paintGlint and its clock,
+// src/engine.js): a white blink of a giant would cover a third of the picture, six or seven times a second under a
+// pistol held down. The glint is too faint to be a flash; every hit keeps its sound and its sparks, and the health bar
+// shows the rest.
 
 // =====================================================================================================================
 // CLUBTAIL
@@ -59879,7 +59953,6 @@ const ctWalk = (e, t) => { go(e, 'walk'); e.walkT = t; e.took = 0; };   // a new
 function ctUpdate(e) {
   const p = G.p, f = e.facing, [bl, br] = ctBounds(e);
   e.st++;
-  flashTick(e);
   e.y = groundAt(e.x) - (e.hop || 0);
   if (e.dying) {                                                // beaten: she falls apart, the heart pops out
     if (e.st % 9 === 1 && e.st < 54) { boom(e.x + rand(-34, 34), e.y - rand(6, 34), 0.7); debris(e.x, e.y - 20, 4, '#2fae44'); debris(e.x, e.y - 20, 3, '#8a97a8'); }
@@ -60005,7 +60078,7 @@ function ctDraw(e) {
   }
   const pose = e.dying ? 'down' : ball ? 'ball' : e.state === 'uncurl' ? (e.st < 16 ? 'hunker' : 'idle') : e.state === 'spikeTell' ? 'hunker' : e.state === 'dizzy' ? 'dizzy' : e.state === 'getUp' ? 'hunker' : e.state === 'walk' && e.moving ? 'walk' : 'idle';
   const warn = e.state === 'slamUp' || e.state === 'spikeTell';
-  const o = glint(e, () => M8.clubtail(e.x, gy - (ball ? e.hop || 0 : 0), e.facing, {
+  const o = paintGlint(e, () => M8.clubtail(e.x, gy - (ball ? e.hop || 0 : 0), e.facing, {
     pose, t: e.t, club: e.dying ? [-82, -8] : e.club, arc: e.dying ? 0.08 : e.arc, spin: e.spin,
     arm: e.state === 'slamUp' ? Math.min(1, e.st / 20) : e.state === 'slamDown' ? 1 : 0,
     spikes: e.state === 'spikeTell' ? e.st / (CT.T_SPIKE - 8) : 0,
@@ -60157,7 +60230,6 @@ function rexHeadBox(e, gy) {
 function rexUpdate(e) {
   const p = G.p, gy = rexGy(e), ax = e.ax;
   e.st++; e.y = gy;
-  flashTick(e);
   if (e.say && --e.say.t <= 0) e.say = null;
   if (e.dying) rexDying(e, gy);
   else {
@@ -60341,7 +60413,7 @@ function rexDraw(e) {
     M8.bang(e.tx, gy - 40, e.t);
   }
   ctx.save(); ctx.beginPath(); ctx.rect(G.cam.x - 4, -4, W + 8, Math.round(gy) + 5); ctx.clip();      // nothing of it shows below the pad
-  const o = glint(e, () => M8.rex(e.x, gy, -1, { body: P.body, head: e.hd, ha: e.ha, jaw: P.jaw, mood: P.mood, pilot: P.pilot, patch: true, t: e.t }));
+  const o = paintGlint(e, () => M8.rex(e.x, gy, -1, { body: P.body, head: e.hd, ha: e.ha, jaw: P.jaw, mood: P.mood, pilot: P.pilot, patch: true, t: e.t }));
   ctx.restore();
   if (e.state === 'stompUp') M8.bang(e.x - RX.FOOT - RX.RING - 4, gy - 22, e.t);
   if (e.state === 'stuck' || (e.state === 'chompFree' && e.st < 4)) {
@@ -63011,8 +63083,14 @@ function drawHUD() {
 function drawPlay() {
   if (LV.drawScene && LV.drawScene()) return;
   const cx = Math.round(G.cam.x);
-  const sx = G.shake ? Math.round(rand(-G.shake, G.shake)) : 0;
-  const sy = G.shake ? Math.round(rand(-G.shake, G.shake)) : 0;
+  // the screen shake: a new offset every other frame, held for the next. A new one at every frame made every edge of
+  // the picture jump 60 times a second, which the flash meter read as more than three flashes a second while a boss
+  // blows up (tools/flash/notes.md). rand() is still called at every frame, so painting takes as many random numbers
+  // from the game as before.
+  const rx = G.shake ? Math.round(rand(-G.shake, G.shake)) : 0;
+  const ry = G.shake ? Math.round(rand(-G.shake, G.shake)) : 0;
+  if (G.t % 2 === 0 || !G.shake) { G.shX = rx; G.shY = ry; }
+  const lim = Math.ceil(G.shake), sx = clamp(G.shX ?? 0, -lim, lim), sy = clamp(G.shY ?? 0, -lim, lim);
   ctx.save(); ctx.translate(sx, sy);
   if (LV.drawBG) LV.drawBG(cx); else { ctx.fillStyle = '#8fc8f0'; ctx.fillRect(-10, -10, W + 20, H + 20); }
   ctx.save(); ctx.translate(-cx, 0);

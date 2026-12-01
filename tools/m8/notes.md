@@ -378,15 +378,9 @@ reference seeds, the flow fixture, Missions 2 and 6 and the browser check were p
   passes the strict check and real Web Audio. Whether they sound good is for ears to say.
 - **No child has played it.** Every number here is from players who never dodge. The escapes are tested one by
   one, but how hard it feels to an 8-year-old is not measured.
-- **The older missions flash more than the usual limit for flashing pictures** (three flashes a second; "Flashing,
-  measured" has the table): six a second and more near the bosses of Missions 1, 2, 3, 6 and 7 by both counts, for
-  0.9 s of a run (Mission 1) to 34.5 s (Mission 3); Mission 5 is a borderline case. Always on a part of the picture,
-  never on a quarter of it. Most of it is a boss that turns white at every hit (Missions 3, 6 and 7; Mission 8's
-  giants only glint, too faintly to be a flash, and the MEGA CRAB and the MEGA BEAR already blink once in 24
-  frames at most).
-  The rest is the light of the explosions when the bosses of Missions 1 and 2 blow up, and the MEGA BEAR's blink
-  together with the screen shake of its attacks. Changing any of it would touch Missions 1 to 7 and is the owner's
-  call; it was left alone here. The meter is home-made: it shows where to look, it does not certify anything.
+- **The older missions flashed more than the usual limit for flashing pictures** (the table in "Flashing,
+  measured"). The owner answered "fix" (2026-12-01): done on branch `flash-limit`, see `tools/flash/notes.md`. The
+  giants' glint described above is now the engine's (`paintGlint` in `src/engine.js`), the same for every big robot.
 - Small robots on the right half of a giant's arena run off to the right, toward the giant coming in (for show only:
   they cannot hurt from the first frame of the WARNING).
 - The opening tip "HIT ITS EYE: DOUBLE DAMAGE!" touches the Rex's reared snout at its last word.

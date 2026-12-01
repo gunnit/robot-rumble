@@ -48,26 +48,10 @@ const BSFX = {
 };
 L8.BSFX = BSFX;
 
-// A giant's hit flash. Small robots blink white on every hit, like everything else in the game. A giant fills far
-// too much of the screen for that (a pistol held down lands six or seven hits a second: a white flicker over a third
-// of the picture), so a giant only glints: it lightens a little for FL_LEN frames, at most twice a second. And the
-// glint is kept too faint to be a flash at all. By the published limits for flashing pictures a flash is a change of
-// a tenth of white or more, and three a second are the most there may be on an area the size of a giant. A white
-// tint of FL_TINT changes no colour by more than 0.08 of white (where parts of a giant lie over each other it adds
-// up, on a few hundred pixels; a flash counts from 3600). A stronger glint, even at twice a second, counted
-// together with whatever else changed in the same second: two glints and two screen shakes read as three and a
-// half flashes (tools/m8/flash-meter.js). Every hit keeps its sound and its sparks, and the health bar shows the rest.
-const FL_GAP = 30, FL_LEN = 6, FL_TINT = 0.15;
-const flashTick = e => { if (e.hitT >= 3 && G.t - (e.flAt ?? -99) >= FL_GAP) e.flAt = G.t; };      // (from update)
-// paint() draws the giant and returns what its painter returns; on a glint frame it is painted once more in white,
-// see-through, on top
-function glint(e, paint) {
-  const o = paint();
-  if (e.dying || G.t - (e.flAt ?? -99) >= FL_LEN) return o;
-  ctx.save(); ctx.globalAlpha = FL_TINT; FLASH = true;
-  try { paint(); } finally { FLASH = false; ctx.restore(); }
-  return o;
-}
+// A giant's hit flash: like every big robot of the game, a giant only glints (the engine's paintGlint and its clock,
+// src/engine.js): a white blink of a giant would cover a third of the picture, six or seven times a second under a
+// pistol held down. The glint is too faint to be a flash; every hit keeps its sound and its sparks, and the health bar
+// shows the rest.
 
 // =====================================================================================================================
 // CLUBTAIL
@@ -134,7 +118,6 @@ const ctWalk = (e, t) => { go(e, 'walk'); e.walkT = t; e.took = 0; };   // a new
 function ctUpdate(e) {
   const p = G.p, f = e.facing, [bl, br] = ctBounds(e);
   e.st++;
-  flashTick(e);
   e.y = groundAt(e.x) - (e.hop || 0);
   if (e.dying) {                                                // beaten: she falls apart, the heart pops out
     if (e.st % 9 === 1 && e.st < 54) { boom(e.x + rand(-34, 34), e.y - rand(6, 34), 0.7); debris(e.x, e.y - 20, 4, '#2fae44'); debris(e.x, e.y - 20, 3, '#8a97a8'); }
@@ -260,7 +243,7 @@ function ctDraw(e) {
   }
   const pose = e.dying ? 'down' : ball ? 'ball' : e.state === 'uncurl' ? (e.st < 16 ? 'hunker' : 'idle') : e.state === 'spikeTell' ? 'hunker' : e.state === 'dizzy' ? 'dizzy' : e.state === 'getUp' ? 'hunker' : e.state === 'walk' && e.moving ? 'walk' : 'idle';
   const warn = e.state === 'slamUp' || e.state === 'spikeTell';
-  const o = glint(e, () => M8.clubtail(e.x, gy - (ball ? e.hop || 0 : 0), e.facing, {
+  const o = paintGlint(e, () => M8.clubtail(e.x, gy - (ball ? e.hop || 0 : 0), e.facing, {
     pose, t: e.t, club: e.dying ? [-82, -8] : e.club, arc: e.dying ? 0.08 : e.arc, spin: e.spin,
     arm: e.state === 'slamUp' ? Math.min(1, e.st / 20) : e.state === 'slamDown' ? 1 : 0,
     spikes: e.state === 'spikeTell' ? e.st / (CT.T_SPIKE - 8) : 0,
@@ -412,7 +395,6 @@ function rexHeadBox(e, gy) {
 function rexUpdate(e) {
   const p = G.p, gy = rexGy(e), ax = e.ax;
   e.st++; e.y = gy;
-  flashTick(e);
   if (e.say && --e.say.t <= 0) e.say = null;
   if (e.dying) rexDying(e, gy);
   else {
@@ -596,7 +578,7 @@ function rexDraw(e) {
     M8.bang(e.tx, gy - 40, e.t);
   }
   ctx.save(); ctx.beginPath(); ctx.rect(G.cam.x - 4, -4, W + 8, Math.round(gy) + 5); ctx.clip();      // nothing of it shows below the pad
-  const o = glint(e, () => M8.rex(e.x, gy, -1, { body: P.body, head: e.hd, ha: e.ha, jaw: P.jaw, mood: P.mood, pilot: P.pilot, patch: true, t: e.t }));
+  const o = paintGlint(e, () => M8.rex(e.x, gy, -1, { body: P.body, head: e.hd, ha: e.ha, jaw: P.jaw, mood: P.mood, pilot: P.pilot, patch: true, t: e.t }));
   ctx.restore();
   if (e.state === 'stompUp') M8.bang(e.x - RX.FOOT - RX.RING - 4, gy - 22, e.t);
   if (e.state === 'stuck' || (e.state === 'chompFree' && e.st < 4)) {

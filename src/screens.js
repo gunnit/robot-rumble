@@ -88,8 +88,14 @@ function drawHUD() {
 function drawPlay() {
   if (LV.drawScene && LV.drawScene()) return;
   const cx = Math.round(G.cam.x);
-  const sx = G.shake ? Math.round(rand(-G.shake, G.shake)) : 0;
-  const sy = G.shake ? Math.round(rand(-G.shake, G.shake)) : 0;
+  // the screen shake: a new offset every other frame, held for the next. A new one at every frame made every edge of
+  // the picture jump 60 times a second, which the flash meter read as more than three flashes a second while a boss
+  // blows up (tools/flash/notes.md). rand() is still called at every frame, so painting takes as many random numbers
+  // from the game as before.
+  const rx = G.shake ? Math.round(rand(-G.shake, G.shake)) : 0;
+  const ry = G.shake ? Math.round(rand(-G.shake, G.shake)) : 0;
+  if (G.t % 2 === 0 || !G.shake) { G.shX = rx; G.shY = ry; }
+  const lim = Math.ceil(G.shake), sx = clamp(G.shX ?? 0, -lim, lim), sy = clamp(G.shY ?? 0, -lim, lim);
   ctx.save(); ctx.translate(sx, sy);
   if (LV.drawBG) LV.drawBG(cx); else { ctx.fillStyle = '#8fc8f0'; ctx.fillRect(-10, -10, W + 20, H + 20); }
   ctx.save(); ctx.translate(-cx, 0);

@@ -835,142 +835,149 @@ function drawBear(e) {
   else if (s === 'recover') { pose = e.st < 10 ? BPOSE.half : BPOSE.four; arms = 'down'; }
   else if (s === 'dying') { jit = e.st % 4 < 2 ? 1 : -1; headI = (e.st >> 3) % 2; hdy = 2; }
   ctx.save(); ctx.translate(Math.round(e.x) + jit, Math.round(e.y)); ctx.scale(e.facing, 1);
-  FLASH = e.hitT > 0 || (s === 'dying' && e.st % 12 < 2);
-  const four = pose === BPOSE.four, up = pose === BPOSE.up;
-  const hipX = pose.hip[0], hipY = pose.hip[1] + bob, shX = pose.sh[0] + lean, shY = pose.sh[1] + bob;
-  // legs: [joint x, joint y, hind?, near?, phase offset]
-  const LEGS = [[hipX + 4, hipY, true, false, 0.5], [shX + 3, shY, false, false, 0], [hipX, hipY, true, true, 0], [shX, shY, false, true, 0.5]];
-  const legPos = L => {
-    const [jx, , hind, near, off] = L;
-    let fx = jx + (hind ? -1 : 1), fy = 0;
-    if (!four && hind) fx = jx + (near ? 3 : 8);
-    if (gait && four) {
-      const stride = gait === 2 ? 20 : 12, lift = gait === 2 ? 6 : 3;
-      const q = ((ph + off + (gait === 2 && !hind ? 0.25 : 0)) % 1 + 1) % 1;
-      if (q < 0.55) fx += stride / 2 - stride * q / 0.55;
-      else { const u = (q - 0.55) / 0.45; fx += -stride / 2 + stride * u; fy = -Math.sin(Math.PI * u) * lift; }
+  // A hit: a bear blinks white. The ROBO BEAR, a big one (a white blink of it covers 2300 px2), glints instead, piece
+  // by piece (src/engine.js), and while it falls apart it glints where it blinked white five times a second: with the
+  // screen shaking, that blink was over the limit for photosensitive players.
+  const body = () => {
+    const four = pose === BPOSE.four, up = pose === BPOSE.up;
+    const hipX = pose.hip[0], hipY = pose.hip[1] + bob, shX = pose.sh[0] + lean, shY = pose.sh[1] + bob;
+    // legs: [joint x, joint y, hind?, near?, phase offset]
+    const LEGS = [[hipX + 4, hipY, true, false, 0.5], [shX + 3, shY, false, false, 0], [hipX, hipY, true, true, 0], [shX, shY, false, true, 0.5]];
+    const legPos = L => {
+      const [jx, , hind, near, off] = L;
+      let fx = jx + (hind ? -1 : 1), fy = 0;
+      if (!four && hind) fx = jx + (near ? 3 : 8);
+      if (gait && four) {
+        const stride = gait === 2 ? 20 : 12, lift = gait === 2 ? 6 : 3;
+        const q = ((ph + off + (gait === 2 && !hind ? 0.25 : 0)) % 1 + 1) % 1;
+        if (q < 0.55) fx += stride / 2 - stride * q / 0.55;
+        else { const u = (q - 0.55) / 0.45; fx += -stride / 2 + stride * u; fy = -Math.sin(Math.PI * u) * lift; }
+      }
+      if (s === 'paw' && !hind && near) { const q = (e.st % 16) / 16; fx = jx + 9 - q * 15; fy = -Math.max(0, Math.sin(q * Math.PI)) * 7; }
+      if (s === 'skid' && !hind) fx = jx + 10;
+      if (s === 'skid' && hind) fx = jx - 3;
+      return [fx, fy];
+    };
+    // plantigrade legs: thick thigh under an armour cap, a narrower shin, a big flat paw with three steel claws
+    const drawLeg = L => {
+      const [jx, jy, hind, near] = L, [fx, fy] = legPos(L);
+      const ax = sx(jx), ay = sx(jy), ank = sx(4);
+      const k = knee(ax, ay, sx(fx), sx(fy) - ank, sx(hind ? 9.5 : 9), sx(9), hind ? -0.6 : 0.6), kx = k[0], ky = k[1], px = k[2], py = k[3];
+      const c = near ? BLG : BLGD, hi = near ? BLGL : null;
+      limb([kx, ky, px, py + ank - 2], sx(near ? 6 : 5), c, hi);
+      limb([ax, ay, kx, ky], sx(near ? 8 : 7), c, hi);
+      const tw = sx(10), th = sx(7), tx = Math.round(lerp(ax, kx, 0.3)) - (tw >> 1), ty = Math.round(lerp(ay, ky, 0.3)) - (th >> 1);
+      blob([[tx, ty + 1, tw, th - 1], [tx + 1, ty, tw - 2, 1]], near ? A : AD);
+      R(tx + 1, ty, tw - 2, 1, near ? AL : A); R(tx, ty + th - 1, tw, 1, near ? AD : ADD); if (near) R(tx + 2, ty + 2, 1, 1, METL);
+      joint(kx, ky, METDD, near ? METL : METD);
+      const pw = sx(11), phh = sx(4), pxx = Math.round(px) - (pw >> 1) + 1, pyy = Math.round(py) + ank - phh;
+      blob([[pxx, pyy, pw, phh], [pxx + 1, pyy - 1, pw - 4, 1]], near ? METDD : '#262b33');
+      R(pxx + 1, pyy - 1, pw - 4, 1, near ? METD : METDD); R(pxx + 1, pyy, pw - 2, 1, near ? METD : METDD);
+      for (let i = 0; i < 3; i++) R(pxx + pw, pyy + i * (phh > 4 ? 2 : 1) + 1, 2, 1, near ? TEETH : METL);
+    };
+    // standing up, the front legs are arms: [elbow, paw] per pose
+    const trail = s === 'swipe' && e.st < 12;
+    const armPts = (near) => {
+      let ex, ey, px, py;
+      const m = arms;
+      if (m === 'raise') [ex, ey, px, py] = near ? [-3, -55, 0, -67] : [12, -56, 16, -70];
+      else if (m === 'swipe' && near) {
+        const k = clamp(e.st / 6, 0, 1), a = swipeAng(k);
+        px = shX + Math.cos(a) * 27; py = shY + Math.sin(a) * 27; ex = shX + Math.cos(a - 0.35) * 14; ey = shY + Math.sin(a - 0.35) * 14;
+        return [ex, ey, px, py];
+      } else if (m === 'swipe') [ex, ey, px, py] = [12, -56, 16, -70];
+      else if (m === 'roar') [ex, ey, px, py] = near ? [14, -53, 21, -63 + (t % 6 < 3 ? 0 : 1)] : [-4, -54, -3, -66 + (t % 6 < 3 ? 1 : 0)];
+      else if (m === 'hold') [ex, ey, px, py] = near ? [12, -55, 8, -68] : [5, -56, 1, -68];
+      else if (m === 'throw') [ex, ey, px, py] = near ? [15, -48, 26, -45] : [13, -50, 24, -48];
+      else [ex, ey, px, py] = near ? [10, -34, 14, -22] : [12, -35, 17, -23];
+      return [ex + lean, ey + bob, px + lean, py + bob];
+    };
+    const drawArm = near => {
+      const [ex, ey, px, py] = armPts(near), jx = shX + (near ? 0 : 3), jy = shY - (near ? 0 : 2);
+      const c = near ? BLG : BLGD, hi = near ? BLGL : null;
+      limb([sx(ex), sx(ey), sx(px), sx(py)], sx(near ? 6 : 5), c, hi);
+      limb([sx(jx), sx(jy), sx(ex), sx(ey)], sx(near ? 7 : 6), c, hi);
+      const cw = sx(9), ch = sx(6), cx = sx(lerp(jx, ex, 0.3)) - (cw >> 1), cy = sx(lerp(jy, ey, 0.3)) - (ch >> 1);
+      blob([[cx, cy, cw, ch]], near ? A : AD); R(cx, cy, cw, 1, near ? AL : A);
+      joint(sx(ex), sx(ey), METDD, near ? METL : METD);
+      // paw + claws pointing along the forearm
+      const d = Math.hypot(px - ex, py - ey) || 1, ux = (px - ex) / d, uy = (py - ey) / d, pw = sx(8);
+      const qx = sx(px) - (pw >> 1), qy = sx(py) - (pw >> 1);
+      blob([[qx, qy + 1, pw, pw - 2], [qx + 1, qy, pw - 2, pw]], near ? MET : METD); R(qx + 1, qy, pw - 2, 1, near ? METL : MET);
+      R(qx + 1, qy + pw - 2, pw - 2, 1, near ? METD : METDD); R(qx + (pw >> 1) - 1, qy + (pw >> 1) - 1, 2, 2, METDD);
+      const cl = near ? TEETH : METL;
+      for (let i = -1; i <= 1; i++) {
+        const bx = sx(px) + ux * (pw / 2) - uy * i * 2.5, by = sx(py) + uy * (pw / 2) + ux * i * 2.5;
+        pl(bx, by, bx + ux * 3, by + uy * 3, 1, cl);
+      }
+      // claw trails while swiping
+      if (trail && near && !FLASH) {
+        const k = clamp(e.st / 6, 0, 1);
+        for (let i = 0; i < 3; i++) arcDots(sx(shX), sx(shY), sx(22 + i * 4), swipeAng(Math.max(0, k - 0.7)), swipeAng(k), 10, i === 1 ? '#ffffff' : '#ffe9a0');
+      }
+    };
+    // far side: hind leg, front leg or arm
+    drawLeg(LEGS[0]);
+    if (four) drawLeg(LEGS[1]); else drawArm(false);
+    // stubby tail and two exhaust pipes on the back
+    const pr = pose.prof;
+    blob([[sx(pr[0][0]) - 3, sx(pr[0][1]) + 2 + bob, 4, 4]], AD);
+    const pipeX = sx(up ? -9 : -16), pipeY = up ? sx(-44) + bob : sx(-36) + bob;
+    for (let i = 0; i < 2; i++) { const px = pipeX + i * 4 - (up ? 4 : 0), py = pipeY - i * 2; RO(px, py - sx(5), 3, sx(6), METDD); R(px, py - sx(5), 3, 1, METL); }
+    // body: metal frame below, scalloped armour plates on top (on the back when upright), rivets along the edge
+    const prof = pr.map(q => [sx(q[0]), sx(q[1]), sx(q[2])]);
+    colBody(prof, () => bob, METL, MET, METD, 1, 2);
+    const x0 = prof[0][0], x1 = prof[prof.length - 1][0], pw = sx(9), frac = four ? 0.55 : up ? 0.3 : 0.5;
+    for (let x = x0; x <= x1; x++) {
+      const tp = topAt(x), bt = botAt(x), u = ((x - x0) % pw) / pw;
+      let dep = Math.round((bt - tp) * frac) + Math.round(Math.sin(u * Math.PI) * 2);
+      if (up && x < sx(-7)) dep = bt - tp - 3;
+      R(x, tp, 1, dep, A); R(x, tp, 1, 1, AL); R(x, tp + 1, 1, 1, u < 0.5 ? AL : A); R(x, tp + dep - 1, 1, 1, AD);
+      if (u * pw < 1 && x > x0 + 1 && x < x1 - 1) { R(x, tp + 1, 1, dep - 1, ADD); R(x + 1, tp + 2, 1, dep - 4, AL); }
+      if (Math.round(u * pw) === (pw >> 1) && x > x0 + 2 && x < x1 - 2) R(x, tp + dep - 3, 1, 1, METL);
+      // standing up, the belly shows: rounded steel plates (a seam, a lit edge) with a lighter middle
+      if (!four) {
+        if (x > x0 + 2 && x < x1 - 2) R(x, tp + dep + 1, 1, Math.max(0, bt - tp - dep - 4), x > sx(-2) && x < sx(8) ? METL : MET);
+        for (const k of [10, 17, 24]) { const yy = sx(-k) + bob; if (yy > tp + dep + 1 && yy < bt - 2) { R(x, yy, 1, 1, METD); R(x, yy + 1, 1, 1, METL); } }
+      }
     }
-    if (s === 'paw' && !hind && near) { const q = (e.st % 16) / 16; fx = jx + 9 - q * 15; fy = -Math.max(0, Math.sin(q * Math.PI)) * 7; }
-    if (s === 'skid' && !hind) fx = jx + 10;
-    if (s === 'skid' && hind) fx = jx - 3;
-    return [fx, fy];
-  };
-  // plantigrade legs: thick thigh under an armour cap, a narrower shin, a big flat paw with three steel claws
-  const drawLeg = L => {
-    const [jx, jy, hind, near] = L, [fx, fy] = legPos(L);
-    const ax = sx(jx), ay = sx(jy), ank = sx(4);
-    const k = knee(ax, ay, sx(fx), sx(fy) - ank, sx(hind ? 9.5 : 9), sx(9), hind ? -0.6 : 0.6), kx = k[0], ky = k[1], px = k[2], py = k[3];
-    const c = near ? BLG : BLGD, hi = near ? BLGL : null;
-    limb([kx, ky, px, py + ank - 2], sx(near ? 6 : 5), c, hi);
-    limb([ax, ay, kx, ky], sx(near ? 8 : 7), c, hi);
-    const tw = sx(10), th = sx(7), tx = Math.round(lerp(ax, kx, 0.3)) - (tw >> 1), ty = Math.round(lerp(ay, ky, 0.3)) - (th >> 1);
-    blob([[tx, ty + 1, tw, th - 1], [tx + 1, ty, tw - 2, 1]], near ? A : AD);
-    R(tx + 1, ty, tw - 2, 1, near ? AL : A); R(tx, ty + th - 1, tw, 1, near ? AD : ADD); if (near) R(tx + 2, ty + 2, 1, 1, METL);
-    joint(kx, ky, METDD, near ? METL : METD);
-    const pw = sx(11), phh = sx(4), pxx = Math.round(px) - (pw >> 1) + 1, pyy = Math.round(py) + ank - phh;
-    blob([[pxx, pyy, pw, phh], [pxx + 1, pyy - 1, pw - 4, 1]], near ? METDD : '#262b33');
-    R(pxx + 1, pyy - 1, pw - 4, 1, near ? METD : METDD); R(pxx + 1, pyy, pw - 2, 1, near ? METD : METDD);
-    for (let i = 0; i < 3; i++) R(pxx + pw, pyy + i * (phh > 4 ? 2 : 1) + 1, 2, 1, near ? TEETH : METL);
-  };
-  // standing up, the front legs are arms: [elbow, paw] per pose
-  const trail = s === 'swipe' && e.st < 12;
-  const armPts = (near) => {
-    let ex, ey, px, py;
-    const m = arms;
-    if (m === 'raise') [ex, ey, px, py] = near ? [-3, -55, 0, -67] : [12, -56, 16, -70];
-    else if (m === 'swipe' && near) {
-      const k = clamp(e.st / 6, 0, 1), a = swipeAng(k);
-      px = shX + Math.cos(a) * 27; py = shY + Math.sin(a) * 27; ex = shX + Math.cos(a - 0.35) * 14; ey = shY + Math.sin(a - 0.35) * 14;
-      return [ex, ey, px, py];
-    } else if (m === 'swipe') [ex, ey, px, py] = [12, -56, 16, -70];
-    else if (m === 'roar') [ex, ey, px, py] = near ? [14, -53, 21, -63 + (t % 6 < 3 ? 0 : 1)] : [-4, -54, -3, -66 + (t % 6 < 3 ? 1 : 0)];
-    else if (m === 'hold') [ex, ey, px, py] = near ? [12, -55, 8, -68] : [5, -56, 1, -68];
-    else if (m === 'throw') [ex, ey, px, py] = near ? [15, -48, 26, -45] : [13, -50, 24, -48];
-    else [ex, ey, px, py] = near ? [10, -34, 14, -22] : [12, -35, 17, -23];
-    return [ex + lean, ey + bob, px + lean, py + bob];
-  };
-  const drawArm = near => {
-    const [ex, ey, px, py] = armPts(near), jx = shX + (near ? 0 : 3), jy = shY - (near ? 0 : 2);
-    const c = near ? BLG : BLGD, hi = near ? BLGL : null;
-    limb([sx(ex), sx(ey), sx(px), sx(py)], sx(near ? 6 : 5), c, hi);
-    limb([sx(jx), sx(jy), sx(ex), sx(ey)], sx(near ? 7 : 6), c, hi);
-    const cw = sx(9), ch = sx(6), cx = sx(lerp(jx, ex, 0.3)) - (cw >> 1), cy = sx(lerp(jy, ey, 0.3)) - (ch >> 1);
-    blob([[cx, cy, cw, ch]], near ? A : AD); R(cx, cy, cw, 1, near ? AL : A);
-    joint(sx(ex), sx(ey), METDD, near ? METL : METD);
-    // paw + claws pointing along the forearm
-    const d = Math.hypot(px - ex, py - ey) || 1, ux = (px - ex) / d, uy = (py - ey) / d, pw = sx(8);
-    const qx = sx(px) - (pw >> 1), qy = sx(py) - (pw >> 1);
-    blob([[qx, qy + 1, pw, pw - 2], [qx + 1, qy, pw - 2, pw]], near ? MET : METD); R(qx + 1, qy, pw - 2, 1, near ? METL : MET);
-    R(qx + 1, qy + pw - 2, pw - 2, 1, near ? METD : METDD); R(qx + (pw >> 1) - 1, qy + (pw >> 1) - 1, 2, 2, METDD);
-    const cl = near ? TEETH : METL;
-    for (let i = -1; i <= 1; i++) {
-      const bx = sx(px) + ux * (pw / 2) - uy * i * 2.5, by = sx(py) + uy * (pw / 2) + ux * i * 2.5;
-      pl(bx, by, bx + ux * 3, by + uy * 3, 1, cl);
+    if (robo) for (let i = 0; i < 3; i++) { // gold spikes along the hump
+      const kx = sx(four ? -10 + i * 7 : -10 + i * 5), ky = topAt(kx);
+      blob([[kx - 1, ky - 3, 3, 3], [kx, ky - 5, 1, 2]], A); R(kx, ky - 5, 1, 2, AL);
     }
-    // claw trails while swiping
-    if (trail && near && !FLASH) {
-      const k = clamp(e.st / 6, 0, 1);
-      for (let i = 0; i < 3; i++) arcDots(sx(shX), sx(shY), sx(22 + i * 4), swipeAng(Math.max(0, k - 0.7)), swipeAng(k), 10, i === 1 ? '#ffffff' : '#ffe9a0');
+    // belly vents
+    const vx = sx(four ? -8 : -2), vy = botAt(vx) - sx(5);
+    for (let i = 0; i < 3; i++) R(vx + i * 3, vy, 2, sx(3), METDD);
+    // the chest light: a blinking red lamp; robo bear: a big glowing core (cyan, red when hurt)
+    if (robo) {
+      const cxp = sx(four ? 9 : 5), cyp = Math.round(lerp(topAt(cxp), botAt(cxp), 0.62)), pulse = (Math.sin(t * 0.15) + 1) / 2;
+      RO(cxp - 3, cyp - 3, 7, 7, METDD);
+      if (!FLASH) { ctx.fillStyle = ph2 ? 'rgba(255,80,60,' + (0.25 + pulse * 0.25).toFixed(2) + ')' : 'rgba(110,240,255,' + (0.25 + pulse * 0.25).toFixed(2) + ')'; ctx.fillRect(cxp - 5, cyp - 5, 11, 11); }
+      R(cxp - 2, cyp - 2, 5, 5, ph2 ? EVIL : '#6ff0ff'); R(cxp - 1, cyp - 1, 2, 2, '#ffffff');
+    } else {
+      const cxp = sx(four ? 9 : 5), cyp = Math.round(lerp(topAt(cxp), botAt(cxp), 0.66));
+      RO(cxp - 2, cyp - 2, 5, 4, METDD); R(cxp - 1, cyp - 1, 3, 2, (t >> 4) % 2 ? EVIL : '#ff8a80');
     }
+    // head
+    const hd = (robo ? ROBO_HEAD : BEAR_HEAD)[headI];
+    const nx = sx(pose.neck[0] + lean), ny = sx(pose.neck[1]) + bob + hdy;
+    sp(hd, nx, ny);
+    const flash = s === 'rear' || s === 'paw' || s === 'lift' || (s === 'roar' && e.st > 10) || (s === 'dying' && e.st % 16 < 8);
+    if (flash && !FLASH) {
+      const on = (e.st >> 2) % 2, ex2 = nx + 5, ey2 = ny - 9 - (robo ? 2 : 0);
+      ctx.fillStyle = 'rgba(255,70,50,0.45)'; ctx.fillRect(ex2 - 2, ey2 - 3, 9, 6);
+      R(ex2, ey2 - 1, 5, 2, on ? '#ffffff' : EVIL); R(ex2 + 1, ey2 - 2, 3, 4, on ? '#ffffff' : EVIL);
+    }
+    if (s === 'paw' && e.st % 16 < 9 && !FLASH) { ctx.fillStyle = 'rgba(235,240,245,0.75)'; const q = e.st % 16; circ(nx + 21 + (robo ? 2 : 0) + q, ny - 8 - q * 0.3, 1.5 + q * 0.3); }
+    // near side
+    if (four) drawLeg(LEGS[3]); else drawArm(true);
+    drawLeg(LEGS[2]);
+    if (hold) drawHeld(sx(4) + lean, sx(-75) + bob, hold);
   };
-  // far side: hind leg, front leg or arm
-  drawLeg(LEGS[0]);
-  if (four) drawLeg(LEGS[1]); else drawArm(false);
-  // stubby tail and two exhaust pipes on the back
-  const pr = pose.prof;
-  blob([[sx(pr[0][0]) - 3, sx(pr[0][1]) + 2 + bob, 4, 4]], AD);
-  const pipeX = sx(up ? -9 : -16), pipeY = up ? sx(-44) + bob : sx(-36) + bob;
-  for (let i = 0; i < 2; i++) { const px = pipeX + i * 4 - (up ? 4 : 0), py = pipeY - i * 2; RO(px, py - sx(5), 3, sx(6), METDD); R(px, py - sx(5), 3, 1, METL); }
-  // body: metal frame below, scalloped armour plates on top (on the back when upright), rivets along the edge
-  const prof = pr.map(q => [sx(q[0]), sx(q[1]), sx(q[2])]);
-  colBody(prof, () => bob, METL, MET, METD, 1, 2);
-  const x0 = prof[0][0], x1 = prof[prof.length - 1][0], pw = sx(9), frac = four ? 0.55 : up ? 0.3 : 0.5;
-  for (let x = x0; x <= x1; x++) {
-    const tp = topAt(x), bt = botAt(x), u = ((x - x0) % pw) / pw;
-    let dep = Math.round((bt - tp) * frac) + Math.round(Math.sin(u * Math.PI) * 2);
-    if (up && x < sx(-7)) dep = bt - tp - 3;
-    R(x, tp, 1, dep, A); R(x, tp, 1, 1, AL); R(x, tp + 1, 1, 1, u < 0.5 ? AL : A); R(x, tp + dep - 1, 1, 1, AD);
-    if (u * pw < 1 && x > x0 + 1 && x < x1 - 1) { R(x, tp + 1, 1, dep - 1, ADD); R(x + 1, tp + 2, 1, dep - 4, AL); }
-    if (Math.round(u * pw) === (pw >> 1) && x > x0 + 2 && x < x1 - 2) R(x, tp + dep - 3, 1, 1, METL);
-    // standing up, the belly shows: rounded steel plates (a seam, a lit edge) with a lighter middle
-    if (!four) {
-      if (x > x0 + 2 && x < x1 - 2) R(x, tp + dep + 1, 1, Math.max(0, bt - tp - dep - 4), x > sx(-2) && x < sx(8) ? METL : MET);
-      for (const k of [10, 17, 24]) { const yy = sx(-k) + bob; if (yy > tp + dep + 1 && yy < bt - 2) { R(x, yy, 1, 1, METD); R(x, yy + 1, 1, 1, METL); } }
-    }
-  }
-  if (robo) for (let i = 0; i < 3; i++) { // gold spikes along the hump
-    const kx = sx(four ? -10 + i * 7 : -10 + i * 5), ky = topAt(kx);
-    blob([[kx - 1, ky - 3, 3, 3], [kx, ky - 5, 1, 2]], A); R(kx, ky - 5, 1, 2, AL);
-  }
-  // belly vents
-  const vx = sx(four ? -8 : -2), vy = botAt(vx) - sx(5);
-  for (let i = 0; i < 3; i++) R(vx + i * 3, vy, 2, sx(3), METDD);
-  // the chest light: a blinking red lamp; robo bear: a big glowing core (cyan, red when hurt)
-  if (robo) {
-    const cxp = sx(four ? 9 : 5), cyp = Math.round(lerp(topAt(cxp), botAt(cxp), 0.62)), pulse = (Math.sin(t * 0.15) + 1) / 2;
-    RO(cxp - 3, cyp - 3, 7, 7, METDD);
-    if (!FLASH) { ctx.fillStyle = ph2 ? 'rgba(255,80,60,' + (0.25 + pulse * 0.25).toFixed(2) + ')' : 'rgba(110,240,255,' + (0.25 + pulse * 0.25).toFixed(2) + ')'; ctx.fillRect(cxp - 5, cyp - 5, 11, 11); }
-    R(cxp - 2, cyp - 2, 5, 5, ph2 ? EVIL : '#6ff0ff'); R(cxp - 1, cyp - 1, 2, 2, '#ffffff');
-  } else {
-    const cxp = sx(four ? 9 : 5), cyp = Math.round(lerp(topAt(cxp), botAt(cxp), 0.66));
-    RO(cxp - 2, cyp - 2, 5, 4, METDD); R(cxp - 1, cyp - 1, 3, 2, (t >> 4) % 2 ? EVIL : '#ff8a80');
-  }
-  // head
-  const hd = (robo ? ROBO_HEAD : BEAR_HEAD)[headI];
-  const nx = sx(pose.neck[0] + lean), ny = sx(pose.neck[1]) + bob + hdy;
-  sp(hd, nx, ny);
-  const flash = s === 'rear' || s === 'paw' || s === 'lift' || (s === 'roar' && e.st > 10) || (s === 'dying' && e.st % 16 < 8);
-  if (flash && !FLASH) {
-    const on = (e.st >> 2) % 2, ex2 = nx + 5, ey2 = ny - 9 - (robo ? 2 : 0);
-    ctx.fillStyle = 'rgba(255,70,50,0.45)'; ctx.fillRect(ex2 - 2, ey2 - 3, 9, 6);
-    R(ex2, ey2 - 1, 5, 2, on ? '#ffffff' : EVIL); R(ex2 + 1, ey2 - 2, 3, 4, on ? '#ffffff' : EVIL);
-  }
-  if (s === 'paw' && e.st % 16 < 9 && !FLASH) { ctx.fillStyle = 'rgba(235,240,245,0.75)'; const q = e.st % 16; circ(nx + 21 + (robo ? 2 : 0) + q, ny - 8 - q * 0.3, 1.5 + q * 0.3); }
-  // near side
-  if (four) drawLeg(LEGS[3]); else drawArm(true);
-  drawLeg(LEGS[2]);
-  if (hold) drawHeld(sx(4) + lean, sx(-75) + bob, hold);
-  FLASH = false; ctx.restore();
+  const blink = s === 'dying' && e.st % 12 < 2;
+  if (robo) paintGlintPieces(e, body, glintTint(e) || (blink ? GLINT_TINT : 0));
+  else { FLASH = e.hitT > 0 || blink; body(); FLASH = false; }
+  ctx.restore();
 }
 
 function drawHeld(x, y, k) {

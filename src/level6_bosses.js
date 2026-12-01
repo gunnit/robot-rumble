@@ -76,7 +76,12 @@ const CaveBossArt6 = (() => {
     };
     return {img:make(false),white:make(true),left,top};
   }
-  function draw(p,x=0,y=0,flash=false) {ctx.drawImage(flash?p.white:p.img,Math.round(x+p.left),Math.round(y+p.top));}
+  // flash: how much of the white copy goes over the part (a boss's glint, src/engine.js glintTint; 1: all white)
+  function draw(p,x=0,y=0,flash=0) {
+    const X=Math.round(x+p.left),Y=Math.round(y+p.top);
+    ctx.drawImage(p.img,X,Y);
+    if(flash){const a=ctx.globalAlpha;ctx.globalAlpha=a*flash;ctx.drawImage(p.white,X,Y);ctx.globalAlpha=a;}
+  }
   function pixelLine(x1,y1,x2,y2,col,width=1){
     ctx.fillStyle=col;
     const n=Math.max(1,Math.ceil(Math.max(Math.abs(x2-x1),Math.abs(y2-y1))));
@@ -206,7 +211,8 @@ const CaveBossArt6 = (() => {
   function count(e) {
     const t=e.t||0, broken=e.state==='dying', chime=e.state==='chimeWind' || e.state==='chimeStrike';
     const flight=e.state==='flight'||e.state==='intro', f=flight?Math.round(3+3*Math.sin(t*.15)):chime?6:Math.round(2+2*Math.sin(t*.07));
-    const flash=e.hitT>0;
+    // a hit: he glints (src/engine.js): he turned white at every hit, on 6400 px2
+    const flash=glintTint(e);
     ctx.save();ctx.translate(Math.round(e.x),Math.round(e.y));ctx.scale(e.facing||1,1);
     const sink=broken?clamp((120-e.timer)*.13,0,16):0;
     ctx.translate(0,Math.round(sink));
@@ -288,8 +294,9 @@ const CaveBossArt6 = (() => {
     const f=swoop?2:Math.round((1+Math.sin(t*(down?.08:.16)))*3.5);
     ctx.save();ctx.translate(Math.round(e.x),Math.round(e.y));ctx.scale(e.facing||1,1);
     const w=cached('mw'+f,()=>part(-4,-50,78,86,p=>batWing(p,f)));
-    for(const s of [-1,1]){ctx.save();ctx.scale(s,1);draw(w,11,-25,!!e.hitT);ctx.restore();}
-    draw(cached('mbody',()=>part(-23,-59,47,64,matriarchBody)),0,0,!!e.hitT);
+    // a hit: she glints (src/engine.js): she turned white at every hit, on 4400 px2
+    for(const s of [-1,1]){ctx.save();ctx.scale(s,1);draw(w,11,-25,glintTint(e));ctx.restore();}
+    draw(cached('mbody',()=>part(-23,-59,47,64,matriarchBody)),0,0,glintTint(e));
     ctx.restore();
   }
   return {count,matriarch};
