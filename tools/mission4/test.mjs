@@ -14,7 +14,68 @@ check('pause freezes swimmer',()=>{pos();e.step(1,['pause']);const x=G.p.x,y=G.p
 check('all rescues sit at their intended depth',()=>{e.start();for(const o of G.pows){const s=g('LV').pows[o.id];assert.equal(o.y,s.y);assert.ok(g('POW_KINDS')[o.kind]);}assert.ok(new Set(G.pows.map(o=>o.y)).size>=3);});
 check('reward remains collectible at rescue depth',()=>{e.start();const o=G.pows[0];G.p.x=o.x;G.p.y=o.y;g('freePow')(o);e.step(45);const it=G.items[0];assert.ok(it);assert.ok(Math.abs(it.y-o.y)<40);G.p.x=it.x;G.p.y=it.y;e.step(12);assert.ok(!G.items.includes(it));});
 check('intro skip hands over swimming',()=>{g('devStart')({level:4});assert.ok(G.intro);e.step(1,['enter']);e.step(2);assert.ok(!G.intro);assert.equal(G.p.ride.type,'scuba');});
-check('Mission 3 advances to 4 and 4 to all clear',()=>{if(e.run('typeof STORY')!=='undefined')e.run('STORY.enabled=false');e.start(3);g('toWin')();G.endT=150;e.step(1,['enter']);assert.equal(G.level,3);assert.equal(G.state,'play');e.step(1);g('toWin')();G.endT=150;e.step(1,['enter']);assert.equal(G.state,'allclear');});
+check('Mission 3 advances to 4 and 4 to Mission 5',()=>{if(e.run('typeof STORY')!=='undefined')e.run('STORY.enabled=false');e.start(3);g('toWin')();G.endT=150;e.step(1,['enter']);assert.equal(G.level,3);assert.equal(G.state,'play');e.step(1);g('toWin')();G.endT=150;e.step(1,['enter']);assert.equal(G.level,4);assert.equal(G.state,'play');});
 check('boss attacks reach a swimmer on either side',()=>{for(const side of [-1,1]){pos(6100,150);const boss=g('makeEnemy')({t:'megaoctopus',x:6240});boss.x=6240;boss.state='tell';boss.timer=1;boss.cycle=1;boss.targetY=135;boss.targetX=6240+side*100;G.p.x=boss.targetX;G.eb=[];g('ENEMY_TYPES').megaoctopus.update(boss);assert.equal(Math.sign(G.eb[0].vx),side);}});
 check('four areas and both vehicles render cleanly',()=>{for(const x of [500,2100,3900,5600]){e.start(4,x);e.step(180,[],true);g('draw')();}assert.deepEqual(e.errors,[]);assert.deepEqual(e.warnings,[]);});
+check('the visible boarding prompt accepts one tap at its outer edge',()=>{
+  pos(1800,155); G.p.x=1717;
+  e.step(1,['left','enter']);
+  assert.equal(G.p.ride.type,'minisub'); e.step(28,['enter']);
+  assert.equal(G.p.ride.type,'minisub');
+});
+check('level fire misses the first fish until the swimmer dives',()=>{
+  pos(160,155);
+  const fish=G.pows.find(o=>o.kind==='oceanfish');
+  e.step(100,['fire']); assert.equal(fish.state,'tied');
+  e.step(34,['down','fire']); e.step(55,['fire']);
+  assert.ok(G.freed.has(fish.id));
+});
+check('a diver can swim over the net and a sub can ram it once',()=>{
+  pos(1895,160);
+  e.step(85,['right']);assert.ok(G.p.x<1975);assert.ok(G.props.some(o=>o.k==='kelpnet'));
+  e.step(50,['up']);e.step(90,['right']);assert.ok(G.p.x>2000);
+  pos(1800,155);G.p.x=1800;e.step(1,['enter']);e.step(115,['right']);
+  assert.equal(G.p.ride.type,'minisub');assert.ok(G.p.x>2000);
+  assert.ok(!G.props.some(o=>o.k==='kelpnet'));
+});
+check('touch, bubbles and blasts at the dolphin cage leave the winch locked',()=>{
+  pos(3670,106);const friend=G.pows.find(o=>o.kind==='oceandolphin');
+  e.step(75,['fire']);e.step(1,['bomb']);e.step(70,[]);
+  G.p.x=friend.x;G.p.y=friend.y;e.step(1);
+  g('L4').pulse(friend.x,friend.y-20,42,8);
+  assert.equal(friend.state,'tied');
+  assert.equal(G.freed.size,0);
+});
+check('scuba enters the flooded stern, fires the winch and follows the dolphin',()=>{
+  pos(3660,233);
+  const friend=G.pows.find(o=>o.kind==='oceandolphin'),wreck=G.props.find(o=>o.k==='wreckwinch');
+  e.step(80,['fire']);assert.ok(!wreck.open,'shots fired from outside opened the hatch');
+  e.step(95,['right']);assert.ok(G.p.x>3820);assert.ok(g('L4').inHold(G.p));
+  e.step(60,['right']);assert.ok(G.p.x<3885,'closed bow let the diver through');
+  e.step(30,['fire']);assert.ok(wreck.open);assert.ok(G.freed.has(friend.id));
+  e.step(65,['right']);assert.ok(G.p.x>3920);assert.ok(friend.x>3898);
+  for(let frame=0;frame<140 && !G.p.oceanPower;frame++){
+    const pearl=G.items.find(it=>it.k==='oceanPearl');assert.ok(pearl,'missing pearl outside the bow');
+    const actions=[];
+    if(Math.abs(pearl.x-G.p.x)>4)actions.push(pearl.x>G.p.x?'right':'left');
+    if(Math.abs(pearl.y-G.p.y+8)>4)actions.push(pearl.y>G.p.y-8?'down':'up');
+    e.step(1,actions);
+  }
+  assert.ok(G.p.oceanPower>0,'missing pearl on the dolphin route');
+  G.checkpoint=3400;g('continueGame')();
+  assert.ok(G.props.find(o=>o.k==='wreckwinch').open);assert.ok(!G.pows.some(o=>o.kind==='oceandolphin'));
+});
+check('the upper deck is solid and the open hatch fits the mini-sub',()=>{
+  pos(3740,125);
+  g('boardRide')(G.p,{type:'minisub',hp:4});
+  e.step(65,['down']);assert.ok(G.p.y<195);
+  e.step(28,['right']);e.step(40,['down']);
+  assert.ok(g('L4').inHold(G.p));
+  e.step(1,['bomb']);e.step(38,[]);
+  assert.ok(G.props.find(o=>o.k==='wreckwinch').open);
+});
+check('a swimmer can pass above the wreck and leave the dolphin for a replay',()=>{
+  pos(3650,90); e.step(200,['right']);
+  assert.ok(G.p.x>3970);assert.ok(!G.freed.size);
+});
 console.log(`${checks} checks passed`);

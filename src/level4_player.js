@@ -17,15 +17,17 @@ function shot(p, sub) {
   const x = p.x + p.facing * (sub ? 34 : 23), y = p.y - (sub ? 17 : 14);
   const power = p.oceanPower > 0;
   for(const spread of power ? [-.13,0,.13] : [0]) G.pb.push({x,y,vx:p.facing*5.2,vy:spread*5.2,dmg:sub?2:1,life:95,
+    fromHold:L4.inHold(p),onProp:L4.hitWaterProp,
     draw(b){ctx.strokeStyle=bubbleColor;ctx.lineWidth=1;ctx.beginPath();ctx.arc(Math.round(b.x),Math.round(b.y),sub?4:3,0,Math.PI*2);ctx.stroke();R(b.x-1,b.y-2,2,1,'#ffffff');},
     onHit(b,e){damageEnemy(e,b.dmg);puff(b.x,b.y,3);}
   });
-  p.muzzle=5;p.fireCd=sub?12:14;
+  p.muzzle=5;p.fireCd=14;
   L4SND.play('bubble',{rate:sub?.8:1.1,vol:sub?1:.8,fb:()=>Snd.tone('sine',sub?390:640,130,.07,.065)});
 }
 function torpedo(p,sub) {
   p.bombs--;
   G.pb.push({x:p.x+p.facing*(sub?35:22),y:p.y-(sub?17:14),vx:p.facing*3.8,vy:0,dmg:8,life:100,oceanTorpedo:true,
+    fromHold:L4.inHold(p),onProp:L4.hitWaterProp,
     draw(b){const x=Math.round(b.x),y=Math.round(b.y);RO(x-6,y-3,12,6,'#ffcf57');R(x-4,y-2,7,1,'#fff5c3');puffDraw(x-Math.sign(b.vx)*9,y);},
     onHit(b){L4.pulse(b.x,b.y,42,8);},onGround(b){L4.pulse(b.x,b.y,42,8);},
     update(b){if(b.life===1)L4.pulse(b.x,b.y,42,8);}
@@ -34,10 +36,19 @@ function torpedo(p,sub) {
 }
 function puffDraw(x,y){R(x-2,y,3,2,'#defcff');R(x-5,y+1,2,1,'#6edfe7');}
 function enterPressed(p){return !G.intro && pressed.Enter && !(p.oceanEnterCd>0);}
+function canBoard(p,o){
+  return !G.intro && !p.dead && p.ride?.type==='scuba' && !p.oceanEnterCd &&
+    o.k==='oceansub' && !o.dead && Math.hypot(p.x-o.x,p.y-o.y)<84;
+}
 function park(p){
   const ride=p.ride;
   const o=makeProp({k:'oceansub',x:p.x,y:p.y,hp:ride.hp});
-  G.props.push(o); L4SND.play('hatch',{rate:1.15,vol:.8}); L4.attach(p); p.x+=p.facing*43;p.oceanEnterCd=22; p.inv=Math.max(p.inv,45);
+  G.props.push(o); L4SND.play('hatch',{rate:1.15,vol:.8}); L4.attach(p);
+  if(!L4.nearWreck(p.x)){
+    const oldX=p.x;
+    p.x+=p.facing*43; L4.waterObstacles(p,oldX,p.y);
+  }
+  p.oceanEnterCd=22; p.inv=Math.max(p.inv,45);
   G.texts.push({x:p.x,y:p.y-40,s:'SWIMMING!',t:65,c:'#b8faff'});
 }
 function waterMove(p, sub){
@@ -49,9 +60,11 @@ function waterMove(p, sub){
   if(!dx&&Math.abs(p.vx)<.015)p.vx=0;
   if(!dy&&Math.abs(p.vy)<.015)p.vy=0;
   if(p.kb){p.vx+=p.kb*.15;p.kb*=.82;if(Math.abs(p.kb)<.1)p.kb=0;}
+  const oldX=p.x,oldY=p.y;
   p.x+=p.vx;p.y+=p.vy;
   const min=sub?72:62,max=groundAt(p.x)-(sub?5:3);
   const ny=clamp(p.y,min,max);if(ny!==p.y)p.vy=0;p.y=ny;
+  L4.waterObstacles(p,oldX,oldY);
   p.onGround=false;p.onPlat=null;p.crouch=false;p.aim='fwd';
   p.oceanEnterCd=Math.max(0,(p.oceanEnterCd||0)-1);
   if(p.oceanPower>0)p.oceanPower--;
@@ -74,10 +87,17 @@ function hud(p,sub,r){
 RIDES.scuba={
   help:'ENTER: BOARD NEAR A SUBMARINE',
   box:p=>({x:p.x-15,y:p.y-26,w:32,h:24}),
-  update(p){waterMove(p,false);if(enterPressed(p)){
-    const o=G.props.find(o=>o.k==='oceansub'&&!o.dead&&Math.hypot(o.x-p.x,o.y-p.y)<62);
-    if(o){o.dead=true;boardRide(p,{type:'minisub',hp:o.hp});p.x=o.x;p.y=o.y;p.oceanEnterCd=22;p.inv=Math.max(p.inv,45);puff(p.x,p.y-12,8);L4SND.play('hatch',{fb:()=>Snd.select()});}
-  }},
+  update(p){
+    // Accept the prompt the player saw on the previous frame, even when swimming out of range.
+    const nearby=enterPressed(p)&&G.props.find(o=>canBoard(p,o));
+    waterMove(p,false);
+    if(!enterPressed(p))return;
+    const o=nearby||G.props.find(o=>canBoard(p,o));
+    if(!o)return;
+    o.dead=true; boardRide(p,{type:'minisub',hp:o.hp});
+    p.x=o.x;p.y=o.y;p.oceanEnterCd=22;p.inv=Math.max(p.inv,45);
+    puff(p.x,p.y-12,8);L4SND.play('hatch',{fb:()=>Snd.select()});
+  },
   hurt(p,r){p.ride=null;hurtPlayer();if(!p.dead)p.ride=r;},
   draw(p){if(p.hidden||p.inv>0&&Math.floor(p.inv/3)%2)return;L4.drawDiver(p);},
   hud(){hud(G.p,false);}
@@ -92,7 +112,7 @@ RIDES.minisub={
 };
 PROP_TYPES.oceansub={
   make(o,s){o.hp=s.hp??4;o.facing=1;},box(){return null;},hit(){},
-  draw(o){L4.drawSub(o.x,o.y+Math.sin(G.t*.035)*1.2,1,o.hp,null,G.t);if(!G.intro&&G.p?.ride?.type==='scuba'&&Math.hypot(G.p.x-o.x,G.p.y-o.y)<84){text('ENTER: PILOT',o.x,o.y-48,'#ffe066',1,'center');}}
+  draw(o){L4.drawSub(o.x,o.y+Math.sin(G.t*.035)*1.2,1,o.hp,null,G.t);if(G.p&&canBoard(G.p,o)){text('ENTER: PILOT',o.x,o.y-48,'#ffe066',1,'center');}}
 };
 ITEMS.oceanPearl={
   draw(it){ctx.fillStyle='#e6faff';circ(Math.round(it.x),Math.round(it.y)-7,5);R(it.x-2,it.y-10,3,2,'#ffffff');ctx.strokeStyle='#60cbdc';ctx.stroke();},

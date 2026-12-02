@@ -361,7 +361,7 @@ function drawPowAnimal(kind, o) {
       if (ph >= 60 && ph < 100) { face = 1; dx = Math.round(Math.sin((ph - 60) / 40 * Math.PI) * 3); }
       if (ph >= 160 && ph < 176) dx = (t >> 1) % 2 ? -1 : 0;
     }
-    chain(o);
+    if (kind !== 'dolphin') chain(o); // its cage hangs from the wreck's yardarm
     cageBack();
     animal(kind, fr, face, dx, -21 + dy, 0);
     cageFront(o, near, rattle);
