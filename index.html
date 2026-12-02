@@ -63867,6 +63867,10 @@ const STORY = (() => {
   const baseUpdate = update, baseDraw = window.draw, baseStartMission = startMission;
   function idle() { G.t++; if (G.fade > 0) G.fade = Math.max(0, G.fade - 0.04); if (tap('mute')) Music.on = !Music.on; Music.update(); }
 
+  // A mission built any other way (devStart, a jump to a spot) drops a briefing still waiting
+  const baseBegin = beginMission;
+  beginMission = function (cp, intro) { brief = null; card = null; return baseBegin(cp, intro); };
+
   startMission = function (i) {
     baseStartMission(i);
     if (on && LEVELS[i] === LV && BRIEF[i]) { brief = { i, t: 0 }; G.fade = 1; }
