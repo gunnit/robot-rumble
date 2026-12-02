@@ -69,8 +69,9 @@ function lums(g) {
 
 // Bring the hero (who cannot be hurt) to the first robot of type t in mission n, until it stands on the screen, out of
 // its entrance. Returns the robot's index in G.enemies, or -1.
-// (the bell heron waits on the roof of the belfry, which only a climb opens: a new try from its retry point there)
-const START = { bellHeron: 'beginMission(6460, false)' };
+// (the bell heron waits on the roof of the belfry, which only a climb opens: a new try from its retry point there;
+// the INK CAPTAIN waits past the sunken wreck at 3876, which a hero walking along the seabed cannot pass: start past it)
+const START = { bellHeron: 'beginMission(6460, false)', robocuttle: 'devStart({ level: 4, x: 3920, god: true })' };
 const FIND = t => `G.enemies.findIndex(e => e.type === '${t}' && e.active && !e.dead && !offStage(e) && e.x > G.cam.x + 20 && e.x < G.cam.x + 460)`;
 function reach(g, n, t) {
   g.run(`devStart({ level: ${n}, x: 0, god: true })`);

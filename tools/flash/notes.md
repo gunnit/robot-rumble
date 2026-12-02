@@ -82,3 +82,11 @@ a bot that never dodges.
 - `tools/m8/paths-test.mjs`: 305 checks pass.
 
 Scratch (meter runs, pictures, probes) in `tools/flash/work/`, local only.
+
+## After the Mission 4 rescue update (2026-12-02)
+
+`dino-mission-8` gained the Mission 4 swimming and rescue work (`8833f59`) and was merged into this branch (no
+conflict; `index.html` rebuilt from `src/`). The sunken wreck at 3876 stops a hero walking along the seabed, so the
+test starts the INK CAPTAIN's scene past it (`START` in `glint-test.mjs`). On the merge: 99 of 99 checks on `src/`
+and on the built file; the 34 bot runs are byte for byte those of `8833f59` itself; `tools/mission4/test.mjs` now
+passes (19 checks) on both.

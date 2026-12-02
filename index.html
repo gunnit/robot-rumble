@@ -1114,6 +1114,7 @@ function updateProps() {
 function freePow(o) {
   if (o.state !== 'tied') return;
   const k = POW_KINDS[o.kind];
+  if (k.canFree && !k.canFree(o)) return;
   o.state = 'free'; o.t = 0;
   G.freed.add(o.id);
   G.texts.push({ x: o.x, y: o.y - 44, s: k.thanks || 'THANK YOU!', t: 80, c: '#ffe066' });
@@ -34571,8 +34572,12 @@ L4.drawOverlay = function (cx) {
     if (!a || !a.overlay) continue;
     const ga = ctx.globalAlpha; ctx.globalAlpha = ga * w[i]; a.overlay(cx); ctx.globalAlpha = ga;
   }
-  if (!G.intro && G.time < 440) {
-    panel(85, 250, 310, 14); text('ARROWS: SWIM   X: BUBBLES   C: TORPEDO', 240, 254, '#d9faff', 1, 'center');
+  if (!G.intro && G.state === 'play') {
+    const hint = L4.rescueHint() || (G.time < 440 ? 'ARROWS: SWIM   X: BUBBLES   C: TORPEDO' : '');
+    if (hint) {
+      const w = hint.length * 6 + 16;
+      panel((W-w)/2, 250, w, 14); text(hint, W/2, 254, '#d9faff', 1, 'center');
+    }
   }
 };
 // Hero select backdrop while Mission 4 is chosen: the reef at camera 260 (no G.p, no groundAt-dependent actors)
@@ -34608,15 +34613,17 @@ function shot(p, sub) {
   const x = p.x + p.facing * (sub ? 34 : 23), y = p.y - (sub ? 17 : 14);
   const power = p.oceanPower > 0;
   for(const spread of power ? [-.13,0,.13] : [0]) G.pb.push({x,y,vx:p.facing*5.2,vy:spread*5.2,dmg:sub?2:1,life:95,
+    fromHold:L4.inHold(p),onProp:L4.hitWaterProp,
     draw(b){ctx.strokeStyle=bubbleColor;ctx.lineWidth=1;ctx.beginPath();ctx.arc(Math.round(b.x),Math.round(b.y),sub?4:3,0,Math.PI*2);ctx.stroke();R(b.x-1,b.y-2,2,1,'#ffffff');},
     onHit(b,e){damageEnemy(e,b.dmg);puff(b.x,b.y,3);}
   });
-  p.muzzle=5;p.fireCd=sub?12:14;
+  p.muzzle=5;p.fireCd=14;
   L4SND.play('bubble',{rate:sub?.8:1.1,vol:sub?1:.8,fb:()=>Snd.tone('sine',sub?390:640,130,.07,.065)});
 }
 function torpedo(p,sub) {
   p.bombs--;
   G.pb.push({x:p.x+p.facing*(sub?35:22),y:p.y-(sub?17:14),vx:p.facing*3.8,vy:0,dmg:8,life:100,oceanTorpedo:true,
+    fromHold:L4.inHold(p),onProp:L4.hitWaterProp,
     draw(b){const x=Math.round(b.x),y=Math.round(b.y);RO(x-6,y-3,12,6,'#ffcf57');R(x-4,y-2,7,1,'#fff5c3');puffDraw(x-Math.sign(b.vx)*9,y);},
     onHit(b){L4.pulse(b.x,b.y,42,8);},onGround(b){L4.pulse(b.x,b.y,42,8);},
     update(b){if(b.life===1)L4.pulse(b.x,b.y,42,8);}
@@ -34625,10 +34632,19 @@ function torpedo(p,sub) {
 }
 function puffDraw(x,y){R(x-2,y,3,2,'#defcff');R(x-5,y+1,2,1,'#6edfe7');}
 function enterPressed(p){return !G.intro && pressed.Enter && !(p.oceanEnterCd>0);}
+function canBoard(p,o){
+  return !G.intro && !p.dead && p.ride?.type==='scuba' && !p.oceanEnterCd &&
+    o.k==='oceansub' && !o.dead && Math.hypot(p.x-o.x,p.y-o.y)<84;
+}
 function park(p){
   const ride=p.ride;
   const o=makeProp({k:'oceansub',x:p.x,y:p.y,hp:ride.hp});
-  G.props.push(o); L4SND.play('hatch',{rate:1.15,vol:.8}); L4.attach(p); p.x+=p.facing*43;p.oceanEnterCd=22; p.inv=Math.max(p.inv,45);
+  G.props.push(o); L4SND.play('hatch',{rate:1.15,vol:.8}); L4.attach(p);
+  if(!L4.nearWreck(p.x)){
+    const oldX=p.x;
+    p.x+=p.facing*43; L4.waterObstacles(p,oldX,p.y);
+  }
+  p.oceanEnterCd=22; p.inv=Math.max(p.inv,45);
   G.texts.push({x:p.x,y:p.y-40,s:'SWIMMING!',t:65,c:'#b8faff'});
 }
 function waterMove(p, sub){
@@ -34640,9 +34656,11 @@ function waterMove(p, sub){
   if(!dx&&Math.abs(p.vx)<.015)p.vx=0;
   if(!dy&&Math.abs(p.vy)<.015)p.vy=0;
   if(p.kb){p.vx+=p.kb*.15;p.kb*=.82;if(Math.abs(p.kb)<.1)p.kb=0;}
+  const oldX=p.x,oldY=p.y;
   p.x+=p.vx;p.y+=p.vy;
   const min=sub?72:62,max=groundAt(p.x)-(sub?5:3);
   const ny=clamp(p.y,min,max);if(ny!==p.y)p.vy=0;p.y=ny;
+  L4.waterObstacles(p,oldX,oldY);
   p.onGround=false;p.onPlat=null;p.crouch=false;p.aim='fwd';
   p.oceanEnterCd=Math.max(0,(p.oceanEnterCd||0)-1);
   if(p.oceanPower>0)p.oceanPower--;
@@ -34665,10 +34683,17 @@ function hud(p,sub,r){
 RIDES.scuba={
   help:'ENTER: BOARD NEAR A SUBMARINE',
   box:p=>({x:p.x-15,y:p.y-26,w:32,h:24}),
-  update(p){waterMove(p,false);if(enterPressed(p)){
-    const o=G.props.find(o=>o.k==='oceansub'&&!o.dead&&Math.hypot(o.x-p.x,o.y-p.y)<62);
-    if(o){o.dead=true;boardRide(p,{type:'minisub',hp:o.hp});p.x=o.x;p.y=o.y;p.oceanEnterCd=22;p.inv=Math.max(p.inv,45);puff(p.x,p.y-12,8);L4SND.play('hatch',{fb:()=>Snd.select()});}
-  }},
+  update(p){
+    // Accept the prompt the player saw on the previous frame, even when swimming out of range.
+    const nearby=enterPressed(p)&&G.props.find(o=>canBoard(p,o));
+    waterMove(p,false);
+    if(!enterPressed(p))return;
+    const o=nearby||G.props.find(o=>canBoard(p,o));
+    if(!o)return;
+    o.dead=true; boardRide(p,{type:'minisub',hp:o.hp});
+    p.x=o.x;p.y=o.y;p.oceanEnterCd=22;p.inv=Math.max(p.inv,45);
+    puff(p.x,p.y-12,8);L4SND.play('hatch',{fb:()=>Snd.select()});
+  },
   hurt(p,r){p.ride=null;hurtPlayer();if(!p.dead)p.ride=r;},
   draw(p){if(p.hidden||p.inv>0&&Math.floor(p.inv/3)%2)return;L4.drawDiver(p);},
   hud(){hud(G.p,false);}
@@ -34683,7 +34708,7 @@ RIDES.minisub={
 };
 PROP_TYPES.oceansub={
   make(o,s){o.hp=s.hp??4;o.facing=1;},box(){return null;},hit(){},
-  draw(o){L4.drawSub(o.x,o.y+Math.sin(G.t*.035)*1.2,1,o.hp,null,G.t);if(!G.intro&&G.p?.ride?.type==='scuba'&&Math.hypot(G.p.x-o.x,G.p.y-o.y)<84){text('ENTER: PILOT',o.x,o.y-48,'#ffe066',1,'center');}}
+  draw(o){L4.drawSub(o.x,o.y+Math.sin(G.t*.035)*1.2,1,o.hp,null,G.t);if(G.p&&canBoard(G.p,o)){text('ENTER: PILOT',o.x,o.y-48,'#ffe066',1,'center');}}
 };
 ITEMS.oceanPearl={
   draw(it){ctx.fillStyle='#e6faff';circ(Math.round(it.x),Math.round(it.y)-7,5);R(it.x-2,it.y-10,3,2,'#ffffff');ctx.strokeStyle='#60cbdc';ctx.stroke();},
@@ -35914,7 +35939,7 @@ L4.castLeft = () => castSteps().length - stepI;
 //
 // Fight (one attack at a time, each with a ~1 s warning, a sound and a way out):
 //   TENTACLE (e.cycle 1): the front arm rises to the hero's row, lies along it and glows hotter and hotter; the row
-//     lights up (warm band, hazard-striped edges, arrows running toward the hero) and UP!/DOWN! shows over a hero still
+//     lights up (warm band, hazard-striped edges, a vertical escape arrow) and UP!/DOWN! shows over a hero still
 //     near it. Then the arm shoots along the row (EB oceanArm: only its claw hurts).
 //   BUBBLES (0): the eyes flash and bubbles gather in the nozzle; a fan of bubbles leaves the nozzle.
 //   INK (2): the ink sac swells and throbs; ink balls leave its valve toward the hero.
@@ -36335,7 +36360,6 @@ const STEPS = [
     A.cup = []; A.cupB = [];
     for (const [rx, ry] of [[1.6, 1.2], [2.2, 1.6], [2.8, 2.1]]) { const c = paintCup(rx, ry); A.cup.push(c.sprite()); A.cupB.push(c.sprite(back)); }
     A.claw = [paintClaw(false), paintClaw(true)]; A.bits = paintBits(); A.bub = [1, 2, 3, 4].map(paintBubble);
-    A.chev = [paintChevron(1, HYL), paintChevron(1, '#ffd0a0'), paintChevron(-1, HYL), paintChevron(-1, '#ffd0a0')];
     A.strip = [paintStrip(HY), paintStrip('#ff6a3a')];
     A.F = { ring: A.ring, joint: A.joint, cup: A.cup }; A.B = { ring: A.ringB, joint: A.jointB, cup: A.cupB };
     A.H = { ring: A.ringH, joint: A.jointH }; A.W = { ring: A.ringW, joint: A.jointW };
@@ -36512,10 +36536,9 @@ function drawArm(e, i, ox, oy, st, i0 = 0) {
 // ============================================================
 // Tells and words
 // ============================================================
-// the row's pieces: an arrow head (pointing dir, two colours) and a hazard-striped edge strip (yellow, or red when late)
-function paintChevron(dir, col) { const px = new Pix(-7, -7, 15, 15); for (let j = 0; j < 6; j++) { px.rect(dir * j, -j, 2, 1, P(col)); px.rect(dir * j, j, 2, 1, P(col)); } px.outline(); return px.sprite(); }
+// The yellow hazard stripes turn red late in the warning.
 function paintStrip(col) { const px = new Pix(0, 0, 656, 2); for (let x = 0; x < 656; x++) { const y = (x >> 2) & 1, c = rgbOf(y ? col : HK); px.rect(x, 0, 1, 2, pk(c[0], c[1], c[2], y ? 255 : 180)); } return px.canvas(); }
-// the row the arm will sweep: a warm glowing band with hazard-striped edges, arrows running away from the boss
+// the row the arm will sweep: a warm glowing band with hazard-striped edges
 function drawRow(e, k) {
   const dir = e.targetX > e.x ? 1 : -1, y = Math.round(e.targetY), ex = Math.round(e.x);
   const xa = dir < 0 ? Math.round(G.cam.x) - 2 : ex + 44, xb = dir < 0 ? ex - 40 : Math.round(G.cam.x) + W + 2;
@@ -36524,31 +36547,28 @@ function drawRow(e, k) {
     ctx.fillStyle = rgba(late && on ? '#7a2810' : '#5a3410', 0.35 + 0.45 * k); ctx.fillRect(xa, y - 10, w, 21);
     ctx.fillStyle = rgba(late && on ? '#a04a20' : '#6a4a18', 0.3 + 0.5 * k); ctx.fillRect(xa, y - 2, w, 5);
   });
-  // hazard stripes along both edges, marching away from the boss; arrows running the same way
+  // hazard stripes along both edges, marching away from the boss
   const Ar = art(), m = Math.floor(G.t * 0.5) % 8, strip = Ar.strip[late && on ? 1 : 0], sw = Math.min(w, 640), so = dir < 0 ? m : 7 - m;
   ctx.globalAlpha = 0.4 + 0.6 * k;
   ctx.drawImage(strip, so, 0, sw, 2, xa, y - 12, sw, 2); ctx.drawImage(strip, so, 0, sw, 2, xa, y + 11, sw, 2);
-  ctx.globalAlpha = 0.45 + 0.55 * k;
-  const c = (G.t * 1.5) % 34, ch = Ar.chev[(dir < 0 ? 0 : 2) + (late && on ? 1 : 0)];
-  for (let x = dir < 0 ? xb - 18 - c : xa + 18 + c; dir < 0 ? x > xa + 4 : x < xb - 4; x += dir * 34) blit(ch, Math.round(x), y);
   ctx.globalAlpha = 1;
 }
 // over a hero still near the row: which way out
-function drawDodge(e, k) {
+function drawDodge(e) {
   const p = G.p;
-  if (!p || p.dead || k < 0.12) return;
-  const top = p.y - 26, bot = p.y - 2, row = e.targetY;
-  if (bot < row - 26 || top > row + 26) return;
-  const up = (top + bot) / 2 < row ? row > 92 : row > 212;
-  if (G.t % 16 < 4 && k < 0.7) return;
-  const x = Math.round(p.x), c = k > 0.72 && G.t % 6 < 3 ? '#ffffff' : '#ffe066';
-  // UP! with its arrow over the hero's head, DOWN! under the hero's fins
-  const ty = up ? Math.round(top) - 16 : Math.round(bot) + 6, ay = up ? ty - 6 : ty + 9;
-  text(up ? 'UP!' : 'DOWN!', x, ty, c, 1, 'center');
-  for (const [o, cc] of [[1, OUT], [0, c]]) for (let j = 0; j < 4; j++) {
-    ctx.fillStyle = cc;
-    if (up) ctx.fillRect(x - j + o, ay + j + o, j * 2 + 1, 1); else ctx.fillRect(x - 3 + j + o, ay + j + o, 7 - j * 2, 1);
-  }
+  if (!p || p.dead) return;
+  const box = pbox(p), row = e.targetY;
+  if (box.y + box.h < row - 10 || box.y > row + 10) return;
+  // Prefer the nearer exit, unless the waterline or seabed leaves too little room.
+  const up = row > 205 || (row > 95 && box.y + box.h / 2 < row);
+  const x = clamp(Math.round(p.x), G.cam.x + 39, G.cam.x + W - 39);
+  const y = up ? Math.max(55, Math.round(box.y) - 25) : Math.min(H - 26, Math.round(box.y + box.h) + 4);
+  const w = up ? 46 : 68;
+  RO(x-w/2, y, w, 19, '#112333');
+  const ax = x - w/2 + 9, ay = y + (up ? 4 : 14), dir = up ? 1 : -1;
+  for (let j=0;j<5;j++) R(ax-j,ay+dir*j,2*j+1,1,'#ffec75');
+  R(ax-1,up?ay+5:ay-9,3,5,'#ffec75');
+  text(up?'UP':'DOWN', x+7, y+3, '#ffffff', 2, 'center');
 }
 const WORDS = { arm: ['TENTACLE!', '#ffd36a'], bub: ['BUBBLES!', '#9ff6ff'], ink: ['INK!', '#d6b8ff'] };
 function drawWord(e, tell, k) {
@@ -36688,7 +36708,7 @@ function drawOcto(e) {
   }
   ctx.restore();
   GA = 1;
-  if (tell) { drawWord(e, tell, k); if (tell === 'arm') drawDodge(e, k); }
+  if (tell) { drawWord(e, tell, k); if (tell === 'arm') drawDodge(e); }
   if (dying && dt > 6 && dt < 70) text('BLUB BLUB!', Math.round(e.x) - 50, Math.round(e.y) - 70 - Math.round(dt * 0.3), '#c8f8ff', 1, 'center', '#0a1a30');
 }
 // the white flag: a pole rising out of the dome's mast, a little cloth waving
@@ -36934,7 +36954,7 @@ const OCEAN={
     {t:'roboctopus',x:540,y:170},{t:'robojelly',x:800,y:100},{t:'roboeel',x:1120},{t:'robocrab',x:1260},{t:'roboray',x:1450,y:145},
     {t:'robocrab',x:2000},{t:'roboctopus',x:2070,y:195},{t:'robojelly',x:2300,y:100},{t:'roboeel',x:2420},{t:'roboray',x:2550,y:160},
     {t:'robopuffer',x:2850,y:130},{t:'robocrab',x:3000},{t:'roboctopus',x:3150,y:170},{t:'roboeel',x:3260},
-    {t:'roboeel',x:3560},{t:'roboray',x:3650,y:100},{t:'robopuffer',x:3720,y:160},{t:'roboctopus',x:3850,y:190},
+    {t:'roboeel',x:3560},{t:'roboray',x:3650,y:100},{t:'robopuffer',x:3720,y:160},{t:'roboctopus',x:3960,y:145},
     {t:'robocrab',x:4250},{t:'robopuffer',x:4400,y:130},{t:'roboeel',x:4560},{t:'robojelly',x:4600,y:120},{t:'roboray',x:4800,y:185},
     {t:'robojelly',x:5180,y:100},{t:'robocrab',x:5280},{t:'roboctopus',x:5360,y:190},{t:'robopuffer',x:5500,y:140},{t:'roboeel',x:5800}
   ],
@@ -36945,12 +36965,12 @@ const OCEAN={
     {at:5920,boss:true,waves:[{t:'megaoctopus',side:1,d:60}]}
   ],
   pows:[
-    {x:370,y:160,kind:'oceanfish',item:'oceanPearl'},{x:1520,y:205,kind:'oceanstar',item:'heart'},
+    {x:370,y:223,kind:'oceanfish',item:'oceanPearl'},{x:1520,y:205,kind:'oceanstar',item:'heart'},
     {x:2190,y:105,kind:'oceanhorse',item:'oceanCharge'},{x:3100,y:195,kind:'oceanoctopus',item:'heart'},
     {x:3820,y:112,kind:'oceandolphin',item:'oceanPearl'},{x:4700,y:180,kind:'oceanray',item:'oceanCharge'},
     {x:5650,y:155,kind:'oceancuttle',item:'heart'}
   ],
-  props:[{k:'oceansub',x:1800,y:155}],
+  props:[{k:'oceansub',x:1800,y:155},{k:'kelpnet',x:1975,y:120},{k:'wreckwinch',x:3876,y:222}],
   drawBG:cx=>L4.drawBG(cx),drawBehind:cx=>L4.drawBehind(cx),drawGround:cx=>L4.drawGround(cx),drawFront:cx=>L4.drawFront(cx),drawOverlay:cx=>L4.drawOverlay(cx),
   preview:(...a)=>L4ART.card(...a),menuBG:()=>L4.menuBG(),
   load(cp){
@@ -36959,6 +36979,12 @@ const OCEAN={
     if(!G.continues)L4.bossHP=null;
     L4.playerLoad(cp);
     for(const o of G.pows){o.y=OCEAN.pows[o.id].y;o.waterY=o.y;}
+    const dolphin=G.pows.find(o=>o.kind==='oceandolphin');
+    if(dolphin && G.freed.has(dolphin.id)){
+      const wreck=G.props.find(o=>o.k==='wreckwinch');
+      if(wreck)wreck.open=true;
+      G.pows=G.pows.filter(o=>o!==dolphin);
+    }
     // A continue inside the forest can always find its vehicle again near the checkpoint.
     if(cp===1700&&!G.props.some(o=>o.k==='oceansub'))G.props.push(makeProp({k:'oceansub',x:1800,y:155}));
   },
@@ -36966,6 +36992,11 @@ const OCEAN={
     L4SND.tick();
     L4.playerUpdate();
     for(const o of G.pows){
+      if(o.kind==='oceandolphin'){
+        // It leads the way out as soon as the cage pops; the pearl is waiting at the bow.
+        if(o.state==='free' && o.t>=10){o.state='run';o.t=64;}
+        if(o.state==='run')continue;
+      }
       o.y=o.state==='run'?o.waterY-Math.min(130,(o.t-64)*.65):o.waterY;
       if(o.state==='run')o.x+=3.2;
     }
@@ -37007,6 +37038,190 @@ for(const [key,kind,scale] of [['oceanfish','fish',1],['oceanstar','star',1],['o
 }
 TRACKS.coral={bpm:128,lead:'sine',bass:[36,0,48,0,43,0,48,0,41,0,48,0,43,0,50,0],mel:[72,0,79,76,0,74,0,67,72,76,79,0,81,79,76,0,74,0,77,81,0,79,77,74,71,74,79,0,76,74,72,0],drums:{kick:'x.......',hat:'..x...x.'}};
 TRACKS.octoboss={bpm:150,lead:'triangle',bass:[36,36,0,43,36,0,46,43,34,34,0,41,34,0,43,41],mel:[72,75,79,75,72,0,67,0,70,74,77,74,70,0,65,0],drums:{kick:'x...x...',snare:'....x...',hat:'.x.x.x.x'}};
+}
+</script>
+<script>
+// ---- src/level4_rescues.js ----
+'use strict';
+{
+const stern = 3708, bow = 3898, deckY = 188, beam = 8;
+const decks = [
+  {x:stern, y:deckY, w:64, h:beam},
+  {x:3844, y:deckY, w:bow-3844, h:beam}
+];
+const bowDoor = {x:3885, y:deckY+beam, w:9, h:54};
+const netBox = o => ({x:o.x-13, y:o.y, w:26, h:groundAt(o.x)-o.y});
+L4.nearWreck = x => x >= stern-40 && x <= bow+40;
+L4.inHold = p => p.x >= stern+8 && p.x < bowDoor.x && pbox(p).y >= deckY+beam-1;
+
+// Resolve each axis against the face the swimmer actually crossed. Sliding along a
+// beam still works while holding a diagonal, including with the wider mini-sub.
+function stopAt(p, oldX, oldY, wall) {
+  const box = pbox(p), dx = p.x-oldX, dy = p.y-oldY;
+  if (box.y-dy < wall.y+wall.h && box.y+box.h-dy > wall.y) {
+    if (dx>0 && box.x+box.w-dx <= wall.x && box.x+box.w > wall.x) {
+      p.x -= box.x+box.w-wall.x; p.vx=0;
+    } else if (dx<0 && box.x-dx >= wall.x+wall.w && box.x < wall.x+wall.w) {
+      p.x += wall.x+wall.w-box.x; p.vx=0;
+    }
+  }
+  const moved = pbox(p);
+  if (moved.x >= wall.x+wall.w || moved.x+moved.w <= wall.x) return;
+  if (dy>0 && moved.y+moved.h-dy <= wall.y && moved.y+moved.h > wall.y) {
+    p.y -= moved.y+moved.h-wall.y; p.vy=0;
+  } else if (dy<0 && moved.y-dy >= wall.y+wall.h && moved.y < wall.y+wall.h) {
+    p.y += wall.y+wall.h-moved.y; p.vy=0;
+  }
+}
+L4.waterObstacles = function(p,oldX,oldY) {
+  for (const o of G.props) {
+    if (o.dead) continue;
+    if (o.k==='kelpnet' && Math.abs(p.x-o.x)<55) {
+      const wall=netBox(o);
+      if (p.ride.type==='minisub' && overlap(pbox(p),wall)) {
+        o.dead=true;
+        const y=clamp(p.y-17,o.y+5,groundAt(o.x)-10);
+        L4.bubbles(o.x,y,14); sparks(o.x,y,8,'#ffcb71');
+        L4SND.play('hatch'); G.shake=Math.max(G.shake,3);
+        dropItem('oceanCharge',o.x+20,y+6,0);
+        G.texts.push({x:o.x,y:y-24,s:'NET CLEAR!',t:70,c:'#ffdf77'});
+      } else stopAt(p,oldX,oldY,wall);
+    }
+    if (o.k==='wreckwinch' && L4.nearWreck(p.x)) {
+      for (const deck of decks) stopAt(p,oldX,oldY,deck);
+      if (!o.open) stopAt(p,oldX,oldY,bowDoor);
+    }
+  }
+};
+
+PROP_TYPES.kelpnet = {
+  box(){return null;}, hit(){},
+  draw(o) {
+    if (Math.abs(o.x-G.cam.x-W/2)>W/2+24) return;
+    const floor=Math.round(groundAt(o.x)), x=o.x, y=o.y;
+    // The drift net hangs slack between two cork floats. The shallow water above is clear.
+    ctx.save();ctx.translate(x,y);
+    const depth=floor-y;
+    ctx.lineWidth=1;
+    const strand=(x1,y1,x2,y2,col)=>{
+      ctx.strokeStyle=col; ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+    };
+    for(let row=0;row<depth-9;row+=11) {
+      const sway=Math.round(2*Math.sin(row*.06+G.t*.025));
+      for(let col=-12;col<12;col+=8) {
+        const lx=col+sway, ly=row+4+(col===-4?2:0);
+        strand(lx,ly,lx+4,ly+5,'#e3bd86');
+        strand(lx+4,ly+5,lx+1,ly+11,'#aa8c69');
+        R(lx+3,ly+4,2,2,'#795a43');
+      }
+    }
+    for(const side of [-1,1]){
+      const cx=side*14;
+      strand(cx,0,side*12,depth-5,'#4d4438'); strand(cx+1,1,side*12+1,depth-6,'#edc691');
+      RO(cx-5,-4,11,7,'#c65637'); R(cx-3,-5,7,2,'#f5965d'); R(cx-4,-2,9,2,'#ffebc2');
+      RO(cx-6,depth-7,13,6,'#53666d'); R(cx-4,depth-6,8,2,'#99ac9e');
+    }
+    strand(-14,1,0,5,'#f2cd96');strand(0,5,14,1,'#f2cd96');
+    ctx.restore();
+  }
+};
+
+const dolphin = () => G.pows.find(o=>o.kind==='oceandolphin');
+POW_KINDS.oceandolphin.canFree = o => !!o.winchReleased;
+POW_KINDS.oceandolphin.run = function(o) {
+  // Swim round the bow to meet the diver coming out of the hold, then lead east.
+  const age=o.t-64;
+  if (o.x < bow+42) {
+    o.x+=4;
+    if (o.x>bow+12) o.y=Math.min(204,o.y+5);
+  } else if (G.p.x >= bow-30 || age>300) {
+    const pace = G.p.x+80>o.x ? 2.8 : 1.2;
+    o.x+=pace; o.y+=(158+Math.sin(age*.055)*8-o.y)*.04;
+  } else o.y+=(204+Math.sin(age*.06)*4-o.y)*.12;
+};
+L4.hitWaterProp = function(b,o) {
+  if (o.k!=='wreckwinch') { hitProp(o,b.dmg,'bullet'); return; }
+  if (b.fromHold && !o.open) {
+    o.open=true;
+    const friend=dolphin();
+    if (friend) {
+      const reward=friend.item;
+      friend.item=null; friend.winchReleased=true; freePow(friend);
+      if (reward) dropItem(reward,bow+88,146,0);
+    }
+    sparks(o.x,o.y,8,'#ffe184'); L4SND.play('hatch');
+    G.texts.push({x:o.x,y:o.y-25,s:'HATCH OPEN!',t:75,c:'#ffdc70'});
+  } else Snd.clank();
+  if (b.oceanTorpedo) L4.pulse(b.x,b.y,42,8);
+};
+
+PROP_TYPES.wreckwinch = {
+  box:o=>o.open?null:{x:o.x-16,y:o.y-19,w:40,h:36}, hit(){},
+  draw(o) {
+    if (bow<G.cam.x-10 || stern>G.cam.x+W+10) return;
+    // Cutaway cargo hold. The open stern and broken deck are the two entrances.
+    const bottom=244, ceiling=deckY+beam;
+    R(stern,ceiling,bow-stern,bottom-ceiling,'#102a36');
+    R(stern,ceiling,bow-stern,7,'#101f2a');
+    for(let i=0;i<6;i++) {
+      const y=ceiling+4+i*7;
+      R(stern+1,y,bow-stern-2,1,'#2c4449');
+      for(let x=stern+6+(i%3)*15;x<bow-8;x+=47) {
+        R(x,y,1,6,'#0e242d');R(x+3,y+2,2,1,'#4c5852');
+      }
+    }
+    for(let x=stern+10;x<bow-2;x+=27){
+      R(x,ceiling+3,4,bottom-ceiling-3,'#20343a'); R(x,ceiling+3,1,bottom-ceiling-3,'#53716a');
+      R(x-3,bottom-5,9,3,'#435655');
+    }
+    for(let i=0;i<6;i++){
+      R(stern+i*2,ceiling+i,4,8-i,'#78614a');
+      R(stern+i*3,bottom-2-i%3,6,2,'#766650');
+    }
+    for(let x=stern+3;x<bow;x+=13) R(x,bottom-2,11,2,'#5e5446');
+    // Light from the missing deck section falls inside the hold.
+    ctx.save();ctx.globalAlpha=.16;ctx.fillStyle='#73cfc9';ctx.beginPath();
+    ctx.moveTo(3772,deckY);ctx.lineTo(3844,deckY);ctx.lineTo(3823,bottom);ctx.lineTo(3748,bottom);ctx.fill();ctx.restore();
+    for(const d of decks) {
+      RO(d.x,d.y,d.w,beam,'#704e38');R(d.x+1,d.y+1,d.w-2,2,'#ba9366');
+      for(let x=d.x+5;x<d.x+d.w-2;x+=13)R(x,d.y+4,2,2,'#392b2c');
+    }
+    // Rope from the mast to the winch via a turning block under the bow deck.
+    ctx.strokeStyle='#c19b69';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(3858,95);
+    ctx.lineTo(o.x,deckY-3);ctx.lineTo(o.x,o.y-8);ctx.stroke();
+    if (!o.open) {
+      RO(bowDoor.x,ceiling,bowDoor.w,bottom-ceiling,'#815f45');
+      for(let y=ceiling+4;y<bottom;y+=9)R(bowDoor.x+1,y,bowDoor.w-2,2,'#b49a74');
+    } else RO(bowDoor.x,ceiling,9,5,'#84775f');
+    // Bolt-down frame, rope drum and a round brass crank with a white handle.
+    RO(o.x-14,o.y+7,27,5,'#586b71');R(o.x-12,o.y+7,22,1,'#adc0aa');
+    RO(o.x-9,o.y-7,15,12,'#706451');
+    for(let dx=-7;dx<4;dx+=3) R(o.x+dx,o.y-6,2,10,'#c2af7e');
+    const rim=o.open?'#86b7ae':'#ffb84e';
+    ctx.fillStyle='#182a31';circ(o.x+4,o.y-1,10);
+    ctx.fillStyle=rim;circ(o.x+4,o.y-1,8);
+    ctx.fillStyle='#524635';circ(o.x+4,o.y-1,6);
+    R(o.x-3,o.y-2,15,2,rim);R(o.x+3,o.y-8,2,15,rim);
+    R(o.x+2,o.y-3,4,4,'#fff0b0');
+    RO(o.x+8,o.y-8,5,3,o.open?'#73afa7':'#ffffff');
+  }
+};
+
+L4.rescueHint = function() {
+  const p=G.p;
+  if (!p || p.dead) return '';
+  const fish=G.pows.find(o=>o.kind==='oceanfish' && o.state==='tied');
+  if (fish && Math.abs(p.x-fish.x)<220) return 'DIVE TO THE FISH   X: OPEN CAGE';
+  const net=G.props.find(o=>o.k==='kelpnet' && !o.dead);
+  if (net && p.x>net.x-185 && p.x<net.x+38) return p.ride?.type==='minisub'?'DRIVE THROUGH THE NET':'SWIM OVER THE NET';
+  const wreck=G.props.find(o=>o.k==='wreckwinch');
+  if (wreck && p.x>stern-128 && p.x<bow+125) {
+    if (wreck.open) return dolphin()?'FOLLOW THE DOLPHIN':'';
+    if (L4.inHold(p)) return 'X: SHOOT THE GOLD WINCH';
+    return 'DIVE INTO THE WRECK TO FREE THE DOLPHIN';
+  }
+  return '';
+};
 }
 </script>
 <script>
@@ -37374,7 +37589,7 @@ function drawPowAnimal(kind, o) {
       if (ph >= 60 && ph < 100) { face = 1; dx = Math.round(Math.sin((ph - 60) / 40 * Math.PI) * 3); }
       if (ph >= 160 && ph < 176) dx = (t >> 1) % 2 ? -1 : 0;
     }
-    chain(o);
+    if (kind !== 'dolphin') chain(o); // its cage hangs from the wreck's yardarm
     cageBack();
     animal(kind, fr, face, dx, -21 + dy, 0);
     cageFront(o, near, rattle);

@@ -538,6 +538,7 @@ function updateProps() {
 function freePow(o) {
   if (o.state !== 'tied') return;
   const k = POW_KINDS[o.kind];
+  if (k.canFree && !k.canFree(o)) return;
   o.state = 'free'; o.t = 0;
   G.freed.add(o.id);
   G.texts.push({ x: o.x, y: o.y - 44, s: k.thanks || 'THANK YOU!', t: 80, c: '#ffe066' });
