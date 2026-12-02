@@ -1,4 +1,4 @@
-import fs from 'node:fs';
+import {rescueRoute} from '../mission4/rescue-route.mjs';
 import {boot} from '../mission4/runtime.mjs';
 const hero=+(process.argv[2]||0),seed=+(process.argv[3]||1),useSub=process.argv[4]==='sub';
 const e=boot(seed,process.env.RR_HTML||null),g=e.get,G=g('G');
@@ -36,7 +36,7 @@ for(;frames<45000&&G.state!=='win';frames++){
     if(threat)ty=p.y>150?p.y-36:p.y+36;
     if(Math.abs(ty-p.y)>5)actions.push(ty>p.y?'down':'up');
   }
-  e.step(1,actions,frames%8===0);
+  e.step(1,rescueRoute(G)||actions,frames%8===0);
   if(p.ride?.type==='minisub')boarded=true;
   if(e.errors.length)break;
 }

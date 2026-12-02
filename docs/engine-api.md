@@ -265,7 +265,7 @@ PROP_TYPES.pumpkin = {
 ```
 
 ### POW_KINDS
-`POW_KINDS[kind] = { draw(o), box?(o), thanks, onFree?(o), run?(o) }` (default kind `'human'`, Mission 1's
+`POW_KINDS[kind] = { draw(o), box?(o), thanks, canFree?(o), onFree?(o), run?(o) }` (default kind `'human'`, Mission 1's
 prisoner).
 
 - `o = { id, x, y, item, kind, state, t }`; `state` is `'tied' | 'free' | 'salute' | 'run'`, `y`
@@ -276,6 +276,7 @@ prisoner).
   sound). Engine timeline after freeing: `'free'` from t 0, `'salute'` from t 24 (drops `o.item` at
   t 40), `'run'` from t 64. The default escape runs left 2.2 px/frame along the ground. A kind can supply `run(o)` to move across platforms or other terrain. `G.freed` counts rescues; set
   `freedLabel: 'ANIMALS RESCUED'` on the level for the win screen.
+- A kind with a locked cage can supply `canFree(o)`. Touch, shots and blasts all check it before awarding the rescue.
 - Standing shots fly at feet − 19: a cage `box` lower than about 20px is only freed by crouch shots,
   touching or blasts.
 

@@ -14,7 +14,7 @@
 //
 // Fight (one attack at a time, each with a ~1 s warning, a sound and a way out):
 //   TENTACLE (e.cycle 1): the front arm rises to the hero's row, lies along it and glows hotter and hotter; the row
-//     lights up (warm band, hazard-striped edges, arrows running toward the hero) and UP!/DOWN! shows over a hero still
+//     lights up (warm band, hazard-striped edges, a vertical escape arrow) and UP!/DOWN! shows over a hero still
 //     near it. Then the arm shoots along the row (EB oceanArm: only its claw hurts).
 //   BUBBLES (0): the eyes flash and bubbles gather in the nozzle; a fan of bubbles leaves the nozzle.
 //   INK (2): the ink sac swells and throbs; ink balls leave its valve toward the hero.
@@ -435,7 +435,6 @@ const STEPS = [
     A.cup = []; A.cupB = [];
     for (const [rx, ry] of [[1.6, 1.2], [2.2, 1.6], [2.8, 2.1]]) { const c = paintCup(rx, ry); A.cup.push(c.sprite()); A.cupB.push(c.sprite(back)); }
     A.claw = [paintClaw(false), paintClaw(true)]; A.bits = paintBits(); A.bub = [1, 2, 3, 4].map(paintBubble);
-    A.chev = [paintChevron(1, HYL), paintChevron(1, '#ffd0a0'), paintChevron(-1, HYL), paintChevron(-1, '#ffd0a0')];
     A.strip = [paintStrip(HY), paintStrip('#ff6a3a')];
     A.F = { ring: A.ring, joint: A.joint, cup: A.cup }; A.B = { ring: A.ringB, joint: A.jointB, cup: A.cupB };
     A.H = { ring: A.ringH, joint: A.jointH }; A.W = { ring: A.ringW, joint: A.jointW };
@@ -611,10 +610,9 @@ function drawArm(e, i, ox, oy, st, i0 = 0) {
 // ============================================================
 // Tells and words
 // ============================================================
-// the row's pieces: an arrow head (pointing dir, two colours) and a hazard-striped edge strip (yellow, or red when late)
-function paintChevron(dir, col) { const px = new Pix(-7, -7, 15, 15); for (let j = 0; j < 6; j++) { px.rect(dir * j, -j, 2, 1, P(col)); px.rect(dir * j, j, 2, 1, P(col)); } px.outline(); return px.sprite(); }
+// The yellow hazard stripes turn red late in the warning.
 function paintStrip(col) { const px = new Pix(0, 0, 656, 2); for (let x = 0; x < 656; x++) { const y = (x >> 2) & 1, c = rgbOf(y ? col : HK); px.rect(x, 0, 1, 2, pk(c[0], c[1], c[2], y ? 255 : 180)); } return px.canvas(); }
-// the row the arm will sweep: a warm glowing band with hazard-striped edges, arrows running away from the boss
+// the row the arm will sweep: a warm glowing band with hazard-striped edges
 function drawRow(e, k) {
   const dir = e.targetX > e.x ? 1 : -1, y = Math.round(e.targetY), ex = Math.round(e.x);
   const xa = dir < 0 ? Math.round(G.cam.x) - 2 : ex + 44, xb = dir < 0 ? ex - 40 : Math.round(G.cam.x) + W + 2;
@@ -623,31 +621,28 @@ function drawRow(e, k) {
     ctx.fillStyle = rgba(late && on ? '#7a2810' : '#5a3410', 0.35 + 0.45 * k); ctx.fillRect(xa, y - 10, w, 21);
     ctx.fillStyle = rgba(late && on ? '#a04a20' : '#6a4a18', 0.3 + 0.5 * k); ctx.fillRect(xa, y - 2, w, 5);
   });
-  // hazard stripes along both edges, marching away from the boss; arrows running the same way
+  // hazard stripes along both edges, marching away from the boss
   const Ar = art(), m = Math.floor(G.t * 0.5) % 8, strip = Ar.strip[late && on ? 1 : 0], sw = Math.min(w, 640), so = dir < 0 ? m : 7 - m;
   ctx.globalAlpha = 0.4 + 0.6 * k;
   ctx.drawImage(strip, so, 0, sw, 2, xa, y - 12, sw, 2); ctx.drawImage(strip, so, 0, sw, 2, xa, y + 11, sw, 2);
-  ctx.globalAlpha = 0.45 + 0.55 * k;
-  const c = (G.t * 1.5) % 34, ch = Ar.chev[(dir < 0 ? 0 : 2) + (late && on ? 1 : 0)];
-  for (let x = dir < 0 ? xb - 18 - c : xa + 18 + c; dir < 0 ? x > xa + 4 : x < xb - 4; x += dir * 34) blit(ch, Math.round(x), y);
   ctx.globalAlpha = 1;
 }
 // over a hero still near the row: which way out
-function drawDodge(e, k) {
+function drawDodge(e) {
   const p = G.p;
-  if (!p || p.dead || k < 0.12) return;
-  const top = p.y - 26, bot = p.y - 2, row = e.targetY;
-  if (bot < row - 26 || top > row + 26) return;
-  const up = (top + bot) / 2 < row ? row > 92 : row > 212;
-  if (G.t % 16 < 4 && k < 0.7) return;
-  const x = Math.round(p.x), c = k > 0.72 && G.t % 6 < 3 ? '#ffffff' : '#ffe066';
-  // UP! with its arrow over the hero's head, DOWN! under the hero's fins
-  const ty = up ? Math.round(top) - 16 : Math.round(bot) + 6, ay = up ? ty - 6 : ty + 9;
-  text(up ? 'UP!' : 'DOWN!', x, ty, c, 1, 'center');
-  for (const [o, cc] of [[1, OUT], [0, c]]) for (let j = 0; j < 4; j++) {
-    ctx.fillStyle = cc;
-    if (up) ctx.fillRect(x - j + o, ay + j + o, j * 2 + 1, 1); else ctx.fillRect(x - 3 + j + o, ay + j + o, 7 - j * 2, 1);
-  }
+  if (!p || p.dead) return;
+  const box = pbox(p), row = e.targetY;
+  if (box.y + box.h < row - 10 || box.y > row + 10) return;
+  // Prefer the nearer exit, unless the waterline or seabed leaves too little room.
+  const up = row > 205 || (row > 95 && box.y + box.h / 2 < row);
+  const x = clamp(Math.round(p.x), G.cam.x + 39, G.cam.x + W - 39);
+  const y = up ? Math.max(55, Math.round(box.y) - 25) : Math.min(H - 26, Math.round(box.y + box.h) + 4);
+  const w = up ? 46 : 68;
+  RO(x-w/2, y, w, 19, '#112333');
+  const ax = x - w/2 + 9, ay = y + (up ? 4 : 14), dir = up ? 1 : -1;
+  for (let j=0;j<5;j++) R(ax-j,ay+dir*j,2*j+1,1,'#ffec75');
+  R(ax-1,up?ay+5:ay-9,3,5,'#ffec75');
+  text(up?'UP':'DOWN', x+7, y+3, '#ffffff', 2, 'center');
 }
 const WORDS = { arm: ['TENTACLE!', '#ffd36a'], bub: ['BUBBLES!', '#9ff6ff'], ink: ['INK!', '#d6b8ff'] };
 function drawWord(e, tell, k) {
@@ -784,7 +779,7 @@ function drawOcto(e) {
   }
   ctx.restore();
   GA = 1;
-  if (tell) { drawWord(e, tell, k); if (tell === 'arm') drawDodge(e, k); }
+  if (tell) { drawWord(e, tell, k); if (tell === 'arm') drawDodge(e); }
   if (dying && dt > 6 && dt < 70) text('BLUB BLUB!', Math.round(e.x) - 50, Math.round(e.y) - 70 - Math.round(dt * 0.3), '#c8f8ff', 1, 'center', '#0a1a30');
 }
 // the white flag: a pole rising out of the dome's mast, a little cloth waving

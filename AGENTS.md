@@ -21,6 +21,10 @@ A side-scrolling run-and-gun HTML5 canvas game (480x270) a parent is making for 
 
 Engine API for mission authors: `docs/engine-api.md`.
 
+For Coral Kingdom, run `node tools/mission4/test.mjs` for the swim controls, net and shipwreck.
+Use `node tools/m4polish/sim-nododge.mjs 0 1` for a full scuba run and append `sub` for the mini-sub.
+The land-mission bot cannot steer to the depth of the underwater objectives.
+
 ## Where things live
 
 - **Repo:** https://github.com/gunnit/robot-rumble (branch `main`)
