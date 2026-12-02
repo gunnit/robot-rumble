@@ -14,7 +14,7 @@ const OCEAN={
     {t:'roboctopus',x:540,y:170},{t:'robojelly',x:800,y:100},{t:'roboeel',x:1120},{t:'robocrab',x:1260},{t:'roboray',x:1450,y:145},
     {t:'robocrab',x:2000},{t:'roboctopus',x:2070,y:195},{t:'robojelly',x:2300,y:100},{t:'roboeel',x:2420},{t:'roboray',x:2550,y:160},
     {t:'robopuffer',x:2850,y:130},{t:'robocrab',x:3000},{t:'roboctopus',x:3150,y:170},{t:'roboeel',x:3260},
-    {t:'roboeel',x:3560},{t:'roboray',x:3650,y:100},{t:'robopuffer',x:3720,y:160},{t:'roboctopus',x:3850,y:190},
+    {t:'roboeel',x:3560},{t:'roboray',x:3650,y:100},{t:'robopuffer',x:3720,y:160},{t:'roboctopus',x:3960,y:145},
     {t:'robocrab',x:4250},{t:'robopuffer',x:4400,y:130},{t:'roboeel',x:4560},{t:'robojelly',x:4600,y:120},{t:'roboray',x:4800,y:185},
     {t:'robojelly',x:5180,y:100},{t:'robocrab',x:5280},{t:'roboctopus',x:5360,y:190},{t:'robopuffer',x:5500,y:140},{t:'roboeel',x:5800}
   ],
@@ -25,12 +25,12 @@ const OCEAN={
     {at:5920,boss:true,waves:[{t:'megaoctopus',side:1,d:60}]}
   ],
   pows:[
-    {x:370,y:160,kind:'oceanfish',item:'oceanPearl'},{x:1520,y:205,kind:'oceanstar',item:'heart'},
+    {x:370,y:223,kind:'oceanfish',item:'oceanPearl'},{x:1520,y:205,kind:'oceanstar',item:'heart'},
     {x:2190,y:105,kind:'oceanhorse',item:'oceanCharge'},{x:3100,y:195,kind:'oceanoctopus',item:'heart'},
     {x:3820,y:112,kind:'oceandolphin',item:'oceanPearl'},{x:4700,y:180,kind:'oceanray',item:'oceanCharge'},
     {x:5650,y:155,kind:'oceancuttle',item:'heart'}
   ],
-  props:[{k:'oceansub',x:1800,y:155}],
+  props:[{k:'oceansub',x:1800,y:155},{k:'kelpnet',x:1975,y:120},{k:'wreckwinch',x:3876,y:222}],
   drawBG:cx=>L4.drawBG(cx),drawBehind:cx=>L4.drawBehind(cx),drawGround:cx=>L4.drawGround(cx),drawFront:cx=>L4.drawFront(cx),drawOverlay:cx=>L4.drawOverlay(cx),
   preview:(...a)=>L4ART.card(...a),menuBG:()=>L4.menuBG(),
   load(cp){
@@ -39,6 +39,12 @@ const OCEAN={
     if(!G.continues)L4.bossHP=null;
     L4.playerLoad(cp);
     for(const o of G.pows){o.y=OCEAN.pows[o.id].y;o.waterY=o.y;}
+    const dolphin=G.pows.find(o=>o.kind==='oceandolphin');
+    if(dolphin && G.freed.has(dolphin.id)){
+      const wreck=G.props.find(o=>o.k==='wreckwinch');
+      if(wreck)wreck.open=true;
+      G.pows=G.pows.filter(o=>o!==dolphin);
+    }
     // A continue inside the forest can always find its vehicle again near the checkpoint.
     if(cp===1700&&!G.props.some(o=>o.k==='oceansub'))G.props.push(makeProp({k:'oceansub',x:1800,y:155}));
   },
@@ -46,6 +52,11 @@ const OCEAN={
     L4SND.tick();
     L4.playerUpdate();
     for(const o of G.pows){
+      if(o.kind==='oceandolphin'){
+        // It leads the way out as soon as the cage pops; the pearl is waiting at the bow.
+        if(o.state==='free' && o.t>=10){o.state='run';o.t=64;}
+        if(o.state==='run')continue;
+      }
       o.y=o.state==='run'?o.waterY-Math.min(130,(o.t-64)*.65):o.waterY;
       if(o.state==='run')o.x+=3.2;
     }

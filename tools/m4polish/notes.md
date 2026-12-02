@@ -1,5 +1,20 @@
 # Mission 4 polish: restart-safe notes
 
+STATUS: Coral Kingdom rescue update (2026-12-02). The first cage sits below the starting gun line.
+In Kelp Forest, Enter boards at the displayed prompt. A mini-sub can ram the fishing net for torpedoes.
+A diver can rise over the floats. In the Sunken Ruins, swim through the stern or the hole in the deck
+and fire at the brass winch from inside the hold. It releases the dolphin and opens the bow.
+Follow the dolphin out and up for the pearl. Both rescue routes and the surface bypass use normal controls.
+The Mega Octopus tentacle marks its strike row and shows the escape direction beside the hero.
+
+- `src/level4_rescues.js` owns the net, hull, winch and dolphin route. The optional POW kind
+  hook `canFree(o)` guards the tied dolphin for all three rescue paths. The opened hatch persists on continue.
+- `node tools/mission4/test.mjs`: 19 checks, also passed against the built page with `RR_HTML=index.html`.
+  Real Edge keyboard inputs checked a 77-pixel Enter tap, the sub breaking the net, the winch opening
+  from inside, and the dolphin rounding the bow.
+- Never-dodging swimmer, Ines / seed 1 and Mathias / seed 2: 158.9 s, hits [1,3,1,5], 7/7, no continues.
+  Boarding the sub: 119.1 s, hits [1,1,0,6] including hull damage, 7/7, no continues.
+
 SOUND PASS [Nov 14, after the user offered Higgsfield]: DONE. 17 sampled sounds (Higgsfield Seed Audio, ~22 credits)
 in tools/m4polish/sfx/: prompts.tsv, raw/ (downloads), cut.sh (trim + loudnorm + mono MP3 56k/32k; ambience = 11 s
 crossfaded loop) -> cut/, embed.py -> src/level4_sounds.js (base64; L4SND.play(name,{vol,rate,fb}) with the old synth

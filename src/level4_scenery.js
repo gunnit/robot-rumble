@@ -185,8 +185,12 @@ L4.drawOverlay = function (cx) {
     if (!a || !a.overlay) continue;
     const ga = ctx.globalAlpha; ctx.globalAlpha = ga * w[i]; a.overlay(cx); ctx.globalAlpha = ga;
   }
-  if (!G.intro && G.time < 440) {
-    panel(85, 250, 310, 14); text('ARROWS: SWIM   X: BUBBLES   C: TORPEDO', 240, 254, '#d9faff', 1, 'center');
+  if (!G.intro && G.state === 'play') {
+    const hint = L4.rescueHint() || (G.time < 440 ? 'ARROWS: SWIM   X: BUBBLES   C: TORPEDO' : '');
+    if (hint) {
+      const w = hint.length * 6 + 16;
+      panel((W-w)/2, 250, w, 14); text(hint, W/2, 254, '#d9faff', 1, 'center');
+    }
   }
 };
 // Hero select backdrop while Mission 4 is chosen: the reef at camera 260 (no G.p, no groundAt-dependent actors)

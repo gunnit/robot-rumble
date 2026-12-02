@@ -25,6 +25,10 @@ Story across missions (THE OGGLE CASE FILE): `src/story.js` (briefings, clues, C
 epilogue); notes and its test in `tools/audit/` (`node tools/audit/story-test.mjs`). A new mission needs a
 `BRIEF` entry and a clue there.
 
+For Coral Kingdom, run `node tools/mission4/test.mjs` for the swim controls, net and shipwreck.
+Use `node tools/m4polish/sim-nododge.mjs 0 1` for a full scuba run and append `sub` for the mini-sub.
+The land-mission bot cannot steer to the depth of the underwater objectives.
+
 ## Where things live
 
 - **Repo:** https://github.com/gunnit/robot-rumble (branch `main`)
