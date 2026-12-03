@@ -92,4 +92,6 @@ git push              # deploys to the live game within about a minute
 - Each mission must be clearly better than the one before. Mission 2 is the quality and difficulty bar:
   the never-dodging bot takes about 150-170 s and 10-14 hits.
 - Fair for 8-10 year olds: readable warnings before attacks, an escape for every attack, heart drops.
+- No flashing over three times a second on a big area (photosensitive players): a big robot glints, it does not
+  turn white at every hit (`docs/engine-api.md`, "A big robot glints"); hold a new one to `tools/flash/glint-test.mjs`.
 - Original art and characters only.

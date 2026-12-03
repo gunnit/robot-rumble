@@ -797,7 +797,7 @@ function drawMarks(e) {
 
 function drawBoss(e) {
   art();
-  const t = e.t, ox = offX(e), oy = offY(e), by = Math.round(e.by), dk = e.deck - oy, flash = e.hitT > 0;
+  const t = e.t, ox = offX(e), oy = offY(e), by = Math.round(e.by), dk = e.deck - oy;
   drawMarks(e);
   ctx.save(); ctx.translate(ox, oy);
   const squash = e.sx !== 1 || e.sy !== 1;
@@ -822,7 +822,9 @@ function drawBoss(e) {
     drawAntenna(i, Math.round(w + dr * [-13, 9, 15][i]), Math.round(dr * [17, 22, 18][i] + Math.abs(w) * 0.3), e.lamp[i], t);
   }
   part(e.ph2 ? A.body2 : A.body, 0, 0);
-  if (e.hitT >= 3) { ctx.globalAlpha = 0.22; ctx.drawImage((e.ph2 ? A.body2 : A.body).white, A.body.x0, A.body.y0); ctx.globalAlpha = 1; }
+  // a hit: it glints (src/engine.js glintTint): a white tint of 22 % at every hit changed 4300 px2 by a tenth of white
+  const gl = glintTint(e);
+  if (gl) { const a = ctx.globalAlpha; ctx.globalAlpha = a * gl; ctx.drawImage((e.ph2 ? A.body2 : A.body).white, A.body.x0, A.body.y0); ctx.globalAlpha = a; }
   // collar lamps
   COLLAR_LAMPS.forEach(([x, y], i) => { if ((Math.floor(t / 5) + i) % 3 === 0 && e.skirt) { ctx.fillStyle = AMBL; ctx.fillRect(x, y, 2, 2); } });
   // the furnace flickering behind the grille; another mouth for ouch / dizzy
@@ -832,7 +834,8 @@ function drawBoss(e) {
   if (e.anger > 0) drawAnger(t);
   // the eye: iris, lids, brow
   const ix = EX + Math.round(e.lx), iy = EY + Math.round(e.ly);
-  if (flash) { disc(EX, EY, LR - 1, '#ffd6d1'); }
+  // the lens goes pale with the glint, not at every hit (a full pale lens at every hit flickered 1700 px2)
+  if (gl) { const a = ctx.globalAlpha; ctx.globalAlpha = a * gl; disc(EX, EY, LR - 1, '#ffd6d1'); ctx.globalAlpha = a; }
   const ir = e.iris === 'spin' ? A.iris.spin[Math.floor(t / 4) % 4] : A.iris[e.iris];
   ctx.drawImage(ir.img, ix - 15, iy - 15);
   if (e.iris === 'warn' && Math.floor(t / 4) % 2) { ctx.fillStyle = WHITE; ctx.fillRect(ix - 1, iy - 1, 3, 3); }
@@ -1295,7 +1298,8 @@ function stepDying(e) {
   if (st < 50 && st % 4 === 0) sparks(ox + rand(300, 420), oy + rand(90, 190), 3, st % 8 ? BEAML : WHITE);
   // it spins like a top, slower and slower
   if (st === 16) sfx.spin();
-  const u = clamp((st - 16) / 80, 0, 1), c = Math.cos(Math.PI * 2 * 3 * (1 - (1 - u) * (1 - u)));
+  // (one turn: three turns narrowed and widened the whole body five times a second, a flash by the meter)
+  const u = clamp((st - 16) / 80, 0, 1), c = Math.cos(Math.PI * 2 * (1 - (1 - u) * (1 - u)));
   const spin = st < 16 || u >= 1 ? 1 : Math.abs(c) < 0.14 ? (c < 0 ? -0.14 : 0.14) : c;
   // POP! POP! POP! the pods in the hold burst open (off the right edge): glass flies in
   for (const [f, y] of [[62, 150], [72, 108], [82, 182]]) if (st === f) {

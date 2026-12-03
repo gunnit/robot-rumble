@@ -757,7 +757,8 @@ function pose(e) {
 // ============================================================
 // Drawing
 // ============================================================
-function part(s, x, y, white) { ctx.drawImage(s.img, Math.round(x + s.x0), Math.round(y + s.y0)); if (white) { ctx.globalAlpha = 0.5; ctx.drawImage(s.white, Math.round(x + s.x0), Math.round(y + s.y0)); ctx.globalAlpha = 1; } }
+// white: how much of its hit-flash copy goes over it (the boss's glint, src/engine.js glintTint)
+function part(s, x, y, white) { ctx.drawImage(s.img, Math.round(x + s.x0), Math.round(y + s.y0)); if (white) { const a = ctx.globalAlpha; ctx.globalAlpha = a * white; ctx.drawImage(s.white, Math.round(x + s.x0), Math.round(y + s.y0)); ctx.globalAlpha = a; } }
 
 // the mouth's cavity at gape k (design coordinates, offset ox, oy): a dark maw with a ribbed roof, the white-hot
 // throat and the intake fan silhouetted in it
@@ -940,7 +941,9 @@ function drawLakeFx(e, P, wl) {
 }
 
 function drawWhale(e) {
-  const P = e.P || pose(e), wh = e.hitT > 2 && e.state !== 'dying', t = G.t;
+  // a hit: it glints (src/engine.js): it turned half white at every hit, eight times a second under fire, on a
+  // sixth of the picture
+  const P = e.P || pose(e), wh = glintTint(e), t = G.t;
   const wl = e.y - AY + LY;                       // the lava surface (world y)
   drawMarks(e);
   drawLakeFx(e, P, wl);

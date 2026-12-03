@@ -61,10 +61,18 @@ const L7Foes = (() => {
     return result;
   }
 
-  function drawPose(e, sprite, mirror = true) {
+  // big: a big robot (the bell heron, the storm manta) glints at a hit instead of turning white (src/engine.js): a
+  // white blink of them covered 2600 and 5600 px2. The white copy is the sprite under 80 % of cream, so a glint lays it
+  // over the sprite at GLINT_TINT / 0.8.
+  function drawPose(e, sprite, mirror = true, big = false) {
     ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y));
     if (mirror) ctx.scale(e.facing || 1,1);
-    ctx.drawImage(e.hitT > 0 ? sprite.white : sprite.img,-sprite.ox,-sprite.oy);
+    if (!big) ctx.drawImage(e.hitT > 0 ? sprite.white : sprite.img,-sprite.ox,-sprite.oy);
+    else {
+      ctx.drawImage(sprite.img,-sprite.ox,-sprite.oy);
+      const gl = glintTint(e);
+      if (gl) { ctx.globalAlpha *= gl / 0.8; ctx.drawImage(sprite.white,-sprite.ox,-sprite.oy); }
+    }
     ctx.restore();
   }
 
@@ -1134,7 +1142,7 @@ const L7Foes = (() => {
       }
       const f=Math.floor(e.t/(score?6:9))%4;
       const striking=e.state==='spear'||e.state==='spearHit'||e.state==='scoreStrike'||e.state==='stun';
-      drawPose(e,heronPose(f,striking));
+      drawPose(e,heronPose(f,striking),true,true);
       if(e.state==='tell')tellBell(e,84);
       if(e.movement===2){
         const sx=e.x-e.facing*11,sy=e.y-66;
@@ -1372,7 +1380,7 @@ const L7Foes = (() => {
         else targetLabel(e,'LEAVE THE MARKS');
       }
       const wing=e.state==='stun'?2:Math.floor(e.t/(e.state==='bank'?6:10))%4;
-      drawPose(e,mantaPose(wing,!!e.phase,e.state==='dying'&&e.timer<111),false);
+      drawPose(e,mantaPose(wing,!!e.phase,e.state==='dying'&&e.timer<111),false,true);
       if(e.state==='tell')tellBell(e,81);
       stunHalo(e,80);
     },

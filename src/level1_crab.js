@@ -496,17 +496,19 @@ const BROWS = [sprite(buildBrow(1)), sprite(buildBrow(-1))];
 // ============================================================
 // Drawing
 // ============================================================
-function put(s, dx = 0, dy = 0) { ctx.drawImage(FLASH && s.white ? s.white : s.img, s.x0 + dx, s.y0 + dy); }
+function put(s, dx = 0, dy = 0) { ctx.drawImage(FLASH && s.white ? s.white : s.img, s.x0 + dx, s.y0 + dy); if (GLINT && s.white) glintOver(s.white, s.x0 + dx, s.y0 + dy); }
 // sprite s with its rest point (ax, ay) at (x, y); its columns slide by ky px per px of x (a hinge at the rest point)
 function shearY(s, x, y, ax, ay, ky) {
   ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.transform(1, ky, 0, 1, 0, 0);
   ctx.drawImage(FLASH ? s.white : s.img, s.x0 - ax, s.y0 - ay);
+  if (GLINT) glintOver(s.white, s.x0 - ax, s.y0 - ay);
   ctx.restore();
 }
 // the same with rows sliding by kx px per px of y (an upright limb leaning)
 function shearX(s, x, y, ax, ay, kx) {
   ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.transform(1, 0, kx, 1, 0, 0);
   ctx.drawImage(FLASH ? s.white : s.img, s.x0 - ax, s.y0 - ay);
+  if (GLINT) glintOver(s.white, s.x0 - ax, s.y0 - ay);
   ctx.restore();
 }
 function dark(x, y, w, h) { ctx.fillStyle = OUT; ctx.fillRect(x, y, w, h); }
@@ -549,60 +551,60 @@ function drawCrab(e) {
     ctx.fillStyle = 'rgba(12,10,22,0.3)';
     for (let j = 0; j < 4; j++) { const w = Math.round(96 * Math.sqrt(1 - ((j + 0.5) / 4.3) ** 2)); ctx.fillRect(-6 - w, Math.round(fy) - 1 + j, w * 2, 1); }
   }
-  // hit flash: a 2-frame blink at most every 24 frames, like the Mega Bear (under the H.M.G. the crab stayed white)
-  if (e.hitT >= 3 && G.t - (e.flashAt ?? -99) >= 24) e.flashAt = G.t;
-  FLASH = G.t - (e.flashAt ?? -99) < 2;
+  // a hit: the crab glints, piece by piece (src/engine.js): a white blink of it, even twice a second, was over the
+  // limit for photosensitive players together with the screen shake
   const hang = Math.min(5, air / 5);                // in the air the legs stretch a little
-  for (let i = 0; i < 3; i++) drawLeg(LEGS[i], A.legs[i], wk, fy, hang);
-  // missile pod: the missiles and the lid's struts rise behind the pod's front
-  const hatch = e.hatch || 0, hh = Math.round(hatch);
-  if (hatch > 0) {
-    const my = -87 - Math.round(hatch * 0.875);
-    const away = e.state === 'missile' && e.st >= 20 && e.st <= 54 && e.st % 10 < 5;   // the middle tube has just fired
-    for (let i = 0; i < 3; i++) if (i !== 1 || !away) put(MISSILE, 14 + i * 8, my);
-    for (const x of [12, 35]) { dark(x - 1, -90 - hh, 3, hh + 2); R(x, -90 - hh, 1, hh + 2, S3); }
-  }
-  put(A.body);
-  const lost = e.gift | 0;                          // armour pieces broken off so far (0..2)
-  if (lost > 0) put(A.gaps[0]);
-  if (lost > 1) put(A.gaps[1]);
-  put(LID, 0, -hh);
-  for (const x of [13, 33]) { R(x, -86, 3, 3, hatch > 0 ? '#c22a20' : '#6e1c1c'); R(x, -86, 1, 1, hatch > 0 ? '#ff8a80' : '#a23a36'); }   // launch lamps (the tells blink them)
-  // glowing core
-  const pulse = Math.sin(e.t * 0.2);
-  if (FLASH) { R(-3, -57, 10, 8, WHITE); R(-1, -58, 6, 10, WHITE); }
-  else {
-    ctx.globalAlpha = 0.6 + pulse * 0.4; put(A.halo, 2, -53); ctx.globalAlpha = 1;
-    put(A.core[pulse < -0.4 ? 0 : pulse < 0.5 ? 1 : 2], 2, -53);
-  }
-  if (ph2 && !FLASH && (e.t >> 3) % 3) { R(38, -64, 2, 1, (e.t >> 3) % 2 ? '#ffb52e' : '#ff5e3a'); R(41, -61, 1, 1, '#ff9f1c'); }   // embers in the blast hole
-  // mandibles
-  const mb = Math.floor(e.t / 8) % 2;
-  RO(-66, -40 + mb, 6, 3, S1); R(-66, -40 + mb, 6, 1, S3); R(-67, -39 + mb, 1, 1, S4);
-  RO(-66, -35 - mb, 6, 3, S1); R(-66, -35 - mb, 6, 1, S2); R(-67, -34 - mb, 1, 1, S3);
-  // eyes on stalks: they look at the hero, blink now and then, and bob a little as it walks
-  // (it squints along the cannon while it aims, glances up after its missiles and down at the floor in the stomp)
-  const bt = e.t % 180, squint = e.state === 'spread' && !ph2 ? 2 : 0;
-  const lid = dying ? 0 : bt < 2 ? 4 : bt < 5 ? 8 : bt < 7 ? 4 : squint;
-  const look = clamp(Math.round((G.p.x - e.x) / 60), -3, 0);
-  const up = e.state === 'missile' && e.st > 15 && e.st < 75 ? -1 : e.state === 'stomp' && oy < -8 ? 1 : 0;
-  drawEye(e, A, -39, -103 + Math.round(Math.sin(wk * 2) * 0.7), 0, ph2, look, up, lid);
-  drawEye(e, A, -25, -107 + Math.round(Math.sin(wk * 2 + 2.2) * 0.7), 1, ph2, look, up, lid);
-  for (let i = 3; i < 6; i++) drawLeg(LEGS[i], A.legs[i], wk, fy, hang);
-  // big claw with the cannon: the jaws hinge at the wrist
-  // (while it walks about the claw snaps a little now and then)
-  const op = dying ? 4 : Math.max(e.claw || 0, e.state === 'idle' && e.t % 96 < 7 ? 1.5 : 0);
-  put(ARM); put(CANNON);
-  shearY(A.jawU, -76, 0, -76, 0, op / 30);
-  shearY(A.jawL, -76, 0, -76, 0, -op / 30);
-  put(WRIST, -76, -52);
-  // small claw: it clacks twice every couple of seconds
-  const ct = e.t % 150, so = dying ? 2 : ct < 6 || (ct >= 12 && ct < 18) ? 2 : ct < 24 ? -1 : 0;
-  put(SARM);
-  shearY(A.sjawU, -71, 0, -71, 0, so / 19);
-  shearY(A.sjawL, -71, 0, -71, 0, -so / 19);
-  put(KNUCKLE, -71, -29);
-  FLASH = false;
+  paintGlintPieces(e, () => {
+    for (let i = 0; i < 3; i++) drawLeg(LEGS[i], A.legs[i], wk, fy, hang);
+    // missile pod: the missiles and the lid's struts rise behind the pod's front
+    const hatch = e.hatch || 0, hh = Math.round(hatch);
+    if (hatch > 0) {
+      const my = -87 - Math.round(hatch * 0.875);
+      const away = e.state === 'missile' && e.st >= 20 && e.st <= 54 && e.st % 10 < 5;   // the middle tube has just fired
+      for (let i = 0; i < 3; i++) if (i !== 1 || !away) put(MISSILE, 14 + i * 8, my);
+      for (const x of [12, 35]) { dark(x - 1, -90 - hh, 3, hh + 2); R(x, -90 - hh, 1, hh + 2, S3); }
+    }
+    put(A.body);
+    const lost = e.gift | 0;                          // armour pieces broken off so far (0..2)
+    if (lost > 0) put(A.gaps[0]);
+    if (lost > 1) put(A.gaps[1]);
+    put(LID, 0, -hh);
+    for (const x of [13, 33]) { R(x, -86, 3, 3, hatch > 0 ? '#c22a20' : '#6e1c1c'); R(x, -86, 1, 1, hatch > 0 ? '#ff8a80' : '#a23a36'); }   // launch lamps (the tells blink them)
+    // glowing core
+    const pulse = Math.sin(e.t * 0.2);
+    if (FLASH) { R(-3, -57, 10, 8, WHITE); R(-1, -58, 6, 10, WHITE); }
+    else {
+      ctx.globalAlpha = 0.6 + pulse * 0.4; put(A.halo, 2, -53); ctx.globalAlpha = 1;
+      put(A.core[pulse < -0.4 ? 0 : pulse < 0.5 ? 1 : 2], 2, -53);
+    }
+    if (ph2 && !FLASH && (e.t >> 3) % 3) { R(38, -64, 2, 1, (e.t >> 3) % 2 ? '#ffb52e' : '#ff5e3a'); R(41, -61, 1, 1, '#ff9f1c'); }   // embers in the blast hole
+    // mandibles
+    const mb = Math.floor(e.t / 8) % 2;
+    RO(-66, -40 + mb, 6, 3, S1); R(-66, -40 + mb, 6, 1, S3); R(-67, -39 + mb, 1, 1, S4);
+    RO(-66, -35 - mb, 6, 3, S1); R(-66, -35 - mb, 6, 1, S2); R(-67, -34 - mb, 1, 1, S3);
+    // eyes on stalks: they look at the hero, blink now and then, and bob a little as it walks
+    // (it squints along the cannon while it aims, glances up after its missiles and down at the floor in the stomp)
+    const bt = e.t % 180, squint = e.state === 'spread' && !ph2 ? 2 : 0;
+    const lid = dying ? 0 : bt < 2 ? 4 : bt < 5 ? 8 : bt < 7 ? 4 : squint;
+    const look = clamp(Math.round((G.p.x - e.x) / 60), -3, 0);
+    const up = e.state === 'missile' && e.st > 15 && e.st < 75 ? -1 : e.state === 'stomp' && oy < -8 ? 1 : 0;
+    drawEye(e, A, -39, -103 + Math.round(Math.sin(wk * 2) * 0.7), 0, ph2, look, up, lid);
+    drawEye(e, A, -25, -107 + Math.round(Math.sin(wk * 2 + 2.2) * 0.7), 1, ph2, look, up, lid);
+    for (let i = 3; i < 6; i++) drawLeg(LEGS[i], A.legs[i], wk, fy, hang);
+    // big claw with the cannon: the jaws hinge at the wrist
+    // (while it walks about the claw snaps a little now and then)
+    const op = dying ? 4 : Math.max(e.claw || 0, e.state === 'idle' && e.t % 96 < 7 ? 1.5 : 0);
+    put(ARM); put(CANNON);
+    shearY(A.jawU, -76, 0, -76, 0, op / 30);
+    shearY(A.jawL, -76, 0, -76, 0, -op / 30);
+    put(WRIST, -76, -52);
+    // small claw: it clacks twice every couple of seconds
+    const ct = e.t % 150, so = dying ? 2 : ct < 6 || (ct >= 12 && ct < 18) ? 2 : ct < 24 ? -1 : 0;
+    put(SARM);
+    shearY(A.sjawU, -71, 0, -71, 0, so / 19);
+    shearY(A.sjawL, -71, 0, -71, 0, -so / 19);
+    put(KNUCKLE, -71, -29);
+  });
   if (ENEMY_TYPES.crab.tells) ENEMY_TYPES.crab.tells(e);
   ctx.restore();
 }

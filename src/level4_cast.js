@@ -550,26 +550,27 @@ function drawCaptain(e) {
   const x = Math.round(e.x), y = Math.round(e.y - 14), tell = e.state === 'tell', t = e.t || 0, f = e.face || -1;
   const k = tellK(e), ph = Math.floor(t / 8) % 6, hatUp = tell && k > 0.25 && k < 0.95 ? 1 : 0;
   if (tell && k > 0.3 && e.targetX != null) { const g = L4.gun(e); for (const dy of [-28, 0, 28]) aimDots(g.x, g.y, e.targetX, e.targetY + dy, t, (k - 0.3) / 0.55, 12); }
-  FLASH = e.hitT > 0;
+  // a hit: the Ink Captain glints (src/engine.js, paintGlint): a white blink of it covers 2400 px2
   ctx.save(); ctx.translate(x, y); ctx.scale(f, 1);
-  if (!FLASH) glow(-34, -1, 6 + Math.sin(t * 0.2) * 1.5, '#9ef6ff', 0.4);
-  blit(capSprite(ph, hatUp), 0, 0);
-  if (!FLASH) {
-    // bubbles rising in the ink tanks, fast and glowing while it gets ready
-    for (const [tx, top] of [[-21, -20], [-9, -17]]) {
-      if (tell) glow(tx, -16, 10, '#b46cff', 0.25 + 0.35 * k);
-      for (let i = 0; i < (tell ? 4 : 2); i++) {
-        const sp = tell ? 0.5 : 0.18, yy = -11 - ((t * sp + i * 11 + tx + 40) % (-11 - top + 1));
-        ctx.fillStyle = '#e8d2ff'; ctx.fillRect(tx - 2 + ((i * 3 + tx) & 3), Math.round(yy), 1, 1);
+  paintGlint(e, () => {
+    if (!FLASH) glow(-34, -1, 6 + Math.sin(t * 0.2) * 1.5, '#9ef6ff', 0.4);
+    blit(capSprite(ph, hatUp), 0, 0);
+    if (!FLASH) {
+      // bubbles rising in the ink tanks, fast and glowing while it gets ready
+      for (const [tx, top] of [[-21, -20], [-9, -17]]) {
+        if (tell) glow(tx, -16, 10, '#b46cff', 0.25 + 0.35 * k);
+        for (let i = 0; i < (tell ? 4 : 2); i++) {
+          const sp = tell ? 0.5 : 0.18, yy = -11 - ((t * sp + i * 11 + tx + 40) % (-11 - top + 1));
+          ctx.fillStyle = '#e8d2ff'; ctx.fillRect(tx - 2 + ((i * 3 + tx) & 3), Math.round(yy), 1, 1);
+        }
       }
+      // the ink funnel glows purple
+      if (tell) { glow(25, 11, 5 + 9 * k, '#b46cff', 0.3 + 0.45 * k); ctx.fillStyle = '#e6ccff'; ctx.fillRect(25, 10, 2, 2); }
+      // the eye glows
+      glow(20, -7.5, tell ? 10 : 7, '#ff4a3a', tell ? 0.5 : 0.3);
     }
-    // the ink funnel glows purple
-    if (tell) { glow(25, 11, 5 + 9 * k, '#b46cff', 0.3 + 0.45 * k); ctx.fillStyle = '#e6ccff'; ctx.fillRect(25, 10, 2, 2); }
-    // the eye glows
-    glow(20, -7.5, tell ? 10 : 7, '#ff4a3a', tell ? 0.5 : 0.3);
-  }
+  });
   ctx.restore();
-  FLASH = false;
   if (tell) bang(x + f * 14, y - 54, t, 'INK!');
 }
 

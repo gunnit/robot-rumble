@@ -600,9 +600,13 @@ function rig(e) {
 // sprite s with its rest point (ax, ay) placed at (x, y), turned by ang (0 = as painted, pixel-exact)
 function part(s, x, y, ang, ax, ay) {
   const img = FLASH ? s.white : s.img;
-  if (Math.abs(ang) < 0.03) { ctx.drawImage(img, Math.round(x + s.x0 - ax), Math.round(y + s.y0 - ay)); return; }
+  if (Math.abs(ang) < 0.03) {
+    const X = Math.round(x + s.x0 - ax), Y = Math.round(y + s.y0 - ay);
+    ctx.drawImage(img, X, Y); if (GLINT) glintOver(s.white, X, Y);
+    return;
+  }
   ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.rotate(ang);
-  ctx.drawImage(img, s.x0 - ax, s.y0 - ay);
+  ctx.drawImage(img, s.x0 - ax, s.y0 - ay); if (GLINT) glintOver(s.white, s.x0 - ax, s.y0 - ay);
   ctx.restore();
 }
 // a pixel disc (crisp, no anti-aliasing)
@@ -662,7 +666,7 @@ function drawTorso(e, P) {
   const s = e.ph2 ? SPR.torso2 : SPR.torso;
   ctx.save(); ctx.translate(Math.round(P.hip[0]), Math.round(P.hip[1]) + P.br);
   if (Math.abs(P.th) >= 0.03) ctx.rotate(P.th);
-  ctx.drawImage(FLASH ? s.white : s.img, s.x0 - HIP[0], s.y0 - HIP[1]);
+  ctx.drawImage(FLASH ? s.white : s.img, s.x0 - HIP[0], s.y0 - HIP[1]); if (GLINT) glintOver(s.white, s.x0 - HIP[0], s.y0 - HIP[1]);
   const cx = CORE[0] - HIP[0], cy = CORE[1] - HIP[1];
   if (!FLASH) {
     // warning light on the hump
@@ -734,17 +738,17 @@ function drawBear(e) {
   const P = e.P || rig(e);
   ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y));
   drawShadow(e);
-  // hits flash it white for 2 frames, at most every 24 (a flash per hit strobes at the H.M.G.'s 15 shots a second)
-  if (e.hitT >= 3 && G.t - (e.flashAt ?? -99) >= 24) e.flashAt = G.t;
-  FLASH = G.t - (e.flashAt ?? -99) < 2;
-  drawLeg(P, 1);
-  if (!e.lost.pawF) drawArm(P, 1);
-  drawLeg(P, 0);
-  drawTorso(e, P);
-  drawHead(e, P);
-  if (!e.lost.pawN) drawArm(P, 0);
-  if (!e.lost.paul) part(e.ph2 ? SPR.paul2 : SPR.paul, P.sh[0][0], P.sh[0][1] + P.br, P.th, SH[0][0], SH[0][1]);
-  FLASH = false;
+  // a hit: it glints, piece by piece (src/engine.js). A white blink of it, even held to twice a second, was over the
+  // limit for photosensitive players together with the screen shake of its attacks.
+  paintGlintPieces(e, () => {
+    drawLeg(P, 1);
+    if (!e.lost.pawF) drawArm(P, 1);
+    drawLeg(P, 0);
+    drawTorso(e, P);
+    drawHead(e, P);
+    if (!e.lost.pawN) drawArm(P, 0);
+    if (!e.lost.paul) part(e.ph2 ? SPR.paul2 : SPR.paul, P.sh[0][0], P.sh[0][1] + P.br, P.th, SH[0][0], SH[0][1]);
+  });
   drawBearFx(e, P);
   ctx.restore();
 }

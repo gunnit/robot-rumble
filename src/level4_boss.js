@@ -452,7 +452,8 @@ L4.bossArt = {
 // ============================================================
 let GA = 1;                                   // the boss's own alpha (it fades out at the very end of the defeat)
 function blit(s, x, y) { ctx.drawImage(s.img, Math.round(x) + s.x0, Math.round(y) + s.y0); }
-function part(s, x, y, white) { blit(s, x, y); if (white) { ctx.globalAlpha = 0.55 * GA; ctx.drawImage(s.white, Math.round(x) + s.x0, Math.round(y) + s.y0); ctx.globalAlpha = GA; } }
+// white: how much of its hit-flash copy goes over it (the boss's glint, src/engine.js glintTint)
+function part(s, x, y, white) { blit(s, x, y); if (white) { ctx.globalAlpha = white * GA; ctx.drawImage(s.white, Math.round(x) + s.x0, Math.round(y) + s.y0); ctx.globalAlpha = GA; } }
 function dsc(set, x, y, r) { const s = set[clamp(Math.round(r * 2) - 3, 0, set.length - 1)]; ctx.drawImage(s.img, Math.round(x) + s.x0, Math.round(y) + s.y0); }
 // crisp pixel ellipse, crisp pixel disc
 function pell(cx, cy, rx, ry, col) {
@@ -603,7 +604,7 @@ function drawArm(e, i, ox, oy, st, i0 = 0) {
   drawChain(PTS, n, S, i0);
   drawCups(PTS, n, side, S.cup, Math.max(1, i0));
   if (hot > 0) { ctx.globalAlpha = hot * GA; drawChain(PTS, n, Ar.H, i0); ctx.globalAlpha = GA; lit(() => { for (let j = 3; j < n; j += 4) glow(PTS[j].x, PTS[j].y, 8 + PTS[j].r, '#ff7a20', 0.25 * hot); }); }
-  if (st.white) { ctx.globalAlpha = 0.5 * GA; drawChain(PTS, n, Ar.W, i0); ctx.globalAlpha = GA; }
+  if (st.white) { ctx.globalAlpha = st.white * GA; drawChain(PTS, n, Ar.W, i0); ctx.globalAlpha = GA; }
   return PTS[n - 1];
 }
 
@@ -667,7 +668,9 @@ function drawOcto(e) {
   const jit = low && G.t % 47 < 3 ? (G.t & 1 ? 1 : -1) : dying && dt < 30 ? (dt & 2 ? 1 : -1) : 0;
   const ox = Math.round(e.x) + jit, oy = Math.round(e.y);
   const dir = e.targetX > e.x ? 1 : -1, armI = dir < 0 ? 0 : 4;
-  const st = { dying, dt, low, tell, k, row: e.targetY, dir, armI, white: e.hitT > 0 && !dying };
+  // a hit: it glints (src/engine.js): it turned half white at every hit, up to fifteen times a second, on a sixth of
+  // the picture; a hit on the dome glints the dome as faintly
+  const st = { dying, dt, low, tell, k, row: e.targetY, dir, armI, white: glintTint(e) };
   if (tell === 'arm') drawRow(e, k);
   GA = dying && dt > 84 ? clamp(1 - (dt - 84) / 36, 0, 1) : 1;
   ctx.save(); ctx.globalAlpha = GA;
@@ -681,8 +684,9 @@ function drawOcto(e) {
     if (i === STUB && low) stubTip = { x: tip.x, y: tip.y };
   }
   part(Ar.body[low ? 1 : 0], ox, oy, st.white);
-  part(Ar.dome[low ? 1 : 0], ox, oy, st.white || e.domeT > 6);
-  if (e.domeT > 0) lit(() => { glow(ox + DOMEC[0], oy + DOMEC[1], 14 + e.domeT, '#9ff6ff', 0.06 * e.domeT); });
+  part(Ar.dome[low ? 1 : 0], ox, oy, st.white);
+  // a shot on the glass: its sparks, the x2 and the dome's glint show it. The cyan glow it also had came and went at
+  // every hit, up to six times a second over 1700 px2; even faint, on top of the glint it was too bright: gone
   // exhaust: bubbles out of both stacks (smoky puffs when damaged)
   for (let s = 0; s < 2; s++) {
     const tx = ox + STACKS[s][2], ty = oy + STACKS[s][3];
@@ -884,7 +888,6 @@ function weakSpot(e) {
     if (b.oceanTorpedo && b.onHit) b.onHit(b, e);       // its blast does the other 8
     damageEnemy(e, d); e.domeDmg = (e.domeDmg || 0) + (b.oceanTorpedo ? 16 : d);
     sparks(b.x, b.y, 4, '#c4f6ff'); L4.bubbles(b.x, b.y, 3); sfx.glass();
-    e.domeT = 10;
     if (G.t - (e.x2T || -99) > 14) { e.x2T = G.t; G.texts.push({ x: cx, y: cy - DOMER - 8, s: 'x2', t: 28, c: '#9ff6ff' }); }
     if (e.dead || e.dying) return;
   }
@@ -953,7 +956,6 @@ ENEMY_TYPES.megaoctopus = {
   box: e => OCTO_BOX(e),
   update(e) {
     if (baked < STEPS.length) STEPS[baked++]();          // finish painting while it swims in
-    if (e.domeT > 0) e.domeT--;
     if (e.dying) {
       e.timer++; e.y += (174 - e.y) * 0.03;              // it sinks a little, limp (the white flag stays clear of the HUD)
       if (e.timer % 12 === 0) L4.bubbles(e.x + Math.sin(e.timer) * 30, e.y - 12, 12);

@@ -18,7 +18,7 @@ const EB_TYPES = {};        // custom enemy-projectile kinds
 const G = {
   state: 'title', t: 0, hero: 0, level: 0, score: 0, lives: 3, best: 0, time: 0, checkpoint: 0, section: 0,
   cam: { x: 0 }, p: null, enemies: [], pb: [], eb: [], grenades: [], props: [], pows: [], items: [],
-  parts: [], rings: [], texts: [], later: [], markers: [], locks: [], fw: [], sflash: 0,
+  parts: [], rings: [], texts: [], later: [], markers: [], locks: [], fw: [], sflash: 0, sfHold: 0, sfAt: -99,
   freed: new Set(), continues: 0, fade: 0, shake: 0, banner: null, big: null, goT: 0, warnT: 0, winT: 0, overT: 0, endT: 0,
   intro: false, introKeys: {}, lockT: 0
 };
@@ -95,7 +95,7 @@ function loadLevel(cp) {
   G.section = Math.max(0, LV.sections.findIndex(s => s.x === cp));
   G.banner = { s: LV.sections[G.section].name, t: 200 };
   G.big = { s: LV.startText || 'MISSION START!', t: 130 };
-  G.shake = 0; G.sflash = 0; G.goT = 0; G.warnT = 0; G.winT = 0; G.intro = false;
+  G.shake = 0; G.sflash = 0; G.sfHold = 0; G.sfAt = -99; G.goT = 0; G.warnT = 0; G.winT = 0; G.intro = false;
   if (LV.load) LV.load(cp);
 }
 
@@ -157,8 +157,21 @@ function boom(x, y, s = 1) {
   for (let i = 0; i < n; i++) G.parts.push({ type: 'spark', x, y, vx: rand(-3.5, 3.5), vy: rand(-4, 1), g: 0.18, life: rand(15, 30), max: 30, size: 2 });
   G.rings.push({ x, y, r: 24 * s, t: 0, max: 10 });
   G.shake = Math.max(G.shake, 3 * s);
-  if (s >= 1.5) G.sflash = Math.max(G.sflash, Math.min(0.6, s * 0.2));
+  if (s >= 1.5) lightUp(Math.min(0.6, s * 0.2));
   Snd.boom(s > 1.3);
+}
+
+// The pale light of big explosions (G.sflash, painted over the whole picture). A big explosion lights it. Another one
+// while it is still lit holds it where it is for LIGHT_HOLD frames instead of lighting it anew, and it lights up again
+// only once it has gone out, LIGHT_GAP frames after the last time at the earliest. So a chain of explosions (a boss
+// blowing up) gives one light: it used to flare up at every explosion of the chain, up to ten times a second over the
+// whole picture, where the usual limit for photosensitive players is three flashes a second (WCAG 2.3.1). Missions
+// that light it themselves for one event (a beam, a landing) set G.sflash directly. tools/flash/glint-test.mjs, light.
+const LIGHT_HOLD = 12, LIGHT_GAP = 30;
+function lightUp(a) {
+  if (G.sflash > 0) { G.sfHold = LIGHT_HOLD; return; }
+  if (G.t - G.sfAt < LIGHT_GAP) return;
+  G.sflash = a; G.sfAt = G.t;
 }
 function dust(x, y, n, dir = 0) {
   for (let i = 0; i < n; i++) G.parts.push({ type: 'dust', x: x + rand(-3, 3), y: y - rand(0, 3), vx: (dir || (i % 2 ? 1 : -1)) * rand(0.2, 0.9), vy: rand(-0.5, -0.1), life: rand(16, 26), max: 26, size: rand(2, 4) });
@@ -377,6 +390,7 @@ function updateEnemies() {
     if (!e.active) { if (e.x <= G.cam.x + W + (type.activateMargin ?? 30)) e.active = true; else continue; }
     e.t++;
     if (e.hitT > 0) e.hitT--;
+    if (e.hitT >= 3 && G.t - (e.flAt ?? -99) >= GLINT_GAP) e.flAt = G.t;    // a hit starts a glint (see glintTint)
     try { type.update(e); } catch (err) { e.dead = true; errorOnce(err); continue; } // a broken enemy is dropped
     if (!e.dead && !p.dead && !offStage(e)) {
       const c = typeof type.contact === 'function' ? type.contact(e) : type.contact || 'hurt';
@@ -713,7 +727,7 @@ function updatePlay() {
   if (G.goT > 0) G.goT--;
   if (G.warnT > 0) G.warnT--;
   G.shake *= 0.88; if (G.shake < 0.2) G.shake = 0;
-  if (G.sflash > 0) G.sflash = Math.max(0, G.sflash - 0.03);
+  if (G.sfHold > 0) G.sfHold--; else if (G.sflash > 0) G.sflash = Math.max(0, G.sflash - 0.03);
   if (LV.update) LV.update();
   if (G.winT > 0 && --G.winT === 0) toWin();
 }
@@ -797,6 +811,34 @@ function drawProp(o) { FLASH = o.hitT > 0; try { PROP_TYPES[o.k].draw(o); } catc
 function drawPow(o) { POW_KINDS[o.kind].draw(o); }
 function drawItem(it) { ITEMS[it.k].draw(it); }
 function drawEnemy(e) { try { ENEMY_TYPES[e.type].draw(e); } catch (err) { e.dead = true; throw err; } }
+
+// A big robot's hit glint. A small robot turns white for a few frames at every hit (FLASH). A big one doing that would
+// turn a big part of the screen white again and again under fire, over the usual limit for photosensitive players:
+// three flashes a second, a flash being a swing of a tenth of white in brightness on more than a small area (about
+// 3600 px2 of this picture; WCAG 2.3.1). So a robot whose white blink measured 2000 px2 or more (the list is BIG in
+// tools/flash/glint-test.mjs) only glints: for GLINT_LEN frames after a hit it is painted a little lighter, GLINT_TINT
+// of white, which changes a few pixels by a tenth of white at most (under 900 px2, far from a flash), and a new glint
+// begins GLINT_GAP frames after the last at the earliest: at most twice a second. The hit keeps its sound, its sparks and the health
+// bar. The engine starts the glint (e.flAt, in updateEnemies, read only by painting); the robot's draw paints it with
+// paintGlint(e, paint) or tints its parts by glintTint(e). tools/flash/glint-test.mjs holds every big robot to it.
+const GLINT_GAP = 30, GLINT_LEN = 6, GLINT_TINT = 0.15;
+// GLINT_TINT while e glints (never while it is beaten), else 0
+function glintTint(e) { return !e.dying && e.state !== 'dying' && G.t - (e.flAt ?? -99) < GLINT_LEN ? GLINT_TINT : 0; }
+// paint() as it is, then (while tint, by default while e glints) once more over it in white, see-through at tint;
+// returns what paint() returns. For a robot painted in a few big pieces (Mission 8's giants, the Ink Captain).
+function paintGlint(e, paint, tint = glintTint(e)) {
+  const o = paint();
+  if (!tint) return o;
+  ctx.save(); ctx.globalAlpha *= tint; FLASH = true;
+  try { paint(); } finally { FLASH = false; ctx.restore(); }
+  return o;
+}
+// paint() once, every piece it paints getting white over it at tint (while e glints by default): GLINT in src/core.js.
+// For a robot made of many pieces lying over each other, where paintGlint's second coat would whiten them twice.
+function paintGlintPieces(e, paint, tint = glintTint(e)) {
+  GLINT = tint;
+  try { return paint(); } finally { GLINT = 0; }
+}
 
 function drawPlayer() {
   const p = G.p;
