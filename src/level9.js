@@ -1,0 +1,312 @@
+'use strict';
+// Mission 9 follows the closed Oggle case. The racecourse runs on clockwork.
+const Derby = (() => {
+  const A=DerbyArt, SWITCH=[400,1830], PUNCH=3300, SADDLE=3785, NET=5410, SEAM=5480, PHOTO=6350, END=PHOTO+W;
+  const GATES=SWITCH.map(at=>at+345);
+  const hurdles=[4140,4520,4880,5200];
+  const EGG_AT=PHOTO+236, TAPE=PHOTO+369, HATCH_FRAME=74;
+  const babyX=()=>EGG_AT+clamp((s.hatch-HATCH_FRAME)*1.22,0,158);
+  const grandstands=[880,2320,5580];
+  const rosettes=grandstands.map(x=>({x:x+118,y:L8.groundAt(x>=SEAM?x-4000:x)-70}));
+  const benches=grandstands.flatMap((x,i)=>[ {x,y:rosettes[i].y+44,w:66}, {x:x+76,y:rosettes[i].y+19,w:92} ]);
+  const sections=[
+    {x:0,name:'THE WRONG STARTER'}, {x:1450,name:'FERN FORK'},
+    {x:2900,name:'TICKETS, PLEASE!'}, {x:SADDLE,name:'TOPS TAKES THE INSIDE LANE'},
+    {x:5480,name:'THE HOME STRAIGHT'}, {x:PHOTO,name:'PHOTO FINISH'}
+  ];
+  const s={};
+  function ringBridge(i) { s.open[i]=true; }
+  function remember(e) { s.progress[e.type]=Math.max(1,e.hp-1); }
+  function punchCleared() { s.punched=true; G.checkpoint=PUNCH+1; DerbyMachines.chime(1); }
+  function breakBarrier(x) {
+    if(s.broken.has(x)) return;
+    s.broken.add(x);
+    if(s.broken.size===hurdles.length) {
+      DerbyMachines.chime(2);addScore(300,x,groundAt(x)-62);
+      G.texts.push({x,y:groundAt(x)-48,s:'CLEAN SWEEP!',c:A.cream,t:90});
+    }
+  }
+  function photoTaken() {
+    s.hatch=1; s.cart=EGG_AT; s.caught=true;
+    s.finishWait=Math.min(G.p.x,PHOTO+293);
+    G.eb=[]; G.enemies.forEach(e=>{if(e.type!=='photoFinish') e.dead=true;});
+    if(G.p.dead && G.lives<=1) G.lives=2;
+    G.p.inv=Math.max(G.p.inv,240); Music.play('dinodawn');
+  }
+  function railY(x) {
+    const lift=clamp((x-SADDLE)/360,0,1)*clamp((NET+130-x)/300,0,1);
+    return Math.round(groundAt(x)-8-53*lift);
+  }
+  function rails(cx) {
+    for(let x=Math.floor((cx-40)/30)*30;x<cx+W+30;x+=30) {
+      const pivot=GATES.findIndex(v=>x>=v-30 && x<v+60);
+      const y=railY(x), end=railY(x+30);
+      if(pivot>=0) continue;
+      A.line(x,y,x,Math.min(H+8,y+65),5,A.wood); A.line(x+1,y+1,x+1,y+62,1,'#da9a54');
+      A.line(x,y+30,x+30,end+2,3,'#9b6946'); A.line(x,y,x+30,end,5,A.ink); A.line(x,y-2,x+30,end-2,2,'#d7cdb5');
+      R(x+3,y,3,2,A.brass);
+    }
+    GATES.forEach((v,i)=>{
+      if(v<cx-110||v>cx+W+110)return;
+      const x=Math.ceil((v-30)/30)*30, y=railY(x), end=railY(x+90)-(1-s.angle[i])*35;
+      // The old spur sinks into a pond. Ringing the bell joins the dry rails above it.
+      A.line(x,y+3,x+93,y+30,4,A.wood);
+      R(x+72,y+29,45,5,'#307895');R(x+82,y+29,19,1,A.mint);
+      A.line(x,y,x+90,end,8,A.wood); A.line(x,y-3,x+90,end-3,3,A.cream);
+      A.disk(x,y,5,A.brass); R(x+83,railY(x+90),9,7,A.wood);
+    });
+  }
+  function vista(cx) {
+    // At the tunnel mouth the two views meet in world space, without a camera jump.
+    const split=SEAM-cx;
+    const paint=(cam,left,right)=>{
+      ctx.save();ctx.beginPath();ctx.rect(left,-10,right-left,H+20);ctx.clip();
+      L8.vista(cam);ctx.restore();
+    };
+    if(split>-10) paint(cx,-10,Math.min(W+10,split));
+    if(split<W+10) paint(cx-4000,Math.max(-10,split),W+10);
+  }
+  function drawCourse(cx) {
+    const near=(x,margin=80)=>x>=cx-margin && x<=cx+W+margin;
+    if(near(SEAM)) A.pass(SEAM,groundAt(SEAM));
+    rails(cx);
+    grandstands.forEach((x,i)=>{
+      if(!near(x,170)) return;
+      const y=groundAt(x);
+      A.flags(x-9,y-104,153);
+      for (let j=0;j<3;j++) {
+        const seat=x+132+j*15, hop=Math.max(0,Math.sin((G.t-j*9)/16))*4;
+        ctx.save();ctx.translate(seat,benches[i*2+1].y-hop);ctx.scale(0.7,0.7);
+        M8.hatchling(0,0,G.p.x<seat?-1:1,{v:j,pose:'hop',t:G.t+j*8});ctx.restore();
+      }
+    });
+    rosettes.forEach((r,i)=>{
+      if(s.rosettes.has(i) || !near(r.x)) return;
+      const y=r.y+Math.sin(G.t/12+i)*2;
+      A.shape([[r.x-6,y+3],[r.x-8,y+13],[r.x-2,y+10],[r.x,y+13],[r.x+3,y+4]],A.red);
+      A.disk(r.x,y,8,A.ink); A.disk(r.x,y,6,A.brass); drawStar(r.x,y,4,A.cream);
+    });
+    for(const [x,word] of [[255,'START'],[1580,'FERN FORK'],[3195,'TICKETS'],[3890,'INSIDE LANE'],[5750,'HOME STRAIGHT']]) {
+      if(near(x,210)) {const y=groundAt(x);A.sign(x,y-62,word);A.flags(x-90,y-135,180);}
+    }
+    if(near(255)) {
+      const y=groundAt(255);
+      const t=G.intro?s.introT:165;
+      const hop=t>=25&&t<58?Math.sin((t-25)*Math.PI/33)*19:0;
+      const drop=clamp((t-54)/12,0,1)*37;
+      RO(250,y-90,5,90,A.wood);
+      A.line(253,y-87,232,y-14-hop,2,A.cream);
+      const flagY=y-87+drop;
+      A.shape([[254,flagY],[287,flagY+2],[278,flagY+8],[285,flagY+15],[254,flagY+14]],A.red);
+      R(255,flagY+2,24,2,A.cream);
+      ctx.save();ctx.translate(135,y-2);ctx.scale(0.36,0.36);
+      for(const x of [-23,0,24]) A.egg(x,0,false);ctx.restore();
+      M8.captain(174,y,1,{pose:t>=54&&t<138?'panic':'walk',t:G.t});
+      M8.hatchling(231,y-hop,1,{v:2,pose:'hop',t:G.t});
+    }
+    if(near(NET)) {
+      const y=railY(NET);
+      for(let j=0;j<6;j++){
+        A.line(NET-25+j*9,y-10,NET-13+j*6,y+11,1,A.cream);
+        A.line(NET-14+j*6,y+11,NET-3+j*8,y-10,1,A.cream);
+      }
+      A.sign(NET+40,y-42,'CATCH NET');
+    }
+    if(near(PHOTO+316,160)) {
+      const x=PHOTO+316,y=groundAt(x);
+      A.finish(x,y); A.flags(x-95,y-140,235);
+      if(babyX()+6<TAPE) A.line(x+3,y-17,x+107,y-17,2,A.red);
+      else { A.line(x+3,y-17,x+39,y-4,2,A.red); A.line(x+73,y-5,x+107,y-17,2,A.red); }
+    }
+    if(near(s.cart)) {
+      if(s.caught && G.p.ride && Math.abs(G.p.x-s.cart)<100)
+        A.line(s.cart-15,railY(s.cart)-11,G.p.x+30,G.p.y-18,2,A.cream);
+      A.cart(s.cart,railY(s.cart)-1,s.cart/6,s.hatch);
+    }
+    if(s.hatch) {
+      const x=babyX(), y=groundAt(x);
+      if(s.hatch>=HATCH_FRAME) M8.hatchling(x,y-Math.max(0,12-(s.hatch-HATCH_FRAME)*0.38),1,{v:2,pose:'hop',t:G.t});
+      M8.captain(PHOTO+427,groundAt(PHOTO+427),-1,{pose:'walk',t:G.t});
+      if(babyX()+6>=TAPE) for(let j=0;j<26;j++) {
+        const px=PHOTO+165+(j*59)%285, py=50+(G.t*(1+j%2)+j*41)%168;
+        R(px+Math.sin((G.t+j)/11)*4,py,2,3,[A.red,A.cream,A.mint][j%3]);
+      }
+    }
+  }
+  function trackCart() {
+    const p=G.p;
+    if(G.intro) {s.cart=275+clamp((s.introT-58)*1.1,0,123);return;}
+    if(s.hatch) {
+      s.hatch++;
+      if(s.hatch===HATCH_FRAME) {DerbyMachines.chime(2); L8.BSFX.squeak();}
+      if(babyX()+6<TAPE) p.x=Math.min(p.x,Math.max(s.finishWait,babyX()-16));
+      if(babyX()+6>=TAPE && p.x>=TAPE-15 && !G.winT) {
+        G.big={s:'WON BY A NOSE!',t:48}; G.winT=150;
+      }
+      return;
+    }
+    const chasing=p.x>=SADDLE && !s.caught;
+    let dest=p.x+(p.ride&&s.caught?44:147);
+    const closed=s.angle.findIndex(v=>v<1);
+    if(closed>=0) dest=Math.min(dest,GATES[closed]-47);
+    if(!s.punched) dest=Math.min(dest,PUNCH+148);
+    if(chasing) {
+      // Even if the hero stops, the cart coasts to the net. A charging TOPS can overtake it.
+      const speed=s.cart>p.x+192 && s.cart<NET-220?1.65:2.35;
+      dest=Math.min(NET,s.cart+speed);
+      const early=p.ride && !p.dead && p.x>SADDLE+480 && s.cart<NET-1 && p.x>=s.cart-38;
+      if(!p.ride && !p.dead && s.cart<NET-1) p.x=Math.min(p.x,NET+12);
+      if(early || (!p.dead && p.x>=NET-18 && s.cart>=NET-1)) {
+        s.caught=true; DerbyMachines.chime(2);
+        G.big={s:early?'CLEAN CATCH!':'SAFE IN THE NET!',t:94};
+        if(early)addScore(400,p.x,p.y-52);
+      }
+    }
+    dest=Math.min(dest,EGG_AT);
+    s.cart+=clamp(dest-s.cart,0,chasing?2.35:4.4);
+    if(s.caught && p.ride && p.x>=NET+50) {exitRide(p,false); L8.topsEnd(p.x-36); p.x+=10;}
+    if(p.x>=NET+50 && !s.saddleClosed) {
+      s.saddleClosed=true; G.props=G.props.filter(o=>o.k!=='tops' && o.k!=='topsrun');
+    }
+  }
+  function load(cp) {
+    if(!G.continues || !s.progress) { s.progress={}; s.rosettes=new Set(); s.broken=new Set(); }
+    s.open=SWITCH.map(at=>at<cp); s.angle=s.open.map(Number); s.punched=cp>PUNCH;
+    s.cart=cp?Math.min(cp+130,EGG_AT):275; s.hatch=0; s.caught=cp>=NET;
+    s.introT=0; s.song=null; s.lastHeart=-1800; s.saddleClosed=cp>=NET+50;
+    if(!cp)L8.topsHelpAgain();
+    if(cp<NET+50) L8.parkTops(Math.max(SADDLE+70,cp+95),1,null,true);
+    G.section=sections.reduce((idx,area,i)=>area.x<=cp?i:idx,0);G.banner.s=sections[G.section].name;
+    G.pows=G.pows.filter(o=>!G.freed.has(o.id));
+    L8.sceneWarm();
+  }
+  function tick() {
+    if(G.t%4===0) L8.bakeSome(1);
+    if(!s.hatch && G.cam.x>=PHOTO && !G.p.dead) G.p.x=Math.min(G.p.x,PHOTO+293);
+    s.angle=s.angle.map((v,i)=>Math.min(1,v+(s.open[i]?0.028:0)));
+    trackCart();
+    rosettes.forEach((r,i)=>{
+      const p=G.p;
+      if(s.rosettes.has(i) || p.dead || Math.abs(p.x-r.x)>16 || Math.abs(p.y-17-r.y)>21)return;
+      s.rosettes.add(i);DerbyMachines.chime(i);addScore(s.rosettes.size===3?750:250,r.x,r.y);
+      G.texts.push({x:r.x,y:r.y-18,s:'ROSETTES '+s.rosettes.size+'/3',t:85,c:A.cream});
+    });
+    for(const e of G.enemies) if((e.type==='photoFinish'||e.type==='ticketPunch') && !e.derbyReady) {
+      e.derbyReady=true; e.hp=Math.min(e.hp,s.progress[e.type]||e.max); G.checkpoint=e.lock.at;
+      G.banner=null;
+    }
+    if(G.p.hearts===1 && !G.p.dead && G.time-s.lastHeart>=1200 && !G.intro && !s.hatch) {
+      s.lastHeart=G.time;dropItem('heart',G.p.x+30,groundAt(G.p.x+30)-40,0);
+    }
+    if(s.hatch)return;
+    const lk=G.locks.find(l=>l.active&&!l.done);
+    const song=lk?.boss?'derbyCamera':lk?.at===PUNCH?'clubtail':G.p.x>=SADDLE&&G.p.x<NET?'derbySprint':'derby';
+    if(song!==s.song) {Music.play(song);s.song=song;}
+  }
+  function hud() {
+    if(G.state!=='play' || G.intro || G.big || G.warnT>0) return;
+    if(G.p.x>SADDLE && G.p.x<NET) {
+      RO(239,5,109,24,A.ink);text('BARRIERS',246,9,A.cream,1,'left',null);
+      hurdles.forEach((x,i)=>{
+        const px=246+i*23;
+        R(px,20,19,4,s.broken.has(x)?A.mint:'#59616e');
+        if(s.broken.has(x)) R(px+3,19,2,6,A.cream);
+      });
+    }
+    if(!s.hatch && G.p.x>=SADDLE && G.p.x<NET && s.cart>G.cam.x+W-25) {
+      RO(W-85,37,79,15,A.ink);text('EGG AHEAD >',W-45,41,A.cream,1,'center');
+    }
+    const machine=G.enemies.find(e=>e.active && !e.dead && (e.type==='ticketPunch'||e.type==='photoFinish'));
+    let msg='';
+    if(s.hatch) msg=s.hatch<HATCH_FRAME?'LOOK! A CRACK!':G.winT?'OFFICIAL FINISH PHOTO':'WALK WITH THE WINNER  >';
+    else if(machine) {
+      if(machine.phase==='open') msg='SHOOT THE BRASS BELL!';
+      else if(machine.wave) msg='JUMP THE PRINT!';
+      else msg=machine.type==='photoFinish'?'LEAVE THE CHALK FRAME':'LURE THE STAMP. STEP ASIDE!';
+    }
+    else if(G.locks.some(l=>l.active&&!l.done&&SWITCH.includes(l.at))) {
+      msg=G.enemies.some(e=>e.type==='derbyBell'&&!e.dead)?'SHOOT THE BELL TO LOWER THE BRIDGE':'BRIDGE DOWN!';
+    }
+    else if(G.p.x>SADDLE && G.p.x<NET) msg=s.caught?'EGG SAFE!  TO THE FINISH  >':G.p.ride?'C: CHARGE!  CATCH THE EGG  >':'CATCH THE EGG!  TOPS CAN HELP  >';
+    if(msg) { const w=msg.length*6+14;R((W-w)/2,H-19,w,14,'rgba(22,28,33,0.9)');text(msg,W/2,H-16,A.cream,1,'center'); }
+    if(s.hatch>181 && G.winT>0) {
+      for(const x of [22,W-22]) for(const y of [44,H-32]) {
+        A.line(x,y,x+(x<W/2?12:-12),y,2,A.cream); A.line(x,y,x,y+(y<H/2?12:-12),2,A.cream);
+      }
+      if(G.winT<102) {
+        finishPhoto(18,56+Math.max(0,(G.winT-84)*3),1);
+      }
+    }
+  }
+  function finishPhoto(x,y,scale) {
+    ctx.save();ctx.translate(x,y);ctx.rotate(-0.035);ctx.scale(scale,scale);
+    RO(1,2,142,105,A.ink);R(0,0,142,105,'#fff3d4');R(5,5,132,79,'#75bdbb');
+    R(5,62,132,22,'#adc878');A.flags(5,8,131);
+    M8.tops(36,77,1,{pose:'happy',t:16});
+    drawHero(HEROES[G.hero],76,76,1,{pose:'idle',t:8,aim:'fwd'});
+    M8.hatchling(97,76,1,{pose:'hop',v:2,t:18});
+    M8.captain(120,76,-1,{pose:'walk',t:4});
+    text(s.rosettes.size===3?'GOLD DERBY FINISH!':'WINNER BY A NOSE!',71,90,A.wood,1,'center',null);ctx.restore();
+  }
+  const intro={
+    start(){s.introT=0;G.introKeys={};},
+    update(){s.introT++;if(s.introT===58)DerbyMachines.chime(0);
+      if(s.introT>=165 || (s.introT>12 && tap('ok'))) {s.cart=398;G.big={s:'CATCH THAT EGG!',t:98};return true;}return false;},
+    draw(){R(0,H-26,W,26,A.ink);text(s.introT<58?'ONE EGG. FOUR WHEELS.':'OOPS! WHO PULLED THE STARTER?',W/2,H-18,A.cream,1,'center');
+      text('ENTER: SKIP',W-7,41,A.cream,1,'right');}
+  };
+  function preview(x,y,w,h) {
+    ctx.save();ctx.beginPath();ctx.rect(x,y,w,h+12);ctx.clip();ctx.translate(x,y);ctx.scale(w/180,h/96);
+    ctx.save();ctx.scale(180/W,108/H);L8.vista(4650);ctx.restore();
+    A.flags(0,4,180);
+    for(let px=86;px<190;px+=22) {
+      const py=48+(px-86)*0.12;
+      A.line(px,py,px,94,4,A.wood);A.line(px,py+20,px+22,py+3,3,A.wood);
+    }
+    A.line(82,48,180,60,5,A.ink);A.line(82,46,180,58,2,A.cream);
+    A.cart(133,52,G.t/12);
+    M8.tops(46,83,1,{pose:'charge',t:G.t,rider(fr) {
+      drawHero(HEROES[G.hero],46+fr.seat[0],83+fr.seat[1],1,{pose:'idle',aim:'fwd',t:G.t});
+    }});
+    ctx.restore();
+    L8.sceneWarm();L8.bakeSome(5);
+  }
+  const wave=(t,d,extra={})=>({t,side:1,d,...extra});
+  const racers=(xs,t)=>xs.map(x=>({x,t}));
+  const terrain=[...L8.level.terrain.filter(([x])=>x<SEAM),[SEAM,L8.groundAt(SEAM-4000)],
+    ...L8.level.terrain.filter(([x])=>x>SEAM-4000 && x<3000).map(([x,y])=>[x+4000,y])];
+  const course={
+    mission:'MISSION 9',title:'GREAT EGGCUP DERBY',end:END,heroStart:92,terrain,sections,plats:benches,
+    music:'derby',bossMusic:'derbyCamera',clearMusic:'dinodawn',startText:'CATCH THAT EGG!',startSay:'The great eggcup derby!',
+    pauseHint:'RING THE BRASS BELLS. BRING THE EGG HOME!', freedLabel:'FANS HELPED',
+    props:[500,1250,2480,3090,4370,5650,6200].map(x=>({x,k:'amber',item:'heart'})),
+    pows:[380,1260,2050,2750,3820,5090,5840,6230].map((x,i)=>({x,kind:'derbyFan',item:['H','heart','D','heart'][i%4]})),
+    spawns:[...racers([870,2300,2920,4020,4760,5640],'derbyReel'),
+      ...racers([1180,2560,4260],'derbyRaptor'),...racers([1530,4570],'derbySpitter'),
+      ...racers([1600,1645,2970,3005,4920,4960],'derbyCompy'),
+      ...racers(hurdles,'derbyBarrier'),
+      {x:5020,t:'derbyPtero',mode:'swoop'}],
+    locks:[{at:SWITCH[0],waves:[wave('derbyBell',1,{bridge:0})]},
+      {at:980,waves:[wave('derbyReel',10),wave('derbyRaptor',140),wave('derbyPtero',235,{y:96})]},
+      {at:SWITCH[1],waves:[wave('derbyBell',1,{bridge:1}),wave('derbyReel',25)]},
+      {at:2480,waves:[wave('derbyRaptor',10),{t:'derbyCompy',d:95,side:-1},wave('derbySpitter',180),wave('derbyPtero',240,{y:98,passes:2})]},
+      {at:PUNCH,waves:[wave('ticketPunch',22)]},
+      {at:5790,waves:[wave('derbyRaptor',10),wave('derbyReel',110),wave('derbyPtero',225,{y:88})]},
+      {at:PHOTO,boss:true,waves:[wave('photoFinish',55)]}],
+    load,update:tick,intro,preview,menuBG:()=>L8.menuBG(),drawBG:vista,drawGround:drawCourse,drawHUD:hud,
+    drawWinExtras() { if(G.endT>92) finishPhoto(352,126,0.82); },
+    drawPlat(pl) {
+      for(let x=pl.x+5;x<pl.x+pl.w;x+=26) A.line(x,pl.y,x,groundAt(x),3,A.wood);
+      RO(pl.x,pl.y,pl.w,6,A.teal);R(pl.x+1,pl.y,pl.w-2,2,A.cream);
+    }
+  };
+  const baby=POW_KINDS.hatchling;
+  POW_KINDS.derbyFan={...baby,thanks:'GO TEAM!',onFree(o){DerbyMachines.chime(o.id);},
+    draw(o){if(o.state!=='tied'){baby.draw(o);return;}
+      A.line(o.x+9,o.y-8,o.x+9,o.y-29,2,A.wood);
+      A.shape([[o.x+10,o.y-29],[o.x+23,o.y-26],[o.x+10,o.y-21]],A.red);
+      M8.hatchling(o.x,o.y,1,{v:o.id%4,pose:'hop',t:o.t});
+    }};
+  LEVELS.push(course);
+  return {ringBridge,remember,punchCleared,photoTaken,breakBarrier};
+})();

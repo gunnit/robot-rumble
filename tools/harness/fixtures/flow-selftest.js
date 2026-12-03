@@ -1,5 +1,5 @@
 // Mission flow check (title, mission select, hero select, checkpoints, continue, next mission, intro,
-// all clear) on the real eight-mission campaign. Runs at load time and prints FLOW lines:
+// all clear) on the real nine-mission campaign. Runs at load time and prints FLOW lines:
 //   node harness.mjs sim --level 1 --frames 1 --extra fixtures/flow-selftest.js 2>&1 | grep FLOW
 // (Before Mission 2 existed this ran with engine-selftest.js as a stand-in mission 2; with the real Mission 2 loaded
 // that stand-in would be a third mission, so the check now runs without it.)
@@ -8,7 +8,7 @@
   const step = (n, key) => { for (let i = 0; i < n; i++) { if (key && i === 0) pressed[key] = true; update(); for (const k in pressed) delete pressed[k]; } };
   const last = LEVELS.length - 1;
   if (typeof STORY !== 'undefined') STORY.enabled = false; // this checks the engine flow; tools/audit/story-test.mjs checks the story
-  ok(LEVELS.length === 8 && LEVELS[7].title === 'DINOSAUR VALLEY' && LEVELS[6].title === 'THE LAST LIGHTHOUSE' && LEVELS[5].title === 'CLOCKFANG CAVERN' && LEVELS[4].title === 'ALIEN MOTHERSHIP' && LEVELS[1].title === 'VIGO HILLS' && LEVELS[2].title === 'VOLCANO ISLAND' && LEVELS[3].title === 'CORAL KINGDOM', 'missions loaded: ' + LEVELS.map(l => l.title).join(', '));
+  ok(LEVELS.map(l=>l.title).join('|') === 'ROBOT JUNGLE|VIGO HILLS|VOLCANO ISLAND|CORAL KINGDOM|ALIEN MOTHERSHIP|CLOCKFANG CAVERN|THE LAST LIGHTHOUSE|DINOSAUR VALLEY|GREAT EGGCUP DERBY', 'missions loaded: ' + LEVELS.map(l => l.title).join(', '));
   // title -> missions -> select -> play
   G.state = 'title'; step(1, 'Enter'); ok(G.state === 'missions', 'title -> missions (' + G.state + ')');
   step(1, 'ArrowRight'); ok(G.level === 1, 'right selects mission 2 (' + G.level + ')');
@@ -92,6 +92,12 @@
   ok(LV === LEVELS[7] && G.cam.x === L8.CLUB_AT && !G.intro && G.section === 2 && G.props.some(o => o.k === 'topscage') && !L8.cageOpen(), 'continue in CLUBTAIL\'s arena: area 3, the cage shut (cam ' + G.cam.x + ')');
   G.checkpoint = L8.CLUB_AT + 1; G.state = 'over'; G.overT = 500; step(1, 'Enter');
   ok(G.cam.x === L8.CLUB_AT + 1 && L8.cageOpen() && !G.props.some(o => o.k === 'topscage') && G.props.some(o => o.k === 'tops'), 'continue after CLUBTAIL: no cage, TOPS waits for the hero');
+  toWin(); step(130); step(1, 'Enter');
+  ok(G.level === 8 && G.intro && G.hero === 1 && G.score === carriedScore, 'Dinosaur Valley leads to the derby with the same hero and score');
+  step(170);
+  ok(!G.intro && G.big?.s === 'CATCH THAT EGG!', 'the starter releases the cart and hands over control');
+  G.checkpoint = 3785; G.state = 'over'; G.overT = 500; step(1, 'Enter');
+  ok(!G.intro && G.cam.x === 3785 && G.props.some(o=>o.k === 'tops'), 'TOPS waits at the derby chase checkpoint');
   // last mission -> all clear -> title
   toWin(); step(130); step(1, 'Enter'); ok(G.state === 'allclear', 'last win -> ALL MISSIONS COMPLETE (' + G.state + ')');
   step(10, 'Enter'); ok(G.state === 'allclear', 'all clear waits before Enter works');

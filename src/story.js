@@ -6,7 +6,7 @@
 // select fills in as bosses fall (it reads the saved stars, so nothing new is stored).
 // After Mission 7 the pod tracker's trail plays (the night valley, a dinosaur with a green robot eye) and leads into
 // Mission 8's briefing. After Mission 8 the ending card plays (morning in the valley: level8_story.js paints it),
-// then ALL MISSIONS COMPLETE, and with all eight clues CASE CLOSED.
+// then CASE CLOSED for a full file. The next morning's derby awards a finish photo outside the case.
 // Loads after screens.js and before main.js: it wraps update, draw and startMission and changes nothing else.
 // The briefing only follows startMission (menus, the win screen): devStart and the harness never see it.
 // Global: STORY only.
@@ -24,7 +24,8 @@ const STORY = (() => {
     ['THE PLAN SAYS: PICK-UP TONIGHT, VIGO HILLS.', 'SOMETHING IS COMING FROM THE SKY...', "IT'S THE OGGLES! THEY BUILT EVERY ROBOT!"],
     ['MEGA OGGLE GOT AWAY IN AN ESCAPE POD!', 'HIS SHIP DROPPED ITS ENGINE INTO A MOUNTAIN CAVE.', 'COUNT CLOCKFANG FOUND IT FIRST.'],
     ['CLOCKFANG GAVE THE OGGLES A STORM KEY.', 'NOW THE STORM MANTA HIDES THE WHOLE COAST.', 'LIGHT THE LIGHTHOUSE. BRING THE SHIPS HOME!'],
-    ['THE TRACKER FOUND THE POD IN A VALLEY OF DINOSAURS!', 'MEGA OGGLE CAGED THE BABIES TO BUILD ROBOT COPIES.', 'FREE THEM AND SWITCH HIM OFF FOR GOOD!']
+    ['THE TRACKER FOUND THE POD IN A VALLEY OF DINOSAURS!', 'MEGA OGGLE CAGED THE BABIES TO BUILD ROBOT COPIES.', 'FREE THEM AND SWITCH HIM OFF FOR GOOD!'],
+    ['MORNING IN THE VALLEY. OGGLE IS COUNTING EGGS.', 'A BABY PULLS THE OLD DERBY STARTER CORD.', 'THAT EGG HAS WHEELS! BRING IT HOME!']
   ];
   // one line at a time (Enter: the next one): the trail after Mission 7, and CASE CLOSED after all eight clues
   const BRIDGE = ['THE POD TRACKER LEADS TO A HIDDEN VALLEY.', 'MEGA OGGLE IS THERE, BUILDING ROBOT DINOSAURS!', 'ONE LAST MISSION: DINOSAUR VALLEY!'];
@@ -35,6 +36,7 @@ const STORY = (() => {
   let on = true;      // STORY.enabled = false: the old flow, for the engine's own flow tests
   let brief = null;   // { i, t }: the briefing before mission i, shown over a paused mission start
   let card = null;    // { mode: 'bridge' | 'ending' | 'epilogue', t } while G.state === 'story'
+  let collecting = false;  // a win in this mission can supply the last missing clue
 
   const found = i => !!(G.rec && G.rec[i] && G.rec[i].stars > 0);
   const count = () => { let n = 0; for (let i = 0; i < CLUES.length; i++) if (found(i)) n++; return n; };
@@ -121,7 +123,9 @@ const STORY = (() => {
   function drawBrief() {
     const i = brief.i, L = LEVELS[i], t = brief.t, lines = BRIEF[i] || BRIEF[0];
     screenBG('#141a33', '#070912');
-    bands('INCOMING TRANSMISSION', 'CASE FILE ' + count() + ' / ' + CLUES.length);
+    const derby = i === FINAL + 1;
+    if (derby) bands('VALLEY RACE RADIO', 'LIVE FROM FERN FORK');
+    else bands('INCOMING TRANSMISSION', 'CASE FILE ' + count() + ' / ' + CLUES.length);
     // the mission's own card art, in a monitor frame
     const px = 22, py = 36, pw = 180, ph = 96;
     RO(px - 4, py - 4, pw + 8, ph + 8, '#3a4270'); R(px - 3, py - 3, pw + 6, 1, '#6b75b0');
@@ -134,12 +138,16 @@ const STORY = (() => {
     text(L.mission || 'MISSION ' + (i + 1), tx, 40, GOLD, 1, 'left');
     const title = L.title || '', big = title.length * 12 <= W - tx - 10;
     text(title, tx, 54, '#ffffff', big ? 2 : 1, 'left');
-    if (i > 0) {
+    if (derby) {
+      text('RACE GUIDE', tx, 88, DIM, 1, 'left', null);
+      text('X  RING THE TRACK BELLS', tx, 103, PAPER, 1, 'left');
+      text('C  CHARGE ON TOPS', tx, 119, GOLD, 1, 'left');
+    } else if (i > 0) {
       text('LAST CLUE', tx, 88, DIM, 1, 'left', null);
       clueIcon(i - 1, tx, 100, true);
       text(CLUES[i - 1], tx + 20, 104, found(i - 1) ? PAPER : '#b8bfd8', 1, 'left');
     } else text('THE CASE BEGINS', tx, 92, DIM, 1, 'left', null);
-    fileStrip(tx, 122, false);
+    if (!derby) fileStrip(tx, 122, false);
     // the message
     panel(18, 148, W - 36, 74);
     typed(lines, t, W / 2, 158, 20, '#e8ecff');
@@ -249,7 +257,16 @@ const STORY = (() => {
 
   // A mission built any other way (devStart, a jump to a spot) drops a briefing still waiting
   const baseBegin = beginMission;
-  beginMission = function (cp, intro) { brief = null; card = null; return baseBegin(cp, intro); };
+  beginMission = function (cp, intro) { brief = null; card = null; collecting = !full(); return baseBegin(cp, intro); };
+
+  function showBridge() {
+    card = { mode: 'bridge', t: 0 }; G.state = 'story'; G.fade = 1;
+    Music.stop(); Snd.tone('sawtooth', 70, 40, 1.2, 0.12);
+  }
+  function closeCase() {
+    card = { mode: 'epilogue', t: 0 }; G.state = 'story'; G.fade = 1; Snd.select();
+    Music.play('dinodawn');
+  }
 
   startMission = function (i) {
     baseStartMission(i);
@@ -266,9 +283,9 @@ const STORY = (() => {
         if (lines && k < lines.length - 1) { card.t = slideStart(k + 1); Snd.select(); }   // Enter: the next line
         else if (lines ? card.t < slideStart(k) + 20 : !done(ENDING, card.t)) { if (!lines) card.t = 1e4; }   // typed card: Enter first shows the whole message
         else if (card.mode === 'bridge') { card = null; startMission(FINAL); }
-        else if (card.mode === 'ending') {
-          card = null; G.state = 'allclear'; G.endT = 0; G.fw = []; G.fade = 1; Snd.win(); say('All missions complete!');
-        } else { card = null; G.state = 'title'; G.level = 0; G.fade = 1; Music.stop(); }
+        else if (card.mode === 'ending' && full()) closeCase();
+        else if (card.mode === 'epilogue' && G.level === FINAL-1) showBridge();
+        else startMission(G.level+1);
       }
       return;
     }
@@ -282,20 +299,16 @@ const STORY = (() => {
     }
     if (G.state !== 'play') brief = null;
     const won = on && G.state === 'win' && G.endT > 120 && LEVELS[G.level] === LV && tap('ok');
+    // A replay of an earlier mission can earn the last missing clue too.
+    if (won && G.level < FINAL && collecting && full()) { closeCase(); return; }
     // Mission 7's win: the tracker's trail comes before Mission 8
     if (won && G.level === FINAL - 1 && LEVELS[FINAL]) {
-      card = { mode: 'bridge', t: 0 }; G.state = 'story'; G.fade = 1; Music.stop(); Snd.tone('sawtooth', 70, 40, 1.2, 0.12); return;
+      showBridge(); return;
     }
-    // the last mission's win: the ending card comes before ALL MISSIONS COMPLETE
-    if (won && G.level === FINAL && G.level + 1 >= LEVELS.length) {
+    // The valley's ending precedes the bonus race, with or without a full case file.
+    if (won && G.level === FINAL) {
       fireworks(22); card = { mode: 'ending', t: 0 }; G.state = 'story'; G.fade = 1; Snd.select();
       if (TRACKS.dinodawn) Music.play('dinodawn');
-      return;
-    }
-    // ALL MISSIONS COMPLETE with every clue found: CASE CLOSED before the title
-    if (on && G.state === 'allclear' && G.endT > 120 && tap('ok') && full()) {
-      card = { mode: 'epilogue', t: 0 }; G.state = 'story'; G.fade = 1; Snd.select();
-      if (TRACKS.dinodawn) Music.play('dinodawn'); else Music.stop();
       return;
     }
     baseUpdate();
@@ -319,7 +332,7 @@ const STORY = (() => {
         const w = 60 + CLUES.length * 17 + 46, x = Math.round(W / 2 - w / 2);
         const end = fileStrip(x, 250, true);
         text(count() + ' / ' + CLUES.length, end + 6, 254, count() === CLUES.length ? GOLD : '#c8cde0', 1, 'left', null);
-      } else if (G.state === 'win' && LEVELS[G.level] === LV && G.endT > 100) {
+      } else if (G.state === 'win' && G.level <= FINAL && LEVELS[G.level] === LV && G.endT > 100) {
         const i = G.level, pop = G.endT < 112 ? 2 : 1;
         panel(352, 146, 120, 46);
         text('CLUE FOUND!', 412, 150, GOLD, 1, 'center');

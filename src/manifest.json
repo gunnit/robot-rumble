@@ -87,6 +87,10 @@
   "level8_music.js",
   "level8_story.js",
   "level8_intro.js",
+  "level9_art.js",
+  "level9_music.js",
+  "level9_machines.js",
+  "level9.js",
   "screens.js",
   "story.js",
   "main.js"

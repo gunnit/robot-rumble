@@ -6,7 +6,7 @@ const e=boot(1,process.env.RR_HTML||null),g=e.get,G=g('G'),S=g('STORY');let fail
 const ok=(c,m)=>{console.log((c?'ok   ':'FAIL ')+m);if(!c)fails++;};
 const enter=()=>{e.step(1,['enter']);e.step(1,[]);};
 const N=S.CLUES.length,LAST=g('LEVELS.length');
-ok(N===8&&LAST===8&&g('LEVELS[7].title')==='DINOSAUR VALLEY','eight missions, eight clues (the last: '+S.CLUES[N-1]+')');
+ok(N===8&&LAST===9&&g('LEVELS[7].title')==='DINOSAUR VALLEY','eight case clues and the bonus derby');
 // mission select with 3 clues found
 G.rec={0:{stars:3,best:1},1:{stars:2,best:1},2:{stars:1,best:1}};
 G.state='missions';G.level=2;e.step(5);e.shot(out+'story-missions.png');
@@ -24,7 +24,7 @@ ok(G.state==='win','win screen');
 enter();ok(G.state==='play'&&G.level===3&&S.briefing()&&S.briefing().i===3,'Enter on the Mission 3 win: Mission 4 briefing');
 e.step(220);e.shot(out+'story-brief4.png');enter();
 // every briefing draws
-for(let i=0;i<N;i++){G.state='play';g('startMission')(i);e.step(260);e.shot(out+'story-brief'+(i+1)+'.png');ok(S.briefing()&&S.briefing().i===i,'briefing '+(i+1)+' draws');enter();}
+for(let i=0;i<LAST;i++){G.state='play';g('startMission')(i);e.step(260);e.shot(out+'story-brief'+(i+1)+'.png');ok(S.briefing()&&S.briefing().i===i,'briefing '+(i+1)+' draws');enter();}
 // Mission 7's win: the tracker's trail, one line at a time, then Mission 8's briefing
 G.rec={};g('devStart')({level:7,x:10100,god:true});g('toWin')();e.step(130);
 enter();ok(G.state==='story'&&S.card().mode==='bridge','Enter on the Mission 7 win: the trail to the valley');
@@ -44,19 +44,32 @@ enter();ok(G.state==='story'&&S.card().mode==='ending','Enter on the Mission 8 w
 ok(g('Music.track')===g('TRACKS.dinodawn'),'the morning tune plays under it');
 e.step(40);enter();ok(G.state==='story'&&S.card().t>=1e4,'Enter while it types: the whole message');
 e.step(40);e.shot(out+'story-ending.png');enter();
-ok(G.state==='allclear','Enter: ALL MISSIONS COMPLETE');
-e.step(80);ok(g('Music.track')===g('TRACKS.victory'),'the victory tune plays under the fireworks');
+ok(G.state==='play'&&G.level===8&&S.briefing()?.i===8,'the next morning opens the derby briefing');
+g('devStart')({level:9,x:6400,god:true});g('toWin')();e.step(130);e.shot(out+'story-finish-photo.png');enter();
+ok(G.state==='allclear','derby win reaches ALL MISSIONS COMPLETE');
+e.step(80);ok(g('Music.track')===g('TRACKS.dinodawn'),'the valley tune plays under the fireworks');
 e.step(50);e.shot(out+'story-allclear-missing.png');enter();
 ok(G.state==='title','missing clues: Enter goes to the title (no CASE CLOSED)');
-for(let i=0;i<N;i++)G.rec[i]={stars:1,best:0};
-ok(S.full(),'eight missions won: the case file is full');
-G.state='missions';G.level=7;e.step(5);e.shot(out+'story-missions-full.png');
-g('devStart')({level:8,x:7600,god:true});g('toWin')();e.step(130);enter();e.step(40);enter();e.step(5);enter();
-ok(G.state==='allclear','second run reaches ALL MISSIONS COMPLETE');
-e.step(130);enter();ok(G.state==='story'&&S.card().mode==='epilogue','full case file: CASE CLOSED');
+for(let i=0;i<N-1;i++)G.rec[i]={stars:1,best:0};
+delete G.rec[7];
+g('devStart')({level:8,x:7600,god:true});g('toWin')();e.step(130);enter();
+ok(S.full(),'the eighth clue completes the file');
+e.step(220);enter();
+ok(G.state==='story'&&S.card().mode==='epilogue','full case file: CASE CLOSED before the derby');
 e.step(100);e.shot(out+'story-closed-a.png');enter();e.step(140);e.shot(out+'story-closed-b.png');enter();e.step(200);e.shot(out+'story-closed-c.png');
-ok(G.state==='story','still on the last line');
-enter();ok(G.state==='title','Enter: back to the title');
+enter();ok(G.state==='play'&&G.level===8&&S.briefing()?.i===8,'the closed case leads to the derby briefing');
+G.state='missions';G.level=7;e.step(5);e.shot(out+'story-missions-full.png');
+const prior=JSON.stringify(Array.from({length:N},(_,i)=>G.rec[i]));
+g('devStart')({level:9,x:6400,god:true});g('toWin')();e.step(130);enter();
+ok(G.state==='allclear','second run reaches ALL MISSIONS COMPLETE');
+ok(G.rec[8]?.stars>0 && JSON.stringify(Array.from({length:N},(_,i)=>G.rec[i]))===prior,'finish photo has its own record alongside the original eight');
+e.step(130);enter();ok(G.state==='title','derby fireworks lead back to title');
+for(const i of [1,6]){
+  delete G.rec[i];g('devStart')({level:i+1,god:true});g('toWin')();e.step(130);enter();
+  ok(S.card()?.mode==='epilogue','a last missing clue closes the case in mission '+(i+1));
+  e.step(520);enter();
+  ok(i===6?S.card()?.mode==='bridge':S.briefing()?.i===i+1,'resume the campaign at the correct next scene');
+}
 // with the story switched off the engine's own flow is untouched (Mission 7's win goes straight to Mission 8)
 S.enabled=false;g('devStart')({level:7,x:10100,god:true});g('toWin')();e.step(130);enter();
 ok(G.state==='play'&&G.level===7&&!S.briefing()&&!S.card(),'story off: Mission 7 win starts Mission 8, no cards');

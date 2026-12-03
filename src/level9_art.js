@@ -1,0 +1,114 @@
+'use strict';
+// Paint the wind-up derby on top of the original valley. All positions are feet or axle positions in world space.
+const DerbyArt = (() => {
+  const ink = '#202534', wood = '#663e35', brass = '#efaa44', cream = '#fff0bd';
+  const red = '#d34c47', teal = '#277c7c', mint = '#a4edcf';
+  function line(x, y, u, v, width, colour) {
+    ctx.beginPath(); ctx.strokeStyle = colour; ctx.lineWidth = width;
+    ctx.moveTo(Math.round(x), Math.round(y)); ctx.lineTo(Math.round(u), Math.round(v)); ctx.stroke();
+  }
+  function shape(points, colour) {
+    ctx.beginPath(); ctx.fillStyle = colour;
+    points.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+    ctx.closePath(); ctx.fill();
+  }
+  function disk(x, y, r, colour) {
+    ctx.fillStyle = colour; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  }
+  function wheel(x, y, radius, turn) {
+    disk(x, y, radius, ink); disk(x, y, radius - 2, '#87765c');
+    for (let k = 0; k < 3; k++) {
+      const a = turn + k * Math.PI * 2 / 3;
+      line(x, y, x + Math.cos(a) * (radius-3), y + Math.sin(a) * (radius-3), 2, cream);
+    }
+    disk(x, y, 2, brass);
+  }
+  function egg(x, y, cracked) {
+    ctx.save(); ctx.translate(Math.round(x), Math.round(y));
+    shape([[-12,0],[-15,-7],[-13,-17],[-7,-28],[-2,-31],[5,-29],[12,-19],[16,-8],[13,0]], ink);
+    shape([[-10,-2],[-12,-8],[-10,-17],[-4,-27],[1,-28],[6,-24],[12,-13],[12,-4]], '#a2cf9a');
+    shape([[-8,-5],[-10,-10],[-7,-18],[-2,-26],[2,-25],[8,-15],[8,-6]], '#f6e8aa');
+    for (const [a,b] of [[-5,-16],[2,-10],[3,-22]]) R(a,b,3,3,teal);
+    if (cracked) { line(-8,-16,-2,-12,2,ink); line(-2,-12,1,-17,2,ink); line(1,-17,6,-13,2,ink); }
+    ctx.restore();
+  }
+  function cart(x, y, spin, hatch = 0) {
+    wheel(x-15,y-4,6,spin); wheel(x+15,y-4,6,spin);
+    if (hatch < 75) egg(x, y-18-(hatch ? Math.abs(Math.sin(hatch/5))*3 : 0), hatch > 20);
+    else shape([[x-12,y-22],[x-14,y-34],[x-8,y-30],[x-4,y-35],[x,y-29],[x+5,y-34],[x+10,y-29],[x+14,y-34],[x+12,y-22]], cream);
+    shape([[x-26,y-25],[x+26,y-25],[x+20,y-9],[x-18,y-9]], ink);
+    shape([[x-23,y-23],[x+22,y-23],[x+18,y-12],[x-16,y-12]], red);
+    R(x-26,y-26,52,4,brass); R(x-14,y-14,28,2,'#963c46'); RO(x-5,y-23,10,12,cream);
+    text('1',x,y-21,ink,1,'center',null);
+  }
+  function bell(x,y,swing=0) {
+    ctx.save(); ctx.translate(Math.round(x),Math.round(y)); ctx.rotate(Math.sin(swing)*0.18);
+    shape([[-13,5],[-8,-1],[-7,-10],[-2,-14],[4,-14],[8,-10],[9,-1],[13,5]],ink);
+    shape([[-10,3],[-6,-2],[-5,-9],[-1,-12],[3,-11],[6,-7],[6,-2],[10,3]],brass);
+    R(-4,-9,3,8,cream); R(-12,3,24,2,cream); disk(0,7,3,brass); ctx.restore();
+  }
+  function key(x,y,t) {
+    line(x,y,x+12,y-7,4,brass);
+    const spread=2+Math.abs(Math.sin(t/12))*4;
+    for(const dir of [-1,1]) { disk(x+13+dir*3,y-9+dir*spread,5,ink); disk(x+13+dir*3,y-9+dir*spread,3,brass); }
+  }
+  function camera(e) {
+    const x=e.x, y=e.y, active=e.phase==='open', bob=e.phase==='walk'? Math.sin(e.t/5)*3 : 0;
+    ctx.save();ctx.translate(x,y);
+    for(const side of [-1,1]) {
+      const dx=side*30, step=e.phase==='walk'?Math.sin(e.t/5+side)*8:0;
+      line(side*15,-48+bob,dx,-23,8,ink); line(dx,-23,dx+step,-4,7,ink);
+      line(side*15,-48+bob,dx,-23,4,brass); line(dx,-23,dx+step,-4,3,'#cfbe93');
+      RO(dx-10+step,-5,18,5,teal); disk(dx,-23,4,teal);
+    }
+    ctx.translate(0,bob); RO(-35,-92,71,45,teal); R(-32,-89,65,6,'#80c6a9');
+    for(let i=0;i<4;i++)R(12,-77+i*4,15,2,'#184f56');
+    wheel(-16,-98,12,e.t/12); wheel(14,-98,12,e.t/12); key(35,-67,e.t);
+    disk(-29,-68,20,ink); disk(-29,-68,17,brass); disk(-29,-68,13,'#264456');
+    disk(-29,-68,active?3:9,active?ink:mint); R(-34,-74,4,4,cream);
+    ctx.restore();
+    line(x,y-43,x,y-28,3,ink); bell(x,y-22,active?e.t/6:0);
+  }
+  function punch(e) {
+    const x=e.x, y=e.y, lift=e.phase==='open'?0:e.phase==='strike'?Math.max(0,46-e.clock*9):46;
+    RO(x+20,y-98,12,98,wood); RO(x-33,y-98,65,9,brass);
+    RO(x-12,y-90,12,80-lift,'#93b7ab'); RO(x-32,y-17-lift,53,15,red);
+    // The ticket left under the press has a square punched out when the jaw comes down.
+    const punched=e.phase==='open'||e.phase==='reset'||(e.phase==='strike'&&e.clock>=6);
+    const paperY=y-5;
+    RO(x-37,paperY,51,6,cream);
+    for(let i=0;i<5;i++) R(x-33+i*9,paperY+1,1,3,wood);
+    if(punched) {R(x-8,paperY,6,5,ink);R(x-20,paperY-3,4,3,cream);}
+    for(let j=0;j<5;j++)line(x-27+j*9,y-5-lift,x-20+j*9,y-15-lift,4,brass);
+    key(x+29,y-80,e.t); bell(x+18,y-25,e.phase==='open'?e.t/6:0);
+  }
+  function flags(x,y,w) {
+    for(let i=0;i<12;i++){
+      const a=x+i*w/12, b=x+(i+1)*w/12, h=y+Math.sin(i*Math.PI/12)*9, k=y+Math.sin((i+1)*Math.PI/12)*9;
+      line(a,h,b,k,1,ink); shape([[a+2,h+1],[b-2,k+1],[(a+b)/2+Math.sin(G.t/15+i)*2,(h+k)/2+9]],[red,cream,teal][i%3]);
+    }
+  }
+  function sign(x,y,label) {
+    const w=label.length*6+12; RO(x-2,y,5,38,wood); RO(x-w/2,y-14,w,16,ink);
+    R(x-w/2+2,y-12,w-4,1,brass); text(label,x,y-9,cream,1,'center',null);
+  }
+  function finish(x,y) {
+    for(const xx of [x,x+105]){RO(xx,y-123,7,123,wood);R(xx+2,y-120,2,118,cream);}
+    RO(x-4,y-128,121,22,ink);
+    for(let i=0;i<23;i++)for(let j=0;j<2;j++) if((i+j)%2===0) R(x-2+i*5,y-127+j*5,5,5,cream);
+    text('FINISH',x+55,y-116,brass,1,'center',null);
+  }
+  function pass(x,y) {
+    // A cut through the cliff frames the volcanic side in shadow and the lagoon side in sunlight.
+    shape([[x-38,-12],[x+54,-12],[x+32,35],[x+41,53],[x+22,85],
+      [x+29,109],[x+14,y-70],[x+21,y+12],[x-24,y+12],[x-17,y-80],
+      [x-30,104],[x-24,85],[x-42,50]],'#413945');
+    shape([[x+19,-12],[x+54,-12],[x+32,35],[x+41,53],[x+22,85],
+      [x+29,109],[x+14,y-70],[x+21,y+12],[x+7,y+12],[x+1,121],[x+13,74],[x+5,57]],'#956b55');
+    for(const [dy,w] of [[22,25],[63,16],[93,21],[128,12]]) {
+      line(x-w,dy,x+3,dy+5,3,'#635061');line(x+8,dy+6,x+w,dy,2,'#d8a56a');
+    }
+    flags(x-61,y-107,113);sign(x,y-76,'LAGOON');
+  }
+  return {line,shape,disk,wheel,egg,cart,bell,key,camera,punch,flags,sign,finish,pass,ink,wood,brass,cream,red,teal,mint};
+})();

@@ -63207,6 +63207,633 @@ if (L8.level) L8.level.intro = makeIntro(L8.level);
 }
 </script>
 <script>
+// ---- src/level9_art.js ----
+'use strict';
+// Paint the wind-up derby on top of the original valley. All positions are feet or axle positions in world space.
+const DerbyArt = (() => {
+  const ink = '#202534', wood = '#663e35', brass = '#efaa44', cream = '#fff0bd';
+  const red = '#d34c47', teal = '#277c7c', mint = '#a4edcf';
+  function line(x, y, u, v, width, colour) {
+    ctx.beginPath(); ctx.strokeStyle = colour; ctx.lineWidth = width;
+    ctx.moveTo(Math.round(x), Math.round(y)); ctx.lineTo(Math.round(u), Math.round(v)); ctx.stroke();
+  }
+  function shape(points, colour) {
+    ctx.beginPath(); ctx.fillStyle = colour;
+    points.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+    ctx.closePath(); ctx.fill();
+  }
+  function disk(x, y, r, colour) {
+    ctx.fillStyle = colour; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  }
+  function wheel(x, y, radius, turn) {
+    disk(x, y, radius, ink); disk(x, y, radius - 2, '#87765c');
+    for (let k = 0; k < 3; k++) {
+      const a = turn + k * Math.PI * 2 / 3;
+      line(x, y, x + Math.cos(a) * (radius-3), y + Math.sin(a) * (radius-3), 2, cream);
+    }
+    disk(x, y, 2, brass);
+  }
+  function egg(x, y, cracked) {
+    ctx.save(); ctx.translate(Math.round(x), Math.round(y));
+    shape([[-12,0],[-15,-7],[-13,-17],[-7,-28],[-2,-31],[5,-29],[12,-19],[16,-8],[13,0]], ink);
+    shape([[-10,-2],[-12,-8],[-10,-17],[-4,-27],[1,-28],[6,-24],[12,-13],[12,-4]], '#a2cf9a');
+    shape([[-8,-5],[-10,-10],[-7,-18],[-2,-26],[2,-25],[8,-15],[8,-6]], '#f6e8aa');
+    for (const [a,b] of [[-5,-16],[2,-10],[3,-22]]) R(a,b,3,3,teal);
+    if (cracked) { line(-8,-16,-2,-12,2,ink); line(-2,-12,1,-17,2,ink); line(1,-17,6,-13,2,ink); }
+    ctx.restore();
+  }
+  function cart(x, y, spin, hatch = 0) {
+    wheel(x-15,y-4,6,spin); wheel(x+15,y-4,6,spin);
+    if (hatch < 75) egg(x, y-18-(hatch ? Math.abs(Math.sin(hatch/5))*3 : 0), hatch > 20);
+    else shape([[x-12,y-22],[x-14,y-34],[x-8,y-30],[x-4,y-35],[x,y-29],[x+5,y-34],[x+10,y-29],[x+14,y-34],[x+12,y-22]], cream);
+    shape([[x-26,y-25],[x+26,y-25],[x+20,y-9],[x-18,y-9]], ink);
+    shape([[x-23,y-23],[x+22,y-23],[x+18,y-12],[x-16,y-12]], red);
+    R(x-26,y-26,52,4,brass); R(x-14,y-14,28,2,'#963c46'); RO(x-5,y-23,10,12,cream);
+    text('1',x,y-21,ink,1,'center',null);
+  }
+  function bell(x,y,swing=0) {
+    ctx.save(); ctx.translate(Math.round(x),Math.round(y)); ctx.rotate(Math.sin(swing)*0.18);
+    shape([[-13,5],[-8,-1],[-7,-10],[-2,-14],[4,-14],[8,-10],[9,-1],[13,5]],ink);
+    shape([[-10,3],[-6,-2],[-5,-9],[-1,-12],[3,-11],[6,-7],[6,-2],[10,3]],brass);
+    R(-4,-9,3,8,cream); R(-12,3,24,2,cream); disk(0,7,3,brass); ctx.restore();
+  }
+  function key(x,y,t) {
+    line(x,y,x+12,y-7,4,brass);
+    const spread=2+Math.abs(Math.sin(t/12))*4;
+    for(const dir of [-1,1]) { disk(x+13+dir*3,y-9+dir*spread,5,ink); disk(x+13+dir*3,y-9+dir*spread,3,brass); }
+  }
+  function camera(e) {
+    const x=e.x, y=e.y, active=e.phase==='open', bob=e.phase==='walk'? Math.sin(e.t/5)*3 : 0;
+    ctx.save();ctx.translate(x,y);
+    for(const side of [-1,1]) {
+      const dx=side*30, step=e.phase==='walk'?Math.sin(e.t/5+side)*8:0;
+      line(side*15,-48+bob,dx,-23,8,ink); line(dx,-23,dx+step,-4,7,ink);
+      line(side*15,-48+bob,dx,-23,4,brass); line(dx,-23,dx+step,-4,3,'#cfbe93');
+      RO(dx-10+step,-5,18,5,teal); disk(dx,-23,4,teal);
+    }
+    ctx.translate(0,bob); RO(-35,-92,71,45,teal); R(-32,-89,65,6,'#80c6a9');
+    for(let i=0;i<4;i++)R(12,-77+i*4,15,2,'#184f56');
+    wheel(-16,-98,12,e.t/12); wheel(14,-98,12,e.t/12); key(35,-67,e.t);
+    disk(-29,-68,20,ink); disk(-29,-68,17,brass); disk(-29,-68,13,'#264456');
+    disk(-29,-68,active?3:9,active?ink:mint); R(-34,-74,4,4,cream);
+    ctx.restore();
+    line(x,y-43,x,y-28,3,ink); bell(x,y-22,active?e.t/6:0);
+  }
+  function punch(e) {
+    const x=e.x, y=e.y, lift=e.phase==='open'?0:e.phase==='strike'?Math.max(0,46-e.clock*9):46;
+    RO(x+20,y-98,12,98,wood); RO(x-33,y-98,65,9,brass);
+    RO(x-12,y-90,12,80-lift,'#93b7ab'); RO(x-32,y-17-lift,53,15,red);
+    // The ticket left under the press has a square punched out when the jaw comes down.
+    const punched=e.phase==='open'||e.phase==='reset'||(e.phase==='strike'&&e.clock>=6);
+    const paperY=y-5;
+    RO(x-37,paperY,51,6,cream);
+    for(let i=0;i<5;i++) R(x-33+i*9,paperY+1,1,3,wood);
+    if(punched) {R(x-8,paperY,6,5,ink);R(x-20,paperY-3,4,3,cream);}
+    for(let j=0;j<5;j++)line(x-27+j*9,y-5-lift,x-20+j*9,y-15-lift,4,brass);
+    key(x+29,y-80,e.t); bell(x+18,y-25,e.phase==='open'?e.t/6:0);
+  }
+  function flags(x,y,w) {
+    for(let i=0;i<12;i++){
+      const a=x+i*w/12, b=x+(i+1)*w/12, h=y+Math.sin(i*Math.PI/12)*9, k=y+Math.sin((i+1)*Math.PI/12)*9;
+      line(a,h,b,k,1,ink); shape([[a+2,h+1],[b-2,k+1],[(a+b)/2+Math.sin(G.t/15+i)*2,(h+k)/2+9]],[red,cream,teal][i%3]);
+    }
+  }
+  function sign(x,y,label) {
+    const w=label.length*6+12; RO(x-2,y,5,38,wood); RO(x-w/2,y-14,w,16,ink);
+    R(x-w/2+2,y-12,w-4,1,brass); text(label,x,y-9,cream,1,'center',null);
+  }
+  function finish(x,y) {
+    for(const xx of [x,x+105]){RO(xx,y-123,7,123,wood);R(xx+2,y-120,2,118,cream);}
+    RO(x-4,y-128,121,22,ink);
+    for(let i=0;i<23;i++)for(let j=0;j<2;j++) if((i+j)%2===0) R(x-2+i*5,y-127+j*5,5,5,cream);
+    text('FINISH',x+55,y-116,brass,1,'center',null);
+  }
+  function pass(x,y) {
+    // A cut through the cliff frames the volcanic side in shadow and the lagoon side in sunlight.
+    shape([[x-38,-12],[x+54,-12],[x+32,35],[x+41,53],[x+22,85],
+      [x+29,109],[x+14,y-70],[x+21,y+12],[x-24,y+12],[x-17,y-80],
+      [x-30,104],[x-24,85],[x-42,50]],'#413945');
+    shape([[x+19,-12],[x+54,-12],[x+32,35],[x+41,53],[x+22,85],
+      [x+29,109],[x+14,y-70],[x+21,y+12],[x+7,y+12],[x+1,121],[x+13,74],[x+5,57]],'#956b55');
+    for(const [dy,w] of [[22,25],[63,16],[93,21],[128,12]]) {
+      line(x-w,dy,x+3,dy+5,3,'#635061');line(x+8,dy+6,x+w,dy,2,'#d8a56a');
+    }
+    flags(x-61,y-107,113);sign(x,y-76,'LAGOON');
+  }
+  return {line,shape,disk,wheel,egg,cart,bell,key,camera,punch,flags,sign,finish,pass,ink,wood,brass,cream,red,teal,mint};
+})();
+</script>
+<script>
+// ---- src/level9_music.js ----
+'use strict';
+{
+  // The same three notes as the course bells, answered first by the grandstand, then by the camera.
+  const call=[72,0,76,0,79,79,0,76,74,0,72,0,67,0,0,0];
+  const answer=[69,0,72,0,77,0,76,72,74,0,71,67,72,0,0,0];
+  TRACKS.derby={bpm:160,lead:'triangle',mel:[...call,...answer],
+    bass:[48,0,55,0,52,0,55,0,50,0,55,0,48,0,55,0,53,0,60,0,53,0,57,0,55,0,50,0,48,0,55,0],
+    drums:{kick:'x.......x.......',snare:'....x.......x...',hat:'x.x.x.xx'}};
+  TRACKS.derbySprint={bpm:185,lead:'triangle',mel:[...call,77,76,74,72,79,0,81,79,77,76,74,71,72,0,79,0],
+    bass:[48,55,60,55,48,55,60,55,50,57,62,57,55,59,62,59],
+    drums:{kick:'x...x...x...x.x.',snare:'....x.......x...',hat:'x.xxx.xx'}};
+  TRACKS.derbyCamera={bpm:150,lead:'square',mel:[64,0,67,0,70,0,67,0,65,0,68,0,71,0,68,0,67,0,70,0,73,0,70,0,71,0,74,71,67,0,0,0],
+    bass:[40,0,47,0,40,0,47,0,41,0,48,0,41,0,48,0,43,0,50,0,43,0,50,0,47,0,54,0,47,0,54,0],
+    drums:{kick:'x.......x.......',snare:'....x.......x.x.',hat:'x...x.x.'}};
+}
+</script>
+<script>
+// ---- src/level9_machines.js ----
+'use strict';
+// The brass bells are physical targets. A single shot, boomerang, horn or bomb can ring each opening once.
+const DerbyMachines = (() => {
+  const A = DerbyArt;
+  const chime = n => {
+    const f = [523.25,659.25,783.99][n%3];
+    Snd.tone('sine',f,f,0.27,0.13); Snd.tone('triangle',f*2,f*1.98,0.14,0.045);
+  };
+  const setPhase = (e, phase) => { e.phase = phase; e.clock = 0; };
+  // The valley robots are asleep after Mission 8. These are the old course's wind-up imitations.
+  for(const [name,base,height] of [
+    ['derbyCompy','compy',10],['derbyRaptor','raptor',24],
+    ['derbyPtero','ptero',0],['derbySpitter','spitter',21]
+  ]) {
+    const original=ENEMY_TYPES[base];
+    ENEMY_TYPES[name]={...original,update(e) {
+      original.update(e);
+      // When a racer shelters in the stands, ground toys below the bench run down their springs.
+      if(base!=='ptero' && Math.abs(e.x-G.p.x)<56 && LV.plats.some(pl=>
+        G.p.x>=pl.x-4 && G.p.x<=pl.x+pl.w+4 && G.p.y<=pl.y+2 && e.y>=pl.y+12)) {
+        e.underBench=(e.underBench||0)+1;
+        if(e.underBench>=150) {sparks(e.x,e.y-12,5,A.brass);e.dead=true;}
+      } else e.underBench=0;
+    },draw(e){
+      ctx.save();ctx.translate(e.x,e.y-height);ctx.scale(-e.facing,1);A.key(2,0,e.t);ctx.restore();
+      original.draw(e);
+    }};
+  }
+  function stripe(x,y,w) {
+    R(x-w/2,y-41,w,41,'rgba(45,28,44,0.27)');
+    R(x-w/2,y-3,w,4,A.ink);
+    for(let i=0;i<w;i+=8) R(x-w/2+i,y-3,4,2,A.brass);
+    for(const dir of [-1,1]) {
+      const end=x+dir*w/2;
+      R(end-2,y-43,5,43,A.ink); R(end-1,y-41,2,39,A.cream);
+      const start=end-(dir>0?10:1);
+      R(start,y-44,13,5,A.ink);R(start+1,y-43,10,2,A.cream);
+    }
+  }
+  ENEMY_TYPES.derbyBell = {
+    hp:1, contact:'none',
+    make(e,s) { e.x=e.lock.at+345; e.y=groundAt(e.x); e.bridge=s.bridge; },
+    box:e=>({x:e.x-15,y:e.y-38,w:31,h:32}), update() {},
+    draw(e) {
+      RO(e.x-3,e.y-25,6,25,A.wood); A.bell(e.x,e.y-23);
+      text('RING!',e.x,e.y-53,A.cream,1,'center');
+    },
+    onKill(e) { Derby.ringBridge(e.bridge); chime(e.bridge); sparks(e.x,e.y-24,8,A.brass); addScore(200,e.x,e.y-34); }
+  };
+  ENEMY_TYPES.derbyReel = {
+    hp:3, melee:true, contact:e=>e.phase==='roll'?'hurt':'none',
+    box:e=>({x:e.x-12,y:e.y-24,w:24,h:24}),
+    make(e) { setPhase(e,e.lock?'enter':'wind'); e.turn=0; e.passes=0; },
+    update(e) {
+      e.clock++;
+      if(e.phase==='enter') {
+        e.x+=e.facing*1.6; e.turn+=e.facing*0.12; e.y=groundAt(e.x);
+        if(e.x>=G.cam.x+36 && e.x<=G.cam.x+W-36) setPhase(e,'wind');
+      } else if(e.phase==='wind') {
+        e.facing=G.p.x<e.x?-1:1;
+        if(e.clock>=65 && Math.abs(e.x-G.p.x)<230) setPhase(e,'tell');
+      } else if(e.phase==='tell') {
+        if(e.clock>=57) { setPhase(e,'roll'); Snd.tone('triangle',300,170,0.12,0.07); }
+      } else {
+        e.x+=e.facing*2.15; e.turn+=e.facing*0.17; e.y=groundAt(e.x);
+        if(e.clock>96 || e.x<G.cam.x+14 || e.x>G.cam.x+W-14) {
+          e.passes++;
+          if(e.passes>=2) { sparks(e.x,e.y-12,7,A.brass); e.dead=true; }
+          else setPhase(e,'wind');
+        }
+      }
+    },
+    draw(e) {
+      A.key(e.x+7,e.y-18,e.t); A.wheel(e.x,e.y-13,13,e.turn);
+      if(e.phase==='tell') { text('!',e.x,e.y-39,A.brass,1,'center'); text(e.facing<0?'<<<':'>>>',e.x+e.facing*26,e.y-9,A.cream,1,'center'); }
+    },
+    onKill(e) { debris(e.x,e.y-12,7,A.brass); sparks(e.x,e.y-13,6,A.mint); addScore(100,e.x,e.y-20); }
+  };
+  ENEMY_TYPES.derbyBarrier = {
+    hp:6, contact:'block', box:e=>({x:e.x-12,y:e.y-36,w:24,h:36}), update(){},
+    draw(e) {
+      RO(e.x-9,e.y-27,6,27,A.wood); RO(e.x+6,e.y-27,6,27,A.wood);
+      RO(e.x-16,e.y-37,33,16,A.ink);
+      for(let i=0;i<4;i++) A.line(e.x-14+i*8,e.y-24,e.x-7+i*8,e.y-34,4,A.brass);
+    },
+    onKill(e) { debris(e.x,e.y-26,12,A.brass); Snd.noise(0.13,0.13,520); addScore(100,e.x,e.y-29); Derby.breakBarrier(e.x); }
+  };
+  function makeMachine(e) {
+    e.x=e.lock.at+344; e.y=groundAt(e.x); e.mark=e.x; e.wave=null; setPhase(e,'walk');
+  }
+  function label(e,msg) { G.texts.push({x:e.x,y:e.y-110,s:msg,t:66,c:A.cream}); }
+  function startWave(e) {
+    const dir=G.p.x<e.x?-1:1;
+    e.wave={x:e.x,dir,age:0}; label(e,'JUMP THE PRINT!');
+  }
+  function updateWave(e) {
+    const w=e.wave;
+    if(!w) return;
+    if(++w.age<=52) return;
+    w.x+=w.dir*2.3;
+    const p=G.p;
+    if(!p.dead && Math.abs(p.x-w.x)<14 && p.y>groundAt(w.x)-13) hurtPlayer();
+    if(w.age>255 || w.x<G.cam.x-12 || w.x>G.cam.x+W+12) e.wave=null;
+  }
+  function drawWave(e) {
+    const w=e.wave;
+    if(!w) return;
+    const y=groundAt(w.x);
+    if(w.age<=52) { text(w.dir<0?'< < <':' > > >',w.x+w.dir*43,y-8,A.brass,1,'center'); return; }
+    RO(w.x-12,y-11,24,10,A.cream); R(w.x-9,y-9,9,6,A.teal); R(w.x+2,y-9,7,2,A.wood);
+  }
+  function machineUpdate(e,photo) {
+    if(e.dying) return;
+    e.clock++;
+    if(photo) updateWave(e);
+    if(e.phase==='walk') {
+      if(!photo) { const dest=clamp(G.p.x,e.lock.at+50,e.lock.at+410); e.x+=clamp(dest-e.x,-1.7,1.7); e.y=groundAt(e.x); }
+      if(e.clock>=95) {
+        e.mark=photo?clamp(G.p.x,e.lock.at+28,e.lock.at+452):e.x;
+        setPhase(e,'aim'); Snd.tone('triangle',392,523,0.15,0.11);
+      }
+    } else if(e.phase==='aim') {
+      if(e.clock===36) Snd.tone('triangle',523,659,0.1,0.09);
+      if(e.clock>=72) { setPhase(e,'strike'); Snd.noise(0.12,0.1,photo?1100:360); }
+    } else if(e.phase==='strike') {
+      if(e.clock===6) {
+        const p=G.p;
+        if(Math.abs(p.x-e.mark)<(photo?31:26) && !p.dead && (photo || p.y>e.y-56)) hurtPlayer();
+        debris(e.mark,groundAt(e.mark)-3,5,photo?A.cream:A.wood);
+      }
+      if(e.clock>=18) { setPhase(e,'open'); chime(0); }
+    } else if(e.phase==='open' && e.clock>190) setPhase(e,'walk');
+    else if(e.phase==='reset' && e.clock>62) setPhase(e,'walk');
+  }
+  function machineType(photo) {
+    return {
+      hp:photo?3:2, boss:true, bossName:photo?'PHOTO FINISH':'TICKET PUNCH', contact:'none', make:makeMachine,
+      box(e) {
+        const x=photo?e.x:e.x+18;
+        return {x:x-15,y:e.y-41,w:31,h:36};
+      },
+      update(e) { machineUpdate(e,photo); },
+      shield(e) {
+        if(e.phase!=='open') return 0;
+        chime(e.max-e.hp); sparks(e.x,e.y-24,10,A.brass); setPhase(e,'reset');
+        if(e.hp>1) {
+          dropItem('heart',e.x-32,e.y-26,-1);
+          if(photo) startWave(e);
+        }
+        Derby.remember(e); return 1;
+      },
+      draw(e) {
+        paintGlintPieces(e,()=>photo?A.camera(e):A.punch(e));
+        if(photo) drawWave(e);
+        if(e.phase==='aim' || e.phase==='strike') {
+          stripe(e.mark,groundAt(e.mark),photo?66:58);
+          text(photo?'STEP OUT!':'STAMP!',e.mark,groundAt(e.mark)-63,A.cream,1,'center');
+        }
+        if(e.phase==='open') {
+          const x=photo?e.x:e.x+18, y=e.y-51;
+          RO(x-19,y,38,12,A.ink);text('RING!',x,y+3,A.cream,1,'center',null);
+          A.shape([[x-4,y+12],[x+4,y+12],[x,y+16]],A.brass);
+        }
+      },
+      onKill(e) {
+        addScore(photo?2400:1000,e.x,e.y-94); debris(e.x,e.y-70,13,A.brass);
+        if(photo) Derby.photoTaken(); else Derby.punchCleared();
+      }
+    };
+  }
+  ENEMY_TYPES.ticketPunch=machineType(false);
+  ENEMY_TYPES.photoFinish=machineType(true);
+  return {chime,stripe};
+})();
+</script>
+<script>
+// ---- src/level9.js ----
+'use strict';
+// Mission 9 follows the closed Oggle case. The racecourse runs on clockwork.
+const Derby = (() => {
+  const A=DerbyArt, SWITCH=[400,1830], PUNCH=3300, SADDLE=3785, NET=5410, SEAM=5480, PHOTO=6350, END=PHOTO+W;
+  const GATES=SWITCH.map(at=>at+345);
+  const hurdles=[4140,4520,4880,5200];
+  const EGG_AT=PHOTO+236, TAPE=PHOTO+369, HATCH_FRAME=74;
+  const babyX=()=>EGG_AT+clamp((s.hatch-HATCH_FRAME)*1.22,0,158);
+  const grandstands=[880,2320,5580];
+  const rosettes=grandstands.map(x=>({x:x+118,y:L8.groundAt(x>=SEAM?x-4000:x)-70}));
+  const benches=grandstands.flatMap((x,i)=>[ {x,y:rosettes[i].y+44,w:66}, {x:x+76,y:rosettes[i].y+19,w:92} ]);
+  const sections=[
+    {x:0,name:'THE WRONG STARTER'}, {x:1450,name:'FERN FORK'},
+    {x:2900,name:'TICKETS, PLEASE!'}, {x:SADDLE,name:'TOPS TAKES THE INSIDE LANE'},
+    {x:5480,name:'THE HOME STRAIGHT'}, {x:PHOTO,name:'PHOTO FINISH'}
+  ];
+  const s={};
+  function ringBridge(i) { s.open[i]=true; }
+  function remember(e) { s.progress[e.type]=Math.max(1,e.hp-1); }
+  function punchCleared() { s.punched=true; G.checkpoint=PUNCH+1; DerbyMachines.chime(1); }
+  function breakBarrier(x) {
+    if(s.broken.has(x)) return;
+    s.broken.add(x);
+    if(s.broken.size===hurdles.length) {
+      DerbyMachines.chime(2);addScore(300,x,groundAt(x)-62);
+      G.texts.push({x,y:groundAt(x)-48,s:'CLEAN SWEEP!',c:A.cream,t:90});
+    }
+  }
+  function photoTaken() {
+    s.hatch=1; s.cart=EGG_AT; s.caught=true;
+    s.finishWait=Math.min(G.p.x,PHOTO+293);
+    G.eb=[]; G.enemies.forEach(e=>{if(e.type!=='photoFinish') e.dead=true;});
+    if(G.p.dead && G.lives<=1) G.lives=2;
+    G.p.inv=Math.max(G.p.inv,240); Music.play('dinodawn');
+  }
+  function railY(x) {
+    const lift=clamp((x-SADDLE)/360,0,1)*clamp((NET+130-x)/300,0,1);
+    return Math.round(groundAt(x)-8-53*lift);
+  }
+  function rails(cx) {
+    for(let x=Math.floor((cx-40)/30)*30;x<cx+W+30;x+=30) {
+      const pivot=GATES.findIndex(v=>x>=v-30 && x<v+60);
+      const y=railY(x), end=railY(x+30);
+      if(pivot>=0) continue;
+      A.line(x,y,x,Math.min(H+8,y+65),5,A.wood); A.line(x+1,y+1,x+1,y+62,1,'#da9a54');
+      A.line(x,y+30,x+30,end+2,3,'#9b6946'); A.line(x,y,x+30,end,5,A.ink); A.line(x,y-2,x+30,end-2,2,'#d7cdb5');
+      R(x+3,y,3,2,A.brass);
+    }
+    GATES.forEach((v,i)=>{
+      if(v<cx-110||v>cx+W+110)return;
+      const x=Math.ceil((v-30)/30)*30, y=railY(x), end=railY(x+90)-(1-s.angle[i])*35;
+      // The old spur sinks into a pond. Ringing the bell joins the dry rails above it.
+      A.line(x,y+3,x+93,y+30,4,A.wood);
+      R(x+72,y+29,45,5,'#307895');R(x+82,y+29,19,1,A.mint);
+      A.line(x,y,x+90,end,8,A.wood); A.line(x,y-3,x+90,end-3,3,A.cream);
+      A.disk(x,y,5,A.brass); R(x+83,railY(x+90),9,7,A.wood);
+    });
+  }
+  function vista(cx) {
+    // At the tunnel mouth the two views meet in world space, without a camera jump.
+    const split=SEAM-cx;
+    const paint=(cam,left,right)=>{
+      ctx.save();ctx.beginPath();ctx.rect(left,-10,right-left,H+20);ctx.clip();
+      L8.vista(cam);ctx.restore();
+    };
+    if(split>-10) paint(cx,-10,Math.min(W+10,split));
+    if(split<W+10) paint(cx-4000,Math.max(-10,split),W+10);
+  }
+  function drawCourse(cx) {
+    const near=(x,margin=80)=>x>=cx-margin && x<=cx+W+margin;
+    if(near(SEAM)) A.pass(SEAM,groundAt(SEAM));
+    rails(cx);
+    grandstands.forEach((x,i)=>{
+      if(!near(x,170)) return;
+      const y=groundAt(x);
+      A.flags(x-9,y-104,153);
+      for (let j=0;j<3;j++) {
+        const seat=x+132+j*15, hop=Math.max(0,Math.sin((G.t-j*9)/16))*4;
+        ctx.save();ctx.translate(seat,benches[i*2+1].y-hop);ctx.scale(0.7,0.7);
+        M8.hatchling(0,0,G.p.x<seat?-1:1,{v:j,pose:'hop',t:G.t+j*8});ctx.restore();
+      }
+    });
+    rosettes.forEach((r,i)=>{
+      if(s.rosettes.has(i) || !near(r.x)) return;
+      const y=r.y+Math.sin(G.t/12+i)*2;
+      A.shape([[r.x-6,y+3],[r.x-8,y+13],[r.x-2,y+10],[r.x,y+13],[r.x+3,y+4]],A.red);
+      A.disk(r.x,y,8,A.ink); A.disk(r.x,y,6,A.brass); drawStar(r.x,y,4,A.cream);
+    });
+    for(const [x,word] of [[255,'START'],[1580,'FERN FORK'],[3195,'TICKETS'],[3890,'INSIDE LANE'],[5750,'HOME STRAIGHT']]) {
+      if(near(x,210)) {const y=groundAt(x);A.sign(x,y-62,word);A.flags(x-90,y-135,180);}
+    }
+    if(near(255)) {
+      const y=groundAt(255);
+      const t=G.intro?s.introT:165;
+      const hop=t>=25&&t<58?Math.sin((t-25)*Math.PI/33)*19:0;
+      const drop=clamp((t-54)/12,0,1)*37;
+      RO(250,y-90,5,90,A.wood);
+      A.line(253,y-87,232,y-14-hop,2,A.cream);
+      const flagY=y-87+drop;
+      A.shape([[254,flagY],[287,flagY+2],[278,flagY+8],[285,flagY+15],[254,flagY+14]],A.red);
+      R(255,flagY+2,24,2,A.cream);
+      ctx.save();ctx.translate(135,y-2);ctx.scale(0.36,0.36);
+      for(const x of [-23,0,24]) A.egg(x,0,false);ctx.restore();
+      M8.captain(174,y,1,{pose:t>=54&&t<138?'panic':'walk',t:G.t});
+      M8.hatchling(231,y-hop,1,{v:2,pose:'hop',t:G.t});
+    }
+    if(near(NET)) {
+      const y=railY(NET);
+      for(let j=0;j<6;j++){
+        A.line(NET-25+j*9,y-10,NET-13+j*6,y+11,1,A.cream);
+        A.line(NET-14+j*6,y+11,NET-3+j*8,y-10,1,A.cream);
+      }
+      A.sign(NET+40,y-42,'CATCH NET');
+    }
+    if(near(PHOTO+316,160)) {
+      const x=PHOTO+316,y=groundAt(x);
+      A.finish(x,y); A.flags(x-95,y-140,235);
+      if(babyX()+6<TAPE) A.line(x+3,y-17,x+107,y-17,2,A.red);
+      else { A.line(x+3,y-17,x+39,y-4,2,A.red); A.line(x+73,y-5,x+107,y-17,2,A.red); }
+    }
+    if(near(s.cart)) {
+      if(s.caught && G.p.ride && Math.abs(G.p.x-s.cart)<100)
+        A.line(s.cart-15,railY(s.cart)-11,G.p.x+30,G.p.y-18,2,A.cream);
+      A.cart(s.cart,railY(s.cart)-1,s.cart/6,s.hatch);
+    }
+    if(s.hatch) {
+      const x=babyX(), y=groundAt(x);
+      if(s.hatch>=HATCH_FRAME) M8.hatchling(x,y-Math.max(0,12-(s.hatch-HATCH_FRAME)*0.38),1,{v:2,pose:'hop',t:G.t});
+      M8.captain(PHOTO+427,groundAt(PHOTO+427),-1,{pose:'walk',t:G.t});
+      if(babyX()+6>=TAPE) for(let j=0;j<26;j++) {
+        const px=PHOTO+165+(j*59)%285, py=50+(G.t*(1+j%2)+j*41)%168;
+        R(px+Math.sin((G.t+j)/11)*4,py,2,3,[A.red,A.cream,A.mint][j%3]);
+      }
+    }
+  }
+  function trackCart() {
+    const p=G.p;
+    if(G.intro) {s.cart=275+clamp((s.introT-58)*1.1,0,123);return;}
+    if(s.hatch) {
+      s.hatch++;
+      if(s.hatch===HATCH_FRAME) {DerbyMachines.chime(2); L8.BSFX.squeak();}
+      if(babyX()+6<TAPE) p.x=Math.min(p.x,Math.max(s.finishWait,babyX()-16));
+      if(babyX()+6>=TAPE && p.x>=TAPE-15 && !G.winT) {
+        G.big={s:'WON BY A NOSE!',t:48}; G.winT=150;
+      }
+      return;
+    }
+    const chasing=p.x>=SADDLE && !s.caught;
+    let dest=p.x+(p.ride&&s.caught?44:147);
+    const closed=s.angle.findIndex(v=>v<1);
+    if(closed>=0) dest=Math.min(dest,GATES[closed]-47);
+    if(!s.punched) dest=Math.min(dest,PUNCH+148);
+    if(chasing) {
+      // Even if the hero stops, the cart coasts to the net. A charging TOPS can overtake it.
+      const speed=s.cart>p.x+192 && s.cart<NET-220?1.65:2.35;
+      dest=Math.min(NET,s.cart+speed);
+      const early=p.ride && !p.dead && p.x>SADDLE+480 && s.cart<NET-1 && p.x>=s.cart-38;
+      if(!p.ride && !p.dead && s.cart<NET-1) p.x=Math.min(p.x,NET+12);
+      if(early || (!p.dead && p.x>=NET-18 && s.cart>=NET-1)) {
+        s.caught=true; DerbyMachines.chime(2);
+        G.big={s:early?'CLEAN CATCH!':'SAFE IN THE NET!',t:94};
+        if(early)addScore(400,p.x,p.y-52);
+      }
+    }
+    dest=Math.min(dest,EGG_AT);
+    s.cart+=clamp(dest-s.cart,0,chasing?2.35:4.4);
+    if(s.caught && p.ride && p.x>=NET+50) {exitRide(p,false); L8.topsEnd(p.x-36); p.x+=10;}
+    if(p.x>=NET+50 && !s.saddleClosed) {
+      s.saddleClosed=true; G.props=G.props.filter(o=>o.k!=='tops' && o.k!=='topsrun');
+    }
+  }
+  function load(cp) {
+    if(!G.continues || !s.progress) { s.progress={}; s.rosettes=new Set(); s.broken=new Set(); }
+    s.open=SWITCH.map(at=>at<cp); s.angle=s.open.map(Number); s.punched=cp>PUNCH;
+    s.cart=cp?Math.min(cp+130,EGG_AT):275; s.hatch=0; s.caught=cp>=NET;
+    s.introT=0; s.song=null; s.lastHeart=-1800; s.saddleClosed=cp>=NET+50;
+    if(!cp)L8.topsHelpAgain();
+    if(cp<NET+50) L8.parkTops(Math.max(SADDLE+70,cp+95),1,null,true);
+    G.section=sections.reduce((idx,area,i)=>area.x<=cp?i:idx,0);G.banner.s=sections[G.section].name;
+    G.pows=G.pows.filter(o=>!G.freed.has(o.id));
+    L8.sceneWarm();
+  }
+  function tick() {
+    if(G.t%4===0) L8.bakeSome(1);
+    if(!s.hatch && G.cam.x>=PHOTO && !G.p.dead) G.p.x=Math.min(G.p.x,PHOTO+293);
+    s.angle=s.angle.map((v,i)=>Math.min(1,v+(s.open[i]?0.028:0)));
+    trackCart();
+    rosettes.forEach((r,i)=>{
+      const p=G.p;
+      if(s.rosettes.has(i) || p.dead || Math.abs(p.x-r.x)>16 || Math.abs(p.y-17-r.y)>21)return;
+      s.rosettes.add(i);DerbyMachines.chime(i);addScore(s.rosettes.size===3?750:250,r.x,r.y);
+      G.texts.push({x:r.x,y:r.y-18,s:'ROSETTES '+s.rosettes.size+'/3',t:85,c:A.cream});
+    });
+    for(const e of G.enemies) if((e.type==='photoFinish'||e.type==='ticketPunch') && !e.derbyReady) {
+      e.derbyReady=true; e.hp=Math.min(e.hp,s.progress[e.type]||e.max); G.checkpoint=e.lock.at;
+      G.banner=null;
+    }
+    if(G.p.hearts===1 && !G.p.dead && G.time-s.lastHeart>=1200 && !G.intro && !s.hatch) {
+      s.lastHeart=G.time;dropItem('heart',G.p.x+30,groundAt(G.p.x+30)-40,0);
+    }
+    if(s.hatch)return;
+    const lk=G.locks.find(l=>l.active&&!l.done);
+    const song=lk?.boss?'derbyCamera':lk?.at===PUNCH?'clubtail':G.p.x>=SADDLE&&G.p.x<NET?'derbySprint':'derby';
+    if(song!==s.song) {Music.play(song);s.song=song;}
+  }
+  function hud() {
+    if(G.state!=='play' || G.intro || G.big || G.warnT>0) return;
+    if(G.p.x>SADDLE && G.p.x<NET) {
+      RO(239,5,109,24,A.ink);text('BARRIERS',246,9,A.cream,1,'left',null);
+      hurdles.forEach((x,i)=>{
+        const px=246+i*23;
+        R(px,20,19,4,s.broken.has(x)?A.mint:'#59616e');
+        if(s.broken.has(x)) R(px+3,19,2,6,A.cream);
+      });
+    }
+    if(!s.hatch && G.p.x>=SADDLE && G.p.x<NET && s.cart>G.cam.x+W-25) {
+      RO(W-85,37,79,15,A.ink);text('EGG AHEAD >',W-45,41,A.cream,1,'center');
+    }
+    const machine=G.enemies.find(e=>e.active && !e.dead && (e.type==='ticketPunch'||e.type==='photoFinish'));
+    let msg='';
+    if(s.hatch) msg=s.hatch<HATCH_FRAME?'LOOK! A CRACK!':G.winT?'OFFICIAL FINISH PHOTO':'WALK WITH THE WINNER  >';
+    else if(machine) {
+      if(machine.phase==='open') msg='SHOOT THE BRASS BELL!';
+      else if(machine.wave) msg='JUMP THE PRINT!';
+      else msg=machine.type==='photoFinish'?'LEAVE THE CHALK FRAME':'LURE THE STAMP. STEP ASIDE!';
+    }
+    else if(G.locks.some(l=>l.active&&!l.done&&SWITCH.includes(l.at))) {
+      msg=G.enemies.some(e=>e.type==='derbyBell'&&!e.dead)?'SHOOT THE BELL TO LOWER THE BRIDGE':'BRIDGE DOWN!';
+    }
+    else if(G.p.x>SADDLE && G.p.x<NET) msg=s.caught?'EGG SAFE!  TO THE FINISH  >':G.p.ride?'C: CHARGE!  CATCH THE EGG  >':'CATCH THE EGG!  TOPS CAN HELP  >';
+    if(msg) { const w=msg.length*6+14;R((W-w)/2,H-19,w,14,'rgba(22,28,33,0.9)');text(msg,W/2,H-16,A.cream,1,'center'); }
+    if(s.hatch>181 && G.winT>0) {
+      for(const x of [22,W-22]) for(const y of [44,H-32]) {
+        A.line(x,y,x+(x<W/2?12:-12),y,2,A.cream); A.line(x,y,x,y+(y<H/2?12:-12),2,A.cream);
+      }
+      if(G.winT<102) {
+        finishPhoto(18,56+Math.max(0,(G.winT-84)*3),1);
+      }
+    }
+  }
+  function finishPhoto(x,y,scale) {
+    ctx.save();ctx.translate(x,y);ctx.rotate(-0.035);ctx.scale(scale,scale);
+    RO(1,2,142,105,A.ink);R(0,0,142,105,'#fff3d4');R(5,5,132,79,'#75bdbb');
+    R(5,62,132,22,'#adc878');A.flags(5,8,131);
+    M8.tops(36,77,1,{pose:'happy',t:16});
+    drawHero(HEROES[G.hero],76,76,1,{pose:'idle',t:8,aim:'fwd'});
+    M8.hatchling(97,76,1,{pose:'hop',v:2,t:18});
+    M8.captain(120,76,-1,{pose:'walk',t:4});
+    text(s.rosettes.size===3?'GOLD DERBY FINISH!':'WINNER BY A NOSE!',71,90,A.wood,1,'center',null);ctx.restore();
+  }
+  const intro={
+    start(){s.introT=0;G.introKeys={};},
+    update(){s.introT++;if(s.introT===58)DerbyMachines.chime(0);
+      if(s.introT>=165 || (s.introT>12 && tap('ok'))) {s.cart=398;G.big={s:'CATCH THAT EGG!',t:98};return true;}return false;},
+    draw(){R(0,H-26,W,26,A.ink);text(s.introT<58?'ONE EGG. FOUR WHEELS.':'OOPS! WHO PULLED THE STARTER?',W/2,H-18,A.cream,1,'center');
+      text('ENTER: SKIP',W-7,41,A.cream,1,'right');}
+  };
+  function preview(x,y,w,h) {
+    ctx.save();ctx.beginPath();ctx.rect(x,y,w,h+12);ctx.clip();ctx.translate(x,y);ctx.scale(w/180,h/96);
+    ctx.save();ctx.scale(180/W,108/H);L8.vista(4650);ctx.restore();
+    A.flags(0,4,180);
+    for(let px=86;px<190;px+=22) {
+      const py=48+(px-86)*0.12;
+      A.line(px,py,px,94,4,A.wood);A.line(px,py+20,px+22,py+3,3,A.wood);
+    }
+    A.line(82,48,180,60,5,A.ink);A.line(82,46,180,58,2,A.cream);
+    A.cart(133,52,G.t/12);
+    M8.tops(46,83,1,{pose:'charge',t:G.t,rider(fr) {
+      drawHero(HEROES[G.hero],46+fr.seat[0],83+fr.seat[1],1,{pose:'idle',aim:'fwd',t:G.t});
+    }});
+    ctx.restore();
+    L8.sceneWarm();L8.bakeSome(5);
+  }
+  const wave=(t,d,extra={})=>({t,side:1,d,...extra});
+  const racers=(xs,t)=>xs.map(x=>({x,t}));
+  const terrain=[...L8.level.terrain.filter(([x])=>x<SEAM),[SEAM,L8.groundAt(SEAM-4000)],
+    ...L8.level.terrain.filter(([x])=>x>SEAM-4000 && x<3000).map(([x,y])=>[x+4000,y])];
+  const course={
+    mission:'MISSION 9',title:'GREAT EGGCUP DERBY',end:END,heroStart:92,terrain,sections,plats:benches,
+    music:'derby',bossMusic:'derbyCamera',clearMusic:'dinodawn',startText:'CATCH THAT EGG!',startSay:'The great eggcup derby!',
+    pauseHint:'RING THE BRASS BELLS. BRING THE EGG HOME!', freedLabel:'FANS HELPED',
+    props:[500,1250,2480,3090,4370,5650,6200].map(x=>({x,k:'amber',item:'heart'})),
+    pows:[380,1260,2050,2750,3820,5090,5840,6230].map((x,i)=>({x,kind:'derbyFan',item:['H','heart','D','heart'][i%4]})),
+    spawns:[...racers([870,2300,2920,4020,4760,5640],'derbyReel'),
+      ...racers([1180,2560,4260],'derbyRaptor'),...racers([1530,4570],'derbySpitter'),
+      ...racers([1600,1645,2970,3005,4920,4960],'derbyCompy'),
+      ...racers(hurdles,'derbyBarrier'),
+      {x:5020,t:'derbyPtero',mode:'swoop'}],
+    locks:[{at:SWITCH[0],waves:[wave('derbyBell',1,{bridge:0})]},
+      {at:980,waves:[wave('derbyReel',10),wave('derbyRaptor',140),wave('derbyPtero',235,{y:96})]},
+      {at:SWITCH[1],waves:[wave('derbyBell',1,{bridge:1}),wave('derbyReel',25)]},
+      {at:2480,waves:[wave('derbyRaptor',10),{t:'derbyCompy',d:95,side:-1},wave('derbySpitter',180),wave('derbyPtero',240,{y:98,passes:2})]},
+      {at:PUNCH,waves:[wave('ticketPunch',22)]},
+      {at:5790,waves:[wave('derbyRaptor',10),wave('derbyReel',110),wave('derbyPtero',225,{y:88})]},
+      {at:PHOTO,boss:true,waves:[wave('photoFinish',55)]}],
+    load,update:tick,intro,preview,menuBG:()=>L8.menuBG(),drawBG:vista,drawGround:drawCourse,drawHUD:hud,
+    drawWinExtras() { if(G.endT>92) finishPhoto(352,126,0.82); },
+    drawPlat(pl) {
+      for(let x=pl.x+5;x<pl.x+pl.w;x+=26) A.line(x,pl.y,x,groundAt(x),3,A.wood);
+      RO(pl.x,pl.y,pl.w,6,A.teal);R(pl.x+1,pl.y,pl.w-2,2,A.cream);
+    }
+  };
+  const baby=POW_KINDS.hatchling;
+  POW_KINDS.derbyFan={...baby,thanks:'GO TEAM!',onFree(o){DerbyMachines.chime(o.id);},
+    draw(o){if(o.state!=='tied'){baby.draw(o);return;}
+      A.line(o.x+9,o.y-8,o.x+9,o.y-29,2,A.wood);
+      A.shape([[o.x+10,o.y-29],[o.x+23,o.y-26],[o.x+10,o.y-21]],A.red);
+      M8.hatchling(o.x,o.y,1,{v:o.id%4,pose:'hop',t:o.t});
+    }};
+  LEVELS.push(course);
+  return {ringBridge,remember,punchCleared,photoTaken,breakBarrier};
+})();
+</script>
+<script>
 // ---- src/screens.js ----
 'use strict';
 // ============================================================
@@ -63704,7 +64331,7 @@ window.draw = draw;
 // select fills in as bosses fall (it reads the saved stars, so nothing new is stored).
 // After Mission 7 the pod tracker's trail plays (the night valley, a dinosaur with a green robot eye) and leads into
 // Mission 8's briefing. After Mission 8 the ending card plays (morning in the valley: level8_story.js paints it),
-// then ALL MISSIONS COMPLETE, and with all eight clues CASE CLOSED.
+// then CASE CLOSED for a full file. The next morning's derby awards a finish photo outside the case.
 // Loads after screens.js and before main.js: it wraps update, draw and startMission and changes nothing else.
 // The briefing only follows startMission (menus, the win screen): devStart and the harness never see it.
 // Global: STORY only.
@@ -63722,7 +64349,8 @@ const STORY = (() => {
     ['THE PLAN SAYS: PICK-UP TONIGHT, VIGO HILLS.', 'SOMETHING IS COMING FROM THE SKY...', "IT'S THE OGGLES! THEY BUILT EVERY ROBOT!"],
     ['MEGA OGGLE GOT AWAY IN AN ESCAPE POD!', 'HIS SHIP DROPPED ITS ENGINE INTO A MOUNTAIN CAVE.', 'COUNT CLOCKFANG FOUND IT FIRST.'],
     ['CLOCKFANG GAVE THE OGGLES A STORM KEY.', 'NOW THE STORM MANTA HIDES THE WHOLE COAST.', 'LIGHT THE LIGHTHOUSE. BRING THE SHIPS HOME!'],
-    ['THE TRACKER FOUND THE POD IN A VALLEY OF DINOSAURS!', 'MEGA OGGLE CAGED THE BABIES TO BUILD ROBOT COPIES.', 'FREE THEM AND SWITCH HIM OFF FOR GOOD!']
+    ['THE TRACKER FOUND THE POD IN A VALLEY OF DINOSAURS!', 'MEGA OGGLE CAGED THE BABIES TO BUILD ROBOT COPIES.', 'FREE THEM AND SWITCH HIM OFF FOR GOOD!'],
+    ['MORNING IN THE VALLEY. OGGLE IS COUNTING EGGS.', 'A BABY PULLS THE OLD DERBY STARTER CORD.', 'THAT EGG HAS WHEELS! BRING IT HOME!']
   ];
   // one line at a time (Enter: the next one): the trail after Mission 7, and CASE CLOSED after all eight clues
   const BRIDGE = ['THE POD TRACKER LEADS TO A HIDDEN VALLEY.', 'MEGA OGGLE IS THERE, BUILDING ROBOT DINOSAURS!', 'ONE LAST MISSION: DINOSAUR VALLEY!'];
@@ -63733,6 +64361,7 @@ const STORY = (() => {
   let on = true;      // STORY.enabled = false: the old flow, for the engine's own flow tests
   let brief = null;   // { i, t }: the briefing before mission i, shown over a paused mission start
   let card = null;    // { mode: 'bridge' | 'ending' | 'epilogue', t } while G.state === 'story'
+  let collecting = false;  // a win in this mission can supply the last missing clue
 
   const found = i => !!(G.rec && G.rec[i] && G.rec[i].stars > 0);
   const count = () => { let n = 0; for (let i = 0; i < CLUES.length; i++) if (found(i)) n++; return n; };
@@ -63819,7 +64448,9 @@ const STORY = (() => {
   function drawBrief() {
     const i = brief.i, L = LEVELS[i], t = brief.t, lines = BRIEF[i] || BRIEF[0];
     screenBG('#141a33', '#070912');
-    bands('INCOMING TRANSMISSION', 'CASE FILE ' + count() + ' / ' + CLUES.length);
+    const derby = i === FINAL + 1;
+    if (derby) bands('VALLEY RACE RADIO', 'LIVE FROM FERN FORK');
+    else bands('INCOMING TRANSMISSION', 'CASE FILE ' + count() + ' / ' + CLUES.length);
     // the mission's own card art, in a monitor frame
     const px = 22, py = 36, pw = 180, ph = 96;
     RO(px - 4, py - 4, pw + 8, ph + 8, '#3a4270'); R(px - 3, py - 3, pw + 6, 1, '#6b75b0');
@@ -63832,12 +64463,16 @@ const STORY = (() => {
     text(L.mission || 'MISSION ' + (i + 1), tx, 40, GOLD, 1, 'left');
     const title = L.title || '', big = title.length * 12 <= W - tx - 10;
     text(title, tx, 54, '#ffffff', big ? 2 : 1, 'left');
-    if (i > 0) {
+    if (derby) {
+      text('RACE GUIDE', tx, 88, DIM, 1, 'left', null);
+      text('X  RING THE TRACK BELLS', tx, 103, PAPER, 1, 'left');
+      text('C  CHARGE ON TOPS', tx, 119, GOLD, 1, 'left');
+    } else if (i > 0) {
       text('LAST CLUE', tx, 88, DIM, 1, 'left', null);
       clueIcon(i - 1, tx, 100, true);
       text(CLUES[i - 1], tx + 20, 104, found(i - 1) ? PAPER : '#b8bfd8', 1, 'left');
     } else text('THE CASE BEGINS', tx, 92, DIM, 1, 'left', null);
-    fileStrip(tx, 122, false);
+    if (!derby) fileStrip(tx, 122, false);
     // the message
     panel(18, 148, W - 36, 74);
     typed(lines, t, W / 2, 158, 20, '#e8ecff');
@@ -63947,7 +64582,16 @@ const STORY = (() => {
 
   // A mission built any other way (devStart, a jump to a spot) drops a briefing still waiting
   const baseBegin = beginMission;
-  beginMission = function (cp, intro) { brief = null; card = null; return baseBegin(cp, intro); };
+  beginMission = function (cp, intro) { brief = null; card = null; collecting = !full(); return baseBegin(cp, intro); };
+
+  function showBridge() {
+    card = { mode: 'bridge', t: 0 }; G.state = 'story'; G.fade = 1;
+    Music.stop(); Snd.tone('sawtooth', 70, 40, 1.2, 0.12);
+  }
+  function closeCase() {
+    card = { mode: 'epilogue', t: 0 }; G.state = 'story'; G.fade = 1; Snd.select();
+    Music.play('dinodawn');
+  }
 
   startMission = function (i) {
     baseStartMission(i);
@@ -63964,9 +64608,9 @@ const STORY = (() => {
         if (lines && k < lines.length - 1) { card.t = slideStart(k + 1); Snd.select(); }   // Enter: the next line
         else if (lines ? card.t < slideStart(k) + 20 : !done(ENDING, card.t)) { if (!lines) card.t = 1e4; }   // typed card: Enter first shows the whole message
         else if (card.mode === 'bridge') { card = null; startMission(FINAL); }
-        else if (card.mode === 'ending') {
-          card = null; G.state = 'allclear'; G.endT = 0; G.fw = []; G.fade = 1; Snd.win(); say('All missions complete!');
-        } else { card = null; G.state = 'title'; G.level = 0; G.fade = 1; Music.stop(); }
+        else if (card.mode === 'ending' && full()) closeCase();
+        else if (card.mode === 'epilogue' && G.level === FINAL-1) showBridge();
+        else startMission(G.level+1);
       }
       return;
     }
@@ -63980,20 +64624,16 @@ const STORY = (() => {
     }
     if (G.state !== 'play') brief = null;
     const won = on && G.state === 'win' && G.endT > 120 && LEVELS[G.level] === LV && tap('ok');
+    // A replay of an earlier mission can earn the last missing clue too.
+    if (won && G.level < FINAL && collecting && full()) { closeCase(); return; }
     // Mission 7's win: the tracker's trail comes before Mission 8
     if (won && G.level === FINAL - 1 && LEVELS[FINAL]) {
-      card = { mode: 'bridge', t: 0 }; G.state = 'story'; G.fade = 1; Music.stop(); Snd.tone('sawtooth', 70, 40, 1.2, 0.12); return;
+      showBridge(); return;
     }
-    // the last mission's win: the ending card comes before ALL MISSIONS COMPLETE
-    if (won && G.level === FINAL && G.level + 1 >= LEVELS.length) {
+    // The valley's ending precedes the bonus race, with or without a full case file.
+    if (won && G.level === FINAL) {
       fireworks(22); card = { mode: 'ending', t: 0 }; G.state = 'story'; G.fade = 1; Snd.select();
       if (TRACKS.dinodawn) Music.play('dinodawn');
-      return;
-    }
-    // ALL MISSIONS COMPLETE with every clue found: CASE CLOSED before the title
-    if (on && G.state === 'allclear' && G.endT > 120 && tap('ok') && full()) {
-      card = { mode: 'epilogue', t: 0 }; G.state = 'story'; G.fade = 1; Snd.select();
-      if (TRACKS.dinodawn) Music.play('dinodawn'); else Music.stop();
       return;
     }
     baseUpdate();
@@ -64017,7 +64657,7 @@ const STORY = (() => {
         const w = 60 + CLUES.length * 17 + 46, x = Math.round(W / 2 - w / 2);
         const end = fileStrip(x, 250, true);
         text(count() + ' / ' + CLUES.length, end + 6, 254, count() === CLUES.length ? GOLD : '#c8cde0', 1, 'left', null);
-      } else if (G.state === 'win' && LEVELS[G.level] === LV && G.endT > 100) {
+      } else if (G.state === 'win' && G.level <= FINAL && LEVELS[G.level] === LV && G.endT > 100) {
         const i = G.level, pop = G.endT < 112 ? 2 : 1;
         panel(352, 146, 120, 46);
         text('CLUE FOUND!', 412, 150, GOLD, 1, 'center');

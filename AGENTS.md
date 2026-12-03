@@ -19,13 +19,17 @@ A side-scrolling run-and-gun HTML5 canvas game (480x270) a parent is making for 
 | 6 | CLOCKFANG CAVERN | `src/level6*.js` |
 | 7 | THE LAST LIGHTHOUSE | `src/level7*.js` |
 | 8 | DINOSAUR VALLEY | `src/level8*.js`, design `docs/superpowers/specs/2026-11-27-mission8-dinosaur-valley-design.md`, notes `tools/m8/` |
+| 9 | GREAT EGGCUP DERBY | `src/level9*.js`, storyboard `proposals/level9/`, notes and checks `tools/m9/` |
 
 Engine API for mission authors: `docs/engine-api.md`.
 
 Story across missions (THE OGGLE CASE FILE): `src/story.js` (briefings, a clue per boss, the Case File, the bridge
 card after Mission 7, the ending after Mission 8 and CASE CLOSED once all eight clues are found; the two last
 pictures are Mission 8's, `src/level8_story.js`); notes and its test in `tools/audit/`
-(`node tools/audit/story-test.mjs`). A new mission needs a `BRIEF` entry and a clue there.
+(`node tools/audit/story-test.mjs`). The ending card leads into the derby. Its finish photo is a souvenir
+outside the original eight-clue collection. Every mission needs a `BRIEF` entry. The derby draws its
+souvenir with the level's `drawWinExtras` hook. Run `node tools/m9/derby-test.mjs` for the two riding
+routes, camera, checkpoint and finish checks. Derby reference runs are in `tools/m9/notes.md`.
 
 For Coral Kingdom, run `node tools/mission4/test.mjs` for the swim controls, net and shipwreck.
 Use `node tools/m4polish/sim-nododge.mjs 0 1` for a full scuba run and append `sub` for the mini-sub.
@@ -35,7 +39,7 @@ The land-mission bot cannot steer to the depth of the underwater objectives.
 
 - **Repo:** https://github.com/gunnit/robot-rumble (branch `main`)
 - **Live game:** https://gunnit.github.io/robot-rumble/ (GitHub Pages, redeploys on every push to `main`)
-- **Local folder:** `/Users/macbookair/game`. Work here, not in a copy. If your app gives you a
+- **Local folder:** `/Users/macbookair/game` on macOS or `C:\Users\maric\Documents\game` on Windows. If your app gives you a
   separate scratch folder, use it only for throwaway files and edit the game in this folder.
 
 ## Start of every session
