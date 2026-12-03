@@ -45,7 +45,10 @@ enemies within 40px horizontally above it; otherwise walks right. It jumps every
 (holding jump 10 frames), throws a grenade every 150 frames when the target is wider than 40px,
 walks into parked rides (props whose kind is a `RIDES` key) and presses Enter to continue after
 game over. It never dodges. `draw()` runs every 15 frames so drawing code is exercised.
-The run stops at the win screen.
+The run stops at the win screen. Every 256 frames the loop lets Node's event loop turn once (no game
+code runs there): `@napi-rs/canvas` gives the memory of a picture read back with `getImageData` only
+then, and an `--extra` that reads every frame (`tools/m8/flash-meter.js`) would otherwise hold half a
+megabyte per frame to the end of the run.
 
 In a ride the bot doesn't crouch (the ride's gun is its own): it drives up to its target (within
 60px, or within 24px under a flyer, where it holds Up so a gun that can swing up does). When nothing
@@ -137,14 +140,15 @@ unchanged. The bot frees 5-7 of Mission 1's 7 prisoners (it jumps over one now a
 hook Mission 1 doesn't: terrain, an intro, a ride, bullet hooks, a custom projectile, a boss death
 animation, POW kinds and names nobody had built yet. Failures show up as `SELFTEST FAIL` warnings; a clean
 run ends with the warning `SELFTEST DONE: boarded=true woof=true loads=1`. The fixture registers
-immediately after the seven campaign missions.
+immediately after the eight campaign missions.
 
 ```sh
-node $H/harness.mjs sim --level 8 --seed 1 --extra $H/fixtures/engine-selftest.js
+node $H/harness.mjs sim --level 9 --seed 1 --extra $H/fixtures/engine-selftest.js
 ```
 
 The campaign flow checks cover mission and hero selection, score carryover, intro handoffs,
-checkpoint continues, Mission 6's starting bow, Mission 7's lamp gun and skiff checkpoint, and the return to the title after the final win.
+checkpoint continues, Mission 6's starting bow, Mission 7's lamp gun and skiff checkpoint, Mission 8's opening scene and
+the two checkpoints of CLUBTAIL's arena, and the return to the title after the final win.
 
 ```sh
 node $H/harness.mjs sim --level 1 --frames 1 --extra $H/fixtures/flow-selftest.js 2>&1 | grep FLOW
@@ -171,3 +175,7 @@ The Lighthouse pilot steers the skiff, turns the mirrors and releases the Storm 
 node $H/harness.mjs sim --level 7 --hero 1 --seed 37
 node $H/harness.mjs sim --level 7 --frames 1 --extra $H/fixtures/lighthouse-check.js
 ```
+
+Mission 8 (DINOSAUR VALLEY) plays with the keyboard bot: `node $H/harness.mjs sim --level 8 --seed 1`. Its
+`hitsBySection` has 6 entries (the fourth is the chase on TOPS: hits there cost her pips, not hearts). Three test
+players, the reference numbers and what the bot's constant hopping does to them: `tools/m8/notes.md`.
