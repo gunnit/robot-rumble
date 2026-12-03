@@ -90,6 +90,8 @@
   "level9_art.js",
   "level9_music.js",
   "level9_machines.js",
+  "level9_tunnel.js",
+  "level9_parade.js",
   "level9.js",
   "screens.js",
   "story.js",

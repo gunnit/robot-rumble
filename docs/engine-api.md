@@ -610,14 +610,15 @@ Enter boards/exits; arrows/WASD move in four directions; X/J fires bubbles and C
 Vertical input controls swimming, not aim. The existing hearts/lives/continue flow still applies.
 A destroyed submarine ejects an invulnerable swimmer. `L4.playerLoad/playerUpdate` restore swimming
 on load or respawn. POW heights and floating rewards are owned by this mission's load/update hooks.
-`LV.controls` optionally provides the first two pause instructions; the ride's existing `help`
-field provides the boarding hint. The mission selector windows three cards when four or more exist.
+`LV.controls` can supply the first two pause instructions. A mounted ride can override both
+with its own two-line `RIDES[type].controls` array. The ride's `help` supplies the boarding hint.
+The mission selector windows three cards when four or more exist.
 
 Verification: `node tools/mission4/test.mjs controls`;
 `node tools/mission4/sim.mjs 0 1 swim`; `node tools/mission4/sim.mjs 1 2 sub`.
 `RR_HTML=/absolute/path/index.html` runs these tests against a standalone bundle.
-The generic engine stand-in is the mission after the last real one. With eight campaign missions, run
-`node tools/harness/harness.mjs sim --level 9 --extra tools/harness/fixtures/engine-selftest.js`.
+The generic engine stand-in is the mission after the last real one. With the derby in slot nine, run
+`node tools/harness/harness.mjs sim --level 10 --extra tools/harness/fixtures/engine-selftest.js`.
 
 
 ## Mission 5: Alien Mothership (2026-11-16)

@@ -26,15 +26,15 @@ const DerbyMachines = (() => {
       original.draw(e);
     }};
   }
-  function stripe(x,y,w) {
-    R(x-w/2,y-41,w,41,'rgba(45,28,44,0.27)');
+  function stripe(x,y,w,h) {
+    R(x-w/2,y-h,w,h,'rgba(45,28,44,0.27)');
     R(x-w/2,y-3,w,4,A.ink);
     for(let i=0;i<w;i+=8) R(x-w/2+i,y-3,4,2,A.brass);
     for(const dir of [-1,1]) {
       const end=x+dir*w/2;
-      R(end-2,y-43,5,43,A.ink); R(end-1,y-41,2,39,A.cream);
+      R(end-2,y-h-2,5,h+2,A.ink); R(end-1,y-h,2,h-2,A.cream);
       const start=end-(dir>0?10:1);
-      R(start,y-44,13,5,A.ink);R(start+1,y-43,10,2,A.cream);
+      R(start,y-h-3,13,5,A.ink);R(start+1,y-h-2,10,2,A.cream);
     }
   }
   ENEMY_TYPES.derbyBell = {
@@ -42,7 +42,6 @@ const DerbyMachines = (() => {
     make(e,s) { e.x=e.lock.at+345; e.y=groundAt(e.x); e.bridge=s.bridge; },
     box:e=>({x:e.x-15,y:e.y-38,w:31,h:32}), update() {},
     draw(e) {
-      RO(e.x-3,e.y-25,6,25,A.wood); A.bell(e.x,e.y-23);
       text('RING!',e.x,e.y-53,A.cream,1,'center');
     },
     onKill(e) { Derby.ringBridge(e.bridge); chime(e.bridge); sparks(e.x,e.y-24,8,A.brass); addScore(200,e.x,e.y-34); }
@@ -88,6 +87,33 @@ const DerbyMachines = (() => {
   function makeMachine(e) {
     e.x=e.lock.at+344; e.y=groundAt(e.x); e.mark=e.x; e.wave=null; setPhase(e,'walk');
   }
+  // The press has one die. The photographer takes a portrait, a double exposure and a low shot.
+  function frameShot(e,photo) {
+    e.mark=photo?clamp(G.p.x,e.lock.at+36,e.lock.at+293):e.x;
+    e.shot=photo?['low','double','portrait'][e.hp-1]:'stamp';
+    const offsets=e.shot==='double'?[-62,62]:[0];
+    const w={stamp:58,portrait:66,double:58,low:124}[e.shot];
+    const h={stamp:47,portrait:80,double:80,low:11}[e.shot];
+    e.frames=offsets.map(dx=>({x:e.mark+dx,w,h}));
+  }
+  function escapeCue(e) {
+    if(e.shot==='double') return 'HOLD THE GAP';
+    if(e.shot==='low') return e.clock>=61 || e.phase==='strike'?'JUMP!':'LOW SHOT';
+    if(e.shot==='stamp') return 'STAMP!';
+    if(e.mark>=e.lock.at+245) return '< STEP LEFT';
+    if(e.mark<=e.lock.at+50) return 'STEP RIGHT >';
+    return 'STEP OUT!';
+  }
+  function hint(e) {
+    if(e.phase==='open') return 'SHOOT THE BRASS BELL!';
+    if(e.phase==='aim'||e.phase==='strike') {
+      if(e.shot==='double') return 'DOUBLE EXPOSURE: STAY BETWEEN THE FRAMES';
+      if(e.shot==='low') return 'LOW SHOT: JUMP AT THE BEEP!';
+      return e.shot==='portrait'?'LEAVE THE CHALK FRAME':'LURE THE STAMP. STEP ASIDE!';
+    }
+    if(e.wave) return 'JUMP THE PRINT!';
+    return e.type==='photoFinish'?'WATCH THE LENS':'WATCH THE STAMP';
+  }
   function label(e,msg) { G.texts.push({x:e.x,y:e.y-110,s:msg,t:66,c:A.cream}); }
   function startWave(e) {
     const dir=G.p.x<e.x?-1:1;
@@ -116,17 +142,19 @@ const DerbyMachines = (() => {
     if(e.phase==='walk') {
       if(!photo) { const dest=clamp(G.p.x,e.lock.at+50,e.lock.at+410); e.x+=clamp(dest-e.x,-1.7,1.7); e.y=groundAt(e.x); }
       if(e.clock>=95) {
-        e.mark=photo?clamp(G.p.x,e.lock.at+28,e.lock.at+452):e.x;
+        frameShot(e,photo);
         setPhase(e,'aim'); Snd.tone('triangle',392,523,0.15,0.11);
       }
     } else if(e.phase==='aim') {
       if(e.clock===36) Snd.tone('triangle',523,659,0.1,0.09);
+      if(e.clock===61 && e.shot==='low') Snd.tone('sine',880,1046,0.13,0.14);
       if(e.clock>=72) { setPhase(e,'strike'); Snd.noise(0.12,0.1,photo?1100:360); }
     } else if(e.phase==='strike') {
       if(e.clock===6) {
         const p=G.p;
-        if(Math.abs(p.x-e.mark)<(photo?31:26) && !p.dead && (photo || p.y>e.y-56)) hurtPlayer();
-        debris(e.mark,groundAt(e.mark)-3,5,photo?A.cream:A.wood);
+        const hit=e.frames.some(f=>Math.abs(p.x-f.x)<f.w/2-2 && p.y>groundAt(f.x)-f.h+2);
+        if(hit && !p.dead) hurtPlayer();
+        for(const f of e.frames) debris(f.x,groundAt(f.x)-3,5,photo?A.cream:A.wood);
       }
       if(e.clock>=18) { setPhase(e,'open'); chime(0); }
     } else if(e.phase==='open' && e.clock>190) setPhase(e,'walk');
@@ -153,8 +181,12 @@ const DerbyMachines = (() => {
         paintGlintPieces(e,()=>photo?A.camera(e):A.punch(e));
         if(photo) drawWave(e);
         if(e.phase==='aim' || e.phase==='strike') {
-          stripe(e.mark,groundAt(e.mark),photo?66:58);
-          text(photo?'STEP OUT!':'STAMP!',e.mark,groundAt(e.mark)-63,A.cream,1,'center');
+          for(const f of e.frames) stripe(f.x,groundAt(f.x),f.w,f.h);
+          const cue=escapeCue(e), width=cue.length*6+10;
+          const x=clamp(e.mark,G.cam.x+width/2+3,G.cam.x+W-width/2-3);
+          const y=groundAt(e.mark)-(e.shot==='low'?54:e.frames[0].h+22);
+          RO(x-width/2,y,width,15,A.ink);text(cue,x,y+3,A.cream,1,'center',null);
+          if(e.phase==='aim') R(x-width/2+2,y+12,(width-4)*e.clock/72,2,A.brass);
         }
         if(e.phase==='open') {
           const x=photo?e.x:e.x+18, y=e.y-51;
@@ -170,5 +202,5 @@ const DerbyMachines = (() => {
   }
   ENEMY_TYPES.ticketPunch=machineType(false);
   ENEMY_TYPES.photoFinish=machineType(true);
-  return {chime,stripe};
+  return {chime,hint};
 })();

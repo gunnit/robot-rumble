@@ -28,8 +28,9 @@ card after Mission 7, the ending after Mission 8 and CASE CLOSED once all eight 
 pictures are Mission 8's, `src/level8_story.js`); notes and its test in `tools/audit/`
 (`node tools/audit/story-test.mjs`). The ending card leads into the derby. Its finish photo is a souvenir
 outside the original eight-clue collection. Every mission needs a `BRIEF` entry. The derby draws its
-souvenir with the level's `drawWinExtras` hook. Run `node tools/m9/derby-test.mjs` for the two riding
-routes, camera, checkpoint and finish checks. Derby reference runs are in `tools/m9/notes.md`.
+souvenir with the level's `drawWinExtras` hook. Run `node tools/m9/derby-test.mjs` for the mounted
+and on-foot chase, steam vents, moving parade float, three camera shots and checkpoint rewards.
+The seven-section course and reference playthroughs are in `tools/m9/notes.md`.
 
 For Coral Kingdom, run `node tools/mission4/test.mjs` for the swim controls, net and shipwreck.
 Use `node tools/m4polish/sim-nododge.mjs 0 1` for a full scuba run and append `sub` for the mini-sub.

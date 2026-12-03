@@ -1,21 +1,25 @@
 'use strict';
 // Mission 9 follows the closed Oggle case. The racecourse runs on clockwork.
 const Derby = (() => {
-  const A=DerbyArt, SWITCH=[400,1830], PUNCH=3300, SADDLE=3785, NET=5410, SEAM=5480, PHOTO=6350, END=PHOTO+W;
+  const A=DerbyArt, tunnel=DerbyTunnel, extra=tunnel.length;
+  const SWITCH=[400,1830], PUNCH=3300, SADDLE=3785, NET=5410+extra, SEAM=5480+extra, PHOTO=6350+extra, END=PHOTO+W;
   const GATES=SWITCH.map(at=>at+345);
-  const hurdles=[4140,4520,4880,5200];
+  const hurdles=[4140,4520,tunnel.entrance+485,5200+extra];
   const EGG_AT=PHOTO+236, TAPE=PHOTO+369, HATCH_FRAME=74;
   const babyX=()=>EGG_AT+clamp((s.hatch-HATCH_FRAME)*1.22,0,158);
-  const grandstands=[880,2320,5580];
-  const rosettes=grandstands.map(x=>({x:x+118,y:L8.groundAt(x>=SEAM?x-4000:x)-70}));
+  const grandstands=[880,2320,5580+extra];
+  const rosettes=grandstands.map(x=>({x:x+118,y:L8.groundAt(x>=SEAM?x-4000-extra:x)-70}));
   const benches=grandstands.flatMap((x,i)=>[ {x,y:rosettes[i].y+44,w:66}, {x:x+76,y:rosettes[i].y+19,w:92} ]);
   const sections=[
     {x:0,name:'THE WRONG STARTER'}, {x:1450,name:'FERN FORK'},
     {x:2900,name:'TICKETS, PLEASE!'}, {x:SADDLE,name:'TOPS TAKES THE INSIDE LANE'},
-    {x:5480,name:'THE HOME STRAIGHT'}, {x:PHOTO,name:'PHOTO FINISH'}
+    {x:tunnel.entrance,name:'THE WHISTLE WORKS'}, {x:SEAM,name:'THE PADDLE PARADE'}, {x:PHOTO,name:'PHOTO FINISH'}
   ];
   const s={};
-  function ringBridge(i) { s.open[i]=true; }
+  function ringBridge(i) {
+    s.open[i]=true; s.rang[i]=G.time;
+    G.goT=0;
+  }
   function remember(e) { s.progress[e.type]=Math.max(1,e.hp-1); }
   function punchCleared() { s.punched=true; G.checkpoint=PUNCH+1; DerbyMachines.chime(1); }
   function breakBarrier(x) {
@@ -54,22 +58,37 @@ const Derby = (() => {
       R(x+72,y+29,45,5,'#307895');R(x+82,y+29,19,1,A.mint);
       A.line(x,y,x+90,end,8,A.wood); A.line(x,y-3,x+90,end-3,3,A.cream);
       A.disk(x,y,5,A.brass); R(x+83,railY(x+90),9,7,A.wood);
+      // The bell and signal stay on the post as the span falls and the cart takes its turn.
+      const by=groundAt(v)-23, since=G.time-s.rang[i];
+      RO(v-3,by,6,24,A.wood);
+      A.bell(v,by,s.open[i]&&since<45?since/4:0);
+      RO(v+18,by-26,15,12,A.ink);
+      if(s.open[i]) A.shape([[v+21,by-23],[v+27,by-23],[v+27,by-25],[v+31,by-20],[v+27,by-16],[v+27,by-18],[v+21,by-18]],A.mint);
+      else R(v+22,by-21,7,3,A.red);
+      if(s.open[i] && since<75) {
+        RO(v-27,by-44,54,13,A.ink);text('TRACK SET',v,by-41,A.mint,1,'center',null);
+      }
     });
   }
   function vista(cx) {
-    // At the tunnel mouth the two views meet in world space, without a camera jump.
-    const split=SEAM-cx;
-    const paint=(cam,left,right)=>{
+    // Clip each landscape at its physical portal. The track and riders keep scrolling above it.
+    const paint=(from,to,cam,draw)=>{
+      const left=Math.max(-10,from-cx),right=Math.min(W+10,to-cx);
+      if(right<=left)return;
       ctx.save();ctx.beginPath();ctx.rect(left,-10,right-left,H+20);ctx.clip();
-      L8.vista(cam);ctx.restore();
+      draw(cam);ctx.restore();
     };
-    if(split>-10) paint(cx,-10,Math.min(W+10,split));
-    if(split<W+10) paint(cx-4000,Math.max(-10,split),W+10);
+    paint(-Infinity,tunnel.entrance,cx,L8.vista);
+    paint(tunnel.entrance,tunnel.exit,cx,tunnel.backdrop);
+    paint(tunnel.exit,SEAM,cx-extra,L8.vista);
+    paint(SEAM,Infinity,cx-4000-extra,L8.vista);
   }
   function drawCourse(cx) {
     const near=(x,margin=80)=>x>=cx-margin && x<=cx+W+margin;
     if(near(SEAM)) A.pass(SEAM,groundAt(SEAM));
     rails(cx);
+    tunnel.whistles(cx);
+    DerbyParade.draw(cx);
     grandstands.forEach((x,i)=>{
       if(!near(x,170)) return;
       const y=groundAt(x);
@@ -86,7 +105,7 @@ const Derby = (() => {
       A.shape([[r.x-6,y+3],[r.x-8,y+13],[r.x-2,y+10],[r.x,y+13],[r.x+3,y+4]],A.red);
       A.disk(r.x,y,8,A.ink); A.disk(r.x,y,6,A.brass); drawStar(r.x,y,4,A.cream);
     });
-    for(const [x,word] of [[255,'START'],[1580,'FERN FORK'],[3195,'TICKETS'],[3890,'INSIDE LANE'],[5750,'HOME STRAIGHT']]) {
+    for(const [x,word] of [[255,'START'],[1580,'FERN FORK'],[3195,'TICKETS'],[3890,'INSIDE LANE'],[tunnel.entrance+64,'WHISTLE WORKS'],[5690+extra,'PARADE DOCK']]) {
       if(near(x,210)) {const y=groundAt(x);A.sign(x,y-62,word);A.flags(x-90,y-135,180);}
     }
     if(near(255)) {
@@ -115,6 +134,7 @@ const Derby = (() => {
     if(near(PHOTO+316,160)) {
       const x=PHOTO+316,y=groundAt(x);
       A.finish(x,y); A.flags(x-95,y-140,235);
+      A.finishGate(PHOTO+301,groundAt(PHOTO+301),s.hatch);
       if(babyX()+6<TAPE) A.line(x+3,y-17,x+107,y-17,2,A.red);
       else { A.line(x+3,y-17,x+39,y-4,2,A.red); A.line(x+73,y-5,x+107,y-17,2,A.red); }
     }
@@ -152,14 +172,14 @@ const Derby = (() => {
     if(!s.punched) dest=Math.min(dest,PUNCH+148);
     if(chasing) {
       // Even if the hero stops, the cart coasts to the net. A charging TOPS can overtake it.
-      const speed=s.cart>p.x+192 && s.cart<NET-220?1.65:2.35;
+      const speed=s.cart>p.x+155 && s.cart<NET-220?(p.ride?0.95:1.65):2.35;
       dest=Math.min(NET,s.cart+speed);
       const early=p.ride && !p.dead && p.x>SADDLE+480 && s.cart<NET-1 && p.x>=s.cart-38;
       if(!p.ride && !p.dead && s.cart<NET-1) p.x=Math.min(p.x,NET+12);
       if(early || (!p.dead && p.x>=NET-18 && s.cart>=NET-1)) {
         s.caught=true; DerbyMachines.chime(2);
         G.big={s:early?'CLEAN CATCH!':'SAFE IN THE NET!',t:94};
-        if(early)addScore(400,p.x,p.y-52);
+        if(early && !s.cleanCatch) {s.cleanCatch=true;addScore(400,p.x,p.y-52);}
       }
     }
     dest=Math.min(dest,EGG_AT);
@@ -170,9 +190,14 @@ const Derby = (() => {
     }
   }
   function load(cp) {
-    if(!G.continues || !s.progress) { s.progress={}; s.rosettes=new Set(); s.broken=new Set(); }
+    if(!G.continues || !s.progress) { s.progress={}; s.rosettes=new Set(); s.broken=new Set(); s.cleanCatch=false; }
     s.open=SWITCH.map(at=>at<cp); s.angle=s.open.map(Number); s.punched=cp>PUNCH;
-    s.cart=cp?Math.min(cp+130,EGG_AT):275; s.hatch=0; s.caught=cp>=NET;
+    s.rang=SWITCH.map(()=>-1000);
+    G.enemies=G.enemies.filter(e=>e.type!=='derbyBarrier'||!s.broken.has(e.x));
+    DerbyParade.load(cp);
+    s.cart=cp?Math.min(cp+130,EGG_AT):275; s.hatch=0;
+    s.caught=cp>=NET || (s.cleanCatch && cp>=SADDLE);
+    tunnel.load();
     s.introT=0; s.song=null; s.lastHeart=-1800; s.saddleClosed=cp>=NET+50;
     if(!cp)L8.topsHelpAgain();
     if(cp<NET+50) L8.parkTops(Math.max(SADDLE+70,cp+95),1,null,true);
@@ -185,6 +210,8 @@ const Derby = (() => {
     if(!s.hatch && G.cam.x>=PHOTO && !G.p.dead) G.p.x=Math.min(G.p.x,PHOTO+293);
     s.angle=s.angle.map((v,i)=>Math.min(1,v+(s.open[i]?0.028:0)));
     trackCart();
+    tunnel.play();
+    DerbyParade.collect();
     rosettes.forEach((r,i)=>{
       const p=G.p;
       if(s.rosettes.has(i) || p.dead || Math.abs(p.x-r.x)>16 || Math.abs(p.y-17-r.y)>21)return;
@@ -200,7 +227,7 @@ const Derby = (() => {
     }
     if(s.hatch)return;
     const lk=G.locks.find(l=>l.active&&!l.done);
-    const song=lk?.boss?'derbyCamera':lk?.at===PUNCH?'clubtail':G.p.x>=SADDLE&&G.p.x<NET?'derbySprint':'derby';
+    const song=lk?.boss?'derbyCamera':lk?.at===PUNCH?'clubtail':G.p.x>=NET&&G.p.x<PHOTO?'derbyParade':G.p.x>=SADDLE&&G.p.x<NET?'derbySprint':'derby';
     if(song!==s.song) {Music.play(song);s.song=song;}
   }
   function hud() {
@@ -213,21 +240,20 @@ const Derby = (() => {
         if(s.broken.has(x)) R(px+3,19,2,6,A.cream);
       });
     }
-    if(!s.hatch && G.p.x>=SADDLE && G.p.x<NET && s.cart>G.cam.x+W-25) {
-      RO(W-85,37,79,15,A.ink);text('EGG AHEAD >',W-45,41,A.cream,1,'center');
-    }
+    if(!s.caught && G.p.x>=SADDLE && G.p.x<NET && s.cart>G.cam.x+W-26)
+      A.eggCam(s.cart,NET);
     const machine=G.enemies.find(e=>e.active && !e.dead && (e.type==='ticketPunch'||e.type==='photoFinish'));
     let msg='';
     if(s.hatch) msg=s.hatch<HATCH_FRAME?'LOOK! A CRACK!':G.winT?'OFFICIAL FINISH PHOTO':'WALK WITH THE WINNER  >';
     else if(machine) {
-      if(machine.phase==='open') msg='SHOOT THE BRASS BELL!';
-      else if(machine.wave) msg='JUMP THE PRINT!';
-      else msg=machine.type==='photoFinish'?'LEAVE THE CHALK FRAME':'LURE THE STAMP. STEP ASIDE!';
+      msg=DerbyMachines.hint(machine);
     }
     else if(G.locks.some(l=>l.active&&!l.done&&SWITCH.includes(l.at))) {
       msg=G.enemies.some(e=>e.type==='derbyBell'&&!e.dead)?'SHOOT THE BELL TO LOWER THE BRIDGE':'BRIDGE DOWN!';
     }
+    else if(G.p.x>=tunnel.entrance && G.p.x<tunnel.exit) msg=G.p.ride?'STEAM LIFTS YOU!  C: CHARGE THROUGH':'RIDE THE STEAM!';
     else if(G.p.x>SADDLE && G.p.x<NET) msg=s.caught?'EGG SAFE!  TO THE FINISH  >':G.p.ride?'C: CHARGE!  CATCH THE EGG  >':'CATCH THE EGG!  TOPS CAN HELP  >';
+    else msg=DerbyParade.hint();
     if(msg) { const w=msg.length*6+14;R((W-w)/2,H-19,w,14,'rgba(22,28,33,0.9)');text(msg,W/2,H-16,A.cream,1,'center'); }
     if(s.hatch>181 && G.winT>0) {
       for(const x of [22,W-22]) for(const y of [44,H-32]) {
@@ -242,6 +268,9 @@ const Derby = (() => {
     ctx.save();ctx.translate(x,y);ctx.rotate(-0.035);ctx.scale(scale,scale);
     RO(1,2,142,105,A.ink);R(0,0,142,105,'#fff3d4');R(5,5,132,79,'#75bdbb');
     R(5,62,132,22,'#adc878');A.flags(5,8,131);
+    if(DerbyParade.count()===3) {
+      R(33,24,76,11,A.ink);text('GRAND MARSHAL',71,26,A.brass,1,'center',null);
+    }
     M8.tops(36,77,1,{pose:'happy',t:16});
     drawHero(HEROES[G.hero],76,76,1,{pose:'idle',t:8,aim:'fwd'});
     M8.hatchling(97,76,1,{pose:'hop',v:2,t:18});
@@ -273,29 +302,36 @@ const Derby = (() => {
   }
   const wave=(t,d,extra={})=>({t,side:1,d,...extra});
   const racers=(xs,t)=>xs.map(x=>({x,t}));
-  const terrain=[...L8.level.terrain.filter(([x])=>x<SEAM),[SEAM,L8.groundAt(SEAM-4000)],
-    ...L8.level.terrain.filter(([x])=>x>SEAM-4000 && x<3000).map(([x,y])=>[x+4000,y])];
+  const terrain=[...L8.level.terrain.filter(([x])=>x<tunnel.entrance),...tunnel.terrain,
+    ...L8.level.terrain.filter(([x])=>x>tunnel.entrance && x<SEAM-extra).map(([x,y])=>[x+extra,y]),[SEAM,L8.groundAt(SEAM-extra-4000)],
+    ...L8.level.terrain.filter(([x])=>x>SEAM-extra-4000 && x<3000).map(([x,y])=>[x+4000+extra,y])];
   const course={
-    mission:'MISSION 9',title:'GREAT EGGCUP DERBY',end:END,heroStart:92,terrain,sections,plats:benches,
+    mission:'MISSION 9',title:'GREAT EGGCUP DERBY',end:END,heroStart:92,terrain,sections,plats:[...benches,DerbyParade.deck],
     music:'derby',bossMusic:'derbyCamera',clearMusic:'dinodawn',startText:'CATCH THAT EGG!',startSay:'The great eggcup derby!',
     pauseHint:'RING THE BRASS BELLS. BRING THE EGG HOME!', freedLabel:'FANS HELPED',
-    props:[500,1250,2480,3090,4370,5650,6200].map(x=>({x,k:'amber',item:'heart'})),
-    pows:[380,1260,2050,2750,3820,5090,5840,6230].map((x,i)=>({x,kind:'derbyFan',item:['H','heart','D','heart'][i%4]})),
-    spawns:[...racers([870,2300,2920,4020,4760,5640],'derbyReel'),
+    props:[500,1250,2480,3090,4370,tunnel.entrance+640,5650+extra,6200+extra].map(x=>({x,k:'amber',item:'heart'})),
+    pows:[380,1260,2050,2750,3820,tunnel.entrance+410,5720+extra,6310+extra].map((x,i)=>({x,kind:'derbyFan',item:['H','heart','D','heart'][i%4]})),
+    spawns:[...racers([870,2300,2920,4020,4760,tunnel.entrance+625,5640+extra],'derbyReel'),
       ...racers([1180,2560,4260],'derbyRaptor'),...racers([1530,4570],'derbySpitter'),
       ...racers([1600,1645,2970,3005,4920,4960],'derbyCompy'),
       ...racers(hurdles,'derbyBarrier'),
-      {x:5020,t:'derbyPtero',mode:'swoop'}],
+      {x:5020,t:'derbyPtero',mode:'swoop'},
+      {x:tunnel.entrance+150,t:'caveRobotBat',y:146},{x:tunnel.entrance+855,t:'caveRobotBat',y:155}],
     locks:[{at:SWITCH[0],waves:[wave('derbyBell',1,{bridge:0})]},
       {at:980,waves:[wave('derbyReel',10),wave('derbyRaptor',140),wave('derbyPtero',235,{y:96})]},
       {at:SWITCH[1],waves:[wave('derbyBell',1,{bridge:1}),wave('derbyReel',25)]},
       {at:2480,waves:[wave('derbyRaptor',10),{t:'derbyCompy',d:95,side:-1},wave('derbySpitter',180),wave('derbyPtero',240,{y:98,passes:2})]},
       {at:PUNCH,waves:[wave('ticketPunch',22)]},
-      {at:5790,waves:[wave('derbyRaptor',10),wave('derbyReel',110),wave('derbyPtero',225,{y:88})]},
       {at:PHOTO,boss:true,waves:[wave('photoFinish',55)]}],
-    load,update:tick,intro,preview,menuBG:()=>L8.menuBG(),drawBG:vista,drawGround:drawCourse,drawHUD:hud,
-    drawWinExtras() { if(G.endT>92) finishPhoto(352,126,0.82); },
+    load,beforePlayerUpdate:DerbyParade.move,update:tick,intro,preview,menuBG:()=>L8.menuBG(),drawBG:vista,drawGround:drawCourse,drawHUD:hud,
+    drawWinExtras() {
+      if(G.endT>92) {
+        finishPhoto(352,126,0.82);
+        text('ROSETTES '+s.rosettes.size+'/3   PENNANTS '+DerbyParade.count()+'/3',W/2,198,A.cream,1,'center');
+      }
+    },
     drawPlat(pl) {
+      if(pl===DerbyParade.deck) return; // the boat's roof is already painted with its hull
       for(let x=pl.x+5;x<pl.x+pl.w;x+=26) A.line(x,pl.y,x,groundAt(x),3,A.wood);
       RO(pl.x,pl.y,pl.w,6,A.teal);R(pl.x+1,pl.y,pl.w-2,2,A.cream);
     }

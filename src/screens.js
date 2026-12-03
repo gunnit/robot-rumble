@@ -456,11 +456,12 @@ function drawPause() {
   if (LV.drawPause) { LV.drawPause(); return; }
   logoText('PAUSED', 64, 4, '#9aa3c0', '#ffffff', '#000000');
   panel(116, 112, 248, 56);
-  text(LV.controls ? LV.controls[0] : 'ARROWS: MOVE, AIM UP, CROUCH', W / 2, 119, '#ffffff', 1, 'center');
-  text(LV.controls ? LV.controls[1] : 'Z: JUMP   X: SHOOT   C: GRENADE', W / 2, 133, '#ffffff', 1, 'center');
-  text('M: MUSIC ' + (Music.on ? 'ON' : 'OFF') + '   Q: QUIT TO TITLE', W / 2, 150, '#9aa3c0', 1, 'center');
   const ride = G.p && G.p.ride && RIDES[G.p.ride.type];
-  if (ride && ride.help) text(ride.help, W / 2, 174, '#8be0a8', 1, 'center'); // the ride's own keys
+  const controls = ride?.controls || LV.controls || ['ARROWS: MOVE, AIM UP, CROUCH','Z: JUMP   X: SHOOT   C: GRENADE'];
+  text(controls[0], W / 2, 119, '#ffffff', 1, 'center');
+  text(controls[1], W / 2, 133, '#ffffff', 1, 'center');
+  text('M: MUSIC ' + (Music.on ? 'ON' : 'OFF') + '   Q: QUIT TO TITLE', W / 2, 150, '#9aa3c0', 1, 'center');
+  if (ride && ride.help && !ride.controls) text(ride.help, W / 2, 174, '#8be0a8', 1, 'center');
   else if (LV.pauseHint) text(LV.pauseHint, W / 2, 174, '#cbe7e3', 1, 'center');
   if (blinkOn(25)) text('PRESS P OR ENTER TO KEEP PLAYING', W / 2, 190, '#ffe066', 1, 'center');
 }

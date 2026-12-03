@@ -62,10 +62,22 @@ const DerbyArt = (() => {
       RO(dx-10+step,-5,18,5,teal); disk(dx,-23,4,teal);
     }
     ctx.translate(0,bob); RO(-35,-92,71,45,teal); R(-32,-89,65,6,'#80c6a9');
-    for(let i=0;i<4;i++)R(12,-77+i*4,15,2,'#184f56');
+    // Three film windows fill as the exposures are taken.
+    for(let i=0;i<3;i++) {
+      RO(5+i*8,-83,7,10,'#174958');
+      R(7+i*8,-81,3,6,i<e.max-e.hp?cream:'#417572');
+    }
+    for(let i=0;i<3;i++)R(12,-68+i*4,15,2,'#184f56');
     wheel(-16,-98,12,e.t/12); wheel(14,-98,12,e.t/12); key(35,-67,e.t);
     disk(-29,-68,20,ink); disk(-29,-68,17,brass); disk(-29,-68,13,'#264456');
     disk(-29,-68,active?3:9,active?ink:mint); R(-34,-74,4,4,cream);
+    if(e.phase==='aim' || e.phase==='strike') {
+      const gap=e.phase==='strike'?1:Math.round(9-7*e.clock/72);
+      for(const side of [-1,1]) {
+        const dx=-29+side*(gap+4);
+        line(dx,-76,dx-side*4,-61,3,'#477478');
+      }
+    }
     ctx.restore();
     line(x,y-43,x,y-28,3,ink); bell(x,y-22,active?e.t/6:0);
   }
@@ -98,6 +110,31 @@ const DerbyArt = (() => {
     for(let i=0;i<23;i++)for(let j=0;j<2;j++) if((i+j)%2===0) R(x-2+i*5,y-127+j*5,5,5,cream);
     text('FINISH',x+55,y-116,brass,1,'center',null);
   }
+  function finishGate(x,y,hatch) {
+    const up=Math.min(hatch/24,1), tilt=-Math.PI*0.49*up;
+    RO(x,y-38,5,38,wood);
+    ctx.save();ctx.translate(x+2,y-31);ctx.rotate(tilt);
+    RO(-1,-3,28,7,cream);
+    for(let i=2;i<26;i+=8) line(i,-2,i+4,2,3,red);
+    ctx.restore();disk(x+2,y-31,3,brass);
+    RO(x-5,y-50,15,12,ink);
+    if(hatch) shape([[x-1,y-48],[x+5,y-44],[x-1,y-41]],mint);
+    else R(x-2,y-46,8,3,red);
+  }
+  function eggCam(cartX,netX) {
+    const x=W-91,y=38;
+    RO(x,y,82,47,ink);
+    R(x+2,y+2,78,33,'#634669');
+    shape([[x+2,y+31],[x+20,y+18],[x+34,y+29],[x+54,y+10],[x+80,y+30],[x+80,y+34],[x+2,y+34]],'#b87360');
+    ctx.save();ctx.beginPath();ctx.rect(x+2,y+2,78,33);ctx.clip();
+    for(let i=0;i<5;i++){
+      const px=x+2+i*22-Math.floor(cartX/3)%22;
+      line(px,y+28,px,y+36,2,wood);line(px,y+36,px+13,y+28,2,wood);
+    }
+    line(x,y+27,x+82,y+27,2,cream);
+    ctx.translate(x+40,y+27);ctx.scale(0.47,0.47);cart(0,0,cartX/6);ctx.restore();
+    text(cartX>=netX-1?'AT THE NET':'EGG CAM  >',x+41,y+37,cream,1,'center',null);
+  }
   function pass(x,y) {
     // A cut through the cliff frames the volcanic side in shadow and the lagoon side in sunlight.
     shape([[x-38,-12],[x+54,-12],[x+32,35],[x+41,53],[x+22,85],
@@ -110,5 +147,5 @@ const DerbyArt = (() => {
     }
     flags(x-61,y-107,113);sign(x,y-76,'LAGOON');
   }
-  return {line,shape,disk,wheel,egg,cart,bell,key,camera,punch,flags,sign,finish,pass,ink,wood,brass,cream,red,teal,mint};
+  return {line,shape,disk,wheel,egg,cart,bell,key,camera,punch,flags,sign,finish,finishGate,eggCam,pass,ink,wood,brass,cream,red,teal,mint};
 })();

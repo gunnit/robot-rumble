@@ -202,6 +202,7 @@ function bellow(d = 0) { Snd.tone('sawtooth', 150, 230, 0.18, 0.1, d); Snd.tone(
 L8.bellow = bellow;
 RIDES.tops = {
   help: HELP,
+  controls: ['ARROWS: TROT   Z: HOP   DOWN+Z: OFF','X: HORNS   UP+X: SHOOT   C: CHARGE'],
   update(p, r) {
     r.t++;
     if (r.jcd > 0) r.jcd--; if (r.ccd > 0) { if (--r.ccd === 0) Snd.tone('square', 660, 990, 0.08, 0.06); }
