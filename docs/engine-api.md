@@ -714,7 +714,7 @@ in their headers. Parity of Missions 1 to 7 and the measured numbers: `tools/m8/
 - **Health kept over a continue** (`L10.kingKeep`, Mission 8's rule with a floor: 75 % at most, 25 % at least).
 - **A briefing without a clue**: `briefFrom`, `briefNote`, `briefGuide` (section 5).
 
-Verification: `node tools/m10/m10-test.mjs` (98 checks: every warning and way out, the rides, the King);
+Verification: `node tools/m10/m10-test.mjs` (100 checks: every warning and way out, the rides, the King);
 `node tools/m10/ensemble.mjs 10 4` (the bot plays every seed of this mission alike, so its runs are started a few
 frames late by `tools/m8/jitter.js`); `node tools/m10/music-check.mjs`; `node tools/m10/browser-check.mjs` (the built
 file in Chromium with sound, 25 checks); `node tools/flash/glint-test.mjs jackking`; the flash meter; the campaign

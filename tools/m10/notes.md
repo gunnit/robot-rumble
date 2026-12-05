@@ -39,7 +39,7 @@ Every attack warns first and has a way out; `m10-test.mjs` holds each of these.
 | Whirly (hp 2) | wobbles 40 frames, then zips at 3.2 px a frame | shoot it while it wobbles, jump as it comes (22 frames to press Z) |
 | rocks and gates on the sled | in plain sight from the screen's edge | Z over a rock, Down under a gate; a hit costs one heart |
 | the avalanche | 234 px behind at the start, a gauge at the top | never catches a sled left alone; braking lets it catch up: one heart, and it throws the sled 200 px ahead |
-| toy train | | a hit costs the train one of 5 plates, never a heart; broken, it throws the hero clear, unhurt |
+| toy train | | a hit costs the train one of 5 plates, never a heart; broken, it throws the hero clear, unhurt. Area 3 can be done on foot (41 s for a walker against 12 s by train) |
 | paper plane | | a hit crumples it, no heart lost; it lands by itself before the hall |
 | King: TOY TOSS | rings for 50 frames, drummers 70 frames in the air | the rings are never on the hero (30 px off at least); a drummer in the air can be shot |
 | King: POP! | his shadow follows 90 frames, warns 44 more | walk out of the ring; he comes up no closer than 90 px to a wall, so nobody is squeezed |
@@ -63,7 +63,7 @@ Two faults the tests found on 2026-12-05, both fixed with a test each:
 
 ```sh
 export RR_GAME=$PWD
-node tools/m10/m10-test.mjs                       # 98 checks, 1.5 minutes (RR_HTML=$PWD/index.html: the built file)
+node tools/m10/m10-test.mjs                       # 100 checks, 2 minutes (RR_HTML=$PWD/index.html: the built file)
 node tools/m10/ensemble.mjs 10 4                  # 20 bot runs (both heroes, 10 seeds, 4 at once), 4 minutes
 tools/m10/run.sh "--level 10 --hero 0 --seed 1"   # one run, one line of JSON; add: log   (every hit, the King's states)
 node tools/m10/music-check.mjs                    # the five tunes by rule

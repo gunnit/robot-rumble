@@ -272,6 +272,30 @@ section('Area 3: drummers, spinning tops, the train and the paper plane');
   until(() => G.p.ride, 200, ['right']);
   const land2 = until(() => !G.p.ride, 900, ['up']);
   ok(land2 > 0 && G.p.x < BOSS_AT + 100, `Up held all the way: it still comes down at x ${Math.round(G.p.x)}, before the King's hall locks`);
+  // Down held: the plane dives to the floor and the hero is on foot again, unhurt
+  p = stage(6900); G.enemies.length = 0;
+  G.p.x = shelf.x + 30; G.p.y = shelf.y; G.p.onGround = true; G.p.onPlat = shelf; G.p.vy = 0;
+  until(() => G.p.ride, 200, ['right']);
+  const dive = until(() => !G.p.ride, 600, ['down']); step(40);
+  ok(dive > 0 && dive < land && hearts() === 3 && G.p.onGround && Math.abs(G.p.y - FLOOR) < 2, `Down held: the plane is on the floor after ${dive} frames (${land} hands off), the hero walks on unhurt`);
+
+  // Area 3 without the train: parked at once, then on foot all the way (a hero who cannot be hurt: he turns to the
+  // nearest toy robot on the screen and shoots, walks right when there is none, hops now and then): the lock on the
+  // way opens again, the buffer at the end of the line is no wall, the hall locks
+  g('devStart')({ level: 10, x: 5700, hero: 0, god: true }); step(2);
+  until(() => G.p.ride && G.p.ride.type === 'toytrain', 200, ['right']);
+  step(1, ['down']); step(1, ['down', 'jump']); step(10);
+  const lock3 = G.locks.find(l => !l.boss && l.at > 6000);
+  let rode = 0, f3 = 0, lastX = G.p.x;                  // rode: px travelled on the train after the first parking
+  for (; f3 < 9000 && !G.enemies.some(e => e.type === 'jackking'); f3++) {
+    const near = G.enemies.filter(e => e.active && !e.dead && e.x > G.cam.x && e.x < G.cam.x + 480).sort((q, r) => Math.abs(q.x - G.p.x) - Math.abs(r.x - G.p.x))[0];
+    const dir = near ? (near.x < G.p.x ? 'left' : 'right') : 'right';
+    if (G.p.ride) { step(1, ['down']); step(1, ['down', 'jump']); rode += Math.abs(G.p.x - lastX); }       // walked into the parked train: out again
+    else step(1, f3 % 50 < 47 ? (f3 % 37 < 12 ? [dir, 'jump', 'fire'] : [dir, 'fire']) : ['fire']);
+    lastX = G.p.x;
+  }
+  ok(!G.p.ride && rode < 60 && lock3.done && G.p.x > 8400 && G.enemies.some(e => e.type === 'jackking'), `Area 3 on foot, the train left behind: the lock at ${lock3.at} opens again and the King's hall is reached after ${(f3 / 60).toFixed(0)} s (x ${Math.round(G.p.x)})`);
+
   // the block stairs can be climbed with ordinary jumps
   // (a jump from the foot of the stairs, then a jump from each block; Right is held all the way)
   const climb = x0 => {
