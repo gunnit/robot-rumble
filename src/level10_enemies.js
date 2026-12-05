@@ -16,6 +16,12 @@ var L10 = L10 || {};
 //   ENEMY_TYPES.whirly      hp 2, 150. The spinning top. Drifts to 150 px, wobbles for 40 frames (yellow eye, '!',
 //                           sparks), then zips along the floor for up to 250 px: jump over it (22 px tall). It
 //                           rests 80 frames, turns, again.
+//   ENEMY_TYPES.bobble      hp 2, 150. The toy blimp, the one robot that comes from above. It floats 62 px up to
+//                           over the hero, shows a ring on the ground under itself and yellow eyes for 50 frames
+//                           ('!'), then lets a parcel fall into the ring (EB parcel10, shootable): walk out of the
+//                           ring, or shoot the blimp down first (Up + X from under it, or a shot from the top of a
+//                           jump; with its parcel still on the hook it drops a coin). It never hurts by touch. Three
+//                           parcels, then it flies home. Not where the train runs (see its block below).
 //   ENEMY_TYPES.skitock     hp 2, 100. A Tick-Tock on skis on the sled run: it skis downhill more slowly than the
 //                           sled, so the sled comes up behind it. Shoot it (the tip SHOOT THE SKIER! says so; a
 //                           jump clears it only in a window of 9 frames); touching it hurts.
@@ -273,6 +279,86 @@ ENEMY_TYPES.whirly = {
   },
   box: e => ({ x: e.x - 10, y: e.y - 22, w: 20, h: 22 }),
   onKill(e, cx, cy, b) { scrap(e, cx, cy, b, 150, ['#30a09c', '#ffe066']); }
+};
+
+// ---------------------------------------------------------------------------------------------------------------------
+// BOBBLE, the toy blimp: the one robot that comes from above. It floats BOB.ALT px over the ground to the hero, and
+// when it is over him it stops, shows a ring on the ground under itself and yellow eyes for BOB.WARN frames ('!'), then
+// lets its parcel go: the parcel falls straight down into the ring. Its first ring comes no sooner than BOB.LOOK
+// frames after it came onto the screen: a child sees it float in, and the tip LOOK UP! can be read before the ring's
+// own tip takes its place. Walk out of the ring; or shoot the blimp down first (Up + X from under it, or a shot from
+// the top of a jump: with its parcel still on the hook it drops a coin); or shoot the falling parcel. The blimp itself
+// never hurts. It carries BOB.PARCELS parcels, winds the next one down after a rest, and flies home after the last: a
+// child who never shoots upwards is not held up for ever (a lock ends).
+// It starts nothing over a hero on the sled or the paper plane; over the toy train its parcel costs the train a plate.
+// When the King's hall locks, a Bobble that has followed the hero there flies home.
+// e.y: the lower edge of the parcel on its hook. e.on: the frames it has been on the screen. The level data keeps it
+// away from the train's rail: the cork gun cannot aim up (m10-test.mjs holds that).
+// ---------------------------------------------------------------------------------------------------------------------
+const BOB = { ALT: 62, V: 1.4, LOOK: 110, WARN: 50, REST: 80, LOAD: 34, PARCELS: 3, RING: 14 };
+L10.BOB = BOB;
+const under = p => !p.ride || p.ride.type === 'toytrain';        // a hero it may drop a parcel on
+function burst(b) {
+  const y = Math.min(b.y, groundAt(b.x) - 4);
+  debris(b.x, y, 5, ['#6e42b0', '#30a09c', '#4470d0'][(b.v || 0) % 3]); sparks(b.x, y, 4, '#fff3d6'); SFX.pop();
+}
+ENEMY_TYPES.bobble = {
+  hp: 2, flying: true, contact: 'none', activateMargin: 20,
+  make(e, s) { e.cd = s.cd ?? 50; e.on = 0; e.left = BOB.PARCELS; e.has = true; e.y = groundAt(e.x) - BOB.ALT; go(e, 'drift'); },
+  update(e) {
+    const p = G.p, cam = G.cam.x;
+    if (e.state === 'home') {                                    // out of parcels: up and away
+      e.st++; e.y -= 1.5; e.x += e.facing * -0.5;
+      if (e.y < -24) e.dead = true;
+      return;
+    }
+    if (G.locks.some(l => l.boss && l.active)) { go(e, 'home'); return; }      // the King's rings are his own
+    const ty = groundAt(clamp(e.x, cam + 8, cam + W - 8)) - BOB.ALT;
+    e.y += clamp(ty - e.y, -1.5, 1.5);
+    if (e.stun > 0) { e.stun--; if (e.state === 'warn') go(e, 'drift'); return; }      // the whistle: it hangs where it is
+    e.st++;
+    if (e.cd > 0) e.cd--;
+    if (e.x >= cam + 8 && e.x <= cam + W - 8) e.on++;              // the frames it has been on the screen
+    const ok = heroUp() && under(p), dx = p.x - e.x;
+    if (e.state === 'drift') {
+      if (e.x > cam + W - 8) e.x -= BOB.V;                        // it comes onto the screen by itself
+      else if (e.x < cam + 8) e.x += BOB.V;
+      else if (ok) {
+        if (Math.abs(dx) > 1) e.facing = dx < 0 ? -1 : 1;
+        e.x = clamp(Math.abs(dx) <= BOB.V ? p.x : e.x + Math.sign(dx) * BOB.V, cam + 8, cam + W - 8);   // as far as the hero can go
+        if (e.cd <= 0 && e.on >= BOB.LOOK && e.has && e.x === p.x && p.y > e.y + 16) { go(e, 'warn'); SFX.tick(0); }
+      }
+    } else if (e.state === 'warn') {
+      if (!ok) { go(e, 'drift'); return; }
+      if (e.st === 25) SFX.tick(1);
+      if (e.st >= BOB.WARN) {
+        G.eb.push({ k: 'parcel10', x: e.x, y: e.y - 5, vx: 0, vy: 0.2, g: 0.08, life: 240, v: e.left, tx: e.x });
+        e.has = false; e.left--; SFX.toss(); go(e, 'rest');
+      }
+    } else if (e.state === 'rest') {
+      if (e.st >= BOB.REST) { if (e.left > 0) { go(e, 'load'); SFX.wind(); } else go(e, 'home'); }
+    } else if (e.st >= BOB.LOAD) { e.has = true; e.cd = 40; go(e, 'drift'); }           // 'load': the next parcel is wound down
+  },
+  draw(e) {
+    const warn = e.state === 'warn', hang = e.stun > 0 ? 0 : Math.round(Math.sin(e.t / 13) * 2);
+    if (warn) M8.ring(e.x, groundAt(e.x) + 1, BOB.RING, e.st > BOB.WARN - 18);
+    FLASH = e.hitT > 0;
+    put(S.bobble(warn ? 1 : e.has || e.state === 'load' && e.st > BOB.LOAD / 2 ? 0 : 2, Math.floor(e.t / 3) % 2), e.x + (warn && e.st % 6 < 3 ? 1 : 0), e.y + 1 + hang, e.facing);
+    FLASH = false;
+    if (warn) bang(e, 50);
+    stars(e, 46);
+  },
+  box: e => ({ x: e.x - 16, y: e.y - 40, w: 32, h: e.has ? 40 : 26 }),
+  onKill(e, cx, cy, b) {
+    scrap(e, cx, cy, b, 150, ['#b82a34', '#f8e4bc']);
+    if (e.has) dropItem('coin', e.x, e.y - 6, 0);                // its parcel falls and bursts open
+  }
+};
+EB_TYPES.parcel10 = {
+  r: 6, shootable: true,
+  draw(b) { M8.ring(b.tx, groundAt(b.tx) + 1, BOB.RING, true); blit(S.bobParcel(b.v || 0), b.x, b.y + 5); },
+  onGround: burst,
+  onHit: burst
 };
 
 // ---------------------------------------------------------------------------------------------------------------------

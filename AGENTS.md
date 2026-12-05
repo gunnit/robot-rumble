@@ -37,8 +37,8 @@ Winter Toy Works is a stand-alone adventure after the derby (no clue). Its brief
 (`briefFrom`, `briefNote`, `briefGuide`), which `src/story.js` reads for any mission after the derby. Run
 `node tools/m10/m10-test.mjs` for what a child meets (every toy robot's warning and ways out, the sled run and its
 avalanche, the toy train, the paper plane, the Jack-in-the-Box King's fight) and `node tools/m10/browser-check.mjs`
-for the built file in Chromium with sound. The harness bot plays every seed of this mission alike: judge a change on
-`node tools/m10/ensemble.mjs 10 4` (many runs, each started a few frames late). Numbers: `tools/m10/notes.md`.
+for the built file in Chromium with sound. One run of the harness bot says little in this mission: judge a change on
+`node tools/m10/phases.mjs 4` (every start phase of the bot with four seeds, eight minutes). Numbers: `tools/m10/notes.md`.
 
 For Coral Kingdom, run `node tools/mission4/test.mjs` for the swim controls, net and shipwreck.
 Use `node tools/m4polish/sim-nododge.mjs 0 1` for a full scuba run and append `sub` for the mini-sub.
