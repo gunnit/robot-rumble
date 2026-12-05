@@ -25,7 +25,9 @@ const STORY = (() => {
     ['MEGA OGGLE GOT AWAY IN AN ESCAPE POD!', 'HIS SHIP DROPPED ITS ENGINE INTO A MOUNTAIN CAVE.', 'COUNT CLOCKFANG FOUND IT FIRST.'],
     ['CLOCKFANG GAVE THE OGGLES A STORM KEY.', 'NOW THE STORM MANTA HIDES THE WHOLE COAST.', 'LIGHT THE LIGHTHOUSE. BRING THE SHIPS HOME!'],
     ['THE TRACKER FOUND THE POD IN A VALLEY OF DINOSAURS!', 'MEGA OGGLE CAGED THE BABIES TO BUILD ROBOT COPIES.', 'FREE THEM AND SWITCH HIM OFF FOR GOOD!'],
-    ['MORNING IN THE VALLEY. OGGLE IS COUNTING EGGS.', 'A BABY PULLS THE OLD DERBY STARTER CORD.', 'THAT EGG HAS WHEELS! BRING IT HOME!']
+    ['MORNING IN THE VALLEY. OGGLE IS COUNTING EGGS.', 'A BABY PULLS THE OLD DERBY STARTER CORD.', 'THAT EGG HAS WHEELS! BRING IT HOME!'],
+    // from here on every mission is an adventure of its own: no clue, its own radio (the level's briefFrom, briefNote, briefGuide)
+    ['SNOW IS FALLING, BUT EVERY PRESENT IS GONE!', 'THE JACK-IN-THE-BOX KING TOOK THEM, PETS AND ALL.', 'SLED TO HIS TOY WORKS AND BRING THEM HOME!']
   ];
   // one line at a time (Enter: the next one): the trail after Mission 7, and CASE CLOSED after all eight clues
   const BRIDGE = ['THE POD TRACKER LEADS TO A HIDDEN VALLEY.', 'MEGA OGGLE IS THERE, BUILDING ROBOT DINOSAURS!', 'ONE LAST MISSION: DINOSAUR VALLEY!'];
@@ -123,8 +125,9 @@ const STORY = (() => {
   function drawBrief() {
     const i = brief.i, L = LEVELS[i], t = brief.t, lines = BRIEF[i] || BRIEF[0];
     screenBG('#141a33', '#070912');
-    const derby = i === FINAL + 1;
+    const derby = i === FINAL + 1, extra = i > FINAL + 1;      // extra: an adventure of its own, after the case and the derby
     if (derby) bands('VALLEY RACE RADIO', 'LIVE FROM FERN FORK');
+    else if (extra) bands(L.briefFrom || 'INCOMING TRANSMISSION', L.briefNote || 'A NEW ADVENTURE');
     else bands('INCOMING TRANSMISSION', 'CASE FILE ' + count() + ' / ' + CLUES.length);
     // the mission's own card art, in a monitor frame
     const px = 22, py = 36, pw = 180, ph = 96;
@@ -142,12 +145,17 @@ const STORY = (() => {
       text('RACE GUIDE', tx, 88, DIM, 1, 'left', null);
       text('X  RING THE TRACK BELLS', tx, 103, PAPER, 1, 'left');
       text('C  CHARGE ON TOPS', tx, 119, GOLD, 1, 'left');
+    } else if (extra) {
+      const g = L.briefGuide || [];
+      if (g[0]) text(g[0], tx, 88, DIM, 1, 'left', null);
+      if (g[1]) text(g[1], tx, 103, PAPER, 1, 'left');
+      if (g[2]) text(g[2], tx, 119, GOLD, 1, 'left');
     } else if (i > 0) {
       text('LAST CLUE', tx, 88, DIM, 1, 'left', null);
       clueIcon(i - 1, tx, 100, true);
       text(CLUES[i - 1], tx + 20, 104, found(i - 1) ? PAPER : '#b8bfd8', 1, 'left');
     } else text('THE CASE BEGINS', tx, 92, DIM, 1, 'left', null);
-    if (!derby) fileStrip(tx, 122, false);
+    if (!derby && !extra) fileStrip(tx, 122, false);
     // the message
     panel(18, 148, W - 36, 74);
     typed(lines, t, W / 2, 158, 20, '#e8ecff');
