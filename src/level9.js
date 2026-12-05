@@ -86,6 +86,8 @@ const Derby = (() => {
   function drawCourse(cx) {
     const near=(x,margin=80)=>x>=cx-margin && x<=cx+W+margin;
     if(near(SEAM)) A.pass(SEAM,groundAt(SEAM));
+    for(const [x,dir] of [[tunnel.entrance,1],[tunnel.exit,-1]])
+      if(near(x,100)) A.portal(x,railY(x)-52,groundAt(x),dir);
     rails(cx);
     tunnel.whistles(cx);
     DerbyParade.draw(cx);
@@ -129,7 +131,7 @@ const Derby = (() => {
         A.line(NET-25+j*9,y-10,NET-13+j*6,y+11,1,A.cream);
         A.line(NET-14+j*6,y+11,NET-3+j*8,y-10,1,A.cream);
       }
-      A.sign(NET+40,y-42,'CATCH NET');
+      A.sign(NET-62,y-58,'CATCH NET'); // left of the net: the LAGOON sign hangs at the pass just beyond it
     }
     if(near(PHOTO+316,160)) {
       const x=PHOTO+316,y=groundAt(x);
@@ -240,7 +242,8 @@ const Derby = (() => {
         if(s.broken.has(x)) R(px+3,19,2,6,A.cream);
       });
     }
-    if(!s.caught && G.p.x>=SADDLE && G.p.x<NET && s.cart>G.cam.x+W-26)
+    // On foot too: the egg is never out of sight for long.
+    if(!s.caught && G.p.x<NET && s.cart>G.cam.x+W-26)
       A.eggCam(s.cart,NET);
     const machine=G.enemies.find(e=>e.active && !e.dead && (e.type==='ticketPunch'||e.type==='photoFinish'));
     let msg='';

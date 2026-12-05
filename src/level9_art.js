@@ -147,5 +147,28 @@ const DerbyArt = (() => {
     }
     flags(x-61,y-107,113);sign(x,y-76,'LAGOON');
   }
-  return {line,shape,disk,wheel,egg,cart,bell,key,camera,punch,flags,sign,finish,finishGate,eggCam,pass,ink,wood,brass,cream,red,teal,mint};
+  function portal(x,lintel,ground,dir) {
+    // The mountain closes over the track where the rails go underground, so the cave reads as a tunnel and not a
+    // window cut into the sky. dir 1: the outdoors is on the left (the way in); -1: on the right (the way out).
+    const P=pts=>pts.map(([dx,y])=>[x+dx*dir,y]);
+    shape(P([[-170,ground+14],[-132,ground-42],[-108,122],[-84,62],[-74,-12],[132,-12],[128,6],[92,16],[62,30],
+      [42,lintel-12],[30,lintel-2],[12,lintel+4],[-8,lintel+4],[-26,lintel-1],[-40,lintel+12],[-46,ground+14]]),'#3b3140');
+    for(const [dx,y,r] of [[-40,30,16],[8,18,13],[60,0,15],[-56,96,11],[-20,lintel-30,12],[24,lintel-40,10],[-90,190,12]]) {
+      const cx0=x+dx*dir;
+      shape([[cx0-r,y+r*0.4],[cx0-r*0.6,y-r*0.5],[cx0+r*0.3,y-r*0.7],[cx0+r,y],[cx0+r*0.5,y+r*0.6]],'#46394c');
+      line(cx0-r*0.6,y-r*0.5,cx0+r*0.3,y-r*0.7,1,'#6a5468');
+    }
+    // the lava-lit face on the outdoor side
+    shape(P([[-170,ground+14],[-132,ground-42],[-108,122],[-84,62],[-74,-12],[-58,-12],[-68,62],[-92,124],
+      [-116,ground-40],[-150,ground+14]]),'#8a5648');
+    for(const [dx,y,w] of [[-96,96,26],[-80,40,22],[-118,170,30],[-30,22,40],[30,4,44]])
+      line(x+dx*dir,y,x+(dx+w)*dir,y+5,2,'#57465a');
+    // the arch's stones over the rails
+    for(let k=0;k<7;k++) {
+      const dx=-36+k*12, ky=lintel+5-Math.round(Math.abs(dx-3)*0.16);
+      const kx=Math.round(x+dx*dir)-4;
+      R(kx,ky-8,9,9,'#5a4655');R(kx+1,ky-8,7,2,'#8f7576');R(kx,ky,9,1,'#241d2b');
+    }
+  }
+  return {line,shape,disk,wheel,egg,cart,bell,key,camera,punch,flags,sign,finish,finishGate,eggCam,pass,portal,ink,wood,brass,cream,red,teal,mint};
 })();
