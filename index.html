@@ -64204,6 +64204,2483 @@ const Derby = (() => {
 })();
 </script>
 <script>
+// ---- src/level10_kit.js ----
+'use strict';
+// =====================================================================================================================
+// Mission 10 (WINTER TOY WORKS) kit: the palette, the paint helpers and every sprite of the cast. Loaded first of the
+// Mission 10 files. It paints with Mission 8's pixel kit (M8.px: integer pixel buffers, lit, outlined, baked once).
+// Nothing here is baked at load: every sprite is made when it is first asked for (M10.spr.x()).
+//
+// Exports (global M10; everything else is private to the block):
+//   M10.PAL                       colour ramps (dark -> light, ints)
+//   M10.ramp(cols, v, x, y, wd)   a ramp colour at v 0..1, ordered-dithered
+//   M10.lit(b, cols, depth, paint, o)   paint a shape with the mark colour, then light it as a rounded form
+//   M10.sprite(w, h, ox, oy, paint, o)  a baked sprite; o.flash: a white copy for the hit flash, o.noOut: no outline
+//   M10.layer(w, h, paint)        a baked picture with its origin top left (scenery)
+//   M10.spr                       the cast: every toy robot is painted facing LEFT with its origin between its feet
+//   M10.put(s, x, y, f)           draw a cast sprite facing f (-1 = left, as painted; 1 = right)
+//   M10.pxLine(x0, y0, x1, y1, w, col)  a per-frame pixel line (white while FLASH)
+// No Math.random anywhere: noise tables, hsh and G.t only, so the seeded runs of other missions never move.
+// =====================================================================================================================
+var M10 = {};
+{
+const Math = globalThis.Math;
+const { NONE, buf, put, rect, shape, oval, poly, line, capsule, tube, bez, outline, form, mk, blit, blitF } = M8.px;
+const I = M8.I, P = M8.P, nz = M8.nz, mixI = M8.mixI, memo = M8.memo, OUTI = M8.OUTI;
+const B4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+const bay = (x, y) => (B4[((y & 3) << 2) | (x & 3)] + 0.5) / 16;
+function ramp(cols, v, x, y, wd = 1) {
+  const f = clamp(v, 0, 1) * (cols.length - 1), i = Math.floor(f), k = (f - i - (0.5 - wd / 2)) / wd;
+  return cols[Math.min(cols.length - 1, i + (k > bay(x | 0, y | 0) ? 1 : 0))];
+}
+const MK = 0x010203;                                    // the mark colour form() turns into a lit ramp
+function lit(b, cols, depth, paint, o) { paint(MK); form(b, MK, cols, Object.assign({ depth }, o || {})); }
+function sprite(w, h, ox, oy, paint, o = {}) { const b = buf(w, h, ox, oy); paint(b); if (!o.noOut) outline(b); return mk(b, !!o.flash); }
+const layer = (w, h, paint) => { const b = buf(w, h, 0, 0); paint(b); const c = M8.px.bake(b); return { img: c, white: null, w, h, ox: 0, oy: 0 }; };
+const FL = { flash: true };
+
+const PAL = M10.PAL = {
+  SKY: P('#10143a', '#1a2054', '#2a2c6c', '#473a80', '#74488a', '#a85c88', '#dc8480', '#f8b88a'),
+  NIGHT: P('#0a0e28', '#10163a', '#18204e', '#222c64', '#2e3a78'),
+  SNOW: P('#5a70a8', '#8098cc', '#a8bee4', '#cfe0f6', '#eef6ff', '#ffffff'),
+  MTN: P('#232a5c', '#2e3872', '#3d4a8a', '#5262a4'),
+  PINE: P('#0c2430', '#12363a', '#1a4c44', '#266650', '#38845c'),
+  WOOD: P('#2e1a14', '#48281a', '#683c22', '#8c562e', '#b47a40', '#d8a45c'),
+  RED: P('#4c101c', '#801a26', '#b82a34', '#e24a40', '#f8846a', '#ffc2a4'),
+  TEAL: P('#0a2e3a', '#124c58', '#1c747c', '#30a09c', '#66ccba', '#b8f0dc'),
+  GOLD: P('#5a3c0c', '#8c6012', '#c08c1c', '#e8b830', '#ffe066', '#fff6c0'),
+  BLUE: P('#101c50', '#1a2e7c', '#2a48a8', '#4470d0', '#78a4ec', '#c0dcff'),
+  PURP: P('#1e1040', '#341a62', '#4e2a8a', '#6e42b0', '#9668d4', '#c8a4f4'),
+  TIN: P('#3a4058', '#5a6480', '#8490a8', '#b0bccc', '#dce4ee', '#ffffff'),
+  CREAM: P('#8a6a50', '#c09a70', '#e4c898', '#f8e4bc', '#fff6de'),
+  FUR: P('#3c2212', '#5c3418', '#804c22', '#a86a32', '#cc9050', '#e8bc80'),
+  ROCK: P('#2a2e48', '#3c4264', '#565e84', '#7882a4', '#a0aac4'),
+  WARM: '#ffcf5a', WARML: '#fff0b0'
+};
+const SN = PAL.SNOW, SNB = [SN[1], SN[2], SN[3], SN[4], SN[5]];
+const YEL = I('#ffe063'), CYAN = I('#6fe8ff');
+
+// ------------------------------------------------------------------------------------------------------- small parts
+function key(b, x, y) {                                 // the wind-up key on every toy robot's back
+  rect(b, x, y, 4, 2, PAL.GOLD[3]); rect(b, x + 3, y - 3, 2, 8, PAL.GOLD[3]); rect(b, x + 5, y - 4, 3, 2, PAL.GOLD[4]); rect(b, x + 5, y + 4, 3, 2, PAL.GOLD[2]);
+  rect(b, x + 7, y - 3, 1, 2, PAL.GOLD[4]); rect(b, x + 7, y + 3, 1, 2, PAL.GOLD[2]); put(b, x + 3, y - 3, PAL.GOLD[5]);
+}
+function eyes(b, x, y, warn) {                          // two lamp eyes; yellow = about to attack
+  const c = warn ? YEL : CYAN, d = warn ? I('#a86a00') : I('#0e4c6c');
+  for (const ex of [x, x + 5]) { rect(b, ex, y, 3, 3, c); put(b, ex, y + 1, d); put(b, ex + 2, y, 0xffffff); }
+  if (warn) { line(b, x - 1, y - 3, x + 2, y - 2, OUTI); line(b, x + 4, y - 2, x + 7, y - 3, OUTI); }
+}
+function ball(b, x, y, r) { lit(b, SNB, Math.max(2, r * 0.7), m => oval(b, x, y, r, r, m)); }
+
+const S = M10.spr = {};
+const cache = {};
+const keyed = (name, f) => (...a) => { const k = name + ':' + a.join(','); return cache[k] || (cache[k] = f(...a)); };
+
+// ------------------------------------------------------------------------------------------------------ the toy robots
+// TICK-TOCK: the wind-up trooper (red tin, cream head). step 0/1 = its two walking frames; ski = on skis with a scarf
+S.tick = keyed('tick', (warn, step, ski) => sprite(48, 46, 24, 40, b => {
+  if (ski) { rect(b, -14, -1, 30, 1, PAL.BLUE[4]); rect(b, -14, 0, 30, 1, PAL.BLUE[1]); put(b, -15, -2, PAL.BLUE[4]); put(b, -14, -2, PAL.BLUE[4]); }
+  const up = ski ? 1 : 0;
+  rect(b, -6 - (step ? 1 : 0), -3 - up, 5, 3, PAL.RED[1]); rect(b, 1 + (step ? 1 : 0), -3 - up - (step ? 1 : 0), 5, 3, PAL.RED[1]);
+  rect(b, -5, -5 - up, 3, 2, PAL.TIN[2]); rect(b, 2, -5 - up, 3, 2, PAL.TIN[2]);
+  lit(b, PAL.RED, 3, m => { rect(b, -7, -17 - up, 14, 12, m); rect(b, -6, -18 - up, 12, 1, m); });
+  rect(b, -5, -15 - up, 7, 7, PAL.CREAM[3]); rect(b, -5, -15 - up, 7, 1, PAL.CREAM[4]);
+  rect(b, -4, -13 - up, 2, 2, PAL.GOLD[3]); rect(b, -1, -13 - up, 2, 2, PAL.TEAL[3]); rect(b, -4, -10 - up, 5, 1, PAL.RED[2]);
+  lit(b, PAL.CREAM, 2, m => { rect(b, -7, -27 - up, 13, 9, m); });
+  eyes(b, -6, -25 - up, warn); rect(b, -5, -20 - up, 7, 1, PAL.RED[1]); for (let i = 0; i < 4; i++) put(b, -5 + i * 2, -20 - up, PAL.CREAM[4]);
+  rect(b, -1, -30 - up, 1, 3, PAL.TIN[3]); rect(b, -2, -32 - up, 3, 3, warn ? YEL : PAL.RED[3]); put(b, -1, -32 - up, 0xffffff);
+  if (warn && !ski) { rect(b, -15, -17, 9, 3, PAL.TIN[3]); rect(b, -18, -19, 4, 3, PAL.TIN[4]); rect(b, -18, -15, 4, 3, PAL.TIN[2]); }      // the claw, reaching
+  else { rect(b, -11, -14 - up, 5, 3, PAL.TIN[3]); rect(b, -13, -15 - up, 3, 2, PAL.TIN[4]); rect(b, -13, -12 - up, 3, 2, PAL.TIN[2]); }
+  if (ski) { rect(b, -6, -19, 12, 2, PAL.TEAL[3]); rect(b, 6, -19, 7, 2, PAL.TEAL[4]); rect(b, 11, -18, 3, 2, PAL.TEAL[3]); }
+  key(b, 7, -12 - up);
+}, FL));
+// FLURRY: the snowball thrower. pose 0 = ball at its hip, 1 = warning (ball raised, yellow eyes), 2 = just thrown
+S.flurry = keyed('flurry', pose => sprite(48, 52, 24, 46, b => {
+  const warn = pose === 1;
+  rect(b, -6, -3, 5, 3, PAL.TEAL[1]); rect(b, 2, -3, 5, 3, PAL.TEAL[1]);
+  lit(b, PAL.TEAL, 5, m => oval(b, 0, -11, 9, 9, m));
+  rect(b, -6, -9, 12, 2, PAL.CREAM[3]); for (let i = 0; i < 6; i++) put(b, -6 + i * 2, -9, PAL.RED[3]);
+  rect(b, -9, -8, 3, 6, PAL.RED[3]); rect(b, -9, -8, 1, 6, PAL.RED[4]);
+  lit(b, PAL.TIN, 3, m => oval(b, -1, -22, 7, 6, m));
+  eyes(b, -6, -24, warn);
+  lit(b, PAL.RED, 2, m => { oval(b, -1, -28, 7, 4, m); rect(b, -8, -27, 14, 2, m); });
+  rect(b, -8, -26, 14, 2, PAL.CREAM[4]); for (let i = 0; i < 7; i++) put(b, -8 + i * 2, -25, PAL.CREAM[2]);
+  oval(b, 3, -33, 2.4, 2.4, SN[5]); put(b, 4, -32, SN[2]);
+  rect(b, 5, -24, 3, 5, PAL.RED[2]);
+  if (pose === 1) { capsule(b, -7, -15, -12, -28, 2, 2, PAL.TIN[3]); ball(b, -13, -33, 5); }
+  else if (pose === 2) capsule(b, -7, -15, -17, -18, 2, 2, PAL.TIN[3]);
+  else { capsule(b, -7, -14, -13, -11, 2, 2, PAL.TIN[3]); ball(b, -16, -12, 4); }
+  key(b, 9, -12);
+}, FL));
+// TIN DRUMMER: the toy soldier. pose 0/1 = marching, 2 = the drum roll (warning), 3 = charging, 4 = thrown by the King
+S.drummer = keyed('drummer', pose => sprite(48, 56, 24, 48, b => {
+  const warn = pose === 2 || pose === 3, st = pose === 1 ? 1 : 0;
+  rect(b, -4, -8, 3, 8 - st, PAL.TIN[4]); rect(b, 1, -8, 3, 7 + st, PAL.TIN[4]); rect(b, -5, -2 - st, 4, 2, OUTI); rect(b, 1, -3 + st, 4, 2, OUTI);
+  lit(b, PAL.RED, 2, m => rect(b, -5, -20, 10, 12, m));
+  line(b, -5, -20, 4, -9, PAL.CREAM[4]); line(b, 4, -20, -5, -9, PAL.CREAM[4]); rect(b, -1, -15, 2, 2, PAL.GOLD[4]);
+  rect(b, -5, -10, 10, 2, PAL.GOLD[3]);
+  lit(b, PAL.CREAM, 2, m => rect(b, -4, -26, 8, 6, m));
+  eyes(b, -4, -25, warn); rect(b, -3, -21, 4, 1, PAL.RED[2]);
+  lit(b, PAL.BLUE, 2, m => rect(b, -5, -37, 10, 11, m)); rect(b, -6, -27, 12, 2, OUTI); rect(b, -5, -29, 10, 1, PAL.GOLD[3]);
+  rect(b, -2, -34, 3, 3, PAL.GOLD[4]); rect(b, -1, -41, 2, 4, PAL.RED[3]); put(b, -1, -41, PAL.RED[5]);
+  if (pose === 4) { capsule(b, -5, -18, -11, -24, 1.5, 1.5, PAL.RED[3]); capsule(b, 5, -18, 11, -24, 1.5, 1.5, PAL.RED[3]); }
+  else {
+    lit(b, PAL.BLUE, 3, m => rect(b, -14, -17, 9, 9, m)); rect(b, -14, -17, 9, 2, PAL.GOLD[4]); rect(b, -14, -10, 9, 2, PAL.GOLD[2]);
+    for (let i = 0; i < 4; i++) line(b, -13 + i * 2, -15, -12 + i * 2, -11, PAL.CREAM[4]);
+    const sy = pose === 2 ? -25 : pose === 3 ? -22 : -19 - st;
+    line(b, -6, -18, -12, sy, PAL.WOOD[5]); line(b, -8, -20, -15, sy + (pose === 2 ? 2 : 0), PAL.WOOD[5]);
+  }
+  key(b, 5, -14);
+}, FL));
+// WHIRLY: the spinning top. fr 0/1 = its stripes turning
+S.whirly = keyed('whirly', (warn, fr) => sprite(44, 40, 22, 36, b => {
+  const cols = [PAL.TEAL[3], PAL.GOLD[4], PAL.RED[3], PAL.CREAM[4], PAL.BLUE[3]];
+  shape(b, -12, -22, 12, 0, (x, y) => { const k = (y + 22) / 22; return Math.abs(x) <= (k < 0.45 ? 4 + k * 18 : 12 * (1 - k) / 0.55 + 0.8); },
+    (x, y) => { const c = cols[(Math.floor((y + 22) / 4.4) + (fr && Math.abs(x) < 5 ? 1 : 0)) % 5]; return x < -4 ? mixI(c, 0xffffff, 0.25) : x > 4 ? mixI(c, 0x101030, 0.3) : c; });
+  rect(b, -1, -29, 2, 7, PAL.TIN[3]); oval(b, 0, -30, 2.5, 2.5, PAL.RED[3]); put(b, -1, -31, 0xffffff);
+  rect(b, -4, -16, 8, 5, 0xf6fbff); rect(b, -2 + (fr ? 1 : 0), -15, 4, 3, warn ? YEL : CYAN); rect(b, -1 + (fr ? 1 : 0), -14, 2, 2, OUTI);
+  if (fr) { line(b, -15, -12, -18, -12, 0xffffff); line(b, 15, -8, 19, -8, 0xffffff); line(b, 14, -18, 17, -18, 0xffffff); }
+  else { line(b, -15, -8, -18, -8, 0xffffff); line(b, 15, -12, 19, -12, 0xffffff); line(b, -14, -18, -17, -18, 0xffffff); }
+}, FL));
+// the snowman that sits on the sled run (shoot it, or bump through it)
+S.snowman = memo(() => sprite(36, 46, 18, 42, b => {
+  ball(b, 0, -9, 11); ball(b, 0, -24, 8); ball(b, 0, -35, 6);
+  rect(b, -3, -37, 2, 2, OUTI); rect(b, 2, -37, 2, 2, OUTI); rect(b, -6, -34, 6, 2, I('#ff8a2a')); rect(b, -6, -30, 13, 3, PAL.RED[3]); rect(b, 4, -28, 3, 7, PAL.RED[2]);
+  rect(b, -5, -43, 11, 2, OUTI); rect(b, -3, -49, 7, 7, PAL.NIGHT[1]); rect(b, -3, -44, 7, 1, PAL.RED[3]);
+  line(b, -10, -24, -16, -30, PAL.WOOD[2]); line(b, 10, -24, 16, -31, PAL.WOOD[2]);
+  for (const y of [-26, -21, -10]) put(b, 0, y, OUTI);
+}, FL));
+S.snowball = memo(() => sprite(12, 12, 6, 6, b => ball(b, 0, 0, 4.5)));
+
+// ------------------------------------------------------------------------------------------------------- the rescues
+// a pet in a wrapped present: kind 0 puppy, 1 kitten, 2 bunny. open = the lid off and nobody home
+const FURS = [PAL.FUR, PAL.TIN, PAL.CREAM], WRAP = [PAL.RED, PAL.BLUE, PAL.PURP];
+function petHead(b, kind, x, y) {
+  const fur = FURS[kind];
+  lit(b, fur, 3, m => { oval(b, x, y, 6, 6, m); if (kind === 2) { rect(b, x - 5, y - 13, 3, 10, m); rect(b, x + 2, y - 13, 3, 10, m); } else if (kind === 1) { poly(b, [[x - 6, y - 3], [x - 5, y - 9], [x - 1, y - 5]], m); poly(b, [[x + 6, y - 3], [x + 5, y - 9], [x + 1, y - 5]], m); } else { oval(b, x - 6, y + 1, 2.5, 4.5, m); oval(b, x + 6, y + 1, 2.5, 4.5, m); } });
+  rect(b, x - 3, y - 2, 2, 2, OUTI); rect(b, x + 2, y - 2, 2, 2, OUTI); put(b, x - 3, y - 2, 0xffffff); put(b, x + 2, y - 2, 0xffffff); rect(b, x - 1, y + 1, 2, 2, I('#f08aa6'));
+}
+S.gift = keyed('gift', (kind, open) => sprite(40, 48, 20, 44, b => {
+  const col = WRAP[kind % 3];
+  lit(b, col, 3, m => rect(b, -10, -15, 20, 15, m));
+  rect(b, -2, -15, 4, 15, PAL.GOLD[4]); rect(b, -2, -15, 1, 15, PAL.GOLD[5]); rect(b, -10, -9, 20, 3, PAL.GOLD[3]);
+  if (!open) petHead(b, kind % 3, 0, -21);
+  lit(b, col, 2, m => poly(b, [[-13, -18], [-9, -30], [-7, -29], [-10, -15]], m));
+  rect(b, -10, -16, 20, 2, mixI(col[4], 0xffffff, 0.3));
+  if (!open) { oval(b, -3, -17, 3, 2, PAL.GOLD[4]); oval(b, 3, -17, 3, 2, PAL.GOLD[4]); }
+}));
+// the pet out of its box, running (fr 0/1); painted facing LEFT
+S.pet = keyed('pet', (kind, fr) => sprite(32, 30, 16, 26, b => {
+  const fur = FURS[kind % 3];
+  lit(b, fur, 3, m => { oval(b, 2, -7, 7, 4.5, m); rect(b, -3 + (fr ? -2 : 1), -4, 2, 4, m); rect(b, 5 + (fr ? 2 : -1), -4, 2, 4, m); if (kind % 3 === 2) oval(b, 9, -8, 2.5, 2.5, m); else capsule(b, 8, -8, 12, fr ? -14 : -12, 1.5, 1, m); });
+  petHead(b, kind % 3, -6, -11);
+}));
+
+// ---------------------------------------------------------------------------------------------------------- the rides
+// the sled (origin: the middle of its runners)
+S.sled = memo(() => sprite(56, 24, 28, 18, b => {
+  line(b, -17, 0, 14, 0, PAL.GOLD[4]); line(b, -17, -1, 14, -1, PAL.GOLD[3]); tube(b, bez([[14, -1], [20, -1], [21, -8]], 6), 1, 1, PAL.GOLD[4]);
+  for (const x of [-12, 0, 10]) rect(b, x, -5, 2, 5, PAL.GOLD[2]);
+  lit(b, PAL.RED, 2, m => { rect(b, -18, -8, 34, 4, m); });
+  rect(b, -18, -8, 34, 1, PAL.RED[5]); for (const x of [-10, -1, 8]) rect(b, x, -7, 1, 3, PAL.RED[1]);
+  line(b, 16, -7, 21, -9, PAL.WOOD[4]);
+}));
+// the toy train: the engine faces RIGHT (origin: on the rail under its middle), the wagon behind it
+S.loco = memo(() => sprite(72, 62, 31, 55, b => {
+  lit(b, PAL.TEAL, 6, m => { rect(b, -8, -26, 30, 16, m); oval(b, 22, -18, 5, 8, m); });
+  rect(b, -8, -26, 30, 2, PAL.TEAL[5]); for (const x of [-2, 8, 18]) rect(b, x, -26, 2, 16, PAL.GOLD[3]);
+  lit(b, PAL.RED, 3, m => rect(b, -24, -36, 18, 26, m)); rect(b, -26, -39, 22, 4, PAL.GOLD[3]); rect(b, -26, -39, 22, 1, PAL.GOLD[5]);
+  rect(b, -21, -33, 12, 12, NONE);                                                           // the cab's window: the driver shows through
+  lit(b, PAL.GOLD, 2, m => { rect(b, 11, -36, 6, 10, m); rect(b, 9, -39, 10, 4, m); }); oval(b, 2, -29, 3, 3, PAL.GOLD[4]);
+  rect(b, -26, -10, 54, 4, PAL.RED[1]); rect(b, -26, -10, 54, 1, PAL.RED[3]);
+  poly(b, [[26, -10], [34, -2], [26, -2]], PAL.GOLD[3]); rect(b, 25, -20, 3, 4, I('#fff0b0'));
+  rect(b, 26, -16, 8, 4, PAL.TIN[1]); rect(b, 26, -16, 8, 1, PAL.TIN[3]); rect(b, 33, -17, 2, 6, PAL.TIN[2]);       // the cork cannon
+  for (const x of [-17, -2, 15]) { lit(b, PAL.RED, 3, m => oval(b, x, -6, 6, 6, m)); oval(b, x, -6, 2, 2, PAL.GOLD[4]); }
+  line(b, -17, -6, 15, -6, PAL.TIN[4]); rect(b, -18, -7, 34, 1, PAL.TIN[5]);
+}));
+S.wagon = memo(() => sprite(50, 30, 22, 24, b => {
+  lit(b, PAL.BLUE, 3, m => rect(b, -18, -18, 36, 12, m)); rect(b, -19, -19, 38, 2, PAL.GOLD[4]);
+  for (let i = 0; i < 5; i++) rect(b, -15 + i * 8, -15, 2, 8, PAL.BLUE[1]);
+  for (const x of [-11, 11]) { lit(b, PAL.RED, 3, m => oval(b, x, -6, 6, 6, m)); oval(b, x, -6, 2, 2, PAL.GOLD[4]); }
+  rect(b, 18, -9, 6, 2, PAL.TIN[3]);
+}));
+// the paper plane, nose to the RIGHT (origin: under the rider, at the fold)
+S.plane = memo(() => sprite(52, 26, 22, 14, b => {
+  poly(b, [[-20, -8], [26, 1], [-14, 8]], SN[3]);
+  poly(b, [[-20, -8], [26, 1], [-8, 1]], 0xffffff);
+  poly(b, [[-8, 1], [26, 1], [-14, 8]], SN[2]);
+  line(b, -8, 1, 24, 1, SN[1]); for (let i = 0; i < 5; i++) put(b, -15 + i * 4, -5 + i, PAL.BLUE[4]);
+}));
+S.cork = memo(() => sprite(10, 8, 5, 4, b => { rect(b, -3, -2, 6, 4, PAL.WOOD[4]); rect(b, -3, -2, 6, 1, PAL.WOOD[5]); rect(b, 2, -2, 1, 4, PAL.WOOD[2]); }));
+S.balloon = keyed('balloon', k => sprite(16, 30, 8, 26, b => {
+  const col = [PAL.RED, PAL.GOLD, PAL.TEAL][k % 3];
+  for (let i = 0; i < 8; i++) put(b, i % 4 < 2 ? 0 : -1, -8 + i, 0xdce4ee);
+  lit(b, col.slice(1), 4, m => oval(b, 0, -17, 6, 7, m)); put(b, -2, -20, 0xffffff); put(b, -3, -19, 0xffffff); rect(b, -1, -10, 2, 2, col[2]);
+}));
+S.star = memo(() => sprite(14, 14, 7, 7, b => {
+  shape(b, -6, -6, 6, 6, (x, y) => { const a = Math.atan2(y, x), d = Math.hypot(x, y); return d <= 2.6 + 3.2 * Math.pow(Math.abs(Math.cos(a * 2.5 + Math.PI / 4 * 2.5)), 1.6); }, (x, y) => x + y < -1 ? PAL.GOLD[5] : PAL.GOLD[4]);
+}));
+
+// ------------------------------------------------------------------------------------------------- the sled run's things
+S.rock = memo(() => sprite(34, 24, 17, 20, b => {
+  lit(b, PAL.ROCK, 5, m => poly(b, [[-13, 0], [-10, -9], [-3, -14], [6, -12], [12, -5], [13, 0]], m));
+  shape(b, -12, -16, 12, -6, (x, y) => y < -8 - 3 * nz(x >> 1, 9) && y > -15 + Math.abs(x) * 0.35, (x, y) => SN[x < 0 ? 5 : 3]);
+}));
+// the low log gate: two posts and a log at head height (origin: on the ground under the log's middle)
+S.gate = memo(() => sprite(72, 70, 36, 64, b => {
+  rect(b, -24, -44, 5, 44, PAL.WOOD[2]); rect(b, -24, -44, 2, 44, PAL.WOOD[4]); rect(b, 19, -44, 5, 44, PAL.WOOD[1]);
+  lit(b, PAL.WOOD, 4, m => capsule(b, -30, -35, 30, -35, 5, 5, m));
+  shape(b, -31, -45, 31, -36, (x, y) => y < -38 && y > -43 + 2 * nz(x >> 2, 4), (x, y) => SN[4 + (nz(x, y) > 0.5 ? 1 : 0)]);
+  for (const x of [-30, 30]) { oval(b, x, -35, 2, 4, PAL.WOOD[4]); oval(b, x, -35, 1, 2, PAL.WOOD[2]); }
+}));
+S.board = memo(() => sprite(40, 40, 20, 36, b => {                            // a yellow sign on a post (the word is written over it)
+  rect(b, -1, -22, 2, 22, PAL.WOOD[2]); rect(b, -16, -34, 32, 13, PAL.GOLD[4]); rect(b, -16, -34, 32, 1, PAL.GOLD[5]); rect(b, -16, -22, 32, 1, PAL.GOLD[2]);
+}));
+S.rampUp = memo(() => sprite(56, 32, 4, 28, b => {                              // the wooden jump (origin: its low end)
+  shape(b, 0, -24, 46, 4, (x, y) => { const u = x / 46; return u >= 0 && u <= 1 && y >= -22 * u * u - 1 && y <= 2; }, (x, y) => { const u = x / 46, top = -22 * u * u; return y - top < 3 ? SN[y - top < 1 ? 5 : 4] : ramp(PAL.WOOD, 0.6 - (Math.floor(x) % 9 < 1 ? 0.3 : 0) - (y - top) / 60, x, y, 0.4); });
+  rect(b, 44, -22, 2, 24, PAL.WOOD[1]);
+}));
+S.flag = keyed('flag', k => sprite(20, 28, 2, 24, b => {
+  const c = k ? PAL.BLUE : PAL.RED;
+  for (let j = 0; j < 22; j++) { put(b, 0, -j, j % 6 < 3 ? PAL.RED[3] : 0xffffff); put(b, 1, -j, j % 6 < 3 ? PAL.RED[2] : SN[3]); }
+  poly(b, [[2, -22], [14, -18], [2, -14]], c[3]); poly(b, [[2, -22], [14, -18], [2, -19]], c[4]);
+}));
+
+// ---------------------------------------------------------------------------------------------------------- the King
+// THE JACK-IN-THE-BOX KING is painted in parts. The box (origin: the middle of its base) faces LEFT: the crank is on
+// its left side. All parts have a white copy: the draw goes through paintGlint (a big robot glints, it never flashes).
+S.kingBox = memo(() => sprite(96, 70, 48, 64, b => {
+  lit(b, PAL.PURP, 6, m => rect(b, -38, -58, 76, 58, m), { amb: 0.52 });
+  for (let j = 0; j < 4; j++) for (let i = 0; i < 5; i++) {
+    const cx = -28 + i * 14, cy = -47 + j * 13, c = (i + j) % 2 ? PAL.GOLD[3] : PAL.RED[3];
+    shape(b, cx - 6, cy - 6, cx + 6, cy + 6, (x, y) => Math.abs(x - cx) / 6 + Math.abs(y - cy) / 6 <= 1, (x, y) => (x - cx) + (y - cy) < -1 ? mixI(c, 0xffffff, 0.3) : c);
+  }
+  for (const [x, y, w, h] of [[-38, -58, 76, 4], [-38, -4, 76, 4], [-38, -58, 4, 58], [34, -58, 4, 58]]) rect(b, x, y, w, h, PAL.GOLD[3]);
+  rect(b, -38, -58, 76, 1, PAL.GOLD[5]); rect(b, -38, -58, 1, 58, PAL.GOLD[5]); rect(b, -38, -1, 76, 1, PAL.GOLD[1]);
+  for (const [x, y] of [[-36, -56], [35, -56], [-36, -3], [35, -3]]) rect(b, x, y, 2, 2, PAL.GOLD[5]);
+  lit(b, PAL.GOLD, 3, m => oval(b, 0, -29, 9, 9, m)); oval(b, 0, -29, 6, 6, PAL.PURP[1]);
+  rect(b, -1, -32, 3, 3, PAL.GOLD[4]); rect(b, 0, -29, 1, 4, PAL.GOLD[4]);
+  rect(b, -44, -30, 7, 5, PAL.TIN[2]); rect(b, -44, -30, 7, 1, PAL.TIN[4]);                    // the crank's bearing
+}, FL));
+S.kingLid = keyed('kingLid', open => sprite(100, 50, 50, 40, b => {
+  if (open) lit(b, PAL.PURP, 3, m => poly(b, [[30, 0], [62, -28], [68, -22], [38, 4]], m));
+  else { lit(b, PAL.PURP, 3, m => rect(b, -40, -7, 80, 8, m)); rect(b, -40, -7, 80, 2, PAL.GOLD[4]); rect(b, -40, -1, 80, 2, PAL.GOLD[2]); }
+}, FL));
+// the crank: 8 positions of its handle round the bearing (origin: the bearing); k % 8
+S.crank = keyed('crank', (k, hot) => sprite(44, 44, 22, 22, b => {
+  const a = k / 8 * Math.PI * 2, kx = Math.round(-6 + Math.cos(a) * 3), ky = Math.round(Math.sin(a) * 13);
+  line(b, 0, 0, -6, 0, PAL.TIN[3], 3); line(b, -6, 0, kx - 1, ky, PAL.TIN[4], 3);
+  lit(b, hot ? PAL.GOLD : PAL.RED, 4, m => oval(b, kx - 3, ky, 5.5, 5.5, m)); put(b, kx - 5, ky - 3, 0xffffff); put(b, kx - 4, ky - 3, 0xffffff);
+}, FL));
+// his top half (origin: the neck, where the spring ends). mood: 'idle' | 'warn' (yellow eyes) | 'toss' (arm up with a
+// soldier's worth of room) | 'dizzy' | 'laugh' | 'sad' (beaten) | 'back' (turned round: the big key)
+S.kingTop = keyed('kingTop', mood => sprite(150, 110, 75, 80, b => {
+  const back = mood === 'back', dizzy = mood === 'dizzy', warn = mood === 'warn' || mood === 'toss', sad = mood === 'sad';
+  const Y = 104;                                          // the proposal's painting had the neck at y -104
+  // ruff collar
+  rect(b, -24, -110 + Y, 46, 5, PAL.RED[2]); for (let i = 0; i < 6; i++) { const x = -26 + i * 8; poly(b, [[x, -106 + Y], [x + 9, -106 + Y], [x + 4.5, -93 + Y]], i % 2 ? PAL.CREAM[4] : PAL.GOLD[4]); }
+  // arms
+  if (mood === 'toss') { tube(b, bez([[-18, -104 + Y], [-36, -120 + Y], [-40, -140 + Y]], 8), 4, 3.5, PAL.RED[2]); lit(b, PAL.TIN.slice(2), 4, m => oval(b, -41, -146 + Y, 7, 7, m)); }
+  else if (dizzy || sad) { tube(b, bez([[-18, -104 + Y], [-34, -96 + Y], [-36, -80 + Y]], 8), 4, 3.5, PAL.RED[2]); lit(b, PAL.TIN.slice(2), 4, m => oval(b, -36, -75 + Y, 6.5, 6.5, m)); }
+  else { tube(b, bez([[-18, -104 + Y], [-40, -100 + Y], [-50, -84 + Y]], 8), 4, 3.5, PAL.RED[2]); tube(b, bez([[-18, -105 + Y], [-40, -101 + Y], [-50, -85 + Y]], 8), 2, 2, PAL.RED[4]); lit(b, PAL.TIN.slice(2), 4, m => { oval(b, -52, -79 + Y, 7, 7, m); rect(b, -60, -80 + Y, 5, 4, m); }); }
+  if (dizzy || sad) { tube(b, bez([[16, -104 + Y], [30, -96 + Y], [32, -80 + Y]], 8), 4, 3.5, PAL.RED[1]); lit(b, PAL.TIN.slice(2), 4, m => oval(b, 32, -75 + Y, 6.5, 6.5, m)); }
+  else { tube(b, bez([[16, -104 + Y], [34, -112 + Y], [38, -132 + Y]], 8), 4, 3.5, PAL.RED[1]); lit(b, PAL.TIN.slice(2), 4, m => oval(b, 39, -137 + Y, 6.5, 6.5, m)); }
+  // head
+  lit(b, PAL.TIN.slice(1), 9, m => oval(b, -2, -128 + Y, 24, 22, m), { amb: 0.62 });
+  if (back) {
+    // the back of his head: a seam, and the big wind-up key
+    line(b, -2, -148 + Y, -2, -108 + Y, PAL.TIN[2]); for (const y of [-140, -128, -116]) rect(b, -4, y + Y, 5, 2, PAL.TIN[1]);
+    rect(b, -5, -131 + Y, 7, 7, PAL.GOLD[2]);
+    lit(b, PAL.GOLD.slice(1), 3, m => { rect(b, -4, -130 + Y, 5, 5, m); oval(b, -14, -128 + Y, 8, 8, m); oval(b, 10, -128 + Y, 8, 8, m); });
+    oval(b, -14, -128 + Y, 3.5, 3.5, PAL.TIN[1]); oval(b, 10, -128 + Y, 3.5, 3.5, PAL.TIN[1]);
+  } else {
+    oval(b, -17, -121 + Y, 4.5, 3.5, I('#ff9aa8')); oval(b, 10, -121 + Y, 4.5, 3.5, I('#ff9aa8'));
+    if (sad) shape(b, -18, -120 + Y, 8, -110 + Y, (x, y) => { const u = (x + 5) / 12; return Math.abs(y - (-113 + Y) - u * u * 4) < 1.6; }, I('#3a0c18'));
+    else if (dizzy) { oval(b, -6, -116 + Y, 6, 5, I('#3a0c18')); oval(b, -6, -114 + Y, 3, 2, I('#e0607a')); }
+    else { shape(b, -22, -122 + Y, 14, -108 + Y, (x, y) => { const u = (x + 4) / 16; return y > -122 + Y + u * u * 5 && ((x + 4) / 17) ** 2 + ((y + 122 - Y) / 12) ** 2 <= 1; }, I('#3a0c18')); for (let i = 0; i < 6; i++) rect(b, -16 + i * 5, -121 + Y, 4, 4, 0xffffff); }
+    lit(b, PAL.RED, 4, m => oval(b, -6, -127 + Y, 5, 5, m)); put(b, -8, -130 + Y, 0xffffff);
+    for (const ex of [-17, 5]) {
+      if (dizzy) { for (let i = 0; i < 14; i++) { const a = i * 0.9, r = 1 + i * 0.4; put(b, ex + Math.cos(a) * r, -137 + Y + Math.sin(a) * r, OUTI); } }
+      else if (sad) { line(b, ex - 4, -137 + Y, ex + 4, -137 + Y, OUTI, 2); }
+      else { oval(b, ex, -137 + Y, 6, 6.5, warn ? YEL : I('#fff4a8')); oval(b, ex - 1, -136 + Y, 3, 3.5, warn ? I('#ff5a1a') : I('#ff9a1a')); oval(b, ex - 1.5, -136 + Y, 1.4, 2, OUTI); put(b, ex + 1, -139 + Y, 0xffffff); }
+    }
+    if (!dizzy && !sad) { line(b, -25, -146 + Y - (mood === 'laugh' ? 2 : 0), -11, -144 + Y, OUTI, 2); line(b, -1, -144 + Y, 13, -146 + Y - (mood === 'laugh' ? 2 : 0), OUTI, 2); }
+  }
+  // crown with three jester points
+  lit(b, PAL.GOLD, 3, m => { rect(b, -20, -154 + Y, 36, 7, m); for (const [x, h] of [[-16, 15], [-2, 20], [12, 15]]) poly(b, [[x - 6, -153 + Y], [x + 6, -153 + Y], [x + (x < -2 ? -4 : x > -2 ? 4 : 0), -153 - h + Y]], m); });
+  for (const [x, y, c] of [[-20, -169, PAL.RED], [-2, -174, PAL.TEAL], [16, -169, PAL.BLUE]]) lit(b, c, 3, m => oval(b, x, y + Y, 3.5, 3.5, m));
+  for (const [x, c] of [[-13, PAL.RED[3]], [-2, PAL.TEAL[4]], [9, PAL.BLUE[4]]]) rect(b, x - 1, -152 + Y, 3, 3, c);
+}, FL));
+S.kingFoot = memo(() => sprite(40, 14, 20, 10, b => { lit(b, PAL.GOLD, 3, m => oval(b, 0, -4, 16, 4.5, m)); rect(b, -10, -9, 20, 3, PAL.PURP[2]); }, FL));
+// a wrapped present for the hall (the stolen presents): k = which
+S.parcel = keyed('parcel', k => sprite(40, 40, 20, 36, b => {
+  const col = [PAL.RED, PAL.TEAL, PAL.BLUE, PAL.GOLD, PAL.PURP][k % 5], w = 16 + (k % 3) * 5, h = 12 + (k * 7 % 3) * 5;
+  shape(b, -w / 2, -h, w / 2, 0, () => true, (px, py) => ramp(col, 0.62 - (px + w / 2) / w * 0.3, px, py, 0.5));
+  rect(b, -2, -h, 3, h, 0xfff3d6); rect(b, -w / 2, -(h >> 1) - 1, w, 2, 0xfff3d6); oval(b, -3, -h - 2, 3, 2, 0xfff3d6); oval(b, 3, -h - 2, 3, 2, 0xfff3d6);
+}));
+
+// a parcel that holds an item (18 x 20, so a standing shot hits it): k = its wrapping
+S.present = keyed('present', k => sprite(30, 32, 15, 28, b => {
+  const col = [PAL.RED, PAL.TEAL, PAL.BLUE, PAL.GOLD, PAL.PURP][k % 5], rib = k % 5 === 3 ? PAL.RED[3] : 0xfff3d6;
+  lit(b, col, 3, m => rect(b, -9, -20, 18, 20, m));
+  rect(b, -2, -20, 3, 20, rib); rect(b, -9, -11, 18, 2, rib); oval(b, -4, -22, 3.5, 2.5, rib); oval(b, 3, -22, 3.5, 2.5, rib); rect(b, -1, -22, 2, 2, mixI(rib, 0x000000, 0.2));
+}, FL));
+
+// ---------------------------------------------------------------------------------------------------- drawing helpers
+// a cast sprite, painted facing left, shown facing f (-1 = left, 1 = right)
+M10.put = (s, x, y, f) => blitF(s, x, y, f < 0 ? 1 : -1);
+M10.pxLine = (x0, y0, x1, y1, w, col) => {
+  const n = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) / Math.max(1, w - 1)));
+  ctx.fillStyle = FLASH ? '#ffffff' : col;
+  for (let i = 0; i <= n; i++) ctx.fillRect(Math.round(x0 + (x1 - x0) * i / n - w / 2), Math.round(y0 + (y1 - y0) * i / n - w / 2), w, w);
+};
+M10.ramp = ramp; M10.lit = lit; M10.sprite = sprite; M10.layer = layer; M10.bay = bay; M10.ball = ball; M10.petHead = petHead; M10.SNB = SNB;
+}
+</script>
+<script>
+// ---- src/level10.js ----
+'use strict';
+var L10 = L10 || {};
+// =====================================================================================================================
+// Mission 10: WINTER TOY WORKS (LEVELS[9]). A stand-alone winter adventure.
+// The night before the winter fair the wind-up toys of the old Toy Works march out, wrap the village's pets up as
+// presents and carry them off to the JACK-IN-THE-BOX KING. Ines or Mathias cross SNOWFALL VILLAGE, race the avalanche
+// down THE SLED RUN, are shrunk to toy size in THE SHRINKING ROOM (the toy train, the paper plane) and wind the King
+// down in THE MUSIC BOX HALL.
+//
+// This file: the level data, the hook wiring and the level rules:
+//   - the sled run's ground: two points of the terrain follow the camera (L10.syncSlope), so the slope on screen stays
+//     the same while the world scrolls under it: 152 at the screen's left edge, 232 at its right
+//   - ice: on a patch the hero keeps part of his speed (L10.iceAt)
+//   - hearts: L10.robotDown(e, cx, cy), called by every toy robot when it is beaten: one beaten while the hero is on
+//     the last heart leaves a heart, at most one every 20 seconds
+//   - the tips, the music by area, the shrink arch
+// The rides and the avalanche: level10_rides.js. The robots: level10_enemies.js. The King: level10_boss.js.
+// The picture: level10_scenery.js. The tunes: level10_music.js.
+// Everything in the block is private except what hangs on L10.
+// =====================================================================================================================
+{
+const Math = globalThis.Math;
+const S0 = 2120, S1 = 5200, SLOPE_W = 480, TOP = 152, BOT = 232, K = (BOT - TOP) / SLOPE_W;
+const ARCH_X = 5400, ROOM_X = 5470, RAIL0 = 5760, RAIL1 = 7700, HALL_X = 8300, BOSS_AT = 8420, LOCK1 = 800, LOCK3 = 6340;
+const SECTIONS = [
+  { x: 0, name: 'AREA 1: SNOWFALL VILLAGE' },
+  { x: 2000, name: 'AREA 2: THE SLED RUN' },
+  { x: 5300, name: 'AREA 3: THE SHRINKING ROOM' },
+  { x: HALL_X, name: 'FINAL AREA: THE MUSIC BOX HALL' }
+];
+const ICE = [{ x0: 630, x1: 790 }, { x0: 1350, x1: 1570 }];
+// the ground. TERR[IA] and TERR[IB] are the sled run's slope: they move with the camera (syncSlope)
+const TERR = [
+  [0, 230], [300, 230], [380, 226], [520, 226], [600, 232], [1000, 232], [1080, 224], [1240, 224], [1320, 232],
+  [1640, 232], [1700, 222], [1760, 206], [1840, 180], [1920, 158], [1980, TOP],
+  [S0, TOP], [S0 + SLOPE_W, BOT],
+  [S1 + 20, BOT], [8900, BOT]
+];
+const IA = TERR.findIndex(q => q[0] === S0), IB = IA + 1;
+const drum3 = (x, o = {}) => [0, 1, 2].map(i => ({ t: 'tindrummer', x: x + i * 24, i, ...o }));    // a row of three
+
+const WORKS = {
+  mission: 'MISSION 10', title: 'WINTER TOY WORKS', end: 8900, heroStart: 110, freedLabel: 'PETS RESCUED',
+  music: 'toyvillage', bossMusic: 'jackking', clearMusic: 'victory', startText: 'MISSION 10 START!', startSay: 'Mission ten, start!',
+  // the briefing (story.js): the radio's name, a note, and three lines in place of a clue
+  briefFrom: 'SNOWFALL VILLAGE CALLING', briefNote: 'A WINTER ADVENTURE',
+  briefGuide: ['TOY GUIDE', 'SLED: Z JUMPS, DOWN DUCKS', 'TOY TRAIN: C BLOWS THE WHISTLE'],
+  sections: SECTIONS,
+  terrain: TERR,
+  // the shrinking room's block stairs up to the shelf (t: the letter on the block, or 'shelf')
+  plats: [
+    { x: 6880, y: 192, w: 40, t: 'T' }, { x: 6930, y: 152, w: 40, t: 'O' }, { x: 6980, y: 112, w: 150, t: 'shelf' }
+  ],
+  spawns: [
+    // AREA 1: one new robot at a time: a Tick-Tock, two on the first ice, a Flurry; after the lock: Tick-Tocks on
+    // the long ice with a Flurry behind them, and one of each on the climb
+    { t: 'ticktock', x: 470 }, { t: 'ticktock', x: 700, cd: 30 }, { t: 'ticktock', x: 760, cd: 80 }, { t: 'flurry', x: 940 },
+    { t: 'ticktock', x: 1430 }, { t: 'ticktock', x: 1520, cd: 70 }, { t: 'flurry', x: 1640 },
+    { t: 'flurry', x: 1830, cd: 60 }, { t: 'ticktock', x: 1900 },
+    // AREA 3: a row of drummers, the first Whirly, then both; after the lock the last stretch under the plane's path
+    ...drum3(5640), { t: 'whirly', x: 5990 }, ...drum3(6130),
+    ...drum3(7300), { t: 'whirly', x: 7460 }, ...drum3(7880), { t: 'whirly', x: 8120 }
+  ],
+  locks: [
+    { at: LOCK1, waves: [
+      { t: 'ticktock', side: 1, d: 20 }, { t: 'ticktock', side: 1, d: 70, cd: 50 }, { t: 'flurry', side: 1, d: 190 },
+      { t: 'ticktock', side: -1, d: 300 }, { t: 'flurry', side: -1, d: 430 }, { t: 'ticktock', side: 1, d: 520 }
+    ] },
+    { at: LOCK3, waves: [
+      { t: 'whirly', side: 1, d: 20 }, { t: 'tindrummer', side: 1, d: 120, i: 0 }, { t: 'tindrummer', side: 1, d: 136, i: 1 }, { t: 'tindrummer', side: 1, d: 152, i: 2 },
+      { t: 'whirly', side: -1, d: 330 },
+      { t: 'tindrummer', side: -1, d: 500, i: 0 }, { t: 'tindrummer', side: -1, d: 516, i: 1 }, { t: 'tindrummer', side: -1, d: 532, i: 2 }
+    ] },
+    { at: BOSS_AT, boss: true, waves: [{ t: 'jackking', side: 1, d: 60 }] }
+  ],
+  // eight pets wrapped up as presents (puppy, kitten, bunny by their number)
+  pows: [
+    { x: 250, item: 'H', kind: 'giftpet' }, { x: 1480, item: 'heart', kind: 'giftpet' }, { x: 1955, item: 'B', kind: 'giftpet' },
+    { x: 5700, item: 'heart', kind: 'giftpet' }, { x: 6500, item: 'S', kind: 'giftpet' }, { x: 7160, item: 'heart', kind: 'giftpet' },
+    { x: 7960, item: 'H', kind: 'giftpet' }, { x: 8230, item: 'heart', kind: 'giftpet' }
+  ],
+  props: [
+    { k: 'giftbox10', x: 180, item: 'coin' }, { k: 'giftbox10', x: 560, item: 'heart' }, { k: 'giftbox10', x: 1300, item: 'heart' },
+    { k: 'giftbox10', x: 1600, item: 'coin' }, { k: 'giftbox10', x: 2050, item: 'heart' },
+    { k: 'giftbox10', x: 5330, item: 'heart' }, { k: 'giftbox10', x: 5530, item: 'coin' }, { k: 'toytrain', x: RAIL0 },
+    { k: 'giftbox10', x: 6300, item: 'heart' }, { k: 'planeperch', x: 7096, y: 112 }, { k: 'giftbox10', x: 7780, item: 'heart' },
+    { k: 'giftbox10', x: 8050, item: 'B' }, { k: 'giftbox10', x: 8330, item: 'heart' }
+  ],
+  drawBG: cx => L10.drawBG && L10.drawBG(cx),
+  drawBehind: cx => L10.drawBehind && L10.drawBehind(cx),
+  drawGround: cx => L10.drawGround && L10.drawGround(cx),
+  drawPlat: pl => L10.drawPlat && L10.drawPlat(pl),
+  drawFront: cx => L10.drawFront && L10.drawFront(cx),
+  drawOverlay: cx => L10.drawOverlay && L10.drawOverlay(cx),
+  drawHUD() { if (L10.run) L10.run.hud(); },
+  menuBG: () => L10.menuBG && L10.menuBG(),
+  preview(x, y, w, h) { if (L10.card) L10.card(x, y, w, h); },
+  pauseHint: 'FREE THE PETS FROM THE PRESENTS. YELLOW EYES MEAN: WATCH OUT!',
+  beforePlayerUpdate() {
+    L10.syncSlope(G.cam.x);
+    if (L10.run) L10.run.before();
+  },
+  update() {
+    L10.syncSlope(G.cam.x);
+    if (L10.bakeSome && !G.intro && G.t % 4 === 0) L10.bakeSome(1);
+    iceRule();
+    if (L10.run) L10.run.update();
+    if (L10.rail) L10.rail.update();
+    arch();
+    tips();
+    musicByArea();
+  },
+  load(cp) {
+    ST.slide = 0; ST.heartAt = -PITY; ST.tip = null; ST.small = cp >= ARCH_X - 60; ST.zap = 0;
+    if (!cp) ST.said = {};
+    L10.syncSlope(G.cam.x);
+    // the sled run's slope was at another place when the engine put things on the ground: put them down again
+    for (const o of G.pows) o.y = groundAt(o.x);
+    if (G.p) { G.p.y = groundAt(G.p.x); G.p.hidden = false; }
+    if (L10.run) L10.run.load(cp);
+    if (L10.rail) L10.rail.load(cp);
+    if (L10.sceneWarm) L10.sceneWarm();
+  },
+  intro: null
+};
+LEVELS.push(WORKS);
+L10.level = WORKS;
+Object.assign(L10, { S0, S1, K, TOP, BOT, ARCH_X, ROOM_X, RAIL0, RAIL1, HALL_X, BOSS_AT, ICE, SECTIONS });
+
+const PITY = 1200;                      // frames of play between two hearts for a hero on the last one
+const ST = { slide: 0, heartAt: -PITY, tip: null, said: {}, small: false, zap: 0 };
+const inM10 = () => LV === WORKS;
+L10.inM10 = inM10;
+L10.small = () => ST.small;            // the hero has been through the shrink arch
+L10.zap = () => ST.zap;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The sled run's slope. Its top (y 152) is at world x O = the camera's x, held between the run's start and 480 px
+// before its end; from there the ground falls 80 px over 480 px and is flat beyond. So before the run the hilltop
+// ends in a real slope, during the run the slope stands still on the screen, and at the end it runs out into the
+// valley floor.
+// ---------------------------------------------------------------------------------------------------------------------
+L10.syncSlope = function (cam) {
+  const o = clamp(cam, S0, S1 - SLOPE_W);
+  TERR[IA][0] = o; TERR[IB][0] = o + SLOPE_W;
+};
+// where the camera will be after this frame's camera step, for a hero at x (the engine's rule; no lock is in the run)
+L10.camAfter = function (x) {
+  const c = G.cam.x, t = x - W * 0.42;
+  return t > c ? Math.min(c + Math.min(t - c, 4), WORKS.end - W) : c;
+};
+L10.onRun = x => inM10() && x > S0 && x < S1;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Hearts (the rule of Mission 8): a toy robot beaten while the hero is on the last heart leaves one, at most one every
+// PITY frames of play. Whoever plays well never sees it.
+// ---------------------------------------------------------------------------------------------------------------------
+L10.robotDown = function (e, cx, cy) {
+  const p = G.p;
+  if (!inM10() || !p || p.dead || p.hearts !== 1 || G.time - ST.heartAt < PITY) return;
+  ST.heartAt = G.time;
+  dropItem('heart', cx, Math.min(cy, groundAt(cx) - 12), 0);
+};
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Ice: the engine has already moved the hero by his own speed this frame; on a patch that step is taken back and the
+// slide's step is made instead. The slide follows his speed slowly, so he starts slowly and keeps going after the key
+// is let go. In the air and off the ice nothing changes.
+// ---------------------------------------------------------------------------------------------------------------------
+L10.iceAt = x => { if (!inM10()) return null; for (const n of ICE) if (x >= n.x0 && x <= n.x1) return n; return null; };
+function iceRule() {
+  const p = G.p;
+  if (!p || p.dead || p.ride || G.intro) { ST.slide = 0; return; }
+  if (!p.onGround || p.onPlat || !L10.iceAt(p.x)) { ST.slide = p.vx; return; }
+  ST.slide += (p.vx - ST.slide) * 0.07;
+  if (Math.abs(ST.slide) < 0.03 && !p.vx) ST.slide = 0;
+  p.x = clamp(p.x - p.vx + ST.slide, G.cam.x + 8, G.cam.x + W - 8);
+  p.y = groundAt(p.x);
+  if (Math.abs(ST.slide - p.vx) > 0.5 && G.t % 5 === 0) G.parts.push({ type: 'spark', x: p.x - Math.sign(ST.slide) * 5, y: p.y - 1, vx: -ST.slide * 0.3, vy: -0.6, g: 0.1, life: 12, max: 12, size: 1, c: '#d0f2fc' });
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The shrink arch at the factory door: walking through it makes the hero toy-sized (the room beyond is painted giant).
+// A sparkle and a sound, no flash.
+// ---------------------------------------------------------------------------------------------------------------------
+function arch() {
+  const p = G.p;
+  if (ST.zap > 0) ST.zap--;
+  if (ST.small || !p || p.dead || p.x < ARCH_X) return;
+  ST.small = true; ST.zap = 70;
+  for (let i = 0; i < 18; i++) G.parts.push({ type: 'spark', x: p.x + rand(-9, 9), y: p.y - rand(2, 34), vx: rand(-0.6, 0.6), vy: rand(-1.4, -0.2), life: rand(18, 34), max: 34, size: i % 3 ? 1 : 2, c: i % 2 ? '#8be0f0' : '#ffe066' });
+  Snd.tone('sine', 1400, 300, 0.5, 0.07); Snd.tone('triangle', 900, 1800, 0.25, 0.04, 0.2);
+  say('Toy sized!', 1.3, 1.1);
+  tip('zap', "ZAP! YOU'RE TOY-SIZED!", 160);
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Tips: one yellow line over the hero's head that stays on the screen, each said once per try from the start
+// ---------------------------------------------------------------------------------------------------------------------
+function tip(id, s, t = 170) {
+  if (ST.said[id]) return false;
+  ST.said[id] = true;
+  const p = G.p, cam = G.cam.x;
+  if (ST.tip) ST.tip.t = Math.min(ST.tip.t, 2);
+  ST.tip = { x: 0, y: 84, s, t, c: '#ffe066', sx: clamp((p ? p.x : cam + 200) + 30 - cam, s.length * 3 + 8, W - s.length * 3 - 8) };
+  ST.tip.x = cam + ST.tip.sx;
+  G.texts.push(ST.tip);
+  return true;
+}
+L10.tip = tip;
+function tips() {
+  if (ST.tip) { if (ST.tip.t > 1) { ST.tip.x = G.cam.x + ST.tip.sx; ST.tip.y = 84; } else ST.tip = null; }   // it stays where it is on the screen
+  const p = G.p;
+  if (!p || p.dead || G.intro) return;
+  const cam = G.cam.x, seen = t => G.enemies.some(e => e.type === t && e.active && !e.dead && e.x > cam + 8 && e.x < cam + W - 8);
+  if (!p.ride && L10.iceAt(p.x + 40)) tip('ice', 'ICE IS SLIPPERY!');
+  else if (seen('flurry')) tip('ball', 'SHOOT THE SNOWBALLS!');
+  else if (seen('tindrummer')) tip('drum', 'DRUM ROLL: JUMP THE ROW!');
+  else if (seen('whirly')) tip('top', 'JUMP OVER THE SPINNING TOP!');
+  else if (!p.ride && p.x > RAIL0 - 150 && p.x < RAIL0) tip('train', 'RIDE THE TOY TRAIN!');
+  else if (!p.ride && p.x > 6760 && p.x < 6860) tip('plane', 'CLIMB THE BLOCKS: A PAPER PLANE!');
+}
+
+// One tune per area; the boss's tune and the lullaby are left alone
+function musicByArea() {
+  if (G.state !== 'play') return;
+  const want = L10.run && L10.run.active() ? 'sledrun' : G.section >= 2 ? 'toyroom' : 'toyvillage';
+  const cur = Music.track;
+  if (cur !== TRACKS[want] && (cur === TRACKS.toyvillage || cur === TRACKS.sledrun || cur === TRACKS.toyroom) && TRACKS[want]) Music.play(want);
+}
+}
+</script>
+<script>
+// ---- src/level10_enemies.js ----
+'use strict';
+var L10 = L10 || {};
+// =====================================================================================================================
+// Mission 10 (WINTER TOY WORKS): the toy robots, the pets in their presents and the parcels. Looks: level10_kit.js.
+//
+//   ENEMY_TYPES.ticktock    hp 2, 100 points. The wind-up trooper. Marches up to 34 px from the hero; from 66 px it
+//                           stops, shows yellow eyes and its claw for 36 frames ('!'), then lunges 54 px straight
+//                           ahead. Only the lunge hurts. Step back or jump over it; it rests 46 frames afterwards.
+//   ENEMY_TYPES.flurry      hp 2, 150. Keeps 110-170 px away, raises a snowball for 42 frames (yellow eyes, '!'),
+//                           throws it slowly and almost straight at the hero's chest: shoot it (EB snowball10 is
+//                           shootable), jump it or step back. The Flurry itself never hurts.
+//   ENEMY_TYPES.tindrummer  hp 1, 150. Toy soldiers in rows of three (spec sq: the row's name, i: its place in it).
+//                           They march to 130 px, play a drum roll for 50 frames (yellow eyes, '!', all of the row
+//                           together), then charge 150 px in step. Only the charge hurts: jump the row, or shoot
+//                           it down during the roll. They rest 70 frames.
+//   ENEMY_TYPES.whirly      hp 2, 150. The spinning top. Drifts to 150 px, wobbles for 40 frames (yellow eye, '!',
+//                           sparks), then zips along the floor for up to 250 px: jump over it (22 px tall). It
+//                           rests 80 frames, turns, again.
+//   ENEMY_TYPES.skitock     hp 2, 100. A Tick-Tock on skis on the sled run: it skis downhill more slowly than the
+//                           sled, so the sled comes up behind it. Shoot it or jump it; touching it hurts.
+//   ENEMY_TYPES.snowman10   hp 2, 50. A snowman on the sled run: shoot it, or bump through it (the sled is slowed,
+//                           no heart is lost: level10_rides.js).
+//   The rule for all of them: no hit without yellow eyes first (the sled run's two are obstacles in plain sight).
+//   e.stun (frames): the toy train's whistle stops a toy robot where it stands; it hurts nobody meanwhile.
+//   Every ground robot comes onto the screen by itself and stays on it, and none stops on top of the hero.
+//   POW_KINDS.giftpet       a pet in a present (puppy, kitten, bunny by its number). PROP_TYPES.giftbox10: a parcel
+//                           with an item in it.
+// Tuning from the level data (all optional): { cd: frames before the first attack }.
+// Everything is private to the block. rand() only in update code.
+// =====================================================================================================================
+{
+const Math = globalThis.Math;
+const S = M10.spr, put = M10.put, blit = M8.px.blit;
+const go = (e, s) => { e.state = s; e.st = 0; };
+const heroUp = () => { const p = G.p; return !!p && !p.dead && !p.hidden && !G.intro && G.winT <= 0; };
+const down = (e, cx, cy) => { if (L10.robotDown) L10.robotDown(e, cx, cy); };
+const onScreen = (e, m = 10) => e.x > G.cam.x + m && e.x < G.cam.x + W - m;
+// walk by v (signed) without walking off the screen; from outside it walks in (a robot the hero has left behind
+// does not ride along on the screen's edge: it hurries after him at its own pace and is dropped when it falls back)
+function walk(e, v) {
+  const cam = G.cam.x;
+  if (e.x > cam + W - 16) e.x -= Math.max(0.9, Math.abs(v));
+  else if (e.x < cam + 16) e.x += Math.max(0.9, Math.abs(v), e.lock ? 0 : 1.2);   // left behind: it hurries after the hero
+  else e.x = clamp(e.x + v, cam + 14, cam + W - 14);
+  e.y = groundAt(e.x);
+}
+// stunned by the train's whistle: stars round its head, nothing else happens
+function stunned(e) {
+  if (!(e.stun > 0)) return false;
+  e.stun--; e.y = groundAt(e.x);
+  if (e.state !== 'march' && e.state !== 'walk' && e.state !== 'drift') go(e, e.home);
+  return true;
+}
+function stars(e, h) {
+  if (!(e.stun > 0)) return;
+  for (let i = 0; i < 3; i++) { const a = G.t / 9 + i * 2.1; drawStar(Math.round(e.x + Math.cos(a) * 9), Math.round(e.y - h + Math.sin(a) * 3), 2, '#ffe066'); }
+}
+const bang = (e, h) => M8.bang(e.x, e.y - h, e.st);
+let beepAt = -99;
+const SFX = {
+  tick(k = 0) { if (G.t - beepAt < 5) return; beepAt = G.t; Snd.tone('square', 900 + k * 300, 900 + k * 300, 0.04, 0.035); },
+  lunge() { Snd.tone('sawtooth', 240, 620, 0.12, 0.05); },
+  wind() { Snd.tone('square', 300, 520, 0.05, 0.03); Snd.tone('square', 340, 560, 0.05, 0.03, 0.07); },
+  toss() { Snd.noise(0.1, 0.05, 2400); Snd.tone('triangle', 700, 380, 0.14, 0.04); },
+  puff() { Snd.noise(0.12, 0.06, 1600); },
+  drum(k) { Snd.noise(0.04, 0.05, k ? 1800 : 900); },
+  whirr(u) { Snd.tone('sawtooth', 180 + u * 500, 220 + u * 560, 0.07, 0.03); },
+  zip() { Snd.tone('sawtooth', 700, 1500, 0.2, 0.05); },
+  pop() { Snd.tone('square', 500, 1100, 0.07, 0.05); Snd.noise(0.08, 0.05, 3000); }
+};
+L10.SFX = SFX;
+function snowPuff(x, y, n = 8) {
+  for (let i = 0; i < n; i++) G.parts.push({ type: 'spark', x: x + rand(-4, 4), y: y + rand(-4, 4), vx: rand(-1.4, 1.4), vy: rand(-2, 0.4), g: 0.12, life: rand(12, 22), max: 22, size: i % 3 ? 1 : 2, c: i % 2 ? '#ffffff' : '#cfe0f6' });
+}
+L10.snowPuff = snowPuff;
+// a toy robot comes apart: a small bang, tin bits, its spring
+function scrap(e, cx, cy, b, pts, cols) {
+  boom(cx, cy, 0.7);
+  debris(cx, cy, 5, cols[0]); debris(cx, cy, 3, cols[1]); sparks(cx, cy, 5, '#e8b830');
+  addScore(pts, cx, b.y);
+  down(e, cx, cy);
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+ENEMY_TYPES.ticktock = {
+  hp: 2, melee: true, activateMargin: 20,
+  contact: e => e.state === 'lunge' && !(e.stun > 0) ? 'hurt' : 'none',
+  make(e, s) { e.cd = s.cd ?? 40; e.home = 'march'; go(e, 'march'); },
+  update(e) {
+    if (stunned(e)) return;
+    e.st++;
+    if (e.cd > 0) e.cd--;
+    const p = G.p, dx = p.x - e.x, ad = Math.abs(dx);
+    if (e.state === 'march') {
+      e.facing = dx < 0 ? -1 : 1;
+      walk(e, ad > 34 ? e.facing * 0.75 : 0);
+      if (heroUp() && e.cd <= 0 && ad < 66 && onScreen(e) && Math.abs(p.y - e.y) < 46) { go(e, 'warn'); SFX.tick(0); }
+    } else if (e.state === 'warn') {
+      e.y = groundAt(e.x);
+      if (e.st === 18) SFX.tick(1);
+      if (e.st >= 36) { go(e, 'lunge'); SFX.lunge(); }
+    } else if (e.state === 'lunge') {
+      e.x = clamp(e.x + e.facing * 3.4, G.cam.x + 12, G.cam.x + W - 12); e.y = groundAt(e.x);
+      if (e.st % 4 === 0) dust(e.x - e.facing * 6, e.y, 1, -e.facing);
+      if (e.st >= 16) go(e, 'rest');
+    } else {
+      e.y = groundAt(e.x);
+      if (e.st === 12) SFX.wind();
+      if (e.st >= 46) { go(e, 'march'); e.cd = 80 + Math.floor(rand(0, 40)); }
+    }
+  },
+  draw(e) {
+    const warn = e.state === 'warn' || e.state === 'lunge', step = e.state === 'march' ? Math.floor(e.t / 12) % 2 : e.state === 'lunge' ? 1 : 0;
+    FLASH = e.hitT > 0;
+    put(S.tick(warn, step, false), e.x + (e.state === 'warn' && e.st % 6 < 3 ? 1 : 0), e.y + 1, e.facing);
+    FLASH = false;
+    if (e.state === 'warn') bang(e, 44);
+    stars(e, 36);
+  },
+  box: e => ({ x: e.x - 8, y: e.y - 28, w: 16, h: 28 }),
+  onKill(e, cx, cy, b) { scrap(e, cx, cy, b, 100, ['#b82a34', '#f8e4bc']); }
+};
+
+// ---------------------------------------------------------------------------------------------------------------------
+ENEMY_TYPES.flurry = {
+  hp: 2, melee: true, contact: 'none', activateMargin: 20,
+  make(e, s) { e.cd = s.cd ?? 70; e.home = 'walk'; go(e, 'walk'); },
+  update(e) {
+    if (stunned(e)) return;
+    e.st++;
+    if (e.cd > 0) e.cd--;
+    const p = G.p, dx = p.x - e.x, ad = Math.abs(dx);
+    if (e.state === 'walk') {
+      e.facing = dx < 0 ? -1 : 1;
+      walk(e, ad > 170 ? e.facing * 0.6 : ad < 110 ? -e.facing * 0.5 : 0);
+      if (heroUp() && e.cd <= 0 && onScreen(e, 20) && ad > 60 && ad < 260) { go(e, 'warn'); SFX.tick(0); }
+    } else if (e.state === 'warn') {
+      e.y = groundAt(e.x);
+      if (e.st === 20) SFX.tick(1);
+      if (e.st >= 42) {
+        // one slow snowball, aimed at where the hero's chest is now
+        const x0 = e.x + e.facing * 13, y0 = e.y - 31, T = Math.max(40, Math.abs(p.x - x0) / 1.8), g = 0.008;
+        const ty = (p.dead ? e.y : p.y) - 18;
+        G.eb.push({ k: 'snowball10', x: x0, y: y0, vx: e.facing * 1.8, vy: (ty - y0) / T - g * T / 2, g, life: 300 });
+        SFX.toss(); go(e, 'thrown');
+      }
+    } else {
+      e.y = groundAt(e.x);
+      if (e.st >= 24) { go(e, 'walk'); e.cd = 150 + Math.floor(rand(0, 50)); }
+    }
+  },
+  draw(e) {
+    FLASH = e.hitT > 0;
+    put(S.flurry(e.state === 'warn' ? 1 : e.state === 'thrown' ? 2 : 0), e.x, e.y + 1, e.facing);
+    FLASH = false;
+    if (e.state === 'warn') bang(e, 50);
+    stars(e, 40);
+  },
+  box: e => ({ x: e.x - 9, y: e.y - 30, w: 18, h: 30 }),
+  onKill(e, cx, cy, b) { scrap(e, cx, cy, b, 150, ['#1c747c', '#b82a34']); }
+};
+EB_TYPES.snowball10 = {
+  r: 5, shootable: true,
+  draw(b) {
+    blit(S.snowball(), b.x, b.y);
+    ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.fillRect(Math.round(b.x - Math.sign(b.vx) * 8), Math.round(b.y), 2, 2); ctx.fillRect(Math.round(b.x - Math.sign(b.vx) * 13), Math.round(b.y + 1), 1, 1);
+  },
+  onGround(b) { snowPuff(b.x, groundAt(b.x) - 2, 6); },
+  onHit(b) { snowPuff(b.x, b.y, 8); SFX.puff(); }
+};
+
+// ---------------------------------------------------------------------------------------------------------------------
+const squad = e => G.enemies.filter(o => o.type === 'tindrummer' && !o.dead && o.active && o.sq === e.sq);
+ENEMY_TYPES.tindrummer = {
+  hp: 1, melee: true, activateMargin: 20,
+  contact: e => e.state === 'charge' && !(e.stun > 0) ? 'hurt' : 'none',
+  make(e, s) { e.i = s.i || 0; e.sq = s.sq ?? (s.side ? 'w' + s.side + ':' + Math.floor((s.d || 0) / 100) : 'r' + Math.round((s.x - e.i * 24) / 10)); e.cd = s.cd ?? 30; e.home = 'march'; go(e, 'march'); },
+  update(e) {
+    if (stunned(e)) return;
+    e.st++;
+    if (e.cd > 0) e.cd--;
+    const p = G.p, dx = p.x - e.x, ad = Math.abs(dx);
+    if (e.state === 'march') {
+      e.facing = dx < 0 ? -1 : 1;
+      walk(e, ad > 60 ? e.facing * 0.6 : 0);
+      if (heroUp() && e.cd <= 0 && ad < 130 && onScreen(e) && Math.abs(p.y - e.y) < 50) {
+        // the whole row plays the roll together and charges the same way
+        for (const o of squad(e)) if (o.state === 'march' && !(o.stun > 0) && Math.abs(o.x - e.x) < 90) { o.facing = e.facing; go(o, 'roll'); }
+      }
+    } else if (e.state === 'roll') {
+      e.y = groundAt(e.x);
+      if (e.st % 5 === 0) SFX.drum(e.st % 10 === 0);
+      if (e.st >= 50) { go(e, 'charge'); if (e.i === 0) SFX.lunge(); }
+    } else if (e.state === 'charge') {
+      const nx = e.x + e.facing * 2.6;
+      if (nx < G.cam.x + 12 || nx > G.cam.x + W - 12 || e.st >= 58) go(e, 'rest');
+      else { e.x = nx; if (e.st % 5 === 0) dust(e.x - e.facing * 5, groundAt(e.x), 1, -e.facing); }
+      e.y = groundAt(e.x);
+    } else {
+      e.y = groundAt(e.x);
+      if (e.st >= 70) { go(e, 'march'); e.cd = 60; }
+    }
+  },
+  draw(e) {
+    const pose = e.state === 'roll' ? 2 : e.state === 'charge' ? 3 : e.state === 'march' ? Math.floor(e.t / 10) % 2 : 0;
+    FLASH = e.hitT > 0;
+    put(S.drummer(pose), e.x, e.y + 1 - (e.state === 'roll' && e.st % 10 < 5 ? 1 : 0), e.facing);
+    FLASH = false;
+    if (e.state === 'roll') bang(e, 54);
+    stars(e, 46);
+  },
+  box: e => ({ x: e.x - 6, y: e.y - 30, w: 12, h: 30 }),
+  onKill(e, cx, cy, b) { scrap(e, cx, cy, b, 150, ['#b82a34', '#2a48a8']); }
+};
+
+// ---------------------------------------------------------------------------------------------------------------------
+ENEMY_TYPES.whirly = {
+  hp: 2, melee: true, activateMargin: 20,
+  contact: e => e.state === 'zip' && !(e.stun > 0) ? 'hurt' : 'none',
+  make(e, s) { e.cd = s.cd ?? 20; e.home = 'drift'; go(e, 'drift'); },
+  update(e) {
+    if (stunned(e)) return;
+    e.st++;
+    if (e.cd > 0) e.cd--;
+    const p = G.p, dx = p.x - e.x, ad = Math.abs(dx);
+    if (e.state === 'drift') {
+      e.facing = dx < 0 ? -1 : 1;
+      walk(e, ad > 150 ? e.facing * 0.5 : 0);
+      if (heroUp() && e.cd <= 0 && ad < 190 && ad > 40 && onScreen(e) && Math.abs(p.y - e.y) < 60) go(e, 'warn');
+    } else if (e.state === 'warn') {
+      e.y = groundAt(e.x);
+      if (e.st % 6 === 0) { SFX.whirr(e.st / 40); sparks(e.x, e.y - 2, 2, '#ffe066'); }
+      if (e.st >= 40) { go(e, 'zip'); SFX.zip(); }
+    } else if (e.state === 'zip') {
+      const nx = e.x + e.facing * 3.2;
+      if (nx < G.cam.x + 14 || nx > G.cam.x + W - 14 || e.st >= 80) go(e, 'rest');
+      else { e.x = nx; if (e.st % 3 === 0) sparks(e.x - e.facing * 8, groundAt(e.x) - 1, 1, '#fff6c0'); }
+      e.y = groundAt(e.x);
+    } else {
+      e.y = groundAt(e.x);
+      if (e.st >= 80) { go(e, 'drift'); e.cd = 40; }
+    }
+  },
+  draw(e) {
+    const fast = e.state === 'zip' || e.state === 'warn', fr = Math.floor(e.t / (fast ? 2 : e.state === 'rest' ? 10 : 5)) % 2;
+    const wob = e.state === 'warn' ? Math.round(Math.sin(e.st * 0.9) * (1 + e.st / 20)) : 0;
+    FLASH = e.hitT > 0;
+    put(S.whirly(e.state === 'warn' || e.state === 'zip', fr), e.x + wob, e.y + 1, e.facing);
+    FLASH = false;
+    if (e.state === 'warn') bang(e, 40);
+    stars(e, 34);
+  },
+  box: e => ({ x: e.x - 10, y: e.y - 22, w: 20, h: 22 }),
+  onKill(e, cx, cy, b) { scrap(e, cx, cy, b, 150, ['#30a09c', '#ffe066']); }
+};
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The sled run's two. Both stand on the moving slope (their y follows the ground every frame) and both are gone as soon
+// as the sled has passed them: nothing may wait behind a sled that cannot turn round.
+function passed(e) { const p = G.p; return !!p && !p.dead && e.x < p.x - 34; }
+ENEMY_TYPES.skitock = {
+  hp: 2, contact: 'hurt', activateMargin: 30,
+  make(e) { e.facing = 1; },
+  update(e) {
+    e.facing = 1;
+    e.x += 1.6; e.y = groundAt(e.x);
+    if (e.t % 6 === 0) G.parts.push({ type: 'spark', x: e.x - 12, y: e.y - 1, vx: -0.8, vy: -0.5, g: 0.1, life: 10, max: 10, size: 1, c: '#ffffff' });
+    if (passed(e) || e.x > L10.S1 - 30) { snowPuff(e.x, e.y - 10, 8); e.dead = true; }
+  },
+  draw(e) { FLASH = e.hitT > 0; put(S.tick(false, Math.floor(e.t / 20) % 2, true), e.x, e.y + 1, 1); FLASH = false; },
+  box: e => ({ x: e.x - 8, y: e.y - 28, w: 16, h: 28 }),
+  onKill(e, cx, cy, b) { scrap(e, cx, cy, b, 100, ['#b82a34', '#78a4ec']); }
+};
+ENEMY_TYPES.snowman10 = {
+  hp: 2, contact: 'none', activateMargin: 30,
+  update(e) { e.y = groundAt(e.x); if (passed(e)) e.dead = true; },
+  draw(e) { FLASH = e.hitT > 0; blit(S.snowman(), e.x, e.y + 2); FLASH = false; },
+  box: e => ({ x: e.x - 10, y: e.y - 38, w: 20, h: 38 }),
+  onKill(e, cx, cy, b) { snowPuff(cx, cy, 16); snowPuff(cx, cy + 10, 10); SFX.puff(); addScore(50, cx, b.y); }
+};
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The pets. Tied: the present with the pet looking out (it wriggles). Freed: the wrapping flies off, the pet hops for
+// joy, then runs home to the left (or into the toy train's wagon while the hero rides the train: level10_rides.js).
+// ---------------------------------------------------------------------------------------------------------------------
+const THANKS = ['WOOF!', 'MEOW!', 'HOP HOP!'];
+POW_KINDS.giftpet = {
+  thanks: 'THANK YOU!',
+  draw(o) {
+    const k = o.id % 3, x = Math.round(o.x), y = Math.round(o.y);
+    if (o.state === 'tied') {
+      const wr = o.t % 130 < 16 ? (o.t % 4 < 2 ? -1 : 1) : 0;
+      blit(S.gift(k, false), x + wr, y + 1);
+      if (o.t % 260 < 110 && x > G.cam.x + 20 && x < G.cam.x + W - 20) M8.bubble(x, y - 40, 'HELP!');
+    } else if (o.state === 'run') put(S.pet(k, Math.floor(o.t / 5) % 2), x, y + 1, -1);
+    else { blit(S.gift(k, true), x + 14, y + 1); put(S.pet(k, 0), x - 2, y + 1 - Math.round(Math.abs(Math.sin(o.t * 0.26)) * 9), o.t % 40 < 20 ? -1 : 1); }
+  },
+  box: o => ({ x: o.x - 11, y: o.y - 26, w: 22, h: 26 }),
+  onFree(o) {
+    const k = o.id % 3, t = G.texts.find(q => q.s === 'THANK YOU!' && q.x === o.x);
+    if (t) t.s = THANKS[k];
+    debris(o.x, o.y - 12, 6, ['#e24a40', '#4470d0', '#6e42b0'][k]); sparks(o.x, o.y - 18, 6, '#ffe066');
+    if (k === 0) { Snd.tone('square', 520, 760, 0.07, 0.08); Snd.tone('square', 520, 760, 0.07, 0.08, 0.12); }
+    else if (k === 1) Snd.tone('triangle', 900, 1300, 0.22, 0.07);
+    else { Snd.tone('sine', 700, 1000, 0.06, 0.07); Snd.tone('sine', 800, 1100, 0.06, 0.07, 0.1); Snd.tone('sine', 900, 1200, 0.06, 0.07, 0.2); }
+  },
+  run(o) { if (!(L10.rail && L10.rail.petRun(o))) { o.x -= 2.2; o.y = groundAt(o.x); } }
+};
+
+// A parcel with something in it (two pistol shots, a knife's worth, or a blast)
+PROP_TYPES.giftbox10 = {
+  make(o) { o.hp = 2; o.v = Math.round(o.x / 7) % 5; },
+  box: o => ({ x: o.x - 9, y: o.y - 22, w: 18, h: 22 }),
+  hit(o, d) {
+    if (!propHurt(o, d)) return;
+    o.dead = true;
+    debris(o.x, o.y - 10, 7, ['#e24a40', '#30a09c', '#4470d0', '#e8b830', '#6e42b0'][o.v]); sparks(o.x, o.y - 12, 5, '#fff3d6');
+    SFX.pop(); addScore(50, o.x, o.y - 24);
+    if (o.item) dropItem(o.item, o.x, o.y - 12, 0);
+  },
+  draw(o) { blit(S.present(o.v), o.x, o.y + 1); }
+};
+}
+</script>
+<script>
+// ---- src/level10_rides.js ----
+'use strict';
+var L10 = L10 || {};
+// =====================================================================================================================
+// Mission 10 (WINTER TOY WORKS): the three rides and what belongs to them.
+//
+//   RIDES.sled        THE SLED RUN (world x L10.S0 .. L10.S1). The hero is put on it by itself wherever he is in the run
+//                     without a ride (the start at the hilltop, a new life, a continue, a devStart), and it cannot be
+//                     left. Speed 3.2 (Right 3.8, Left 2.4). Z jumps, Down ducks, X fires along the slope. No armour:
+//                     a hit takes a heart, with mercy frames. L10.run owns the run: the avalanche behind the sled, the
+//                     rocks (jump), the low log gates (duck), the ramps, the stars and hearts, and its little HUD.
+//                     Snowmen and skiing Tick-Tocks are ordinary enemies (level10_enemies.js).
+//   The avalanche     follows at 3.3 and never falls further back than the screen's left edge. If it reaches the sled:
+//                     one heart, then it throws the sled forward and drops back. It waits while the hero is down.
+//   RIDES.toytrain    THE SHRINKING ROOM's train on its rail (RAIL0 .. RAIL1). Armour 5, speed 2.6 (back 1.4), a cork
+//                     cannon (damage 2, low), C: the steam whistle stuns every toy robot on screen for 2 seconds (it
+//                     takes 6 seconds to build steam again). It knocks down a toy robot it runs into. Down+Z gets
+//                     out (the train waits, PROP toytrain). Freed pets ride in the wagon. At the buffer the hero is
+//                     put down and the train stays (PROP trainend, which cannot be boarded).
+//   RIDES.paperplane  from the shelf (PROP planeperch): glides right and down, Up holds it up, Down dives, X fires
+//                     forward and down. Balloons give points. It comes down by itself before the hall; a hit folds
+//                     the plane and the hero drops unhurt.
+// Everything is private to the block except L10.run and L10.rail. rand() only in update code.
+// =====================================================================================================================
+{
+const Math = globalThis.Math;
+const S = M10.spr, blit = M8.px.blit;
+const { S0, S1, K, RAIL0, RAIL1 } = L10;
+const FLOOR = GROUND, TILT = Math.atan(K);
+const TOYS = { ticktock: 1, flurry: 1, tindrummer: 1, whirly: 1 };
+const puff = (x, y, n) => L10.snowPuff(x, y, n);
+
+// ---------------------------------------------------------------------------------------------------------------------
+// THE SLED RUN: what stands on it
+// ---------------------------------------------------------------------------------------------------------------------
+const OBS = [
+  { k: 'rock', x: 2620, sign: 'JUMP' }, { k: 'gate', x: 3040, sign: 'DUCK' }, { k: 'ramp', x: 3260 },
+  { k: 'rock', x: 3840 }, { k: 'rock', x: 3990 }, { k: 'gate', x: 4330, sign: 'DUCK' }, { k: 'ramp', x: 4560 }, { k: 'rock', x: 4900 }
+];
+const arc = x0 => [8, 16, 24, 32, 40].map(t => ({ k: 'star', x: x0 + 44 + 3.3 * t, h: 5.6 * t - 0.11 * t * t + 10 }));
+const PICKS = [
+  { k: 'star', x: 2340, h: 12 }, { k: 'star', x: 2380, h: 12 }, { k: 'star', x: 2420, h: 12 },
+  ...arc(3260), { k: 'heart', x: 3620, h: 12 }, { k: 'star', x: 3915, h: 12 }, ...arc(4560), { k: 'heart', x: 4760, h: 12 },
+  { k: 'star', x: 5040, h: 12 }, { k: 'star', x: 5080, h: 12 }
+];
+L10.level.spawns.push(
+  { t: 'snowman10', x: 2850 }, { t: 'skitock', x: 3330 }, { t: 'snowman10', x: 4090 }, { t: 'snowman10', x: 4160 },
+  { t: 'skitock', x: 4380 }, { t: 'snowman10', x: 4740 }
+);
+L10.level.spawns.sort((a, b) => a.x - b.x);
+
+const RUN = { started: false, done: false, av: { x: 0, pause: 0 }, obs: [], picks: [], sledX: 0, sledV: 0, whee: 0 };
+const riding = () => { const p = G.p; return p && !p.dead && p.ride && p.ride.type === 'sled' ? p.ride : null; };
+
+function board(p) {
+  const gy = groundAt(p.x), jy = Math.max(0, gy - p.y);
+  if (!boardRide(p, { type: 'sled', v: RUN.started ? 3.2 : 0.6, jy, vy: 0, cd: 0, slow: 0, boost: 0, duck: false })) return;
+  if (!RUN.started) {
+    RUN.started = true; RUN.av.x = p.x - 236; RUN.av.pause = 0;
+    Snd.noise(1.2, 0.12, 240);
+    L10.tip('aval', 'OUTRUN THE AVALANCHE!  Z: JUMP  DOWN: DUCK', 230);
+    say('Avalanche!', 1.1, 1.1);
+  } else { RUN.av.x = Math.min(RUN.av.x, p.x - 170); RUN.av.pause = 60; }
+}
+function hitThing(p, r, o) {
+  o.done = true;
+  hurtPlayer();
+  r.slow = Math.max(r.slow, 30);
+  G.shake = Math.max(G.shake, 3);
+  if (o.k === 'rock') { debris(o.x, p.y - 4, 5, '#7882a4'); puff(o.x, p.y - 6, 8); if (r.jy <= 0) { r.jy = 0.01; r.vy = 2.6; } }
+  else debris(p.x + 6, p.y - 30, 6, '#8c562e');
+  Snd.noise(0.12, 0.1, 700);
+}
+
+L10.run = {
+  active: () => RUN.started && !RUN.done,
+  load(cp) {
+    RUN.started = false; RUN.done = cp > S1 - 480; RUN.av.x = S0 - 400; RUN.av.pause = 0; RUN.whee = 0;
+    RUN.obs = OBS.map(o => ({ ...o, done: false })); RUN.picks = PICKS.map(o => ({ ...o, got: false }));
+    RUN.sledX = RUN.done ? S1 + 34 : S0 - 30; RUN.sledV = 0;
+    if (RUN.done) RUN.av.x = S1 - 150;
+  },
+  // before the hero moves: whoever stands in the run without a ride is put on the sled
+  before() {
+    const p = G.p;
+    if (!L10.inM10() || !p || p.dead || p.ride || G.intro || RUN.done) return;
+    if (p.x >= S0 - 30 && p.x < S1 - 40) board(p);
+  },
+  update() {
+    const p = G.p, av = RUN.av;
+    // things lying on the slope keep to it as it moves
+    for (const it of G.items) if (it.onGround && it.x > S0 && it.x < S1 + 20) it.y = groundAt(it.x);
+    if (RUN.done) { if (av.x < S1 - 150) av.x += 2.4; if (RUN.sledV > 0.05) { RUN.sledX += RUN.sledV; RUN.sledV *= 0.95; } return; }
+    const r = riding();
+    if (!RUN.started || !r) return;
+    // the avalanche
+    const gap = p.x - av.x;
+    let v = gap > 190 ? Math.max(3.3, r.v + 0.3) : 3.3;
+    if (av.pause > 0) { av.pause--; v = Math.min(v, 1.2); }
+    av.x += v;
+    if (G.t % 22 === 0) Snd.noise(0.3, 0.03 + clamp((200 - gap) / 200, 0, 1) * 0.05, 220);
+    if (p.x - av.x < 26) {
+      hurtPlayer();
+      r.boost = 50; r.slow = 0; av.pause = 70;
+      G.shake = Math.max(G.shake, 5);
+      puff(p.x - 10, p.y - 12, 18);
+      G.texts.push({ x: p.x, y: p.y - 44, s: 'WHOOSH!', t: 60, c: '#ffffff' });
+      Snd.noise(0.5, 0.14, 500);
+    }
+    // rocks, gates, ramps
+    for (const o of RUN.obs) {
+      const dx = p.x - o.x;
+      if (o.k === 'ramp') {
+        if (dx > 0 && dx < 44) { const u = dx / 44; if (r.jy <= 22 * u * u + 3 && r.vy <= 0.5) { r.jy = 22 * u * u; r.vy = 0; } }
+        if (!o.done && dx >= 40 && r.jy < 34) { o.done = true; r.vy = 5.6; r.jy = Math.max(r.jy, 20); RUN.whee = 50; Snd.tone('triangle', 400, 1200, 0.3, 0.06); G.texts.push({ x: p.x, y: p.y - 50, s: 'WHEEE!', t: 50, c: '#ffe066' }); }
+        continue;
+      }
+      if (o.done) continue;
+      if (dx > 40) { o.done = true; continue; }
+      if (o.k === 'rock' && Math.abs(dx) < 15 && r.jy < 11) hitThing(p, r, o);
+      else if (o.k === 'gate' && Math.abs(dx) < 14 && r.jy + (r.duck ? 18 : 31) > 27 && r.jy < 41) hitThing(p, r, o);
+    }
+    // a snowman in the way: through it, slower, no heart lost
+    for (const e of G.enemies) if (e.type === 'snowman10' && e.active && !e.dead && Math.abs(p.x - e.x) < 15 && r.jy < 30) {
+      e.dead = true; puff(e.x, e.y - 16, 22); r.slow = Math.max(r.slow, 40);
+      G.texts.push({ x: e.x, y: e.y - 44, s: 'OOF!', t: 40, c: '#ffffff' }); Snd.noise(0.16, 0.09, 900);
+    }
+    for (const q of RUN.picks) {
+      if (q.got || Math.abs(p.x - q.x) > 18 || Math.abs(r.jy + 12 - q.h) > 24) continue;
+      q.got = true; Snd.pickup();
+      if (q.k === 'heart') { if (p.hearts < 3) { p.hearts++; G.texts.push({ x: q.x, y: p.y - 30, s: '+1 HEART', t: 70, c: '#ff8a9a' }); } else addScore(500, q.x, p.y - 26); }
+      else addScore(200, q.x, p.y - 26);
+    }
+    if (RUN.whee > 0) RUN.whee--;
+  },
+  // world space, behind everybody: the things on the slope, and the sled when nobody sits on it
+  drawBehind(cx) {
+    if (cx + W < S0 - 60 || cx > S1 + 80) return;
+    for (const o of RUN.obs) {
+      if (o.x < cx - 80 || o.x > cx + W + 120) continue;
+      const gy = groundAt(o.x);
+      if (o.sign) { const sx = o.x - 86, sy = groundAt(sx); blit(S.board(), sx, sy + 1); text(o.sign, sx + 1, sy - 30, '#2e1a14', 1, 'center', null); }
+      if (o.k === 'rock') blit(S.rock(), o.x, gy + 3);
+      else if (o.k === 'gate') blit(S.gate(), o.x, gy + 2);
+      else blit(S.rampUp(), o.x, gy + 2);
+    }
+    for (const q of RUN.picks) {
+      if (q.got || q.x < cx - 20 || q.x > cx + W + 20) continue;
+      const y = groundAt(q.x) - q.h + Math.round(Math.sin(G.t / 10 + q.x) * 2);
+      if (q.k === 'heart') drawHeart(Math.round(q.x) - 7, y - 6, 2, true); else blit(S.star(), q.x, y);
+    }
+    if (!riding()) { const x = RUN.sledX; if (x > cx - 40 && x < cx + W + 40 && (!RUN.started || RUN.done)) { blit(S.sled(), x, groundAt(x)); if (!RUN.started && !RUN.done && Math.floor(G.t / 20) % 2) arrow(x, groundAt(x) - 30); } }
+  },
+  // screen space, in front of everybody: the avalanche's rolling face
+  drawFront(cx) {
+    if (!RUN.started) return;
+    const sx = RUN.av.x - cx;
+    if (sx < -60 || sx > W + 160) return;
+    const bob = Math.round(Math.sin(G.t / 7) * 2), img = L10.avalImg().img;
+    if (sx > L10.AVAL_W - 40) { ctx.fillStyle = '#cfe0f6'; ctx.fillRect(0, 0, Math.ceil(sx - L10.AVAL_W + 46), H); }
+    ctx.drawImage(img, Math.round(sx - L10.AVAL_W + 44), bob - 2);
+    for (let i = 0; i < 22; i++) {
+      const y = 30 + hsh(i * 5.7) * 236, x = sx + 6 - (y - 150) * 0.2 + hsh(i * 3.1 + Math.floor(G.t / 4)) * 30;
+      ctx.fillStyle = i % 2 ? '#ffffff' : '#cfe0f6'; const s = 1 + (i % 4); ctx.fillRect(Math.round(x), Math.round(y + bob), s, s);
+    }
+    if (!RUN.done && sx > 0 && sx < 120 && riding()) M8.bang(sx + 36, 96);
+  },
+  drawOverlay() {},
+  // the run's HUD: how far down the slope the sled is, and the avalanche behind it
+  hud() {
+    if (!RUN.started || RUN.done || G.state !== 'play' && G.state !== 'pause') return;
+    const p = G.p, x0 = 150, w = 180, y = 40, u = v => clamp((v - S0) / (S1 - S0), 0, 1);
+    ctx.fillStyle = 'rgba(8,10,20,0.6)'; ctx.fillRect(x0 - 6, y - 5, w + 12, 13);
+    ctx.fillStyle = '#3a4270'; ctx.fillRect(x0, y, w, 3);
+    ctx.fillStyle = '#eef6ff'; ctx.fillRect(x0, y - 1, Math.round(u(RUN.av.x + 20) * w), 5);
+    ctx.fillStyle = '#ffcf5a'; ctx.fillRect(x0 + w - 2, y - 3, 2, 9);
+    if (p) { const hx = x0 + Math.round(u(p.x) * w); ctx.fillStyle = '#1a1a26'; ctx.fillRect(hx - 3, y - 4, 7, 9); ctx.fillStyle = '#e24a40'; ctx.fillRect(hx - 2, y - 3, 5, 7); }
+  },
+  state: RUN
+};
+function arrow(x, y) {
+  x = Math.round(x); y = Math.round(y);
+  ctx.fillStyle = '#1a1a26'; ctx.fillRect(x - 3, y - 9, 7, 7); ctx.fillRect(x - 6, y - 3, 13, 3); ctx.fillRect(x - 4, y, 9, 2); ctx.fillRect(x - 2, y + 2, 5, 2);
+  ctx.fillStyle = '#ffe066'; ctx.fillRect(x - 2, y - 8, 5, 6); ctx.fillRect(x - 5, y - 2, 11, 2); ctx.fillRect(x - 3, y, 7, 2); ctx.fillRect(x - 1, y + 2, 3, 1);
+}
+
+RIDES.sled = {
+  help: 'Z: JUMP   DOWN: DUCK   X: FIRE   RIGHT: FASTER',
+  update(p, r) {
+    const R = ctl('right') && !ctl('left'), L = ctl('left') && !ctl('right');
+    const tgt = r.boost > 0 ? 4.6 : (R ? 3.8 : L ? 2.4 : 3.2) * (r.slow > 0 ? 0.5 : 1);
+    r.v += (tgt - r.v) * (r.boost > 0 ? 0.3 : 0.08);
+    if (r.boost > 0) r.boost--;
+    if (r.slow > 0) r.slow--;
+    p.x += r.v; p.facing = 1; p.vx = 0;
+    const jump = ctlTap('jump'), onG = r.jy <= 0;
+    r.duck = ctl('down') && onG && !jump;
+    if (jump && onG) { r.vy = 4.6; r.jy = 0.01; Snd.jump(); }
+    if (r.jy > 0) {
+      if (!ctl('jump') && r.vy > 2.4 && RUN.whee <= 0) r.vy = 2.4;
+      r.jy += r.vy; r.vy -= 0.22;
+      if (r.jy <= 0) { r.jy = 0; r.vy = 0; puff(p.x, p.y, 6); }
+    }
+    // the slope for the camera's next place, so that the sled, the robots and the picture agree this frame
+    L10.syncSlope(L10.camAfter(p.x));
+    p.y = groundAt(p.x) - r.jy; p.onGround = r.jy <= 0; p.onPlat = null; p.crouch = false;
+    if (r.jy <= 0 && G.t % 3 === 0) G.parts.push({ type: 'spark', x: p.x - 18, y: p.y - 1, vx: -rand(0.6, 1.6), vy: -rand(0.4, 1.6), g: 0.1, life: rand(10, 18), max: 18, size: G.t % 2 ? 1 : 2, c: G.t % 2 ? '#ffffff' : '#cfe0f6' });
+    if (r.cd > 0) r.cd--;
+    if (p.muzzle > 0) p.muzzle--;
+    if (ctl('fire') && r.cd <= 0 && !r.duck) {
+      r.cd = 9; p.muzzle = 4;
+      G.pb.push({ x: p.x + 14, y: p.y - 15, vx: 7.5, vy: (7.5 - r.v) * K, dmg: 1, life: 70 });
+      Snd.shoot();
+    }
+    if (p.x >= S1 - 24) {                                   // the valley floor: off the sled, which slides on a little
+      RUN.done = true; RUN.sledX = p.x + 8; RUN.sledV = r.v;
+      exitRide(p, false);
+      G.texts.push({ x: p.x, y: p.y - 50, s: 'MADE IT!', t: 90, c: '#ffe066' });
+      addScore(1000, p.x, p.y - 36);
+      Snd.tone('triangle', 500, 1000, 0.25, 0.07);
+    }
+  },
+  box: (p, r) => r.duck ? { x: p.x - 11, y: p.y - 18, w: 24, h: 18 } : { x: p.x - 11, y: p.y - 31, w: 24, h: 31 },
+  draw(p, r) {
+    const x = Math.round(p.x), y = Math.round(p.y), show = !(p.inv > 0 && Math.floor(p.inv / 3) % 2);
+    ctx.save(); ctx.translate(x, y); ctx.rotate(TILT + (r.jy > 0 ? -r.vy * 0.03 : 0));
+    if (show) {
+      ctx.save(); ctx.beginPath(); ctx.rect(-30, -60, 60, 52); ctx.clip();
+      drawHero(HEROES[G.hero], -3, r.duck ? 5 : -7, 1, { pose: 'crouch', t: p.t, aim: 'fwd', weapon: p.weapon, muzzle: r.duck ? 0 : p.muzzle });
+      ctx.restore();
+    }
+    blit(S.sled(), 0, 0);
+    ctx.restore();
+  },
+  hurt(p, r) {
+    p.hearts--;
+    G.shake = Math.max(G.shake, 4);
+    if (p.hearts <= 0) {
+      exitRide(p, false);
+      p.dead = 1; p.vy = -4.5; p.vx = 0.8; p.rot = 0; p.knife = 0; p.muzzle = 0;
+      RUN.sledX = p.x; RUN.sledV = 0;
+      Snd.die();
+    } else { p.inv = 110; Snd.hurt(); }
+  },
+  hud() {
+    text('SLED', 131, 8, '#ffe066');
+    text('Z JUMP', 131, 20, '#ffffff');
+    R(180, 22, 5, 2, '#ffffff'); R(181, 24, 3, 1, '#ffffff'); R(182, 25, 1, 1, '#ffffff'); R(182, 19, 1, 3, '#ffffff');   // a down arrow
+    text('DUCK', 189, 20, '#ffffff');
+  }
+};
+
+// ---------------------------------------------------------------------------------------------------------------------
+// THE TOY TRAIN
+// ---------------------------------------------------------------------------------------------------------------------
+const RAIL = { pets: [], balloons: [], popped: 0 };
+const END_X = RAIL1 - 38;
+function drawTrain(x, y, r, hero) {
+  x = Math.round(x); y = Math.round(y);
+  const pets = r.pets || [];
+  for (let i = 0; i < Math.min(3, pets.length); i++) M10.put(S.pet(pets[i], 0), x - 62 + i * 11, y - 16 - (Math.floor(G.t / 12 + i) % 2), 1);
+  blit(S.wagon(), x - 52, y);
+  // the cab: dark inside, the driver's head at its window
+  ctx.fillStyle = '#2a1830'; ctx.fillRect(x - 22, y - 34, 14, 14);
+  if (hero) { ctx.save(); ctx.beginPath(); ctx.rect(x - 22, y - 34, 14, 14); ctx.clip(); drawHero(HEROES[G.hero], x - 16, y - 1, 1, { pose: 'idle', t: 0, aim: 'fwd', weapon: 'pistol' }); ctx.restore(); }
+  blit(S.loco(), x, y);
+}
+function steam(x, y, n) {
+  for (let i = 0; i < n; i++) G.parts.push({ type: 'smoke', x: x + rand(-3, 3), y, vx: rand(-0.5, 0.5), vy: -rand(0.8, 1.8), life: rand(20, 34), max: 34, size: rand(2, 4) });
+}
+function parkTrain(x, r, end) {
+  G.props.push({ k: end ? 'trainend' : 'toytrain', x, y: FLOOR, hitT: 0, dead: false, hp: r.hp, pets: r.pets, wh: r.wh });
+}
+RIDES.toytrain = {
+  help: 'X: CORKS   C: WHISTLE   DOWN+Z: GET OUT',
+  update(p, r) {
+    const mv = ctl('right') && !ctl('left') ? 1 : ctl('left') && !ctl('right') ? -1 : 0;
+    r.v += ((mv > 0 ? 2.6 : mv < 0 ? -1.4 : 0) - r.v) * 0.1;
+    if (Math.abs(r.v) < 0.03) r.v = 0;
+    p.x = clamp(p.x + r.v, RAIL0 - 8, END_X + 1); p.y = FLOOR; p.facing = 1; p.vx = 0; p.onGround = true; p.onPlat = null;
+    r.t++;
+    if (r.t % (Math.abs(r.v) > 1 ? 7 : 22) === 0) steam(p.x + 14, p.y - 44, 1);
+    if (Math.abs(r.v) > 0.6 && r.t % 9 === 0) Snd.noise(0.03, 0.025, 1200);
+    if (r.cd > 0) r.cd--;
+    if (r.wh > 0) r.wh--;
+    if (ctl('fire') && r.cd <= 0) {
+      r.cd = 14;
+      G.pb.push({ x: p.x + 34, y: p.y - 14, vx: 6.5, vy: 0, dmg: 2, life: 60, draw: b => blit(S.cork(), b.x, b.y) });
+      Snd.tone('square', 260, 120, 0.06, 0.08); Snd.noise(0.05, 0.06, 2000);
+    }
+    if (ctlTap('bomb') && r.wh <= 0) {
+      r.wh = 360;
+      let n = 0;
+      for (const e of G.enemies) if (TOYS[e.type] && e.active && !e.dead && e.x > G.cam.x - 10 && e.x < G.cam.x + W + 10) { e.stun = 120; n++; }
+      steam(p.x + 4, p.y - 44, 10);
+      Snd.tone('sine', 1250, 1180, 0.22, 0.09); Snd.tone('sine', 1250, 1180, 0.4, 0.09, 0.28);
+      G.texts.push({ x: p.x, y: p.y - 66, s: 'TOOT TOOT!', t: 70, c: '#ffe066' });
+    }
+    // a toy robot in the way of a rolling train is knocked down
+    if (Math.abs(r.v) > 1) {
+      const b = this.box(p, r);
+      for (const e of G.enemies) {
+        if (!TOYS[e.type] || !e.active || e.dead || (e.ramT && G.t - e.ramT < 24) || !overlap(b, ebox(e))) continue;
+        e.ramT = G.t; damageEnemy(e, 2); sparks(e.x, e.y - 14, 5); Snd.clank();
+      }
+    }
+    if (p.x >= END_X) {                                           // the buffer: the end of the line
+      parkTrain(END_X, r, true);
+      exitRide(p, false); p.x = END_X + 20;
+      G.texts.push({ x: END_X, y: FLOOR - 70, s: 'END OF THE LINE!', t: 110, c: '#ffe066' });
+      Snd.tone('sine', 1250, 1180, 0.3, 0.08); steam(END_X + 14, FLOOR - 44, 8);
+      return;
+    }
+    if (ctlTap('jump') && ctl('down')) { parkTrain(p.x, r, false); exitRide(p, false); }
+  },
+  box: p => ({ x: p.x - 28, y: p.y - 40, w: 62, h: 40 }),
+  draw(p, r) { drawTrain(p.x, p.y, r, !(p.inv > 0 && Math.floor(p.inv / 3) % 2)); },
+  hurt(p, r) {
+    if (--r.hp <= 0) {
+      const x = p.x;
+      exitRide(p, true);
+      boom(x, FLOOR - 20, 1); debris(x, FLOOR - 20, 8, '#30a09c'); debris(x - 50, FLOOR - 12, 5, '#4470d0');
+      G.texts.push({ x, y: FLOOR - 60, s: 'THE TRAIN IS BROKEN!', t: 100, c: '#ff8a80' });
+    } else { p.inv = 60; Snd.clank(); G.shake = Math.max(G.shake, 2); }
+  },
+  hud(r) {
+    text('TRAIN', 131, 8, '#ffe066');
+    for (let i = 0; i < 5; i++) R(172 + i * 9, 9, 7, 5, i < r.hp ? '#8be0a8' : '#3a3a4a');
+    text('C', 131, 20, r.wh > 0 ? '#8a93b0' : '#ffffff');
+    R(141, 21, 60, 5, '#3a3a4a'); R(141, 21, Math.round(60 * (1 - r.wh / 360)), 5, r.wh > 0 ? '#8a93b0' : '#8be0f0');
+  }
+};
+PROP_TYPES.toytrain = {
+  make(o) { if (o.hp == null) o.hp = 5; if (!o.pets) o.pets = []; o.t = 0; },
+  box: () => null, hit() {},
+  update(o) {
+    const p = G.p; o.t++;
+    if (p.dead || p.ride || !p.onGround || p.onPlat || Math.abs(p.x - (o.x - 12)) > 26 || Math.abs(p.y - o.y) > 6) return;
+    if (!boardRide(p, { type: 'toytrain', hp: o.hp, pets: o.pets, cd: 10, wh: o.wh || 0, v: 0, t: 0 })) return;
+    p.x = o.x; p.y = FLOOR; o.dead = true;
+    Snd.tone('sine', 1250, 1180, 0.16, 0.07);
+    L10.tip('trainkeys', 'X: CORKS   C: WHISTLE STUNS THE TOYS!', 220);
+  },
+  draw(o) { drawTrain(o.x, o.y, o, false); if (Math.floor(G.t / 20) % 2) arrow(o.x - 15, o.y - 50); }
+};
+PROP_TYPES.trainend = { box: () => null, hit() {}, draw(o) { drawTrain(o.x, o.y, o, false); } };
+
+// ---------------------------------------------------------------------------------------------------------------------
+// THE PAPER PLANE
+// ---------------------------------------------------------------------------------------------------------------------
+const PERCH_X = 7096, PERCH_Y = 112, DOWN_X = 8000;
+const BALLOONS = [[7240, 120], [7330, 142], [7420, 150], [7510, 128], [7600, 168], [7700, 150], [7800, 186], [7900, 160]];
+function drawPlane(x, y, a) { ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.rotate(a); blit(S.plane(), 0, 0); ctx.restore(); }
+RIDES.paperplane = {
+  help: 'UP: STAY UP   DOWN: DIVE   X: FIRE',
+  update(p, r) {
+    r.t++;
+    const tv = p.x > DOWN_X ? 1.4 : ctl('up') || ctl('jump') ? 0.12 : ctl('down') ? 1.3 : 0.42;
+    r.vy += (tv - r.vy) * 0.08;
+    p.x += 2.5; p.y = Math.max(44, p.y + r.vy); p.facing = 1; p.vx = 0; p.onGround = false; p.onPlat = null;
+    if (r.cd > 0) r.cd--;
+    if (p.muzzle > 0) p.muzzle--;
+    if (ctl('fire') && r.cd <= 0) { r.cd = 10; p.muzzle = 4; G.pb.push({ x: p.x + 18, y: p.y - 8, vx: 6.4, vy: 2.2, dmg: 1, life: 70 }); Snd.shoot(); }
+    if (r.t % 5 === 0) G.parts.push({ type: 'spark', x: p.x - 20, y: p.y - 2, vx: -0.4, vy: 0, life: 12, max: 12, size: 1, c: '#ffffff' });
+    if (p.y >= FLOOR - 3) {                                       // touch-down
+      const x = p.x;
+      exitRide(p, false); p.y = FLOOR - 4; p.vy = -2;
+      G.props.push({ k: 'planedown', x: x + 6, y: FLOOR, hitT: 0, dead: false });
+      dust(x, FLOOR, 8);
+      G.texts.push({ x, y: FLOOR - 50, s: RAIL.popped >= BALLOONS.length ? 'ALL THE BALLOONS! +2000' : 'NICE LANDING!', t: 100, c: '#ffe066' });
+      if (RAIL.popped >= BALLOONS.length) addScore(2000, x, FLOOR - 36);
+      Snd.tone('triangle', 500, 900, 0.2, 0.06);
+    }
+  },
+  box: p => ({ x: p.x - 14, y: p.y - 24, w: 34, h: 26 }),
+  draw(p, r) {
+    if (!(p.inv > 0 && Math.floor(p.inv / 3) % 2)) drawHero(HEROES[G.hero], p.x - 3, p.y - 3, 1, { pose: 'crouch', t: p.t, aim: 'fwd', weapon: p.weapon, muzzle: p.muzzle });
+    drawPlane(p.x, p.y, clamp(r.vy * 0.25, -0.1, 0.5));
+  },
+  hurt(p) {                                                       // the plane is the armour: it folds, the hero drops unhurt
+    const x = p.x, y = p.y;
+    exitRide(p, true);
+    debris(x, y, 6, '#eef6ff'); Snd.noise(0.12, 0.08, 2600);
+    G.texts.push({ x, y: y - 30, s: 'CRUMPLED!', t: 70, c: '#ffffff' });
+  },
+  hud() { text('PAPER PLANE', 131, 8, '#ffe066'); text(RAIL.popped + '/' + BALLOONS.length + ' BALLOONS', 131, 20, '#ffffff'); }
+};
+PROP_TYPES.planeperch = {
+  make(o) { o.y = PERCH_Y; },
+  box: () => null, hit() {},
+  update(o) {
+    const p = G.p;
+    if (p.dead || p.ride || !p.onPlat || p.onPlat.t !== 'shelf' || Math.abs(p.x - o.x) > 16) return;
+    if (!boardRide(p, { type: 'paperplane', vy: -0.6, t: 0, cd: 10 })) return;
+    p.y = PERCH_Y - 8; o.dead = true;
+    Snd.tone('triangle', 600, 1200, 0.2, 0.06);
+    L10.tip('planekeys', 'UP: STAY UP   DOWN: DIVE   POP THE BALLOONS!', 220);
+  },
+  draw(o) {
+    drawPlane(o.x, o.y - 5, -0.08);
+    if (Math.floor(G.t / 20) % 2) arrow(o.x, o.y - 26);
+    for (let i = 1; i < 9; i++) { ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.fillRect(Math.round(o.x + 30 + i * 16), Math.round(o.y - 4 + i * i * 0.5), 3, 1); }
+  }
+};
+PROP_TYPES.planedown = { box: () => null, hit() {}, draw(o) { drawPlane(o.x, o.y - 6, 0.12); } };
+
+L10.rail = {
+  load() { RAIL.balloons = BALLOONS.map(([x, y], i) => ({ x, y, k: i, got: false })); RAIL.popped = 0; },
+  update() {
+    const p = G.p;
+    if (!p || p.dead) return;
+    const b = pbox(p);
+    for (const q of RAIL.balloons) {
+      if (q.got || !overlap(b, { x: q.x - 8, y: q.y - 26, w: 16, h: 22 })) continue;
+      q.got = true; RAIL.popped++;
+      addScore(200, q.x, q.y - 30); Snd.tone('square', 900, 300, 0.05, 0.07); Snd.noise(0.05, 0.07, 4000);
+      debris(q.x, q.y - 16, 4, ['#e24a40', '#e8b830', '#30a09c'][q.k % 3]);
+    }
+  },
+  drawBehind(cx) {
+    for (const q of RAIL.balloons) if (!q.got && q.x > cx - 20 && q.x < cx + W + 20) blit(S.balloon(q.k), q.x, q.y + Math.round(Math.sin(G.t / 16 + q.k) * 2));
+  },
+  // a freed pet runs to the train's wagon while the hero rides the train (true: the run is taken care of)
+  petRun(o) {
+    const p = G.p, r = p && !p.dead && p.ride && p.ride.type === 'toytrain' ? p.ride : null;
+    if (!r || o.x < G.cam.x - 20) return false;
+    const wx = p.x - 52, dx = wx - o.x;
+    if (Math.abs(dx) < 8) { r.pets.push(o.id % 3); o.x = -1e6; Snd.tone('sine', 900, 1300, 0.08, 0.05); return true; }
+    o.x += Math.sign(dx) * Math.min(3.2, Math.abs(dx)); o.y = groundAt(o.x);
+    return true;
+  }
+};
+}
+</script>
+<script>
+// ---- src/level10_boss.js ----
+'use strict';
+var L10 = L10 || {};
+// =====================================================================================================================
+// Mission 10 (WINTER TOY WORKS): THE JACK-IN-THE-BOX KING, a cheeky jester on a spring. He is not scary: he laughs,
+// gets dizzy and in the end simply winds down and falls asleep. Looks: level10_kit.js (he is painted in parts).
+//
+// The rule of the fight: nothing he does hurts without a warning first (yellow eyes, a red '!', a ring on the floor
+// where something will land), every attack has a way out, and what you must shoot is pointed at with an arrow.
+//
+//   PART 1: IN HIS BOX (the first half of his health). The box is armoured: shots bounce off it. On its front the
+//   CRANK turns his tune: every shot on the crank hurts him and fills the JAM gauge. Full (10) = the tune jams, he
+//   flops out of the box DIZZY for 190 frames: now every shot on him counts double.
+//     TOY TOSS   arm up with yellow eyes for 50 frames, two rings on the floor: one in front of the hero and one
+//                behind him, never on him. Then two tin drummers fly to the rings (70 frames in the air: they can
+//                be shot down; walking into one hurts). A drummer that lands plays its roll and charges like any
+//                other. At most three of his drummers at a time.
+//     POP!       he ducks into the box, the box sinks into the floor. Its shadow follows the hero for 90 frames,
+//                stops, and after 44 more frames of a fast ring the box shoots up there: walk out of the ring.
+//                After being dizzy he always hides this way first (so he cannot be kept dizzy for ever).
+//   PART 2: ON HIS SPRING (the box has fallen apart; a heart drops out of it).
+//     BOING      yellow eyes and a ring where he will land (the hero's place when he squats): 44 frames, then a hop
+//                of 46 frames. Landing on the hero hurts; touching him at rest does not. Two hops, then
+//     WIND UP    his spring has run down: he turns round to wind the big key in his back for 150 frames. Every shot
+//                counts double.
+//   Beaten: he winds down and falls asleep, his drummers topple; the pets hop round him (PROP kingwreck).
+//
+// ENEMY_TYPES.jackking  the King (boss). ENEMY_TYPES.jackcrank: the crank, a target of its own that passes every hit
+// on to him. EB_TYPES.tossdrum: a tin drummer in the air. After a continue he comes back with the health he had
+// (75 % at most, 25 % at least: L10.kingKeep). A big robot glints: his draw goes through paintGlint, he never flashes.
+// Everything is private to the block. rand() only in update code.
+// =====================================================================================================================
+{
+const Math = globalThis.Math;
+const S = M10.spr, put = M10.put, blit = M8.px.blit, pxl = M10.pxLine, SFX = L10.SFX;
+const FLOOR = 232;
+const KG = {
+  HP: 320, X: 372,                       // his health; where the box stops, from the screen's left edge
+  IDLE: 84,                              // frames between attacks in the box
+  TOSS_WARN: 50, TOSS_T: 70, TOSS_G: 0.12, KIDS: 3,
+  POP_DOWN: 40, POP_FOLLOW: 90, POP_V: 2.2, POP_WARN: 44, POP_UP: 10, SINK: 70,
+  JAM: 10, DIZZY: 190, FLOP: 14,
+  BREAK: 90,
+  HOP_WAIT: 44, HOP_T: 46, HOP_H: 112, HOPS: 2, WIND: 150, LAND: 28,
+  HALF: 38, BOXH: 58, CRANK: 52          // half the box's width, its height, the crank's distance from its middle
+};
+L10.KG = KG;
+const go = (e, s) => { e.state = s; e.st = 0; };
+const heroUp = () => { const p = G.p; return !!p && !p.dead && !p.hidden && !G.intro && G.winT <= 0; };
+const word = (x, y, s, c = '#ffe066', t = 50) => G.texts.push({ x, y, s, t, c });
+const kids = () => G.enemies.filter(o => o.type === 'tindrummer' && o.kid && !o.dead);
+const ease = u => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
+const B = {
+  boing() { Snd.tone('sine', 180, 620, 0.22, 0.07); Snd.tone('triangle', 240, 760, 0.16, 0.04, 0.03); },
+  laugh() { for (let i = 0; i < 4; i++) Snd.tone('square', 620 - i * 60, 520 - i * 60, 0.07, 0.035, i * 0.1); },
+  clank() { Snd.tone('square', 1500, 1100, 0.04, 0.03); },
+  crank() { Snd.tone('triangle', 900, 1500, 0.05, 0.05); Snd.noise(0.03, 0.04, 5000); },
+  jam() { Snd.tone('sawtooth', 700, 160, 0.5, 0.07); Snd.tone('square', 1200, 300, 0.3, 0.04, 0.1); },
+  rumble() { Snd.noise(0.12, 0.05, 260); },
+  thud() { Snd.noise(0.16, 0.1, 420); Snd.tone('sine', 120, 50, 0.2, 0.09); },
+  crack() { Snd.noise(0.2, 0.09, 1800); Snd.tone('square', 300, 90, 0.2, 0.05); },
+  click() { Snd.tone('square', 1800, 1700, 0.025, 0.03); },
+  down(k) { Snd.tone('triangle', 520 - k * 50, 420 - k * 50, 0.3, 0.05); }
+};
+const speak = (e, s, t = 80) => { e.say = { s, t }; };
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Where his parts are. Everything below is in his own frame, as the kit paints him (facing left): the crank and the
+// hero he faces are at negative x, his back at positive x; y is measured from the floor (negative = up).
+// wx(e, x) is the world x of his own x: e.x + x while he faces left (e.facing = -1), e.x - x when he faces right.
+// ---------------------------------------------------------------------------------------------------------------------
+const wx = (e, lx) => e.x + (e.facing < 0 ? lx : -lx);
+// part 1: the neck (where the spring ends and his ruff begins)
+function neck1(e) {
+  const u = e.up, rx = 2 + Math.sin(e.t / 23) * 3 * Math.min(1, u), ry = 14 - 118 * u + Math.sin(e.t / 14) * 3 * Math.min(1, u);
+  if (!(e.flop > 0)) return [rx, ry];
+  const f = ease(e.flop), a = (1 - f) * (1 - f), b = 2 * f * (1 - f), c = f * f;
+  return [a * rx + b * -66 + c * -58, a * ry + b * -112 + c * -8 + (f >= 1 ? Math.sin(e.t / 9) * 1.5 : 0)];
+}
+// part 2: how long his spring is (neck above the foot) and how high the foot is off the floor (e.hy)
+const springLen = e => e.sl ?? 30;
+// a coil spring from (x0, y0) to (x1, y1), bent through (cx, cy): n half turns, w wide
+function spring(x0, y0, cx, cy, x1, y1, n, w) {
+  let px = x0, py = y0;
+  for (let i = 1; i <= n; i++) {
+    const u = i / n, a = (1 - u) * (1 - u), b = 2 * u * (1 - u), c = u * u;
+    let x = a * x0 + b * cx + c * x1, y = a * y0 + b * cy + c * y1;
+    if (i < n) {
+      const tx = 2 * (1 - u) * (cx - x0) + 2 * u * (x1 - cx), ty = 2 * (1 - u) * (cy - y0) + 2 * u * (y1 - cy), l = Math.hypot(tx, ty) || 1, s = (i % 2 ? 1 : -1) * w;
+      x += -ty / l * s; y += tx / l * s;
+    }
+    pxl(px, py, x, y, 2, i % 2 ? '#c8ccd8' : '#7c8298');
+    px = x; py = y;
+  }
+}
+// can the crank be shot right now?
+const crankOpen = e => e.ph === 1 && !e.inv && !e.dying && e.sink <= 0 && !(e.flop > 0) && (e.state === 'idle' || e.state === 'tossWarn' || e.state === 'toss');
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Part 1
+// ---------------------------------------------------------------------------------------------------------------------
+function riseTo(e, target) {             // his spring: out of the box with a bounce, back in without one
+  if (target > 0) { e.upV = ((e.upV || 0) + (target - e.up) * 0.22) * 0.74; e.up = Math.max(0, e.up + e.upV); }
+  else { e.upV = 0; e.up = Math.max(0, e.up - 0.08); }
+}
+function broke(e) {
+  if (e.hp > e.max / 2) return false;
+  go(e, 'break'); e.inv = true; e.mood = 'dizzy'; e.jam = 0; e.pend = 0;
+  G.eb = G.eb.filter(x => x.k !== 'tossdrum');           // drummers still in the air are dropped
+  B.crack(); word(e.x, FLOOR - 96, 'CRACK!', '#ffe066', 60);
+  return true;
+}
+function jammed(e) {
+  if (e.jam < KG.JAM) return false;
+  go(e, 'dizzy'); e.jam = 0; e.mood = 'dizzy'; e.pend = 0;
+  B.jam(); word(wx(e, -40), FLOOR - 120, 'JAMMED!', '#ffe066', 70);
+  sparks(wx(e, -KG.CRANK), FLOOR - 28, 10, '#ffe066');
+  if (L10.robotDown) L10.robotDown(e, wx(e, -70), FLOOR - 60);
+  say('Dizzy!', 1.3, 1.1);
+  return true;
+}
+function nextAttack(e) {
+  if (!heroUp()) { e.st = 0; return; }
+  const want = e.force || ['toss', 'toss', 'pop'][e.n++ % 3];
+  if (e.force) e.n = 0;                                  // after hiding he starts his round again: toss, toss, POP!
+  e.force = null;
+  if (want === 'toss' && tossPlan(e)) { go(e, 'tossWarn'); e.mood = 'toss'; SFX.tick(0); }
+  else { go(e, 'popDown'); e.mood = 'laugh'; B.laugh(); }
+}
+// Where the drummers will land: one in front of the hero and one behind him (46 px each way), never on him, never in
+// the box. Where there is no room behind him (a wall), the second lands further in front instead.
+function tossPlan(e) {
+  const p = G.p, cam = G.cam.x, room = KG.KIDS - kids().length, s = e.facing < 0 ? 1 : -1;      // s: from the hero to the box
+  const lo = e.facing < 0 ? cam + 20 : e.x + 92, hi = e.facing < 0 ? e.x - 92 : cam + W - 20;
+  if (room < 1 || hi - lo < 40) return false;
+  const ok = x => x >= lo && x <= hi && Math.abs(x - p.x) >= 30, tg = [];
+  for (const x of [p.x + s * 46, p.x - s * 46, p.x + s * 96, p.x - s * 96]) if (tg.length < Math.min(2, room) && ok(x) && tg.every(q => Math.abs(q - x) >= 40)) tg.push(x);
+  if (!tg.length) return false;
+  e.tg = tg; e.sqn = (e.sqn || 0) + 1;
+  return true;
+}
+function throwOne(e, i) {
+  const tx = e.tg[i], nk = neck1(e), hx = wx(e, nk[0] - 43), hy = FLOOR + nk[1] - 42, T = KG.TOSS_T, g = KG.TOSS_G;
+  G.eb.push({ k: 'tossdrum', x: hx, y: hy, vx: (tx - hx) / T, vy: (FLOOR - hy - 0.5 * g * T * T) / T, g, life: 260, tx, sq: 'k' + e.sqn + ':' + i, t: 0 });
+  SFX.toss();
+}
+// The crank sticks out of the front of the box. The hero cannot stand in it: his shots would start behind it.
+function keepOff(e) {
+  const p = G.p;
+  if (!heroUp() || p.ride || e.sink > 0 || e.inv || p.y < FLOOR - 50) return;
+  const d = (p.x - e.x) * (e.facing < 0 ? -1 : 1), edge = KG.CRANK + 24;          // d: how far in front of the box's middle he is
+  if (d > 0 && d < edge) p.x = clamp(p.x + (e.facing < 0 ? -1 : 1) * Math.min(3, edge - d), G.cam.x + 8, G.cam.x + W - 8);
+}
+function phase1(e) {
+  const p = G.p, cam = G.cam.x;
+  e.y = FLOOR;
+  keepOff(e);
+  if (e.state === 'intro') {
+    const tx = cam + KG.X;
+    e.inv = true;
+    if (e.x > tx) {
+      e.x = Math.max(tx, e.x - 1.6);
+      // the box pushes the hero along in front of it: the fight starts with the crank facing him
+      if (p && !p.dead && p.x > e.x - KG.HALF - 8) p.x = Math.max(cam + 8, e.x - KG.HALF - 8);
+      if (e.st % 8 === 0) dust(e.x - 30, FLOOR, 1, 1);
+      if (e.st % 16 === 0) B.rumble();
+    } else {
+      e.k = (e.k || 0) + 1;
+      if (e.k === 20 || e.k === 30) B.click();
+      if (e.k === 40) { e.lid = 1; B.boing(); }
+      if (e.k >= 40) riseTo(e, 1);
+      if (e.k === 62) { e.mood = 'laugh'; B.laugh(); speak(e, 'ALL THE TOYS ARE MINE!', 90); say('Ha ha ha! All the toys are mine!', 1.5, 1.15); }
+      if (e.k >= 150) {
+        e.inv = false; e.mood = 'idle'; e.wait = 50; go(e, 'idle');
+        if (e.hp > e.max / 2) { if (L10.tip) L10.tip('crank', 'SHOOT THE CRANK TO JAM HIS TUNE!', 230); e.arrow = 260; }
+      }
+    }
+    return;
+  }
+  if (e.state === 'idle') {
+    riseTo(e, 1); e.ca += 0.14;
+    if (e.st === 40) e.mood = 'idle';
+    // the hero has got behind him (it takes a respawn): he turns round
+    if (heroUp() && (p.x - e.x) * e.facing < -20) { if (++e.behind > 30) { e.facing = -e.facing; e.behind = 0; dust(e.x, FLOOR, 4, 0); B.thud(); } } else e.behind = 0;
+    if (broke(e) || jammed(e)) return;
+    if (e.st >= (e.wait || KG.IDLE)) { e.wait = KG.IDLE; nextAttack(e); }
+  } else if (e.state === 'tossWarn') {
+    riseTo(e, 1); e.ca += 0.2;
+    if (e.st === 25) SFX.tick(1);
+    if (broke(e) || jammed(e)) return;
+    if (e.st >= KG.TOSS_WARN) { go(e, 'toss'); e.pend = e.tg.length; }
+  } else if (e.state === 'toss') {
+    riseTo(e, 1); e.ca += 0.14;
+    if (broke(e) || jammed(e)) return;
+    if (e.pend > 0 && e.st % 14 === 1) { throwOne(e, e.tg.length - e.pend); e.pend--; }
+    if (e.st === 24) { e.mood = 'laugh'; }
+    if (e.st >= 44) { e.mood = 'idle'; go(e, 'idle'); }
+  } else if (e.state === 'dizzy') {
+    e.flop = Math.min(1, e.flop + 1 / KG.FLOP);
+    if (e.st % 30 === 0) Snd.tone('sine', 700, 500, 0.2, 0.03);
+    if (broke(e)) return;
+    if (e.st >= KG.DIZZY) { go(e, 'recover'); e.mood = 'idle'; }
+  } else if (e.state === 'recover') {
+    e.flop = Math.max(0, e.flop - 1 / 20);
+    if (broke(e)) return;
+    if (e.st >= 30 && e.flop <= 0) { e.force = 'pop'; e.wait = 24; go(e, 'idle'); }
+  } else if (e.state === 'popDown') {
+    e.inv = true;
+    riseTo(e, 0);
+    if (e.st === 16) { e.lid = 0; B.click(); }
+    if (e.st > 18) { e.sink = Math.min(KG.SINK, e.sink + KG.SINK / (KG.POP_DOWN - 18)); if (e.st % 5 === 0) { dust(e.x - 30, FLOOR, 1, -1); dust(e.x + 30, FLOOR, 1, 1); } }
+    if (e.st % 10 === 0) B.rumble();
+    if (e.st >= KG.POP_DOWN) { e.sink = KG.SINK; go(e, 'under'); }
+  } else if (e.state === 'under') {
+    if (heroUp()) e.x += clamp(p.x - e.x, -KG.POP_V, KG.POP_V);
+    e.x = clamp(e.x, cam + 90, cam + W - 90);          // room for the hero on both sides of the box
+    if (e.st % 12 === 0) { B.rumble(); dust(e.x + rand(-20, 20), FLOOR, 1, 0); }
+    if (e.st >= KG.POP_FOLLOW) { go(e, 'popWarn'); SFX.tick(1); }
+  } else if (e.state === 'popWarn') {
+    if (e.st % 6 === 0) { B.rumble(); dust(e.x + rand(-30, 30), FLOOR, 1, 0); }
+    if (e.st % 11 === 0) SFX.tick(1);
+    if (e.st >= KG.POP_WARN) { go(e, 'popUp'); B.boing(); G.shake = Math.max(G.shake, 2); }
+  } else if (e.state === 'popUp') {
+    e.sink = Math.max(0, e.sink - KG.SINK / KG.POP_UP);
+    if (e.st === 1) { dust(e.x - 36, FLOOR, 4, -1); dust(e.x + 36, FLOOR, 4, 1); }
+    if (e.st >= KG.POP_UP) { e.sink = 0; e.facing = p.x < e.x ? -1 : 1; e.lid = 1; e.mood = 'laugh'; B.laugh(); go(e, 'popOut'); }
+  } else if (e.state === 'popOut') {
+    riseTo(e, 1);
+    if (e.st >= 26) { e.inv = false; e.wait = 60; go(e, 'idle'); }
+  } else if (e.state === 'break') {
+    // the box falls apart: three cracks, then its boards fly and he is left on his spring
+    e.flop = Math.max(0, e.flop - 1 / 12); riseTo(e, 1);
+    if (e.st === 22 || e.st === 44) { B.crack(); debris(e.x + rand(-30, 30), FLOOR - rand(10, 50), 5, '#5a2a8c'); sparks(e.x, FLOOR - 30, 6, '#e8b830'); }
+    if (e.st === 62) {
+      B.crack(); boom(e.x, FLOOR - 30, 0.9);
+      debris(e.x - 20, FLOOR - 40, 7, '#5a2a8c'); debris(e.x + 20, FLOOR - 30, 7, '#e8b830'); debris(wx(e, -KG.CRANK), FLOOR - 28, 4, '#b82a34');
+      e.ph = 2; e.sl = 44; e.hy = 0; e.flop = 0; e.sink = 0; e.mood = 'sad';
+      speak(e, 'MY BOX!', 70); say('My box!', 1.5, 1.1);
+      dropItem('heart', wx(e, -40), FLOOR - 50, e.facing);
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Part 2
+// ---------------------------------------------------------------------------------------------------------------------
+const quick = e => e.hp < e.max * 0.2 ? 8 : 0;          // near the end he squats a little shorter
+function phase2(e) {
+  const p = G.p, cam = G.cam.x;
+  e.y = FLOOR;
+  // on the floor he gently moves the hero off his foot: nobody stands inside the King
+  if (heroUp() && !p.ride && !(e.hy > 0) && Math.abs(p.x - e.x) < 22 && p.y > FLOOR - 40) {
+    const side = p.x > e.x || (p.x === e.x && e.facing > 0) ? 1 : -1;
+    p.x = clamp(p.x + side * Math.min(2.5, 22 - Math.abs(p.x - e.x)), cam + 8, cam + W - 8);
+  }
+  if (e.state === 'break') {
+    e.sl += (30 - e.sl) * 0.2;
+    if (e.st >= KG.BREAK) { e.inv = false; e.hopN = 0; go(e, 'hopWait'); }
+    return;
+  }
+  if (e.state === 'hopWait') {
+    if (e.st === 1) {
+      if (!heroUp()) { e.st = 0; e.mood = 'idle'; e.sl += (30 - e.sl) * 0.2; return; }
+      e.tx = clamp(p.x, cam + 30, cam + W - 30); e.facing = e.tx < e.x ? -1 : 1; e.mood = 'warn'; SFX.tick(0);
+    }
+    const n = KG.HOP_WAIT - quick(e);
+    e.sl += ((e.st > n - 16 ? 16 : 30) - e.sl) * 0.25;                // he squats before the hop
+    if (e.st === n - 16) SFX.tick(1);
+    if (e.st >= n) { go(e, 'hop'); e.x0 = e.x; e.mood = 'laugh'; B.boing(); }
+  } else if (e.state === 'hop') {
+    const u = Math.min(1, e.st / KG.HOP_T);
+    e.x = e.x0 + (e.tx - e.x0) * u; e.hy = 4 * KG.HOP_H * u * (1 - u);
+    e.sl += ((u < 0.8 ? 46 : 22) - e.sl) * 0.3;
+    if (u >= 1) {
+      e.hy = 0; e.x = e.tx; e.hopN++;
+      B.thud(); G.shake = Math.max(G.shake, 2); dust(e.x - 14, FLOOR, 4, -1); dust(e.x + 14, FLOOR, 4, 1);
+      if (heroUp() && Math.abs(p.x - e.x) < KG.LAND && p.y > FLOOR - 36) hurtPlayer();
+      if (e.hopN >= KG.HOPS) {
+        go(e, 'wind'); e.mood = 'back'; e.hopN = 0;
+        if (L10.tip && L10.tip('key', 'HE IS WINDING UP: SHOOT THE KEY!', 200)) e.arrow = 150;
+      } else go(e, 'hopWait');
+    }
+  } else if (e.state === 'wind') {
+    e.sl += (24 + Math.sin(e.st / 6) * 2 - e.sl) * 0.25;
+    if (e.st % 18 === 0) { B.click(); word(e.x + rand(-10, 10), FLOOR - 74, 'CLICK', '#cfd6ea', 26); }
+    if (e.st >= KG.WIND - quick(e) * 3) { e.mood = 'idle'; go(e, 'hopWait'); }
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Beaten: he winds down. 150 frames later the mission is won and what is left of him is a prop (asleep).
+// ---------------------------------------------------------------------------------------------------------------------
+function downUpdate(e) {
+  e.mood = 'sad'; e.flop = Math.max(0, (e.flop || 0) - 0.08);
+  if (e.hy > 0) e.hy = Math.max(0, e.hy - 5);
+  if (e.ph === 2) e.sl += ((e.st < 100 ? 30 + Math.sin(e.st / 5) * (100 - e.st) / 12 : 12) - e.sl) * 0.2; else riseTo(e, e.st < 100 ? 1 : 0.45);
+  if (e.st % 30 === 5 && e.st < 130) { B.down(Math.floor(e.st / 30)); word(e.x + rand(-12, 12), FLOOR - 80 - (e.ph === 1 ? 60 : 0), e.st < 60 ? 'TICK' : 'tick', '#cfd6ea', 30); }
+  if (e.st === 40) speak(e, 'SO... SLEEPY...', 90);
+  if (e.st >= 150) {
+    const o = makeProp({ k: 'kingwreck', x: e.x, y: FLOOR, f: e.facing, ph: e.ph, sl: e.ph === 2 ? e.sl : 12, up: e.up });
+    if (o) G.props.push(o);
+    G.big = { s: 'PRESENTS SAVED!', t: 130 };
+    say('The presents are safe!', 1.1, 1.05);
+    bossDefeated(e);
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Painting. paintKing paints every part that glints (it runs twice while he glints); marks and words come after it.
+// ---------------------------------------------------------------------------------------------------------------------
+function paintKing(e, o) {
+  const ph = o ? o.ph : e.ph, mood = e.mood || 'idle';
+  ctx.save();
+  ctx.translate(Math.round(e.x), FLOOR); ctx.scale(e.facing < 0 ? 1 : -1, 1);
+  if (ph === 2) {
+    const hy = Math.round(e.hy || 0), sl = springLen(e), nx = e.dying || o ? 0 : Math.sin(e.t / 17) * 2;
+    ctx.translate(0, -hy);
+    blit(S.kingFoot(), 0, 0);
+    spring(0, -8, nx / 2, -sl / 2 - 4, nx, -sl + 4, 6, 6);
+    blit(S.kingTop(mood), nx, -sl);
+    ctx.restore(); return;
+  }
+  // part 1: nothing shows under the floor
+  ctx.beginPath(); ctx.rect(-160, -300, 320, 300); ctx.clip();
+  const shake = e.state === 'break' ? (e.st % 4 < 2 ? 1 : -1) : e.state === 'intro' && e.k > 18 && e.k < 40 && e.k % 6 < 3 ? 1 : 0;
+  ctx.translate(shake, Math.round(e.sink));
+  const nk = neck1(e), flopped = e.flop > 0;
+  const top = () => { spring(0, -56, flopped ? nk[0] * 0.45 : nk[0] / 2, flopped ? Math.min(-100, nk[1] - 30) : (nk[1] - 56) / 2, nk[0], nk[1] + 4, flopped ? 11 : 8, 7); blit(S.kingTop(mood), nk[0], nk[1]); };
+  if (e.lid >= 1) blit(S.kingLid(true), 0, -KG.BOXH);
+  if (!flopped && e.up > 0.02) { ctx.save(); ctx.beginPath(); ctx.rect(-160, -400, 320, 400 - KG.BOXH); ctx.clip(); top(); ctx.restore(); }
+  blit(S.kingBox(), 0, 0);
+  blit(S.crank(Math.floor(e.ca) & 7, e.jam > 0 || e.arrow > 0), -44, -28);
+  if (e.lid < 1) blit(S.kingLid(false), 0, -KG.BOXH);
+  if (flopped) top();
+  ctx.restore();
+}
+// a small yellow arrow that bobs over (x, y)
+function arrow(x, y) {
+  x = Math.round(x); y = Math.round(y + Math.sin(G.t / 6) * 2);
+  ctx.fillStyle = '#1a1020'; ctx.fillRect(x - 4, y - 9, 9, 6); ctx.fillRect(x - 6, y - 4, 13, 3); ctx.fillRect(x - 4, y - 1, 9, 2); ctx.fillRect(x - 2, y + 1, 5, 2); ctx.fillRect(x, y + 3, 1, 1);
+  ctx.fillStyle = '#ffe066'; ctx.fillRect(x - 3, y - 8, 7, 5); ctx.fillRect(x - 5, y - 3, 11, 1); ctx.fillRect(x - 4, y - 2, 9, 1); ctx.fillRect(x - 3, y - 1, 7, 1); ctx.fillRect(x - 2, y, 5, 1); ctx.fillRect(x - 1, y + 1, 3, 1); ctx.fillRect(x, y + 2, 1, 1);
+}
+function kingDraw(e) {
+  const F = FLASH; FLASH = false;
+  const ph = e.ph, st = e.state;
+  // the trapdoor he sinks through, his shadow under the floor, the rings
+  if (ph === 1 && e.sink > 0 && st !== 'under' && st !== 'popWarn') R(Math.round(e.x) - 41, FLOOR, 82, 3, '#1a1020');
+  if (st === 'under' || st === 'popWarn') {
+    ctx.fillStyle = 'rgba(20,8,14,0.45)'; ctx.fillRect(Math.round(e.x) - 34, FLOOR, 68, 3); ctx.fillRect(Math.round(e.x) - 26, FLOOR + 3, 52, 2);
+    M8.ring(e.x, FLOOR + 1, KG.HALF + 4, st === 'popWarn');
+  }
+  if (st === 'tossWarn') for (const x of e.tg) M8.ring(x, FLOOR + 1, 14, false);
+  if (ph === 2 && (st === 'hopWait' || st === 'hop') && e.tx != null && e.mood !== 'idle') M8.ring(e.tx, FLOOR + 1, KG.LAND - 6, st === 'hop' && e.st > KG.HOP_T - 20);
+  if (ph === 2 && e.hy > 2) { ctx.fillStyle = 'rgba(20,8,14,0.35)'; const w = Math.round(16 - Math.min(8, e.hy / 14)); ctx.fillRect(Math.round(e.x) - w, FLOOR, w * 2, 2); }
+  paintGlint(e, () => paintKing(e));
+  // marks: never part of the glint
+  if (st === 'tossWarn') M8.bang(wx(e, -46), FLOOR - 150, e.st);
+  if (st === 'popWarn') M8.bang(e.x, FLOOR - 26, e.st);
+  if (ph === 2 && st === 'hopWait' && e.mood === 'warn') M8.bang(e.x, FLOOR - springLen(e) - 78, e.st);
+  if (st === 'dizzy') {
+    const nk = neck1(e), hx = wx(e, nk[0] - 2), hy = FLOOR + nk[1] - 82;
+    for (let i = 0; i < 4; i++) { const a = G.t / 10 + i * 1.57; drawStar(Math.round(hx + Math.cos(a) * 24), Math.round(hy + Math.sin(a) * 5), 3, i % 2 ? '#ffe066' : '#ffffff'); }
+    if (e.flop >= 0.5) text('x2!', Math.round(hx), Math.round(hy - 24), '#ffe066', 2, 'center');
+  }
+  if (ph === 2 && st === 'wind') {
+    // the key turns: two ticks round it
+    const kx = e.x, ky = FLOOR - springLen(e) - 24, a = e.st / 7;
+    ctx.fillStyle = '#ffe066';
+    for (let i = 0; i < 2; i++) ctx.fillRect(Math.round(kx + Math.cos(a + i * Math.PI) * 19) - 1, Math.round(ky + Math.sin(a + i * Math.PI) * 15) - 1, 3, 3);
+    if (!(e.arrow > 0)) text('x2!', Math.round(kx), Math.round(ky - 66), '#ffe066', 2, 'center');
+  }
+  if (crankOpen(e)) {
+    const cx = wx(e, -KG.CRANK);
+    if (e.jam > 0) {                                     // the JAM gauge
+      R(Math.round(cx) - 12, FLOOR - 62, 24, 5, '#1a1020'); R(Math.round(cx) - 11, FLOOR - 61, Math.round(22 * Math.min(1, e.jam / KG.JAM)), 3, '#ffe066');
+    }
+    if (e.arrow > 0) arrow(cx, FLOOR - 70);
+  }
+  if (ph === 2 && st === 'wind' && e.arrow > 0) arrow(e.x, FLOOR - springLen(e) - 80);
+  if (e.say && e.say.t > 0) {
+    const nk = ph === 1 ? neck1(e) : [0, -springLen(e) - (e.hy || 0)];
+    M8.bubble(clamp(wx(e, nk[0]), G.cam.x + 70, G.cam.x + W - 70), FLOOR + nk[1] - (ph === 1 ? 76 : 74), e.say.s, '#b82a34');
+  }
+  FLASH = F;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+ENEMY_TYPES.jackking = {
+  hp: KG.HP, boss: true, bossName: 'JACK-IN-THE-BOX KING', armored: true, edge: 60, activateMargin: 80,
+  // only what is announced hurts: the box shooting up out of the floor (a hop's landing is checked where it lands)
+  contact: e => e.dying || e.inv && e.state !== 'popUp' ? 'none' : e.state === 'popUp' ? 'hurt' : e.ph === 1 ? 'block' : 'none',
+  make(e) {
+    e.max = e.hp; e.ph = 1; e.inv = true; e.facing = -1;
+    e.sink = 0; e.up = 0; e.upV = 0; e.lid = 0; e.flop = 0; e.jam = 0; e.ca = 0; e.n = 0; e.k = 0; e.hy = 0; e.behind = 0;
+    e.arrow = 0; e.mood = 'idle'; e.say = null; e.tg = []; e.pend = 0; e.turned = 0;
+    go(e, 'intro');
+    const k = L10.kingKeep;                              // after a continue: the health he had, 75 % at most, 25 % at least
+    if (k && k.run === G.freed && G.continues > 0) e.hp = clamp(Math.min(k.hp, Math.round(e.max * 0.75)), Math.round(e.max * 0.25), e.max);
+    const c = makeEnemy({ t: 'jackcrank', x: e.x }, null);
+    c.king = e; c.active = true; G.enemies.push(c);
+  },
+  update(e) {
+    e.st++;
+    if (e.say && e.say.t > 0) e.say.t--;
+    if (e.dying) { downUpdate(e); return; }
+    if (e.arrow > 0) e.arrow--;
+    if (e.state !== 'intro') L10.kingKeep = { hp: e.hp, run: G.freed };
+    if (e.ph === 1) phase1(e); else phase2(e);
+  },
+  draw: kingDraw,
+  box(e) {
+    if (e.ph === 2) { const sl = springLen(e), hy = e.hy || 0; return { x: e.x - 24, y: FLOOR - hy - sl - 46, w: 48, h: sl + 42 }; }
+    const h = KG.BOXH - e.sink;
+    if (h <= 4) return { x: e.x - 1, y: FLOOR + 60, w: 2, h: 2 };                    // under the floor: nothing to hit
+    // dizzy: his head hangs in front of the box, and that is where he can be shot
+    const f = ease(e.flop || 0), front = KG.HALF + (84 - KG.HALF) * f, top = h + (80 - KG.BOXH) * f;
+    return e.facing < 0 ? { x: e.x - front, y: FLOOR - top, w: front + KG.HALF, h: top } : { x: e.x - KG.HALF, y: FLOOR - top, w: front + KG.HALF, h: top };
+  },
+  // the box is armour; dizzy, or winding his key, every shot counts double
+  shield(e, d) {
+    if (e.viaCrank) return d;
+    if (e.ph === 2) return e.state === 'wind' ? d * 2 : d;
+    if (e.state === 'dizzy' && e.flop >= 0.5) return d * 2;
+    if (G.t - (e.clankAt ?? -99) > 8) { e.clankAt = G.t; B.clank(); }
+    // shots keep bouncing off the box: point at the crank again
+    if (crankOpen(e) && ++e.turned >= 10) { e.turned = 0; e.arrow = Math.max(e.arrow, 150); }
+    return 0;
+  },
+  onKill(e, cx, cy, b) {
+    const p = G.p;
+    e.state = 'down'; e.st = 0; e.hitT = 0; e.mood = 'sad'; e.inv = false; e.say = null;
+    G.eb = G.eb.filter(x => x.k !== 'tossdrum');
+    for (const w of G.enemies) if (w !== e && w.active && !w.dead && !w.dying && w.type === 'tindrummer') damageEnemy(w, 99);
+    G.winT = 360;
+    if (p && p.dead && G.lives <= 1) G.lives = 2;
+    addScore(10000, cx, Math.max(60, b.y));
+    L10.kingKeep = null;
+    B.jam(); say('The King is all wound down!', 1.1, 1.05);
+    if (TRACKS.toylullaby) Music.play('toylullaby');
+    return 'dying';
+  }
+};
+
+// The crank: a target of its own on the front of the box. Every hit on it is passed on to the King and fills the JAM
+// gauge. (While it cannot be shot its x is behind the King's, so that whoever aims at the nearest robot aims at him.)
+ENEMY_TYPES.jackcrank = {
+  hp: 9999, armored: true, contact: 'none',
+  make(e) { e.max = e.hp; },
+  update(e) {
+    const K = e.king;
+    if (!K || K.dead || K.dying || K.ph !== 1) { e.dead = true; return; }
+    const open = crankOpen(K);
+    e.inv = !open; e.y = FLOOR;
+    e.x = wx(K, open ? -KG.CRANK : 30);
+    const d = e.max - e.hp;
+    if (d <= 0) return;
+    e.hp = e.max;
+    if (!open) return;
+    K.jam += d; K.turned = 0;
+    K.viaCrank = true; damageEnemy(K, d); K.viaCrank = false;
+    K.hitT = Math.max(K.hitT, 5);
+    sparks(e.x, FLOOR - 28, 4, '#ffe066'); B.crank();
+  },
+  draw() {},
+  box(e) { const K = e.king; return K && crankOpen(K) ? { x: wx(K, -KG.CRANK) - 10, y: FLOOR - KG.BOXH, w: 20, h: KG.BOXH - 6 } : { x: e.x - 1, y: FLOOR + 60, w: 2, h: 2 }; }
+};
+
+// A tin drummer in the air: it flies to its ring; landed, it gets up and joins the fight.
+EB_TYPES.tossdrum = {
+  r: 9, shootable: true,
+  update(b) { b.t++; },
+  draw(b) {
+    M8.ring(b.tx, FLOOR + 1, 14, b.vy > 0 && b.y > FLOOR - 70);
+    ctx.save(); ctx.translate(Math.round(b.x), Math.round(b.y)); ctx.rotate(Math.floor(b.t / 5) * (Math.PI / 2) * Math.sign(b.vx || 1));
+    blit(S.drummer(4), 0, 22);
+    ctx.restore();
+  },
+  onGround(b) {
+    const e = makeEnemy({ t: 'tindrummer', x: clamp(b.x, G.cam.x + 16, G.cam.x + W - 16), sq: b.sq, i: 0, cd: 50 }, null);
+    if (!e.dead) { e.active = true; e.kid = true; e.facing = G.p.x < e.x ? -1 : 1; G.enemies.push(e); }
+    dust(b.x - 6, FLOOR, 3, -1); dust(b.x + 6, FLOOR, 3, 1); SFX.drum(0);
+  },
+  onHit(b) { debris(b.x, b.y, 4, '#b82a34'); SFX.pop(); }
+};
+
+// What is left when he is beaten: the King asleep on his spring (or in his box), and the pets hopping round him.
+PROP_TYPES.kingwreck = {
+  box: () => null, hit() {},
+  make(o) { o.t = 0; },
+  update(o) {
+    o.t++;
+    if (o.t % 70 === 20) Snd.tone('sine', 330, 250, 0.5, 0.03);
+    if (o.t % 45 === 10) Snd.tone('square', 900 + (o.t % 3) * 150, 1300, 0.05, 0.03);
+  },
+  draw(o) {
+    const F = FLASH; FLASH = false;
+    const e = { x: o.x, facing: o.f, ph: o.ph, sl: o.sl + Math.sin(o.t / 22) * 1.5, hy: 0, mood: 'sad', up: o.up ?? 0.45, flop: 0, sink: 0, lid: 1, ca: 0, jam: 0, arrow: 0, t: 0, state: 'down', dying: true };
+    paintKing(e, o);
+    const hx = o.x + 14, hy = FLOOR - (o.ph === 2 ? o.sl + 44 : 120);
+    for (let i = 0; i < 3; i++) { const u = ((o.t + i * 30) % 90) / 90; text(i === 2 ? 'Z' : 'z', Math.round(hx + u * 16 + i * 2), Math.round(hy - u * 26), 'rgba(255,255,255,' + (1 - u).toFixed(2) + ')', 1, 'center'); }
+    // the pets the hero set free come hopping (three of them at least: the presents are back)
+    const n = clamp(G.freed.size, 3, 6), x0 = G.cam.x - 20, run = Math.max(0, o.t - 20) * 2.2;
+    for (let i = 0; i < n; i++) {
+      const goal = clamp(i < 3 ? o.x - 56 - i * 26 : o.x + 56 + (i - 3) * 26, G.cam.x + 16, G.cam.x + W - 16), x = Math.min(goal, x0 + run - i * 30), there = x >= goal;
+      if (x <= x0) continue;
+      const hop = there ? Math.abs(Math.sin((o.t + i * 9) / 7)) * 7 : Math.abs(Math.sin((o.t + i * 5) / 4)) * 4;
+      put(S.pet(i, Math.floor((o.t + i * 4) / 6) % 2), x, FLOOR + 1 - hop, 1);
+    }
+    FLASH = F;
+  }
+};
+}
+</script>
+<script>
+// ---- src/level10_music.js ----
+'use strict';
+// =====================================================================================================================
+// Mission 10: WINTER TOY WORKS, the music (audio.js plays it: one entry per step, MIDI notes, 0 = rest, every step a
+// short note). Five tunes that belong together:
+//   toyvillage  Snowfall Village: a sleigh tune in G major on a bell (triangle); it opens with three rising notes
+//               (D G B) that come back in every other tune
+//   sledrun     The Sled Run: the same three notes in E minor at a gallop, the lead hammering the low note
+//   toyroom     The Shrinking Room: a music-box waltz in C major (three beats a bar), slow and wide for a giant room
+//   jackking    the JACK-IN-THE-BOX KING: a circus jig in D minor (two beats of three). Every eight bars the tune
+//               stops for half a bar and one high note pops out, like the lid of his box
+//   toylullaby  he is asleep: the village's three notes again, slow, on a sine, over a harp (level10_boss.js starts
+//               it when he is beaten; under ALL MISSIONS COMPLETE the game's own victory tune plays)
+// Tunes are written as note names so that they can be read and checked: tools/m10/music-check.mjs counts the bars and
+// lists every clash between tune and bass. Nobody had heard them when this was written.
+// =====================================================================================================================
+{
+const SEMI = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+// 'E5 . A5 . | F#5 Bb4': one word per step, '.' a rest, '|' only for the eye (C4 = 60)
+const notes = s => s.split(/\s+/).filter(w => w && w !== '|').map(w => w === '.' ? 0 : 12 * (+w.slice(-1) + 1) + SEMI[w[0]] + (w[1] === '#' ? 1 : w[1] === 'b' ? -1 : 0));
+const _ = null;
+// one bar (or half bar) of bass per entry: a root played in the shared pattern, or [root, a pattern of its own];
+// the pattern's numbers are semitones above the root, null a rest
+const bass = (roots, pat) => roots.flatMap(r => { const [root, p] = Array.isArray(r) ? r : [r, pat]; return p.map(o => o == null ? 0 : root + o); });
+
+// ---------------------------------------------------------------------------------------------------------------------
+// SNOWFALL VILLAGE: 16 steps a bar at 208, 16 bars (37 s).
+// A: G G C D | G Em C-D G     the sleigh tune: three notes up, a little turn, the same a step higher
+// B: Em Em C G | Am D G D     long notes over the roofs, then the three notes climb through Am, D and G and the last
+//                             bar walks back up to the start
+// The hat is the sleigh bells; the kick is a horse at a walk.
+// ---------------------------------------------------------------------------------------------------------------------
+const SLEIGH = [0, _, _, _, 7, _, _, _, 0, _, _, _, 7, _, 12, _];
+TRACKS.toyvillage = {
+  bpm: 208, lead: 'triangle',
+  bass: bass([43, 43, 48, 50, 43, 40, [48, [0, _, _, _, 7, _, _, _, 2, _, _, _, 9, _, 14, _]], 43, 40, 40, 48, 43, 45, 50, 43, 50], SLEIGH),
+  mel: notes(`
+    D5 . G5 . B5 . G5 .    D5 . G5 . B5 . . .    |  A5 . B5 . A5 . G5 .    D5 . . . . . D5 .
+    E5 . G5 . C6 . G5 .    E5 . G5 . C6 . . .    |  A5 . F#5 . D5 . F#5 .  A5 . . . . . D5 .
+    D5 . G5 . B5 . G5 .    D6 . B5 . G5 . . .    |  E5 . G5 . B5 . G5 .    E6 . D6 . B5 . . .
+    C6 . . B5 A5 . G5 .    F#5 . A5 . D6 . C6 .  |  B5 . . . G5 . . .      D5 . G5 . . . . .
+    B5 . . B5 . . G5 .     E5 . . . G5 . B5 .    |  G5 . . F#5 . . E5 .    B4 . . . . . . .
+    C6 . . C6 . . G5 .     E5 . . . G5 . C6 .    |  B5 . . A5 . . G5 .     D5 . . . . . . .
+    A5 . C6 . E6 . C6 .    A5 . C6 . E6 . . .    |  D6 . C6 . A5 . F#5 .   D5 . F#5 . A5 . . .
+    G5 . B5 . D6 . B5 .    G5 . B5 . D6 . . .    |  D6 . . . A5 . F#5 .    D5 . E5 . F#5 . A5 .`),
+  drums: { kick: 'x.......', snare: '....x...........', hat: 'x.xxx.xx' }
+};
+
+// ---------------------------------------------------------------------------------------------------------------------
+// THE SLED RUN: 16 steps a bar at 280, 8 bars (14 s). Em Em C D | Em Em C B.
+// Four bars of gallop (two short, one long: the lead hammers the root while the top note climbs: E G B, the village's
+// three notes in the minor), then three bars of falling chords and a bar on the dominant that climbs back in.
+// ---------------------------------------------------------------------------------------------------------------------
+TRACKS.sledrun = {
+  bpm: 280,
+  bass: bass([40, 40, 48, 50, 40, 40, 48, 47], [0, _, 0, 12, 0, _, 0, 12, 0, _, 0, 12, 0, _, 0, 12]),
+  mel: notes(`
+    E5 E5 G5 . E5 E5 B5 .   E5 E5 G5 . B5 . E6 .    |  D6 . B5 . G5 . B5 .     E5 E5 G5 . B5 . G5 .
+    C5 C5 E5 . C5 C5 G5 .   C5 C5 E5 . G5 . C6 .    |  D5 D5 F#5 . D5 D5 A5 .  D6 . C6 . A5 . F#5 .
+    E6 . . B5 . . G5 .      E6 . . B5 . . G5 .      |  D6 . . B5 . . G5 .      E5 . G5 . B5 . D6 .
+    C6 . . G5 . . E5 .      C6 . A5 . G5 . E5 .     |  B4 B4 D#5 . B4 B4 F#5 . B4 B4 A5 . B5 . B5 .`),
+  drums: { kick: 'x...', snare: '....x...', hat: 'x.xx' }
+};
+
+// ---------------------------------------------------------------------------------------------------------------------
+// THE SHRINKING ROOM: a waltz, 12 steps a bar (three beats of four) at 200, 16 bars (29 s).
+// A: C C F G | C Am Dm G      a music box: one note a beat going up the chord, then a turn in eighths
+// B: Am Em F C | Dm G C G     a falling line, a long note and two short ones, three times; then up through Dm and G
+// ---------------------------------------------------------------------------------------------------------------------
+const WALTZ = [0, _, _, _, 7, _, 12, _, 7, _, 12, _];
+TRACKS.toyroom = {
+  bpm: 200, lead: 'triangle',
+  bass: bass([48, 48, 41, 43, 48, 45, 50, 43, 45, 40, 41, 48, 50, 43, 48, 43], WALTZ),
+  mel: notes(`
+    E5 . . . G5 . . . C6 . . .    |  C6 . D6 . E6 . D6 . C6 . G5 .  |  A5 . . . C6 . . . F5 . . .    |  G5 . A5 . B5 . A5 . G5 . D5 .
+    E5 . . . G5 . . . C6 . . .    |  E6 . . . C6 . . . A5 . . .     |  F5 . . . A5 . . . D6 . . .    |  B5 . . . G5 . A5 . B5 . D6 .
+    C6 . . . . . B5 . A5 . . .    |  B5 . . . . . A5 . G5 . . .     |  A5 . . . . . G5 . F5 . . .    |  G5 . . . E5 . . . C5 . . .
+    D5 . F5 . A5 . . . D6 . . .   |  B5 . D6 . G5 . . . B5 . . .    |  C6 . . . G5 . E5 . C5 . . .   |  D5 . . . G5 . B5 . D6 . . .`),
+  drums: { kick: 'x...........', hat: '....x...x...' }
+};
+
+// ---------------------------------------------------------------------------------------------------------------------
+// THE JACK-IN-THE-BOX KING: a jig, 6 steps a bar (two beats of three) at 250, 32 bars (23 s).
+// A  (Dm Dm Gm A | Dm Dm Gm-A Dm)  his tune: up the chord with a skip; its last bar is silent, then one high D pops
+// B  (F C F A | Bb F Gm A)          the same skip in the major, as if it were all a joke, ending on the dominant
+// A' (as A)                         the tune again in running notes; the pop again
+// C  (Bb C Dm A | Bb C A A)         the crank is being wound: a chord a bar going up, then one note hammered faster
+//                                   and faster up the dominant, and three high Es spring back into bar 1
+// The bass is a circus oom-pah (root, fifth), the snare on the second beat.
+// ---------------------------------------------------------------------------------------------------------------------
+const JIG = [0, _, 12, 7, _, 12], JIG2 = [0, _, 12, 2, _, 14];
+TRACKS.jackking = {
+  bpm: 250,
+  bass: [
+    ...bass([50, 50, 43, 45, 50, 50, [43, JIG2], 50], JIG),
+    ...bass([41, 48, 41, 45, 46, 41, 43, 45], JIG),
+    ...bass([50, 50, 43, 45, 50, 50, [43, JIG2], 50], JIG),
+    ...bass([46, 48, 50, 45, 46, 48, 45, 45], JIG)
+  ],
+  mel: notes(`
+    D5 . F5 A5 . F5     |  D5 . F5 A5 . D6     |  Bb5 . G5 Bb5 . D6   |  C#6 . A5 E5 . A5
+    D5 . F5 A5 . F5     |  D6 . A5 F5 . D5     |  G5 . Bb5 A5 . C#6   |  . . . D6 . .
+    F5 . A5 C6 . A5     |  E5 . G5 C6 . G5     |  A5 . C6 F5 . A5     |  E5 . A5 C#6 . E6
+    D6 . Bb5 F5 . Bb5   |  C6 . A5 F5 . A5     |  Bb5 . G5 D5 . G5    |  A5 . C#6 E6 . .
+    D5 E5 F5 A5 F5 D5   |  D5 F5 A5 D6 A5 F5   |  G5 Bb5 D6 Bb5 G5 Bb5 |  A5 C#6 E6 C#6 A5 E5
+    D5 E5 F5 A5 F5 D5   |  D6 A5 F5 D6 A5 F5   |  G5 Bb5 D6 A5 C#6 E6 |  . . . D6 . .
+    Bb4 . D5 F5 . D5    |  C5 . E5 G5 . E5     |  D5 . F5 A5 . F5     |  E5 . A5 C#6 . A5
+    D5 . F5 Bb5 . D6    |  E5 . G5 C6 . E6     |  A5 A5 A5 C#6 C#6 C#6 |  E6 E6 E6 . . .`),
+  drums: { kick: 'x.....', snare: '...x..', hat: 'x.xx.x' }
+};
+
+// ---------------------------------------------------------------------------------------------------------------------
+// GOODNIGHT, KING (he has wound down; it plays until the win screen): 16 steps a bar at 160, 8 bars (24 s).
+// G C G D | Em C G-D G: the village's three notes, slow, a harp of fifths underneath, hardly a drum.
+// ---------------------------------------------------------------------------------------------------------------------
+const HARP = [0, _, 7, _, 12, _, 7, _];
+TRACKS.toylullaby = {
+  bpm: 160, lead: 'sine',
+  bass: bass([43, 43, 48, 48, 43, 43, 50, 50, 40, 40, 48, 48, 43, 50, 43, 43], HARP),
+  mel: notes(`
+    D5 . G5 . B5 . . .   G5 . . . D5 . . .   |  E5 . G5 . C6 . . .   G5 . . . E5 . . .
+    D5 . G5 . B5 . . .   D6 . . . B5 . . .   |  A5 . . . F#5 . . .   D5 . . . . . . .
+    E5 . G5 . B5 . . .   G5 . . . E5 . . .   |  E5 . G5 . C6 . . .   E6 . . . C6 . . .
+    B5 . . . G5 . . .    A5 . . . F#5 . . .  |  G5 . . . . . . .     D5 . G5 . . . . .`),
+  drums: { hat: '........x.......' }
+};
+}
+</script>
+<script>
+// ---- src/level10_scenery.js ----
+'use strict';
+var L10 = L10 || {};
+// =====================================================================================================================
+// Mission 10 (WINTER TOY WORKS): the picture. Three places follow each other along the level:
+//   outdoors (x < L10.ROOM_X): a night sky, far mountains, the valley with the Toy Works, pines, the village, snow
+//   the playroom (ROOM_X .. HALL_X): everything giant, because the hero is toy-sized: wallpaper, a window, shelves,
+//     a teddy bear, a wooden floor, the toy rail
+//   the Music Box Hall (from HALL_X): brick, big clockwork gears, tall windows, the belt of stolen presents
+// Everything is painted once into canvases, a piece at a time (L10.bakeSome), long before it shows. Wide layers are
+// strips of 240 px pieces. Per frame only blits, a few rects and the snow.
+//   L10.drawBG / drawBehind / drawGround / drawPlat / drawFront / drawOverlay (cx), L10.card(x, y, w, h), L10.menuBG()
+//   L10.bakeSome(ms), L10.sceneWarm()
+// No Math.random: noise tables, hsh and G.t only.
+// =====================================================================================================================
+{
+const Math = globalThis.Math;
+const { NONE, buf, put, rect, shape, oval, poly, line, capsule, bake, blit } = M8.px;
+const I = M8.I, P = M8.P, fbm = M8.fbm, nz = M8.nz, mixI = M8.mixI, glow = M8.glow, OUTI = M8.OUTI;
+const { PAL, ramp, lit, sprite, layer, bay, SNB } = M10;
+const SN = PAL.SNOW, FLOOR = GROUND;
+const S0 = L10.S0, S1 = L10.S1, ROOM_X = L10.ROOM_X, HALL_X = L10.HALL_X, ARCH_X = L10.ARCH_X, RAIL0 = L10.RAIL0, RAIL1 = L10.RAIL1;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The warm queue: every picture is a job; a job runs when the picture is first needed, or earlier from the queue
+// ---------------------------------------------------------------------------------------------------------------------
+const QUEUE = [];
+function job(f) { let v, done = false; const g = () => { if (!done) { done = true; v = f(); } return v; }; QUEUE.push(g); return g; }
+let qi = 0;
+L10.bakeSome = function (ms) {
+  const t0 = performance.now();
+  while (qi < QUEUE.length) { QUEUE[qi++](); if (performance.now() - t0 >= ms) break; }
+};
+L10.sceneWarm = function () {};
+// a wide layer in pieces of CW px: paint(b, x0, x1) paints layer columns x0..x1 (layer coordinates)
+const CW = 240;
+function strip(w, h, paint) {
+  const n = Math.ceil(w / CW), jobs = [];
+  for (let i = 0; i < n; i++) jobs.push(job(() => { const b = buf(CW, h, -i * CW, 0); paint(b, i * CW, (i + 1) * CW); return bake(b); }));
+  return { w, h, draw(off, y) { for (let i = Math.max(0, Math.floor(off / CW)); i < n && i * CW < off + W; i++) ctx.drawImage(jobs[i](), Math.round(i * CW - off), Math.round(y)); } };
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Painters (into pixel buffers)
+// ---------------------------------------------------------------------------------------------------------------------
+function moon(b, cx, cy, r) {
+  shape(b, cx - r, cy - r, cx + r, cy + r, (x, y) => (x - cx) ** 2 + (y - cy) ** 2 <= r * r, (x, y) => fbm(x / 6, y / 6, 31) > 0.62 ? 0xd4dcf0 : (x - cx) + (y - cy) > r * 0.9 ? 0xdfe6f6 : 0xfbfdff);
+}
+function pine(b, x, base, h, w, dark = 0) {
+  const tiers = Math.max(3, Math.round(h / 10));
+  rect(b, x - 1, base - 5, 3, 5, PAL.WOOD[dark ? 0 : 1]);
+  for (let i = 0; i < tiers; i++) {
+    const ty = base - 3 - h + i * (h / tiers) * 0.86, th = (h / tiers) * 1.7, tw = w * (0.3 + 0.7 * (i + 1) / tiers);
+    shape(b, x - tw / 2, ty, x + tw / 2, ty + th, (px, py) => Math.abs(px - x) <= (py - ty) / th * tw / 2 + (nz(px | 0, i) > 0.6 ? 1 : 0), (px, py) => {
+      const v = (py - ty) / th, e = Math.abs(px - x) / ((py - ty) / th * tw / 2 + 0.01);
+      if (v < 0.5 + 0.25 * nz((px / 2) | 0, i + 7) - (px > x ? 0.18 : 0) && !dark) return px < x + 1 ? (v < 0.2 ? SN[5] : SN[4]) : SN[2];
+      if (dark) return v < 0.35 && px < x ? SN[dark > 1 ? 0 : 1] : PAL.PINE[dark > 1 ? 0 : 1];
+      return ramp(PAL.PINE, (px < x ? 0.75 : 0.35) - v * 0.2 + (e > 0.85 ? -0.1 : 0), px, py);
+    });
+  }
+}
+// the Toy Works far away: lit windows, sawtooth roofs, chimneys, the clock, a giant wind-up key on the roof
+function factory(b, x, base, s = 1) {
+  const D = PAL.NIGHT[1], M = PAL.NIGHT[3], R = (px, py, w, h, c) => rect(b, x + px * s, base - py * s - h * s, w * s, h * s, c);
+  R(-30, 0, 60, 26, M); R(-30, 0, 20, 26, D); R(-44, 0, 16, 16, D); R(30, 0, 18, 20, M);
+  for (let i = 0; i < 4; i++) poly(b, [[x + (-30 + i * 15) * s, base - 26 * s], [x + (-30 + i * 15) * s, base - 36 * s], [x + (-15 + i * 15) * s, base - 26 * s]], i % 2 ? M : D);
+  for (let i = 0; i < 4; i++) line(b, x + (-30 + i * 15) * s, base - 36 * s, x + (-16 + i * 15) * s, base - 27 * s, SN[3], Math.max(1, s));
+  R(34, 20, 5, 22, D); R(42, 20, 4, 14, D); R(33, 42, 7, 2, SN[3]); R(41, 34, 6, 2, SN[3]); R(-44, 16, 16, 2, SN[3]); R(30, 20, 18, 1, SN[2]);
+  for (let j = 0; j < 2; j++) for (let i = 0; i < 7; i++) if ((i + j * 3) % 4 !== 1) R(-26 + i * 8, 5 + j * 10, 3, 4, I(PAL.WARM));
+  for (let i = 0; i < 2; i++) R(-40 + i * 7, 6, 3, 4, I(PAL.WARM));
+  const cx = x + 2 * s, cy = base - 44 * s, r = 7 * s;
+  R(-6, 26, 16, 22, M); poly(b, [[x - 8 * s, base - 48 * s], [x + 2 * s, base - 62 * s], [x + 12 * s, base - 48 * s]], D); line(b, x - 8 * s, base - 48 * s, x + 2 * s, base - 62 * s, SN[4], Math.max(1, s));
+  oval(b, cx, cy + 6 * s, r, r, I(PAL.WARML)); line(b, cx, cy + 6 * s, cx, cy + 1 * s, D, 1); line(b, cx, cy + 6 * s, cx + 4 * s, cy + 6 * s, D, 1);
+  R(48, 8, 8, 2, PAL.GOLD[3]); oval(b, x + 60 * s, base - 13 * s, 4 * s, 4 * s, PAL.GOLD[3]); oval(b, x + 60 * s, base - 13 * s, 2 * s, 2 * s, M); oval(b, x + 60 * s, base - 5 * s, 4 * s, 4 * s, PAL.GOLD[2]); oval(b, x + 60 * s, base - 5 * s, 2 * s, 2 * s, M);
+}
+// a cottage (its left wall at x, its floor at base): timber wall, a thick snow roof with icicles, warm windows
+function cottage(b, x, base, w, h, o = {}) {
+  const wallc = o.wall || PAL.WOOD, rh = o.rh || 26, seed = o.seed || 0;
+  shape(b, x, base - h, x + w, base, () => true, (px, py) => ramp(wallc, 0.42 + ((py - base) % 6 === 0 ? -0.3 : 0) + (nz(px / 14 | 0, py / 6 | 0) - 0.5) * 0.12 - (px - x) / w * 0.12, px, py, 0.4));
+  rect(b, x, base - h, 2, h, wallc[4]); rect(b, x + w - 2, base - h, 2, h, wallc[0]);
+  if (o.chim != null) { rect(b, x + o.chim, base - h - rh - 6, 10, rh, I('#6a3a34')); for (let j = 0; j < rh; j += 4) rect(b, x + o.chim, base - h - rh - 6 + j, 10, 1, I('#4a2428')); oval(b, x + o.chim + 5, base - h - rh - 7, 7, 3, SN[5]); rect(b, x + o.chim - 2, base - h - rh - 6, 14, 2, SN[3]); }
+  const ax = x + w / 2, ay = base - h - rh, edge = px => ay + Math.abs(px - ax) / (w / 2 + 8) * (rh + 2);
+  poly(b, [[x - 8, base - h + 2], [ax, ay], [x + w + 8, base - h + 2]], wallc[1]);
+  shape(b, x - 10, ay - 8, x + w + 10, base - h + 6, (px, py) => { const e = edge(px), th = 7 + 3 * fbm(px / 9, 1, 11 + seed); return py >= e - th && py <= e + 1 + (nz(px | 0, 3) > 0.7 ? 2 : 0) && Math.abs(px - ax) <= w / 2 + 9; },
+    (px, py) => { const d = edge(px) - py; return d < 1 ? SN[1] : d < 3 ? (px < ax ? SN[3] : SN[2]) : px < ax ? ramp([SN[4], SN[5]], 0.6, px, py) : ramp([SN[2], SN[3]], 0.5, px, py); });
+  for (let px = x - 6; px < x + w + 6; px += 5) if (nz(px, 77 + seed) > 0.45) { const n = 2 + Math.floor(nz(px, 5) * 4); for (let k = 0; k < n; k++) put(b, px, edge(px) + 2 + k, k < n - 1 ? SN[4] : SN[2]); }
+  for (const [wx, wy, ww, wh] of o.win || []) {
+    rect(b, x + wx - 1, base - wy - wh - 1, ww + 2, wh + 2, wallc[0]);
+    shape(b, x + wx, base - wy - wh, x + wx + ww, base - wy, () => true, (px, py) => ramp(P('#f0a030', '#ffd060', '#fff0b0'), 0.75 - (py - (base - wy - wh)) / wh * 0.5, px, py));
+    rect(b, x + wx + (ww >> 1), base - wy - wh, 1, wh, wallc[0]); rect(b, x + wx, base - wy - (wh >> 1), ww, 1, wallc[0]);
+    rect(b, x + wx - 2, base - wy, ww + 4, 2, SN[4]);
+  }
+  if (o.door != null) { rect(b, x + o.door - 1, base - 23, 14, 23, wallc[0]); rect(b, x + o.door, base - 22, 12, 22, PAL.RED[2]); rect(b, x + o.door, base - 22, 2, 22, PAL.RED[3]); rect(b, x + o.door + 9, base - 11, 2, 2, PAL.GOLD[4]); oval(b, x + o.door + 6, base - 17, 3.5, 3.5, PAL.PINE[3]); oval(b, x + o.door + 6, base - 17, 1.5, 1.5, PAL.RED[2]); put(b, x + o.door + 6, base - 14, PAL.RED[4]); }
+}
+// a giant alphabet block, top left (x, y), side s
+const GLYPH = { A: '01110 10001 10001 11111 10001 10001 10001', B: '11110 10001 10001 11110 10001 10001 11110', C: '01110 10001 10000 10000 10000 10001 01110', T: '11111 00100 00100 00100 00100 00100 00100', O: '01110 10001 10001 10001 10001 10001 01110', Y: '10001 10001 01010 00100 00100 00100 00100', S: '01111 10000 10000 01110 00001 00001 11110' };
+function block(b, x, y, s, ch, col, dim = 0) {
+  const dk = c => dim ? mixI(c, PAL.PURP[0], dim) : c;
+  shape(b, x, y, x + s, y + s, () => true, (px, py) => { const e = Math.min(px - x, py - y, x + s - px, y + s - py); return dk(e < 3 ? (px - x < 3 || py - y < 3 ? col[4] : col[1]) : e < 5 ? col[2] : ramp([PAL.CREAM[3], PAL.CREAM[4]], 0.5 + (nz(px >> 1, py >> 2) - 0.5), px, py)); });
+  const G5 = GLYPH[ch].split(' '), k = Math.max(1, Math.floor((s - 12) / 7)), ox = x + Math.floor((s - 5 * k) / 2), oy = y + Math.floor((s - 7 * k) / 2);
+  G5.forEach((row, r) => { for (let c = 0; c < 5; c++) if (row[c] === '1') { rect(b, ox + c * k, oy + r * k, k, k, dk(col[3])); rect(b, ox + c * k, oy + r * k, k, 1, dk(col[4])); } });
+  rect(b, x - 1, y - 1, s + 2, 1, OUTI); rect(b, x - 1, y + s, s + 2, 1, OUTI); rect(b, x - 1, y, 1, s, OUTI); rect(b, x + s, y, 1, s, OUTI);
+}
+function gear(b, cx, cy, R, n, cols, rot = 0) {
+  shape(b, cx - R - 5, cy - R - 5, cx + R + 5, cy + R + 5, (x, y) => { const d = Math.hypot(x - cx, y - cy), a = Math.atan2(y - cy, x - cx) + rot; return d <= R + (Math.sin(a * n) > 0.1 ? 4 : 0) && d > R * 0.22 && !(d > R * 0.42 && d < R * 0.74 && Math.sin(a * 5) > 0.25); },
+    (x, y) => { const d = Math.hypot(x - cx, y - cy); return ramp(cols, 0.55 - ((x - cx) + (y - cy)) / (R * 3.2) + (d > R * 0.9 ? -0.12 : 0), x, y, 0.6); });
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Outdoors
+// ---------------------------------------------------------------------------------------------------------------------
+const SKYH = 236;
+const SKY = job(() => layer(W, SKYH, b => {
+  const cols = PAL.NIGHT.concat(PAL.SKY.slice(2, 7));
+  shape(b, 0, 0, W, SKYH, () => true, (x, y) => ramp(cols, y / SKYH * 0.95 + (fbm(x / 90, y / 30, 3) - 0.5) * 0.12, x, y));
+  for (let i = 0; i < 80; i++) { const x = Math.floor(nz(i, 3) * W), y = Math.floor(nz(i, 12) * SKYH * 0.62), c = nz(i, 8) > 0.7 ? 0xffffff : 0xa8bee4; put(b, x, y, c); if (nz(i, 5) > 0.9) { put(b, x - 1, y, c); put(b, x + 1, y, c); put(b, x, y - 1, c); put(b, x, y + 1, c); } }
+  moon(b, 96, 58, 17);
+}));
+// far mountains (parallax 0.08): base line 176, the snow line, lit from the left
+const RIDGE_W = W + Math.ceil(ROOM_X * 0.08) + 40, RH = 270;
+const RIDGE = strip(RIDGE_W, RH, (b, x0, x1) => {
+  const y0 = 180, amp = 100, seed = 21, hh = x => y0 - amp * (0.25 + 0.75 * fbm(x / 80, 0, seed, 4));
+  for (let x = x0; x < x1; x++) {
+    const h = hh(x) - 5 * fbm(x / 7, 3, seed + 1, 2), k = clamp(0.5 + (hh(x - 5) - hh(x + 5)) * 0.1, 0, 1);
+    for (let y = Math.floor(h); y < RH; y++) {
+      const d = y - h, facet = fbm((x + y * 0.7) / 15, (y - x * 0.35) / 24, seed + 4), l = k * 0.7 + 0.15 + (facet - 0.5) * 0.8;
+      const sn = d < amp * 0.5 * (0.45 + 1.1 * fbm(x / 26, y / 12, seed + 5));
+      put(b, x, y, sn ? ramp(SNB, l, x, y, 0.6) : ramp(PAL.MTN, l * 0.9 + d / 400, x, y, 0.6));
+    }
+  }
+});
+// the valley (parallax 0.22): a dark snow hill line with small pines; the Toy Works twice: far off above the village,
+// and big where the sled run ends
+const HILL_P = 0.22, HILL_W = W + Math.ceil(ROOM_X * HILL_P) + 40, HH = 300;
+const WORKS_A = 372, WORKS_B = Math.round((S1 - 200) * HILL_P) + 300;
+const HILL = strip(HILL_W, HH, (b, x0, x1) => {
+  const top = x => 182 - 44 * Math.exp(-(((x - WORKS_A) / 86) ** 2)) - 70 * Math.exp(-(((x - WORKS_B) / 150) ** 2)) - 7 * fbm(x / 30, 0, 9);
+  for (let x = x0; x < x1; x++) { const t = top(x); for (let y = Math.floor(t); y < HH; y++) put(b, x, y, ramp([SN[0], SN[1], SN[2]], 0.9 - (y - 130) / 110 + (fbm(x / 40, y / 20, 14) - 0.5) * 0.3, x, y)); }
+  if (WORKS_A + 80 > x0 && WORKS_A - 60 < x1) factory(b, WORKS_A, 137, 1);
+  if (WORKS_B + 160 > x0 && WORKS_B - 120 < x1) factory(b, WORKS_B, 113, 2);
+  for (let i = Math.floor((x0 - 30) / 18); i < (x1 + 30) / 18; i++) {
+    if (nz(i, 40) < 0.35) continue;
+    const x = i * 18 + Math.floor(nz(i, 44) * 12);
+    if (Math.abs(x - WORKS_A) < 60 || Math.abs(x - WORKS_B) < 120) continue;
+    pine(b, x, top(x) + 8 + Math.floor(nz(i, 41) * 10), 20 + nz(i, 42) * 16, 14 + nz(i, 43) * 6, 2);
+  }
+});
+// mid pines (parallax 0.5): five kinds, placed by a hash; they stand a little above the ground line of their column
+const PINES = [0, 1, 2, 3, 4].map(k => job(() => sprite(60, 96, 30, 92, b => pine(b, 0, 0, 46 + k * 9, 26 + (k % 3) * 5, 1), { noOut: true })));
+const BIGPINE = job(() => sprite(64, 110, 32, 104, b => pine(b, 0, 0, 84, 46), { noOut: true }));
+const SMALLPINE = job(() => sprite(40, 60, 20, 56, b => pine(b, 0, 0, 40, 26), { noOut: true }));
+// the village: three cottages, a lamp post, a snowman, a fence, the sled run's sign
+const HOUSES = [
+  job(() => sprite(124, 120, 12, 116, b => cottage(b, 0, 0, 92, 46, { win: [[10, 14, 16, 16], [66, 14, 16, 16]], door: 38, chim: 60, rh: 30, seed: 1 }), { noOut: true })),
+  job(() => sprite(112, 110, 12, 106, b => cottage(b, 0, 0, 80, 40, { wall: P('#3a2030', '#5a3040', '#7a4450', '#a05e60', '#c88470', '#e8b090'), win: [[12, 12, 16, 16]], door: 46, chim: 10, rh: 26, seed: 2 }), { noOut: true })),
+  job(() => sprite(132, 126, 12, 122, b => cottage(b, 0, 0, 104, 52, { wall: P('#1e2a3a', '#2e4254', '#40586c', '#587488', '#7894a4', '#a0b8c4'), win: [[12, 16, 18, 18], [44, 16, 18, 18], [78, 16, 16, 18]], chim: 74, rh: 32, seed: 3 }), { noOut: true }))
+];
+const LAMP = job(() => sprite(20, 70, 10, 64, b => {
+  rect(b, -1, -56, 3, 56, PAL.NIGHT[2]); rect(b, -1, -56, 1, 56, PAL.TIN[1]); rect(b, -5, -62, 11, 2, PAL.NIGHT[1]); rect(b, -4, -60, 9, 8, I('#fff0b0')); rect(b, -4, -60, 9, 1, 0xffffff); rect(b, -6, -52, 13, 2, PAL.NIGHT[1]); rect(b, -6, -64, 13, 2, SN[5]); rect(b, -4, -4, 9, 4, PAL.NIGHT[1]);
+}, { noOut: true }));
+const FENCE = job(() => sprite(64, 24, 0, 20, b => { for (let i = 0; i < 6; i++) { rect(b, 2 + i * 10, -16, 4, 16, PAL.WOOD[3]); rect(b, 2 + i * 10, -16, 1, 16, PAL.WOOD[5]); rect(b, 1 + i * 10, -18, 6, 2, SN[5]); } rect(b, 0, -12, 60, 2, PAL.WOOD[2]); rect(b, 0, -6, 60, 2, PAL.WOOD[2]); }, { noOut: true }));
+const SIGN = job(() => sprite(64, 50, 32, 46, b => {
+  rect(b, -2, -30, 4, 30, PAL.WOOD[2]); rect(b, -2, -30, 1, 30, PAL.WOOD[4]);
+  poly(b, [[-26, -44], [18, -44], [28, -36], [18, -28], [-26, -28]], PAL.WOOD[4]); rect(b, -26, -44, 44, 1, PAL.WOOD[5]); rect(b, -26, -29, 44, 1, PAL.WOOD[1]); rect(b, -27, -46, 46, 2, SN[5]);
+}));
+// decoration in world space: [x, kind, option]
+const TOWN = [
+  [40, 'house', 0], [176, 'lamp'], [236, 'fence'], [318, 'house', 1], [452, 'bigpine'], [540, 'lamp'], [596, 'house', 2], [760, 'fence'], [836, 'smallpine'],
+  [900, 'house', 0], [1010, 'lamp'], [1096, 'house', 1], [1230, 'bigpine'], [1290, 'fence'], [1378, 'house', 2], [1540, 'lamp'], [1596, 'house', 0], [1716, 'smallpine'],
+  [1790, 'bigpine'], [1876, 'smallpine'], [2040, 'sign']
+];
+const LIGHTS = [[132, 318, 172], [688, 900, 170], [1188, 1378, 172]];        // strings of fairy lights: x0, x1, y
+const SNOWTILE = job(() => layer(W, 48, b => {
+  const n = (x, y) => { const v = fbm(x / 22, y / 7, 5); return x < W - 60 ? v : v + (fbm((x - W) / 22, y / 7, 5) - v) * (x - (W - 60)) / 60; };
+  for (let x = 0; x < W; x++) {
+    for (let y = 0; y < 48; y++) put(b, x, y, y < 1 ? SN[5] : y < 3 ? SN[4] : ramp([SN[1], SN[2], SN[3], SN[4]], 0.86 - y / 46 + (n(x, y) - 0.5) * 0.5, x, y, 0.7));
+    if (nz(x, 8) > 0.93) put(b, x, 2 + Math.floor(nz(x, 2) * 5), 0xffffff);
+  }
+}));
+const MOUNDS = [0, 1].map(k => job(() => sprite(110, 44, 55, 40, b => { lit(b, [SN[2], SN[3], SN[4], SN[5], 0xffffff], 7, m => oval(b, 0, 0, 44 - k * 14, 26 - k * 8, m)); }, { noOut: true })));
+// the avalanche's face: a rolling wall of snow 150 px wide, its front edge on the right (origin: the top left)
+const AVAL_W = 170;
+L10.avalImg = job(() => layer(AVAL_W, H, b => {
+  const edge = y => 126 - (y - 150) * 0.2 + 12 * fbm(y / 22, 1, 95), T = [SN[0], SN[1], SN[2], SN[3], SN[4], SN[5]];
+  shape(b, 0, 0, AVAL_W, H, (x, y) => x < edge(y) - 8, (x, y) => ramp(T, 0.45 + (fbm(x / 12, y / 12, 97) - 0.5) * 0.7, x, y, 0.8));
+  const balls = [];
+  for (let i = 0; i < 90; i++) { const cy = 4 + nz(i, 91) * 266, r = 9 + nz(i, 92) * 15, back = nz(i, 90); balls.push([edge(cy) - 4 - back * back * 80, cy, r]); }
+  balls.sort((p, q) => p[0] - q[0]);
+  for (const [cx, cy, r] of balls) shape(b, cx - r, cy - r, cx + r, cy + r, (x, y) => (x - cx) ** 2 + (y - cy) ** 2 <= r * r, (x, y) => { const l = ((x - cx) * 0.25 + (y - cy) * -0.85) / r, rim = Math.hypot(x - cx, y - cy) / r; return ramp(T, 0.56 + l * 0.42 - (rim > 0.86 && l < 0.2 ? 0.22 : 0), x, y, 0.7); });
+  for (let i = 0; i < 9; i++) { const y = 60 + nz(i, 99) * 190, x = edge(y) - 12 - nz(i, 98) * 50; lit(b, PAL.TIN.slice(0, 4), 3, m => oval(b, x, y, 3 + nz(i, 3) * 4, 3 + nz(i, 4) * 3, m)); }
+}));
+L10.AVAL_W = AVAL_W;
+// the Toy Works' front (world x 5290 .. ROOM_X): brick, warm windows, the sign, and the gate with the shrink arch
+const FRONT_X = 5290, FRONT_W = ROOM_X - FRONT_X;
+const FRONT = job(() => layer(FRONT_W, FLOOR, b => {
+  const BR = P('#1c1640', '#281e54', '#342868', '#40327c');
+  shape(b, 14, 26, FRONT_W, FLOOR, () => true, (x, y) => { const row = Math.floor(y / 8), bx = (x + (row % 2) * 9) % 18; return bx < 1 || y % 8 < 1 ? PAL.NIGHT[0] : ramp(BR, 0.5 + (nz((x + (row % 2) * 9) / 18 | 0, row) - 0.5) * 0.5 - (x < 20 ? 0.25 : 0), x, y, 0.5); });
+  for (let i = 0; i < 4; i++) { const x = 14 + i * 42; poly(b, [[x, 26], [x, 4], [x + 42, 26]], i % 2 ? BR[2] : BR[1]); line(b, x, 4, x + 41, 25, SN[4], 2); line(b, x, 6, x + 38, 26, SN[2], 1); }
+  rect(b, 10, 24, FRONT_W - 10, 4, SN[5]); rect(b, 10, 28, FRONT_W - 10, 1, SN[2]);
+  for (let j = 0; j < 2; j++) for (let i = 0; i < 4; i++) { const x = 26 + i * 26, y = 44 + j * 38; if (j === 1 && i > 1) continue; rect(b, x - 1, y - 1, 16, 22, PAL.NIGHT[0]); shape(b, x, y, x + 14, y + 20, () => true, (px, py) => ramp(P('#f0a030', '#ffd060', '#fff0b0'), 0.8 - (py - y) / 30, px, py)); rect(b, x + 6, y, 1, 20, PAL.NIGHT[0]); rect(b, x, y + 9, 14, 1, PAL.NIGHT[0]); rect(b, x - 2, y + 20, 18, 2, SN[4]); }
+  // the gate: an arch of light, the hall beyond
+  const gx = ARCH_X - FRONT_X - 6, gw = 64, gy = FLOOR - 62;
+  shape(b, gx - 5, gy - 26, gx + gw + 5, FLOOR, (x, y) => y > gy ? x >= gx - 5 && x < gx + gw + 5 : ((x - gx - gw / 2) / (gw / 2 + 5)) ** 2 + ((y - gy) / 26) ** 2 <= 1, PAL.GOLD[2]);
+  shape(b, gx, gy - 21, gx + gw, FLOOR, (x, y) => y > gy ? x >= gx && x < gx + gw : ((x - gx - gw / 2) / (gw / 2)) ** 2 + ((y - gy) / 21) ** 2 <= 1, (x, y) => ramp(P('#2a1830', '#4a2440', '#7a3c48', '#b86a48', '#f0a850'), 0.25 + (y - gy + 20) / 110 + (fbm(x / 9, y / 9, 71) - 0.5) * 0.2, x, y));
+  rect(b, gx - 5, gy - 28, gw + 10, 2, SN[5]);
+  // the sign over the gate
+  rect(b, gx - 14, gy - 50, gw + 28, 17, PAL.RED[1]); rect(b, gx - 12, gy - 48, gw + 24, 13, PAL.RED[3]); rect(b, gx - 12, gy - 48, gw + 24, 1, PAL.RED[5]); rect(b, gx - 15, gy - 52, gw + 30, 2, SN[5]);
+  // the wall's thickness, seen from the room side
+  rect(b, FRONT_W - 8, 0, 8, FLOOR, PAL.NIGHT[0]); rect(b, FRONT_W - 8, 0, 1, FLOOR, BR[3]);
+}));
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The playroom
+// ---------------------------------------------------------------------------------------------------------------------
+const ROOM_P = 0.5;
+const WALL = job(() => layer(W, FLOOR, b => {
+  shape(b, 0, 0, W, FLOOR, () => true, (x, y) => { const s = Math.floor(x / 24) % 2, base = s ? P('#3a2a5a', '#4a3470', '#5a3e82') : P('#42305f', '#54397a', '#66468e'); return ramp(base, 0.75 - y / 420 + (nz(x >> 1, y >> 1) - 0.5) * 0.2, x, y); });
+  for (let j = 0; j < 7; j++) for (let i = 0; i < 20; i++) { const x = 12 + i * 24, y = 14 + j * 30 + (i % 2) * 15; put(b, x, y, PAL.GOLD[3]); put(b, x - 1, y, PAL.GOLD[2]); put(b, x + 1, y, PAL.GOLD[2]); put(b, x, y - 1, PAL.GOLD[2]); put(b, x, y + 1, PAL.GOLD[2]); }
+  shape(b, 0, FLOOR - 16, W, FLOOR, () => true, (x, y) => ramp(PAL.CREAM, 0.75 - (y - FLOOR + 16) / 30, x, y)); rect(b, 0, FLOOR - 17, W, 1, PAL.CREAM[4]); rect(b, 0, FLOOR - 13, W, 1, PAL.CREAM[1]);
+}));
+const WINDOW = job(() => sprite(160, 180, 6, 6, b => {
+  const ww = 132, wh = 150;
+  shape(b, 0, 0, ww, wh, () => true, (x, y) => ramp(PAL.NIGHT.concat([PAL.SKY[3]]), 0.2 + y / wh * 0.8, x, y));
+  for (let i = 0; i < 40; i++) { const x = nz(i, 110) * ww, y = nz(i, 111) * wh; put(b, x, y, 0xffffff); if (i % 4 === 0) put(b, x + 1, y, SN[3]); }
+  moon(b, 100, 34, 13);
+  shape(b, 0, wh - 40, ww, wh, (x, y) => y > wh - 22 - 12 * fbm(x / 30, 0, 113), (x, y) => ramp([SN[0], SN[1], SN[2]], 0.6, x, y));
+  for (let i = 0; i < 5; i++) pine(b, 10 + i * 27, wh - 12 - (i % 2) * 6, 26 + (i % 3) * 8, 16, 2);
+  shape(b, 0, wh - 16, ww, wh, (x, y) => y > wh - 9 - 5 * fbm(x / 14, 2, 114), () => SN[4]);
+  for (const [x, y, w, h] of [[-6, -6, ww + 12, 6], [-6, wh, ww + 12, 8], [-6, 0, 6, wh], [ww, 0, 6, wh], [ww / 2 - 2, 0, 4, wh], [0, wh / 2 - 2, ww, 4]])
+    shape(b, x, y, x + w, y + h, () => true, (px, py) => ramp(PAL.CREAM, 0.7 - (py - y) / (h + 20) - (px - x > w - 2 ? 0.4 : 0), px, py));
+  rect(b, -6, wh + 8, ww + 12, 3, PAL.CREAM[1]);
+}, { noOut: true }));
+const SHELF = job(() => sprite(300, 150, 0, 0, b => {
+  shape(b, 0, 96, 290, 107, () => true, (x, y) => ramp(PAL.WOOD, y < 98 ? 0.95 : 0.55 - (y - 98) / 30 + (nz(x >> 3, 5) - 0.5) * 0.15, x, y, 0.4));
+  rect(b, 0, 107, 290, 2, PAL.WOOD[0]); shape(b, 0, 109, 290, 126, () => true, (x, y) => (y - 109) < 14 - (x % 3) && bay(x, y) > (y - 109) / 16 ? PAL.PURP[0] : NONE);
+  let bx = 110; for (const [w, h, col] of [[20, 78, PAL.RED], [16, 66, PAL.TEAL], [24, 84, PAL.BLUE], [18, 70, PAL.GOLD], [22, 76, PAL.PURP], [18, 62, PAL.RED], [26, 80, PAL.TEAL], [20, 72, PAL.BLUE]]) {
+    shape(b, bx, 96 - h, bx + w, 96, () => true, (x, y) => ramp(col, 0.25 + (x - bx) / w * 0.35 + (x - bx < 2 ? 0.3 : 0), x, y, 0.5));
+    rect(b, bx + 2, 96 - h + 8, w - 4, 3, PAL.GOLD[3]); rect(b, bx + 2, 96 - 14, w - 4, 2, PAL.GOLD[3]); rect(b, bx + (w >> 1) - 1, 96 - h + 18, 3, h - 42, mixI(col[4], 0xffffff, 0.3)); rect(b, bx + w - 1, 96 - h, 1, h, col[0]);
+    bx += w + 1;
+  }
+  lit(b, PAL.RED, 12, m => oval(b, 50, 71, 26, 25, m), { amb: 0.6 }); shape(b, 24, 46, 76, 96, (x, y) => (x - 50) ** 2 / 676 + (y - 71) ** 2 / 625 <= 1 && Math.abs(y - 71 + (x - 50) * 0.2) < 5, (x, y) => ramp([PAL.GOLD[2], PAL.GOLD[4], PAL.GOLD[5]], 0.75 - (x - 24) / 70, x, y));
+  rect(b, 6, 109, 5, 20, PAL.WOOD[1]); rect(b, 240, 109, 5, 20, PAL.WOOD[1]);
+}, { noOut: true }));
+const BEAR = job(() => sprite(170, 160, 0, 0, b => {
+  const F = PAL.FUR, g = { depth: 16, amb: 0.5, gain: 0.8, dither: 1, grain: (x, y) => (fbm(x / 3, y / 3, 121) - 0.5) * 0.35 }, X = -308, Y = -112;
+  const O = (x, y, rx, ry, m) => oval(b, x + X, y + Y, rx, ry, m);
+  lit(b, F, 16, m => { O(338, 250, 24, 16, m); O(446, 250, 24, 16, m); }, g);
+  lit(b, F, 16, m => O(392, 212, 50, 46, m), g);
+  lit(b, F, 12, m => { O(344, 200, 13, 24, m); O(440, 200, 13, 24, m); }, g);
+  lit(b, F, 8, m => { O(362, 126, 11, 11, m); O(422, 126, 11, 11, m); }, g);
+  lit(b, F, 16, m => O(392, 152, 35, 31, m), g);
+  O(362, 126, 5, 5, F[5]); O(422, 126, 5, 5, F[5]);
+  const C = [F[3], F[4], F[5], PAL.CREAM[3], PAL.CREAM[4]];
+  lit(b, C, 8, m => O(386, 163, 15, 11, m)); O(384, 158, 4, 3, OUTI); put(b, 383 + X, 157 + Y, 0xffffff);
+  for (const [a, c, d, e] of [[384, 161, 384, 166], [377, 164, 380, 167], [380, 167, 384, 166], [384, 166, 388, 167], [388, 167, 391, 164]]) line(b, a + X, c + Y, d + X, e + Y, OUTI);
+  for (const ex of [374, 400]) { O(ex, 146, 3.5, 3.5, OUTI); put(b, ex - 1 + X, 145 + Y, 0xffffff); put(b, ex - 2 + X, 145 + Y, 0xffffff); }
+  lit(b, C, 8, m => O(386, 220, 24, 22, m));
+  lit(b, PAL.RED, 4, m => { shape(b, 356 + X, 176 + Y, 428 + X, 192 + Y, (x, y) => Math.abs(y - Y - 183 - Math.sin((x - X - 356) / 23) * 2) < 6, m); rect(b, 410 + X, 186 + Y, 13, 34, m); });
+  for (let i = 0; i < 6; i++) rect(b, 360 + i * 12 + X, 178 + Y, 5, 12, PAL.CREAM[4]); rect(b, 410 + X, 216 + Y, 13, 2, PAL.CREAM[4]);
+  for (const fx of [338, 446]) lit(b, C, 5, m => O(fx, 252, 12, 9, m));
+}, { noOut: true }));
+const TOWER = job(() => sprite(130, 130, 0, 126, b => { block(b, 2, -40, 40, 'A', PAL.TEAL, 0.6); block(b, 44, -40, 40, 'B', PAL.RED, 0.6); block(b, 86, -40, 40, 'C', PAL.GOLD, 0.6); block(b, 23, -80, 40, 'S', PAL.BLUE, 0.6); block(b, 65, -80, 40, 'A', PAL.PURP, 0.6); block(b, 44, -120, 40, 'B', PAL.RED, 0.6); }, { noOut: true }));
+// the room's furniture stands far back (parallax 0.5): [room x, picture, y of its top left on the screen]
+const ROOMW = Math.ceil((HALL_X - ROOM_X) * ROOM_P) + W;
+const FURN = [[40, WINDOW, 44], [230, SHELF, 26], [600, BEAR, 60], [830, TOWER, FLOOR - 16], [1010, WINDOW, 44], [1200, SHELF, 26], [1560, BEAR, 60], [1790, TOWER, FLOOR - 16]];
+const BOARDS = job(() => layer(W, H - FLOOR, b => {
+  shape(b, 0, 0, W, H - FLOOR, () => true, (x, y) => y < 2 ? PAL.WOOD[5] : y < 4 ? PAL.WOOD[4] : y > 30 ? ramp(PAL.WOOD, 0.12, x, y) : ramp(PAL.WOOD, 0.62 - y / 70 + (fbm(x / 40, y / 2.5, 131) - 0.5) * 0.4 - (x % 96 < 1 ? 0.3 : 0), x, y, 0.5));
+  rect(b, 0, 30, W, 1, PAL.WOOD[0]);
+}));
+const BLOCKS = {};
+const blockImg = (ch, col) => BLOCKS[ch] || (BLOCKS[ch] = sprite(44, 44, 1, 1, b => block(b, 0, 0, 40, ch, col), { noOut: true }));
+const BUFFER = job(() => sprite(40, 40, 6, 34, b => { rect(b, 0, -22, 6, 22, PAL.RED[2]); rect(b, 0, -22, 2, 22, PAL.RED[4]); rect(b, -4, -26, 14, 6, PAL.RED[3]); rect(b, -4, -26, 14, 1, PAL.RED[5]); line(b, 6, -20, 20, 0, PAL.WOOD[3], 3); rect(b, -6, -20, 3, 8, PAL.TIN[4]); }));
+const PENCIL = job(() => sprite(70, 110, 60, 104, b => {
+  const x0 = 0, y0 = 0, x1 = -38, y1 = -98, L = Math.hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / L, uy = (y1 - y0) / L;
+  shape(b, -60, -104, 10, 4, (x, y) => { const t = (x - x0) * ux + (y - y0) * uy, n = (x - x0) * -uy + (y - y0) * ux; return t >= 0 && t <= L && Math.abs(n) <= (t < 12 ? t * 0.5 : 6); },
+    (x, y) => { const t = (x - x0) * ux + (y - y0) * uy, n = (x - x0) * -uy + (y - y0) * ux; return t < 4 ? OUTI : t < 12 ? PAL.CREAM[n < 0 ? 4 : 2] : t > L - 9 ? (n < -1 ? I('#ffb0c4') : I('#e07a98')) : t > L - 14 ? PAL.TIN[n < 0 ? 4 : 2] : n < -2 ? PAL.GOLD[5] : n < 2 ? PAL.GOLD[4] : PAL.GOLD[2]; });
+}));
+const MARBLES = [[13, PAL.TEAL], [9, PAL.RED], [14, PAL.PURP], [8, PAL.GOLD]].map(([r, col]) => job(() => sprite(34, 34, 17, 30, b => { lit(b, col, r, m => oval(b, 0, -r, r, r, m), { amb: 0.55 }); put(b, -r / 2.4, -r - r / 2.4, 0xffffff); put(b, -r / 2.4 + 1, -r - r / 2.4, 0xffffff); })));
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The Music Box Hall (world space, one screen wide, repeated)
+// ---------------------------------------------------------------------------------------------------------------------
+const HALL = job(() => layer(W, FLOOR, b => {
+  shape(b, 0, 0, W, FLOOR, () => true, (x, y) => { const row = Math.floor(y / 8), bx = (x + (row % 2) * 9) % 18; return bx < 1 || y % 8 < 1 ? PAL.NIGHT[0] : ramp(P('#1c1640', '#281e54', '#342868', '#40327c'), 0.42 + (nz((x + (row % 2) * 9) / 18 | 0, row) - 0.5) * 0.5 - y / 900, x, y, 0.5); });
+  const GC = P('#3a2412', '#5a3a16', '#80581c', '#a87c26', '#c8a03a');
+  gear(b, 60, 96, 46, 14, GC, 0.2); gear(b, 132, 62, 26, 9, GC, 0.5); gear(b, 430, 80, 38, 12, GC, 0.1); gear(b, 366, 44, 20, 8, GC, 0.9);
+  for (const wx of [184, 244, 304]) {
+    shape(b, wx - 3, 44, wx + 37, 152, (x, y) => y > 64 || (x - wx - 17) ** 2 + (y - 64) ** 2 <= 400, PAL.NIGHT[0]);
+    shape(b, wx, 47, wx + 34, 149, (x, y) => y > 64 || (x - wx - 17) ** 2 + (y - 64) ** 2 <= 289, (x, y) => y > 132 - 6 * fbm(x / 9, 0, wx) ? SN[1 + (y > 138 ? 1 : 0)] : ramp(PAL.NIGHT.concat([PAL.SKY[3], PAL.SKY[4]]), (y - 40) / 110, x, y));
+    for (let i = 0; i < 9; i++) put(b, wx + 2 + nz(i, wx) * 30, 52 + nz(i, wx + 1) * 70, 0xffffff);
+    rect(b, wx + 16, 47, 2, 102, PAL.NIGHT[0]); rect(b, wx, 96, 34, 2, PAL.NIGHT[0]); rect(b, wx - 5, 149, 44, 4, SN[4]);
+  }
+  rect(b, 0, 172, W, 6, PAL.TIN[1]); rect(b, 0, 172, W, 1, PAL.TIN[3]); for (let x = 4; x < W; x += 12) rect(b, x, 174, 6, 2, PAL.TIN[0]);
+  for (let x = 20; x < W; x += 86) { rect(b, x, 178, 4, 54, PAL.NIGHT[1]); rect(b, x, 178, 1, 54, PAL.TIN[1]); }
+  for (let x = 0; x < W; x += 16) { const y = 40 - Math.round(Math.sin(x / 480 * Math.PI) * 10); poly(b, [[x, y], [x + 14, y], [x + 7, y + 11]], [PAL.RED[3], PAL.GOLD[4], PAL.TEAL[3], PAL.CREAM[4]][(x / 16) % 4]); rect(b, x, y - 1, 16, 1, PAL.NIGHT[0]); }
+}));
+const CHECK = job(() => layer(W, H - FLOOR, b => {
+  shape(b, 0, 0, W, H - FLOOR, () => true, (x, y) => { if (y < 2) return PAL.CREAM[4]; if (y < 4) return PAL.CREAM[1]; const v = y < 10 ? 0 : y < 19 ? 1 : y < 30 ? 2 : 3, u = Math.floor(x / 24); return ramp((u + v) % 2 ? P('#4a1626', '#6a2030', '#8a2c3c') : P('#a88860', '#c8a878', '#e4c898'), 0.85 - y / 50, x, y, 0.5); });
+}));
+const DOORWAY = job(() => sprite(60, FLOOR + 4, 20, FLOOR, b => {                // the wall between the room and the hall
+  shape(b, -20, -FLOOR, 24, 0, (x, y) => !(y > -64 && x > -14 && x < 18) , (x, y) => x < -16 || x > 20 ? PAL.NIGHT[0] : ramp(P('#1c1640', '#281e54', '#342868'), 0.5 + (nz(x >> 2, y >> 3) - 0.5) * 0.4, x, y, 0.5));
+  rect(b, -16, -68, 36, 4, PAL.GOLD[3]); rect(b, -16, -68, 36, 1, PAL.GOLD[5]); rect(b, -16, -64, 3, 64, PAL.GOLD[2]); rect(b, 17, -64, 3, 64, PAL.GOLD[2]);
+}, { noOut: true }));
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Per frame
+// ---------------------------------------------------------------------------------------------------------------------
+const img = (s, x, y) => ctx.drawImage(s.img, Math.round(x) - s.ox, Math.round(y) - s.oy);
+// how far down the sled run the camera is, 0..1 (the far layers rise with it: the valley comes up to meet the sled)
+const descent = cx => clamp((cx - S0) / (S1 - S0 - W), 0, 1);
+function outdoors(cx) {
+  const d = descent(cx);
+  img(SKY(), 0, 0);
+  glow(96, 58, 40, '#c8dcff', 0.35);
+  RIDGE.draw(cx * 0.08, -8 - d * 16);
+  HILL.draw(cx * HILL_P, 4 - d * 34);
+  for (const [wx, wy, r] of [[WORKS_A, 87, 16], [WORKS_B, 17, 30]]) { const sx = wx - cx * HILL_P; if (sx > -60 && sx < W + 60) { glow(sx + 2, wy + 4 - d * 34 + (wx === WORKS_B ? 10 : 0), r, '#ffd060', 0.5); } }
+  // chimney smoke of the near Works
+  { const sx = WORKS_A - cx * HILL_P; if (sx > -80 && sx < W + 40) for (let k = 0; k < 2; k++) for (let i = 0; i < 6; i++) { const u = (G.t / 240 + i / 6) % 1, r = 2 + u * 5; ctx.fillStyle = 'rgba(200,210,240,' + (0.45 * (1 - u)).toFixed(2) + ')'; ctx.fillRect(Math.round(sx + 35 + k * 8 + u * 22 - r), Math.round(97 + k * 8 - u * 34 - r - d * 34), Math.round(r * 2), Math.round(r * 1.4)); } }
+  // mid pines
+  const off = cx * 0.5;
+  for (let i = Math.floor((off - 40) / 46); i < (off + W + 40) / 46; i++) {
+    if (nz(i, 60) < 0.3) continue;
+    const sx = i * 46 + Math.floor(nz(i, 61) * 30) - off, wx = cx + sx;
+    if (wx > ROOM_X - 40) continue;
+    img(PINES[Math.floor(nz(i, 62) * 5)](), sx, Math.min(224, groundAt(wx)) - 6 + Math.floor(nz(i, 63) * 6));
+  }
+}
+function room(cx) {
+  const x0 = Math.max(0, Math.round(ROOM_X - cx)), off = (cx - ROOM_X) * ROOM_P;
+  ctx.save(); ctx.beginPath(); ctx.rect(x0, 0, W - x0, H); ctx.clip();
+  const o = ((off % W) + W) % W, wall = WALL().img;
+  ctx.drawImage(wall, -Math.round(o), 0); ctx.drawImage(wall, W - Math.round(o), 0);
+  for (const [rx, pic, y] of FURN) { const sx = rx - off; if (sx > -320 && sx < W + 20) { const s = pic(); if (pic === WINDOW) glow(sx + 100, y + 34, 40, '#c8dcff', 0.25); img(s, sx, y); } }
+  ctx.restore();
+}
+function hall(cx) {
+  const x0 = Math.max(0, Math.round(HALL_X - cx));
+  ctx.save(); ctx.beginPath(); ctx.rect(x0, 0, W - x0, H); ctx.clip();
+  const wall = HALL().img, first = HALL_X + Math.floor((cx - HALL_X) / W) * W;
+  for (let wx = first; wx < cx + W; wx += W) {
+    ctx.drawImage(wall, Math.round(wx - cx), 0);
+    for (const lx of [112, 240, 404]) {                                                        // hanging lamps
+      const sx = Math.round(wx - cx + lx);
+      if (sx < -80 || sx > W + 80) continue;
+      ctx.fillStyle = '#0a0e28'; ctx.fillRect(sx, 0, 1, 22); ctx.fillRect(sx - 7, 22, 15, 5); ctx.fillStyle = '#fff0b0'; ctx.fillRect(sx - 5, 27, 11, 2);
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,220,130,0.06)'; ctx.beginPath(); ctx.moveTo(sx - 6, 28); ctx.lineTo(sx + 6, 28); ctx.lineTo(sx + 80, GROUND); ctx.lineTo(sx - 80, GROUND); ctx.closePath(); ctx.fill(); ctx.restore();
+      glow(sx, 30, 24, '#ffd880', 0.5);
+    }
+    // the belt of stolen presents moves along
+    for (let i = 0; i < 6; i++) { const bx = ((i * 86 + G.t * 0.25) % (W + 40)) - 20; blit(M10.spr.parcel(i), Math.round(wx - cx + bx), 172); }
+  }
+  ctx.restore();
+}
+L10.drawBG = function (cx) {
+  if (cx < ROOM_X) outdoors(cx); else { ctx.fillStyle = '#0a0e28'; ctx.fillRect(-10, -10, W + 20, H + 20); }
+  if (cx + W > ROOM_X && cx < HALL_X) room(cx);
+  if (cx + W > HALL_X) hall(cx);
+};
+
+L10.drawBehind = function (cx) {
+  const on = (x, m = 80) => x > cx - m && x < cx + W + m;
+  for (const [x, k, o] of TOWN) {
+    if (!on(x, 140)) continue;
+    const gy = groundAt(x);
+    if (k === 'house') { const s = HOUSES[o](), w = [92, 80, 104][o]; img(s, x, groundAt(x + w / 2) + 3); for (const wx of (o === 0 ? [18, 74] : o === 1 ? [20] : [21, 53, 86])) glow(x + wx, groundAt(x + w / 2) - 22, 24, '#ffb040', 0.35); }
+    else if (k === 'lamp') { img(LAMP(), x, gy + 1); glow(x, gy - 56, 30, '#ffd880', 0.5); glow(x, gy - 4, 26, '#ffd880', 0.13); }
+    else if (k === 'fence') img(FENCE(), x, gy + 2);
+    else if (k === 'bigpine') img(BIGPINE(), x, gy + 3);
+    else if (k === 'smallpine') img(SMALLPINE(), x, gy + 2);
+    else if (k === 'sign') { img(SIGN(), x, gy + 1); text('SLED RUN', x - 3, gy - 40, '#2e1a14', 1, 'center', null); }
+  }
+  const cols = ['#ff5a4a', '#ffe066', '#5ad0ff', '#8be0a8', '#ff8ad0'];
+  for (const [x0, x1, y] of LIGHTS) {
+    if (x1 < cx - 10 || x0 > cx + W + 10) continue;
+    const n = Math.round((x1 - x0) / 6);
+    for (let i = 0; i <= n; i++) { const u = i / n, x = x0 + u * (x1 - x0), yy = y + Math.sin(u * Math.PI) * 14; ctx.fillStyle = '#1a1a26'; ctx.fillRect(Math.round(x), Math.round(yy), 6, 1); if (i % 2 === 0) { const c = cols[(i / 2) % 5 | 0], lit2 = (Math.floor(G.t / 40) + i) % 5 !== 0; if (lit2) glow(x, yy + 3, 6, c, 0.5); ctx.fillStyle = lit2 ? c : '#5a5a6a'; ctx.fillRect(Math.round(x), Math.round(yy + 1), 2, 3); } }
+  }
+  // the sled run: slalom flags and small pines beside the track (they stand on the moving slope)
+  if (cx + W > S0 && cx < S1 + 40) {
+    for (let i = Math.ceil((Math.max(cx, S0 + 60) - 20) / 150); i * 150 < Math.min(cx + W + 20, S1 - 60); i++) {
+      const x = i * 150, gy = groundAt(x);
+      if (i % 2) blit(M10.spr.flag(i % 4 === 1 ? 0 : 1), x, gy - 26); else img(SMALLPINE(), x + 40, gy - 30);
+    }
+  }
+  // the Toy Works' front and its gate
+  if (on(FRONT_X + FRONT_W / 2, FRONT_W)) {
+    img(FRONT(), FRONT_X, 0);
+    text('TOY WORKS', ARCH_X + 26, FLOOR - 108, '#fff6c0', 1, 'center', '#4c101c');
+    glow(ARCH_X + 26, FLOOR - 30, 46, '#ffb040', 0.3);
+    // the shrink arch: two coils and the beam between them
+    for (const ax of [ARCH_X - 2, ARCH_X + 54]) { R(ax, FLOOR - 58, 4, 58, '#1c747c'); for (let j = 0; j < 7; j++) R(ax - 1, FLOOR - 54 + j * 8, 6, 2, (j + Math.floor(G.t / 6)) % 3 ? '#30a09c' : '#b8f0dc'); R(ax - 2, FLOOR - 62, 8, 5, '#e8b830'); }
+    for (let i = 0; i < 12; i++) { const u = hsh(i * 7.3 + Math.floor(G.t / 5)), v = hsh(i * 3.1 + Math.floor(G.t / 7)); ctx.fillStyle = i % 2 ? 'rgba(139,224,240,0.7)' : 'rgba(255,255,255,0.7)'; ctx.fillRect(Math.round(ARCH_X + 4 + u * 48), Math.round(FLOOR - 56 + v * 54), 1, 2); }
+    glow(ARCH_X + 28, FLOOR - 60, 30, '#8be0f0', 0.25 + 0.1 * Math.sin(G.t / 9));
+  }
+  // the playroom: the toy rail, the pencil by the block stairs, the buffer at the end of the line
+  if (cx + W > RAIL0 - 60 && cx < RAIL1 + 60) {
+    const a = Math.max(RAIL0 - 46, Math.floor(cx / 10) * 10 - 10), z = Math.min(RAIL1 + 12, cx + W + 10);
+    for (let x = a; x < z; x += 10) R(x, FLOOR - 1, 4, 3, '#8c562e');
+    R(a, FLOOR - 3, z - a, 2, '#d8a45c'); R(a, FLOOR - 1, z - a, 1, '#683c22');
+    if (on(RAIL1 + 20)) img(BUFFER(), RAIL1 + 16, FLOOR);
+  }
+  if (on(6860, 120)) img(PENCIL(), 6866, FLOOR - 1);
+  if (on(HALL_X, 60)) img(DOORWAY(), HALL_X, FLOOR);
+  if (L10.run) L10.run.drawBehind(cx);
+  if (L10.rail) L10.rail.drawBehind(cx);
+};
+
+L10.drawGround = function (cx) {
+  const x0 = Math.floor(cx / 4) * 4 - 4;
+  if (cx < ROOM_X) {
+    const tile = SNOWTILE().img;
+    for (let x = x0; x < Math.min(cx + W + 4, ROOM_X); x += 4) {
+      const gy = Math.round(groundAt(x + 2));
+      ctx.drawImage(tile, ((x % W) + W) % W, 0, 4, 48, x, gy, 4, 48);
+      if (gy + 48 < H) { ctx.fillStyle = '#8098cc'; ctx.fillRect(x, gy + 48, 4, H - gy - 48); }
+    }
+    for (const n of L10.ICE) {
+      if (n.x1 < cx || n.x0 > cx + W) continue;
+      for (let x = Math.max(n.x0, x0); x < Math.min(n.x1, cx + W + 4); x += 4) {
+        const gy = Math.round(groundAt(x + 2)), e = Math.min(x - n.x0, n.x1 - x - 4), h = e < 8 ? 2 : e < 20 ? 4 : 6;
+        ctx.fillStyle = '#a8e0f4'; ctx.fillRect(x, gy, 4, h); ctx.fillStyle = '#d0f2fc'; ctx.fillRect(x, gy, 4, 1); ctx.fillStyle = '#7ec8ea'; ctx.fillRect(x, gy + h - 1, 4, 1);
+        if ((x * 7 + 3) % 44 < 4) { ctx.fillStyle = '#ffffff'; ctx.fillRect(x, gy + 1, 3, 1); ctx.fillRect(x + 2, gy + 2, 3, 1); }
+      }
+    }
+  }
+  if (cx + W > ROOM_X && cx < HALL_X) {
+    const t = BOARDS().img, a = Math.max(cx, ROOM_X), z = Math.min(cx + W, HALL_X);
+    for (let wx = Math.floor(a / W) * W; wx < z; wx += W) { const sa = Math.max(a, wx), sz = Math.min(z, wx + W); ctx.drawImage(t, sa - wx, 0, sz - sa, H - FLOOR, sa, FLOOR, sz - sa, H - FLOOR); }
+  }
+  if (cx + W > HALL_X) {
+    const t = CHECK().img, a = Math.max(cx, HALL_X), z = cx + W;
+    for (let wx = Math.floor(a / W) * W; wx < z; wx += W) { const sa = Math.max(a, wx), sz = Math.min(z, wx + W); ctx.drawImage(t, sa - wx, 0, sz - sa, H - FLOOR, sa, FLOOR, sz - sa, H - FLOOR); }
+  }
+};
+
+L10.drawPlat = function (pl) {
+  if (pl.t === 'shelf') {
+    R(pl.x - 4, pl.y, pl.w + 8, 5, '#b47a40'); R(pl.x - 4, pl.y, pl.w + 8, 1, '#d8a45c'); R(pl.x - 4, pl.y + 5, pl.w + 8, 2, '#2e1a14');
+    for (const bx of [pl.x + 20, pl.x + pl.w - 26]) { R(bx, pl.y + 7, 5, 26, '#683c22'); R(bx, pl.y + 7, 1, 26, '#8c562e'); }
+    return;
+  }
+  const cols = { T: PAL.RED, O: PAL.BLUE, Y: PAL.GOLD, A: PAL.TEAL, B: PAL.PURP, C: PAL.RED, S: PAL.TEAL }, order = 'TOYABCS';
+  for (let y = pl.y, k = 0; y < FLOOR - 4; y += 40, k++) { const ch = k ? order[(order.indexOf(pl.t) + k * 2) % 7] : pl.t; img(blockImg(ch, cols[ch]), pl.x, y); }
+};
+
+L10.drawFront = function (cx) {
+  if (L10.run) L10.run.drawFront(cx);
+  if (cx < ROOM_X - 60) {
+    const off = cx * 1.35;
+    for (let i = Math.floor((off - 60) / 170); i < (off + W + 60) / 170; i++) { if (nz(i, 70) < 0.25) continue; const sx = i * 170 + Math.floor(nz(i, 71) * 90) - off; if (cx + sx > ROOM_X - 180) continue; img(MOUNDS[i & 1](), sx, H + 8 + Math.floor(nz(i, 72) * 8)); }
+  } else if (cx < HALL_X - W) {
+    const off = cx * 1.35;
+    for (let i = Math.floor((off - 40) / 210); i < (off + W + 40) / 210; i++) { if (nz(i, 80) < 0.3) continue; const sx = i * 210 + Math.floor(nz(i, 81) * 120) - off; img(MARBLES[Math.floor(nz(i, 82) * 4)](), sx, H + 2); }
+  }
+  if (cx > HALL_X - 60) { const o = L10.BOSS_AT - cx; blit(M10.spr.parcel(2), o + 6, H + 2); blit(M10.spr.parcel(4), o + 30, H + 4); blit(M10.spr.parcel(1), o + W - 26, H + 2); blit(M10.spr.parcel(3), o + W - 6, H + 6); }
+};
+
+function snow(n, wind) {
+  const t = G.t;
+  for (let i = 0; i < n; i++) {
+    const sp = 0.35 + hsh(i * 3.3) * 0.7, x = ((hsh(i * 7.1) * (W + 60) - t * sp * wind * 2 + Math.sin(t * 0.02 + i) * 6) % (W + 60) + (W + 60)) % (W + 60) - 30, y = (hsh(i * 1.7) * H + t * sp) % H;
+    ctx.fillStyle = i % 3 ? 'rgba(255,255,255,0.9)' : 'rgba(200,220,255,0.8)';
+    const s = i % 5 === 0 ? 2 : 1; ctx.fillRect(Math.round(x), Math.round(y), s, s);
+  }
+}
+L10.drawOverlay = function (cx) {
+  if (cx < ROOM_X - W * 0.5) snow(80, L10.run && L10.run.active() ? 1.6 : 0.3);
+  else if (cx < HALL_X - 100) for (let i = 0; i < 24; i++) { const t = G.t + i * 97, x = (hsh(i * 3.7) * W + t * 0.05) % W, y = 40 + hsh(i * 9.1) * 170 + Math.sin(t * 0.02 + i) * 6; ctx.fillStyle = 'rgba(255,236,180,0.45)'; ctx.fillRect(Math.round(x), Math.round(y), 1, 1); }
+  if (L10.run) L10.run.drawOverlay(cx);
+};
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The mission card and the hero select backdrop (no G.p, no LV, no groundAt)
+// ---------------------------------------------------------------------------------------------------------------------
+function still(snowy, far = 0) {
+  img(SKY(), 0, 0); glow(96, 58, 40, '#c8dcff', 0.35);
+  RIDGE.draw(0, -8 + far); HILL.draw(0, 4 + far); glow(WORKS_A + 2, 91 + far, 16, '#ffd060', 0.5);
+  for (let i = 0; i < 12; i++) if (nz(i, 60) >= 0.3) img(PINES[Math.floor(nz(i, 62) * 5)](), i * 46 + Math.floor(nz(i, 61) * 30), 218 + Math.floor(nz(i, 63) * 6));
+  img(HOUSES[0](), 40, GROUND + 3); glow(58, GROUND - 22, 24, '#ffb040', 0.35); glow(114, GROUND - 22, 24, '#ffb040', 0.35);
+  img(LAMP(), 176, GROUND + 1); glow(176, GROUND - 56, 30, '#ffd880', 0.5);
+  img(HOUSES[1](), 318, GROUND + 3); glow(338, GROUND - 22, 24, '#ffb040', 0.35); img(BIGPINE(), 452, GROUND + 3);
+  ctx.drawImage(SNOWTILE().img, 0, GROUND);
+  if (snowy) snow(70, 0.3);
+}
+L10.menuBG = function () { still(true); L10.bakeSome(4); };
+// the card shows the columns 150..150+w of that picture, the ground 12 px above its lower edge; the far layers are
+// moved down so that the Toy Works on its hill is in it
+L10.card = function (x, y, w, h) {
+  ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+  ctx.translate(x - 150, y + h - 12 - GROUND);
+  const F = FLASH; FLASH = false;
+  ctx.fillStyle = '#10143a'; ctx.fillRect(150, -200, w, 200);
+  still(false, 44);
+  M10.put(M10.spr.tick(false, Math.floor(G.t / 14) % 2), 262, GROUND + 1, -1);
+  M10.put(M10.spr.flurry(Math.floor(G.t / 60) % 3 === 2 ? 1 : 0), 304, GROUND + 1, -1);
+  blit(M10.spr.gift(0), 226, GROUND + 1);
+  drawHero(HEROES[G.hero || 0], 188, GROUND, 1, { pose: 'idle', aim: 'fwd', t: G.t || 0 });
+  FLASH = F;
+  ctx.restore();
+  L10.bakeSome(typeof STORY !== 'undefined' && STORY.briefing && STORY.briefing() ? 10 : 5);
+};
+}
+</script>
+<script>
 // ---- src/screens.js ----
 'use strict';
 // ============================================================
@@ -64721,7 +67198,9 @@ const STORY = (() => {
     ['MEGA OGGLE GOT AWAY IN AN ESCAPE POD!', 'HIS SHIP DROPPED ITS ENGINE INTO A MOUNTAIN CAVE.', 'COUNT CLOCKFANG FOUND IT FIRST.'],
     ['CLOCKFANG GAVE THE OGGLES A STORM KEY.', 'NOW THE STORM MANTA HIDES THE WHOLE COAST.', 'LIGHT THE LIGHTHOUSE. BRING THE SHIPS HOME!'],
     ['THE TRACKER FOUND THE POD IN A VALLEY OF DINOSAURS!', 'MEGA OGGLE CAGED THE BABIES TO BUILD ROBOT COPIES.', 'FREE THEM AND SWITCH HIM OFF FOR GOOD!'],
-    ['MORNING IN THE VALLEY. OGGLE IS COUNTING EGGS.', 'A BABY PULLS THE OLD DERBY STARTER CORD.', 'THAT EGG HAS WHEELS! BRING IT HOME!']
+    ['MORNING IN THE VALLEY. OGGLE IS COUNTING EGGS.', 'A BABY PULLS THE OLD DERBY STARTER CORD.', 'THAT EGG HAS WHEELS! BRING IT HOME!'],
+    // from here on every mission is an adventure of its own: no clue, its own radio (the level's briefFrom, briefNote, briefGuide)
+    ['SNOW IS FALLING, BUT EVERY PRESENT IS GONE!', 'THE JACK-IN-THE-BOX KING TOOK THEM, PETS AND ALL.', 'SLED TO HIS TOY WORKS AND BRING THEM HOME!']
   ];
   // one line at a time (Enter: the next one): the trail after Mission 7, and CASE CLOSED after all eight clues
   const BRIDGE = ['THE POD TRACKER LEADS TO A HIDDEN VALLEY.', 'MEGA OGGLE IS THERE, BUILDING ROBOT DINOSAURS!', 'ONE LAST MISSION: DINOSAUR VALLEY!'];
@@ -64819,8 +67298,9 @@ const STORY = (() => {
   function drawBrief() {
     const i = brief.i, L = LEVELS[i], t = brief.t, lines = BRIEF[i] || BRIEF[0];
     screenBG('#141a33', '#070912');
-    const derby = i === FINAL + 1;
+    const derby = i === FINAL + 1, extra = i > FINAL + 1;      // extra: an adventure of its own, after the case and the derby
     if (derby) bands('VALLEY RACE RADIO', 'LIVE FROM FERN FORK');
+    else if (extra) bands(L.briefFrom || 'INCOMING TRANSMISSION', L.briefNote || 'A NEW ADVENTURE');
     else bands('INCOMING TRANSMISSION', 'CASE FILE ' + count() + ' / ' + CLUES.length);
     // the mission's own card art, in a monitor frame
     const px = 22, py = 36, pw = 180, ph = 96;
@@ -64838,12 +67318,17 @@ const STORY = (() => {
       text('RACE GUIDE', tx, 88, DIM, 1, 'left', null);
       text('X  RING THE TRACK BELLS', tx, 103, PAPER, 1, 'left');
       text('C  CHARGE ON TOPS', tx, 119, GOLD, 1, 'left');
+    } else if (extra) {
+      const g = L.briefGuide || [];
+      if (g[0]) text(g[0], tx, 88, DIM, 1, 'left', null);
+      if (g[1]) text(g[1], tx, 103, PAPER, 1, 'left');
+      if (g[2]) text(g[2], tx, 119, GOLD, 1, 'left');
     } else if (i > 0) {
       text('LAST CLUE', tx, 88, DIM, 1, 'left', null);
       clueIcon(i - 1, tx, 100, true);
       text(CLUES[i - 1], tx + 20, 104, found(i - 1) ? PAPER : '#b8bfd8', 1, 'left');
     } else text('THE CASE BEGINS', tx, 92, DIM, 1, 'left', null);
-    if (!derby) fileStrip(tx, 122, false);
+    if (!derby && !extra) fileStrip(tx, 122, false);
     // the message
     panel(18, 148, W - 36, 74);
     typed(lines, t, W / 2, 158, 20, '#e8ecff');

@@ -93,6 +93,13 @@
   "level9_tunnel.js",
   "level9_parade.js",
   "level9.js",
+  "level10_kit.js",
+  "level10.js",
+  "level10_enemies.js",
+  "level10_rides.js",
+  "level10_boss.js",
+  "level10_music.js",
+  "level10_scenery.js",
   "screens.js",
   "story.js",
   "main.js"
