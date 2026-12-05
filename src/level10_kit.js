@@ -135,6 +135,41 @@ S.whirly = keyed('whirly', (warn, fr) => sprite(44, 40, 22, 36, b => {
   if (fr) { line(b, -15, -12, -18, -12, 0xffffff); line(b, 15, -8, 19, -8, 0xffffff); line(b, 14, -18, 17, -18, 0xffffff); }
   else { line(b, -15, -8, -18, -8, 0xffffff); line(b, 15, -12, 19, -12, 0xffffff); line(b, -14, -18, -17, -18, 0xffffff); }
 }, FL));
+// BOBBLE: the toy blimp, the one robot that comes from above. Painted nose LEFT, its origin under the parcel on its hook
+// (the blimp floats: e.y is that point). pose 0 = a parcel on the hook, 1 = warning (yellow eyes, the hook let down),
+// 2 = the hook empty; fr 0/1 = its propeller turning
+S.bobble = keyed('bobble', (pose, fr) => sprite(56, 48, 28, 44, b => {
+  const warn = pose === 1, low = warn ? 2 : 0;
+  // the fins and the propeller at its tail
+  poly(b, [[13, -33], [21, -40], [21, -31]], PAL.TEAL[3]); poly(b, [[13, -29], [21, -22], [21, -31]], PAL.TEAL[2]);
+  rect(b, 20, -32, 3, 2, PAL.TIN[2]);
+  if (fr) rect(b, 23, -37, 2, 12, PAL.TIN[4]); else { rect(b, 23, -33, 2, 4, PAL.TIN[3]); put(b, 23, -33, PAL.TIN[5]); }
+  // the envelope: red and cream stripes, lit from above
+  shape(b, -18, -39, 18, -23, (x, y) => (x / 18.4) ** 2 + ((y + 31) / 8.2) ** 2 <= 1,
+    (x, y) => { const c = Math.floor((x + 21) / 6) % 2 ? PAL.CREAM[3] : PAL.RED[3]; return y < -34 ? mixI(c, 0xffffff, 0.3) : y > -28 ? mixI(c, 0x101030, 0.32) : c; });
+  for (let x = -12; x <= 10; x += 2) put(b, x, -36, 0xffffff);
+  oval(b, -19, -31, 2.6, 2.6, SN[5]); put(b, -19, -30, SN[2]); put(b, -20, -32, 0xffffff);              // the bobble on its nose
+  // the tin gondola with its two lamps, the wind-up key behind it
+  rect(b, -4, -23, 1, 2, PAL.TIN[1]); rect(b, 3, -23, 1, 2, PAL.TIN[1]);
+  lit(b, PAL.TIN, 2, m => rect(b, -7, -21, 14, 7, m));
+  rect(b, -7, -15, 14, 1, PAL.GOLD[3]);
+  eyes(b, -6, -19, warn);
+  key(b, 7, -19);
+  // the hook, and the parcel on it
+  rect(b, 0, -14, 1, pose === 2 ? 3 : 4 + low, PAL.TIN[4]);
+  if (pose === 2) { put(b, -1, -11, PAL.TIN[4]); put(b, -1, -12, PAL.TIN[3]); }
+  else {
+    const y = -9 + low;
+    lit(b, PAL.PURP.slice(1), 2, m => rect(b, -5, y, 10, 9 - low, m));
+    rect(b, -1, y, 2, 9 - low, 0xfff3d6); rect(b, -5, y + 3, 10, 1, 0xfff3d6); rect(b, -2, y - 1, 4, 1, 0xfff3d6);
+  }
+}, FL));
+// the parcel a Bobble lets go (origin: its middle, on its lower edge). k = its wrapping
+S.bobParcel = keyed('bobParcel', k => sprite(16, 16, 8, 13, b => {
+  const col = [PAL.PURP, PAL.TEAL, PAL.BLUE][k % 3];
+  lit(b, col.slice(1), 2, m => rect(b, -5, -9, 10, 9, m));
+  rect(b, -1, -9, 2, 9, 0xfff3d6); rect(b, -5, -6, 10, 1, 0xfff3d6); oval(b, -2, -10, 2, 1.4, 0xfff3d6); oval(b, 2, -10, 2, 1.4, 0xfff3d6);
+}));
 // the snowman that sits on the sled run (shoot it, or bump through it)
 S.snowman = memo(() => sprite(36, 46, 18, 42, b => {
   ball(b, 0, -9, 11); ball(b, 0, -24, 8); ball(b, 0, -35, 6);
