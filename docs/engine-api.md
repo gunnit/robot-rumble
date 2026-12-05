@@ -470,6 +470,7 @@ SOON" card until it exists). `LV` is the level being played.
 | `startText`, `startSay` | band text and spoken line of a start without an intro, of a continue and of a `devStart` build (default `'MISSION START!'` / `'Mission start!'`), e.g. `'MISSION 2 START!'` / `'Mission two, start!'`. An intro shows and says its own |
 | `clearMusic` | `TRACKS` name for the ALL MISSIONS COMPLETE screen when this is the last mission, started just after its jingle (default `'victory'`; played only if `TRACKS` has it, otherwise silence and no warning) |
 | `freedLabel` | optional win-screen label for rescues (default `'PRISONERS FREED'`) |
+| `briefFrom`, `briefNote`, `briefGuide` | the briefing of a mission after the derby (`src/story.js`; such a mission has no clue): the sender's line (default `'INCOMING TRANSMISSION'`), the small note under it (default `'A NEW ADVENTURE'`) and up to three lines shown where earlier missions show their clue, e.g. `['TOY GUIDE', 'SLED: Z JUMPS, DOWN DUCKS', ...]`. The three story lines are still its `BRIEF` entry |
 | `drawBG(cx)` | **screen space** (shake applied). Paint the whole sky/background: nothing clears the canvas |
 | `drawBehind(cx)`, `drawGround(cx)` | **world space** (`ctx` translated by `-cx`), behind everything else |
 | `drawPlat(pl)` | **world space**, called for each platform within 20px of the screen |
@@ -617,8 +618,8 @@ The mission selector windows three cards when four or more exist.
 Verification: `node tools/mission4/test.mjs controls`;
 `node tools/mission4/sim.mjs 0 1 swim`; `node tools/mission4/sim.mjs 1 2 sub`.
 `RR_HTML=/absolute/path/index.html` runs these tests against a standalone bundle.
-The generic engine stand-in is the mission after the last real one. With the derby in slot nine, run
-`node tools/harness/harness.mjs sim --level 10 --extra tools/harness/fixtures/engine-selftest.js`.
+The generic engine stand-in is the mission after the last real one. With Winter Toy Works in slot ten, run
+`node tools/harness/harness.mjs sim --level 11 --extra tools/harness/fixtures/engine-selftest.js`.
 
 
 ## Mission 5: Alien Mothership (2026-11-16)
@@ -679,7 +680,7 @@ The story's last two pictures and the eighth clue are wired in `src/story.js` (p
 Verification: `node tools/harness/harness.mjs sim --level 8 --seed 1 --hero 1`; the three never-dodging test players
 (add `--extra tools/m8/jitter.js`, and `--extra tools/m8/steady.js` or `--extra tools/m8/runner.js`); who hits the
 bot where and how long each lock lasts (`--extra tools/m8/trace.js`, read stderr); `node tools/m8/music-check.mjs`;
-the campaign flow (`... sim --level 1 --frames 1 --extra tools/harness/fixtures/flow-selftest.js`, 42 checks) and the
+the campaign flow (`... sim --level 1 --frames 1 --extra tools/harness/fixtures/flow-selftest.js`, 48 checks) and the
 story (`node tools/audit/story-test.mjs`). What the test players never do, played on purpose in the real game (every
 attack and its escape, the giants' arenas, the chase, TOPS, every checkpoint):
 `RR_GAME=$PWD node tools/m8/paths-test.mjs`. A real browser with sound against the test rig's run:
@@ -687,3 +688,34 @@ attack and its escape, the giants' arenas, the chase, TOPS, every checkpoint):
 `paint-apart.js`: painting cannot change a run; `keys-rec.js`: a run's keys for a replay; `coverage.mjs`: which lines
 no test ran; `flash-meter.js`: how much a mission flashes, with its own test `flash-meter-test.mjs`) are described
 in their headers. Parity of Missions 1 to 7 and the measured numbers: `tools/m8/notes.md`.
+
+
+## Mission 10: Winter Toy Works (2026-12-05)
+
+`src/level10*.js`, seven files, everything private in a block except `M10` (the pixel kit and sprites) and `L10`
+(what the files share). It adds no engine code; what it does that no mission did before is done with the hooks above.
+
+- **A slope that stands still on the screen** (the sled run). Two points of `LV.terrain` follow the camera
+  (`L10.syncSlope(cam)`, called from `beforePlayerUpdate`, `update` and `load`, and by the sled with the camera's
+  next position, `L10.camAfter`): the hilltop ends in a real slope before the run, the slope stays in place while
+  the world scrolls under it, and at the course's end it runs out into the flat floor. `groundAt` needs nothing else. Whatever the engine put on the ground
+  before the points moved (items, POWs, the hero) is put down again in `load`.
+- **Rides that board themselves.** `RIDES.sled` is boarded by walking onto the slope and cannot be left (Down+Z does
+  nothing); `RIDES.toytrain` is a prop the hero walks into, takes the hits for him (5 plates), parks with Down+Z and
+  blows its whistle on C (`e.stun` on every toy robot on the screen); `RIDES.paperplane` waits on a shelf. Each has
+  a `help` line.
+- **The avalanche** is not an enemy: `L10.run` moves it, paints it and decides the catch (one heart, then it carries
+  the sled ahead). A hero who falls on the sled comes back on the sled with the avalanche set back.
+- **A boss with a weak point that is another enemy.** `jackking` is `armored` and has a `shield`; the `jackcrank`
+  enemy in front of his box passes the damage on (`K.viaCrank`). Bullets stop at the first box they meet, so the
+  crank's box stands where the hero's shots arrive and moves under the floor while it cannot be hit. The hero
+  cannot stand inside it (`keepOff`). `onKill` returns `'dying'`, sets `G.winT` itself and calls `bossDefeated`
+  when he has wound down. He goes through `paintGlint`: a big robot glints.
+- **Health kept over a continue** (`L10.kingKeep`, Mission 8's rule with a floor: 75 % at most, 25 % at least).
+- **A briefing without a clue**: `briefFrom`, `briefNote`, `briefGuide` (section 5).
+
+Verification: `node tools/m10/m10-test.mjs` (98 checks: every warning and way out, the rides, the King);
+`node tools/m10/ensemble.mjs 10 4` (the bot plays every seed of this mission alike, so its runs are started a few
+frames late by `tools/m8/jitter.js`); `node tools/m10/music-check.mjs`; `node tools/m10/browser-check.mjs` (the built
+file in Chromium with sound, 25 checks); `node tools/flash/glint-test.mjs jackking`; the flash meter; the campaign
+flow and the story as above. Numbers and what waits on a play test: `tools/m10/notes.md`.

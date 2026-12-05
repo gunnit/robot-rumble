@@ -40,6 +40,7 @@ const KG = {
   POP_DOWN: 40, POP_FOLLOW: 90, POP_V: 2.2, POP_WARN: 44, POP_UP: 10, SINK: 70,
   JAM: 10, DIZZY: 190, FLOP: 14,
   BREAK: 90,
+  AWAY_D: 190,                           // with no room to throw he comes up this far from the hero instead of under him
   HOP_WAIT: 44, HOP_T: 46, HOP_H: 112, HOPS: 2, WIND: 150, LAND: 28,
   HALF: 38, BOXH: 58, CRANK: 52          // half the box's width, its height, the crank's distance from its middle
 };
@@ -123,18 +124,26 @@ function nextAttack(e) {
   const want = e.force || ['toss', 'toss', 'pop'][e.n++ % 3];
   if (e.force) e.n = 0;                                  // after hiding he starts his round again: toss, toss, POP!
   e.force = null;
+  e.away = false;
   if (want === 'toss' && tossPlan(e)) { go(e, 'tossWarn'); e.mood = 'toss'; SFX.tick(0); }
-  else { go(e, 'popDown'); e.mood = 'laugh'; B.laugh(); }
+  else {
+    // no room to throw (the hero is in the corner beside him): this time he does not come up under the hero, he moves
+    // off towards the middle of the hall, and throws from there next. So a corner is safe from POP!, not from drummers.
+    e.away = want === 'toss' && e.tight;
+    go(e, 'popDown'); e.mood = 'laugh'; B.laugh();
+  }
 }
 // Where the drummers will land: one in front of the hero and one behind him (46 px each way), never on him, never in
 // the box. Where there is no room behind him (a wall), the second lands further in front instead.
 function tossPlan(e) {
-  const p = G.p, cam = G.cam.x, room = KG.KIDS - kids().length, s = e.facing < 0 ? 1 : -1;      // s: from the hero to the box
+  const flying = G.eb.filter(b => b.k === 'tossdrum').length;                                   // thrown, not landed yet
+  const p = G.p, cam = G.cam.x, room = KG.KIDS - kids().length - flying, s = e.facing < 0 ? 1 : -1;   // s: from the hero to the box
   const lo = e.facing < 0 ? cam + 20 : e.x + 92, hi = e.facing < 0 ? e.x - 92 : cam + W - 20;
-  if (room < 1 || hi - lo < 40) return false;
+  e.tight = false;                                       // true: there are drummers to throw, but nowhere to land them
+  if (room < 1) return false;
   const ok = x => x >= lo && x <= hi && Math.abs(x - p.x) >= 30, tg = [];
-  for (const x of [p.x + s * 46, p.x - s * 46, p.x + s * 96, p.x - s * 96]) if (tg.length < Math.min(2, room) && ok(x) && tg.every(q => Math.abs(q - x) >= 40)) tg.push(x);
-  if (!tg.length) return false;
+  if (hi - lo >= 40) for (const x of [p.x + s * 46, p.x - s * 46, p.x + s * 96, p.x - s * 96]) if (tg.length < Math.min(2, room) && ok(x) && tg.every(q => Math.abs(q - x) >= 40)) tg.push(x);
+  if (!tg.length) { e.tight = true; return false; }
   e.tg = tg; e.sqn = (e.sqn || 0) + 1;
   return true;
 }
@@ -157,10 +166,12 @@ function phase1(e) {
   if (e.state === 'intro') {
     const tx = cam + KG.X;
     e.inv = true;
+    // the box pushes the hero along in front of it and keeps him there until the fight begins (his entrance has no
+    // contact): the fight starts with the crank facing him, and nobody ends up in the gap behind the box
+    const front = Math.max(tx, e.x - 1.6) - KG.HALF - 8;
+    if (p && !p.dead && p.x > front) p.x = Math.max(cam + 8, front);
     if (e.x > tx) {
       e.x = Math.max(tx, e.x - 1.6);
-      // the box pushes the hero along in front of it: the fight starts with the crank facing him
-      if (p && !p.dead && p.x > e.x - KG.HALF - 8) p.x = Math.max(cam + 8, e.x - KG.HALF - 8);
       if (e.st % 8 === 0) dust(e.x - 30, FLOOR, 1, 1);
       if (e.st % 16 === 0) B.rumble();
     } else {
@@ -211,7 +222,9 @@ function phase1(e) {
     if (e.st % 10 === 0) B.rumble();
     if (e.st >= KG.POP_DOWN) { e.sink = KG.SINK; go(e, 'under'); }
   } else if (e.state === 'under') {
-    if (heroUp()) e.x += clamp(p.x - e.x, -KG.POP_V, KG.POP_V);
+    // his shadow follows the hero; moving off (e.away), it goes AWAY_D px past him towards the middle of the hall
+    const to = e.away ? p.x + (p.x < cam + W / 2 ? KG.AWAY_D : -KG.AWAY_D) : p.x;
+    if (heroUp()) e.x += clamp(to - e.x, -KG.POP_V, KG.POP_V);
     e.x = clamp(e.x, cam + 90, cam + W - 90);          // room for the hero on both sides of the box
     if (e.st % 12 === 0) { B.rumble(); dust(e.x + rand(-20, 20), FLOOR, 1, 0); }
     if (e.st >= KG.POP_FOLLOW) { go(e, 'popWarn'); SFX.tick(1); }
@@ -225,7 +238,7 @@ function phase1(e) {
     if (e.st >= KG.POP_UP) { e.sink = 0; e.facing = p.x < e.x ? -1 : 1; e.lid = 1; e.mood = 'laugh'; B.laugh(); go(e, 'popOut'); }
   } else if (e.state === 'popOut') {
     riseTo(e, 1);
-    if (e.st >= 26) { e.inv = false; e.wait = 60; go(e, 'idle'); }
+    if (e.st >= 26) { e.inv = false; e.away = false; e.wait = 60; go(e, 'idle'); }
   } else if (e.state === 'break') {
     // the box falls apart: three cracks, then its boards fly and he is left on his spring
     e.flop = Math.max(0, e.flop - 1 / 12); riseTo(e, 1);
@@ -391,7 +404,7 @@ ENEMY_TYPES.jackking = {
   make(e) {
     e.max = e.hp; e.ph = 1; e.inv = true; e.facing = -1;
     e.sink = 0; e.up = 0; e.upV = 0; e.lid = 0; e.flop = 0; e.jam = 0; e.ca = 0; e.n = 0; e.k = 0; e.hy = 0; e.behind = 0;
-    e.arrow = 0; e.mood = 'idle'; e.say = null; e.tg = []; e.pend = 0; e.turned = 0;
+    e.arrow = 0; e.mood = 'idle'; e.say = null; e.tg = []; e.pend = 0; e.turned = 0; e.away = false; e.tight = false;
     go(e, 'intro');
     const k = L10.kingKeep;                              // after a continue: the health he had, 75 % at most, 25 % at least
     if (k && k.run === G.freed && G.continues > 0) e.hp = clamp(Math.min(k.hp, Math.round(e.max * 0.75)), Math.round(e.max * 0.25), e.max);

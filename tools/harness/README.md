@@ -140,10 +140,10 @@ unchanged. The bot frees 5-7 of Mission 1's 7 prisoners (it jumps over one now a
 hook Mission 1 doesn't: terrain, an intro, a ride, bullet hooks, a custom projectile, a boss death
 animation, POW kinds and names nobody had built yet. Failures show up as `SELFTEST FAIL` warnings; a clean
 run ends with the warning `SELFTEST DONE: boarded=true woof=true loads=1`. The fixture registers
-immediately after the nine campaign missions.
+immediately after the ten campaign missions.
 
 ```sh
-node $H/harness.mjs sim --level 10 --seed 1 --extra $H/fixtures/engine-selftest.js
+node $H/harness.mjs sim --level 11 --seed 1 --extra $H/fixtures/engine-selftest.js
 ```
 
 The campaign flow checks cover mission and hero selection, score carryover, intro handoffs,
