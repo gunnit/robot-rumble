@@ -27,7 +27,7 @@ const Math = globalThis.Math;
 const S = M10.spr, blit = M8.px.blit;
 const { S0, S1, K, RAIL0, RAIL1 } = L10;
 const FLOOR = GROUND, TILT = Math.atan(K);
-const TOYS = { ticktock: 1, flurry: 1, tindrummer: 1, whirly: 1 };
+const TOYS = { ticktock: 1, flurry: 1, tindrummer: 1, whirly: 1, bobble: 1 };
 const puff = (x, y, n) => L10.snowPuff(x, y, n);
 
 // ---------------------------------------------------------------------------------------------------------------------

@@ -1,10 +1,13 @@
 # Mission 10: WINTER TOY WORKS, notes
 
-STATUS: [2026-12-05] BUILT, tested and reviewed on branch `m10-proposal` (PR 5). The owner picked the idea from
-three, saw the screenshot proposal (`proposals/level10/`) and said "build it and deploy it" with the proposal's six
-choices as painted. One fresh reviewer read the whole branch; what it found is fixed, each with a test ("The
-review", below). Waits on: a play test by the children, and somebody listening to the five tunes (written from
-theory and checked by rule; nobody has heard them).
+STATUS: [2026-12-05] LIVE: merged into `main` (PR 5, merge commit `7a79f3e`) and deployed the same day; the owner
+had picked the idea from three, seen the screenshot proposal (`proposals/level10/`) and said "build it and deploy
+it". A SECOND STEP the same day is on branch `m10-variety` (PR 6, a draft, NOT merged: it waits for the owner's
+word, because a merge into `main` goes live): the owner asked to "make sure there is a good variety". It adds a
+seventh toy robot, the BOBBLE (a toy blimp, the first robot that comes from above), mixes the kinds of robot, and
+makes every yellow tip stay long enough to be read ("Variety", below). Everything in this file describes the
+`m10-variety` build unless it says `main`. Waits on: the owner's yes to that merge, a play test by the children, and
+somebody listening to the five tunes (written from theory and checked by rule; nobody has heard them).
 
 Design: `docs/superpowers/specs/2026-12-05-mission10-winter-toy-works-design.md`. Build plan:
 `docs/superpowers/plans/2026-12-05-mission10-winter-toy-works.md`.
@@ -16,9 +19,9 @@ wrapped the village's pets up as presents; Ines or Mathias bring them home.
 
 | Area | x | What happens |
 |---|---|---|
-| 1 SNOWFALL VILLAGE | 0 | Tick-Tocks and Flurries, two ice patches (630-790, 1350-1570), a lock at 800 (six waves) |
+| 1 SNOWFALL VILLAGE | 0 | Tick-Tocks and Flurries, two ice patches (630-790, 1350-1570), a lock at 800 (seven waves: the last is the first Bobble, alone), then all three kinds on the climb to the sled |
 | 2 THE SLED RUN | 2000 (run 2120-5200) | walk onto the slope and the sled goes by itself: Z jumps rocks, Down ducks under gates, X shoots the skiing Tick-Tocks and snowmen; ramps and stars; the avalanche follows |
-| 3 THE SHRINKING ROOM | 5300 | the shrink arch (5400), drummers in rows of three and spinning tops, the toy train (rail 5760-7700, C blows the whistle), block stairs at 6880 up to the paper plane (bonus route), a lock at 6340 |
+| 3 THE SHRINKING ROOM | 5300 | the shrink arch (5400), drummers in rows of three and spinning tops, the toy train (rail 5760-7700, C blows the whistle), block stairs at 6880 up to the paper plane (bonus route), a lock at 6340; after the train's buffer the last walk to the hall, where the kinds meet: a row of drummers, a Tick-Tock, a Bobble, a Whirly |
 | FINAL: THE MUSIC BOX HALL | 8300 (lock 8420) | the JACK-IN-THE-BOX KING |
 
 Checkpoints are the four area starts. Eight pets in gift boxes (puppy, kitten, bunny).
@@ -38,6 +41,7 @@ Every attack warns first and has a way out; `m10-test.mjs` holds each of these.
 | Flurry (hp 2) | 42 frames, then a slow snowball (64 frames to a standing hero) | shoot the snowball, jump, step back; the Flurry itself never hurts |
 | Tin Drummers (hp 1, rows of three) | a 50-frame drum roll, then a 150 px charge | shoot them (a row is down within 45 frames of fire), walk or jump away, jump on the spot (17 frames to press Z) |
 | Whirly (hp 2) | wobbles 40 frames, then zips at 3.2 px a frame | shoot it while it wobbles, jump as it comes (22 frames to press Z) |
+| Bobble, the toy blimp (hp 2) | it is on the screen for 110 frames at least before its first ring; then a ring on the ground under it, yellow eyes and a '!' for 50 frames, and its parcel falls for 25 more (75 frames to a standing hero) | walk out of the ring (a child standing in it can start as late as 68 frames in, 60 on the ice); shoot the blimp down first (Up + X from under it: 14 frames; a shot from the top of a jump reaches it too) and it drops a coin; shoot the falling parcel. Touching it is harmless. After three parcels it flies home (13 s), so a locked screen opens by itself |
 | rocks and gates on the sled | in plain sight from the screen's edge | Z over a rock, Down under a gate; a hit costs one heart |
 | skiing Tick-Tock (hp 2) on the sled run | the tip SHOOT THE SKIER! when the first one comes onto the screen (265 px ahead) | shoot it (two shots); a jump clears it only with good timing (Z held: a window of 9 frames), so the game says shoot |
 | the avalanche | 234 px behind at the start, a gauge at the top | never catches a sled left alone; braking lets it catch up: one heart, and it throws the sled 200 px ahead |
@@ -57,6 +61,16 @@ close), at most one every 10 seconds.
 No toy robot stops on top of the hero: closer than its `e.room` (Tick-Tock 24 px, drummers 30/40/50, Whirly 48; from
 the train's engine when he rides it) it steps aside, to the side that has the room, and attacks from there.
 
+Where the Bobble is not, and why: nowhere the hero can be on the toy train (none in the lock at 6340, none placed
+before x 8040), because the train's cork gun cannot aim up; it starts nothing over a hero on the sled or the paper
+plane; over the train its parcel costs a plate, never a heart, and the whistle stuns it in the air; when the King's
+hall locks, one that has followed the hero flies home (the King's rings are his own).
+
+The yellow tips (`tip`, `tips` in `src/level10.js`): each is said once per try from the start. A line is left alone
+for 100 frames (`TIP_READ`) before another may take its place. Meanwhile a tip for something that happens once (the
+arch, a ride's keys, the King's two) waits in line, and a tip for something on the screen is asked again when the
+line is free. A tip that has been said keeps no other away. WALK OUT OF THE RING! is asked first: it cannot wait.
+
 Two faults the tests found on 2026-12-05, both fixed with a test each:
 
 - A hero who kept walking right during the King's entrance ended up in the gap behind the box, where the King could
@@ -69,8 +83,10 @@ Two faults the tests found on 2026-12-05, both fixed with a test each:
 
 ```sh
 export RR_GAME=$PWD
-node tools/m10/m10-test.mjs                       # 120 checks, 2 minutes (RR_HTML=$PWD/index.html: the built file)
-node tools/m10/ensemble.mjs 10 4                  # 20 bot runs (both heroes, 10 seeds, 4 at once), 1 minute on four cores
+node tools/m10/m10-test.mjs                       # 155 checks (RR_HTML=$PWD/index.html: the built file)
+tools/m10/one.sh Bobble                           # only the sections of that file whose title holds the word
+node tools/m10/phases.mjs 4                       # the bot from all 42 start phases with seeds 1 to 4: 168 runs, 8 minutes on four cores
+node tools/m10/ensemble.mjs 10 4                  # the quick look: 20 bot runs (both heroes, 10 seeds, 4 at once), 1 minute
 tools/m10/run.sh "--level 10 --hero 0 --seed 1"   # one run, one line of JSON; add: log   (every hit, the King's states)
 node tools/m10/music-check.mjs                    # the five tunes by rule
 node tools/m10/browser-check.mjs                  # Chromium with sound against the built index.html: 25 checks, 4 minutes
@@ -79,11 +95,17 @@ node tools/harness/harness.mjs sim --level 10 --seed 1 --extra tools/m8/flash-me
 node tools/audit/story-test.mjs                   # the briefing and the way to ALL MISSIONS COMPLETE
 node tools/harness/harness.mjs sim --level 1 --frames 1 --extra tools/harness/fixtures/flow-selftest.js 2>&1 | grep FLOW
 tools/m10/snap.sh                                 # frame grabs into tools/m10/shots/ (see its header)
+node tools/m10/variety.mjs                        # what a player meets in every mission, area by area
+node tools/harness/harness.mjs sim --level 10 --seed 1 --extra tools/m8/flash-meter.js --extra tools/m10/red-pixels.js 2>&1 | grep -a REDPIX
 ```
 
-**The bot plays every seed alike here.** Nothing random reaches the harness bot in the first areas of this mission,
-so seeds 1, 2, 3... (and both heroes) give one and the same run. Judge a change on many runs with
-`--extra tools/m8/jitter.js` (the bot starts 0 to 41 frames late by its seed); `ensemble.mjs` does that.
+**One run of the bot says little here.** The bot hops every 42 frames, so a run is decided by how many frames late
+it starts (its phase, 0 to 41), and by the seed as soon as a toy robot lives long enough to wait by chance (a
+Tick-Tock after its lunge waits 80 to 120 frames, a Flurry after its throw 150 to 200). A plain run (phase 0) meets
+no such robot until the last walk, so on `main` every seed gave the same plain run; started late, the seed changes
+the run in 36 of 42 phases on `main` and in 35 of 42 now. `ensemble.mjs` draws one phase per seed
+(`tools/m8/jitter.js`) and meets only some of the pairs: it said "no continue in 40 runs" twice while a pair with
+a continue existed. Judge a change on `phases.mjs`, which plays every phase with every seed named.
 
 ## Reference numbers (2026-12-05)
 
@@ -92,22 +114,41 @@ the paper plane. Hits on the train's plates are counted as hits though they cost
 
 | Run | Time | Hits by area | Lives lost | Continues | Pets | Score |
 |---|---:|---|---:|---:|---:|---:|
-| plain seed 1 (either hero; the same on `index.html`) | 139.1 s | 3, 2, 4, 2 = 11 | 1 | 0 | 7/8 | 24,050 |
-| seed 2 with the jitter (the browser check's run) | 138.2 s | 3, 2, 4, 4 = 13 | 2 | 0 | 7/8 | 24,050 |
-| 40 runs with the jitter (20 seeds, both heroes), median | 135.4 s | 1, 3, 4, 3 = 11 | 1 | 0 of 40 | | |
+| plain seed 1 (either hero; the same on `index.html`) | 137.3 s | 4, 4, 4, 2 = 14 | 2 | 0 | 7/8 | 25,850 |
+| plain seeds 3, 4, 5, 7 and 8 (seed 2: 152.8 s and 14 hits, seed 6: 136 s and 13) | 158.9 s | 4, 4, 4, 6 = 18 | 3 | 1 | | 25,850 |
+| seed 2 with the jitter (the browser check's run) | 137.2 s | 4, 4, 4, 2 = 14 | 2 | 0 | 7/8 | 25,850 |
+| 40 runs with the jitter (20 seeds, both heroes), median | 140.5 s | 1, 4, 4, 2; all: 13 | 1 | 0 of 40 | | |
+| **168 runs: every phase with seeds 1 to 4 (`phases.mjs`), median** | **140.4 s** | 1, 3, 4, 3; all: 11 | | **2 of 168** | | |
+| the same 168 on `main` before this step (`7a79f3e`), median | 133.6 s | 1, 3, 4, 4; all: 11 | | 2 of 168 | | |
 
-All 40 runs won, none with an error or a warning; hits 7 to 15, time 121 to 141 s; of the 20 different runs (the
-two heroes play alike) one lost no life, ten lost one and nine lost two of the three. Mission 2's bar is 150 to
-170 s and 10 to 14 hits, and the design asked for no continue. The hits are there and so is "no continue"; the time
-is under the bar (the sled run and the train are fast by design, and the bot never stops), near Mission 9 (141 s)
-and Mission 7 (148 s).
+The 168 runs are the measure. All 168 won on both builds, none with an error or a warning.
+
+| 168 runs | Time | Hits | Lives lost: none / one / two / three | With a continue |
+|---|---|---|---|---|
+| `m10-variety` | 120.7 to 173.8 s | 8 to 15 without a continue, 18 with one; 141 of 168 within Mission 2's 10 to 14 | 10 / 81 / 75 / 2 | 2: phase 0 with seeds 3 and 4 (the plain run; one and the same run) |
+| `main` (`7a79f3e`) | 116.9 to 161 s | 6 to 17 | 2 / 94 / 70 / 2 | 2: phase 4 with seed 1, phase 23 with seed 4 |
+
+So the variety step leaves the mission as hard as it was for the bot (the same hits, the same two runs in 168 with a
+continue) and seven seconds longer, which is nearer to Mission 2's bar of 150 to 170 s. In the runs with a continue
+the bot comes to the King on its last life and he lands six hits where he mostly lands two to four. The design asked
+for "no continue"; neither build quite meets it (about one run in a hundred), and the 40 jittered runs that said so
+had not met those pairs. The unlucky phase of this build is the plain run itself: `sim --level 10 --seed 3` shows
+the continue.
+
+Before this step the documented numbers were: plain seed 1 139.1 s, 3, 2, 4, 2 = 11 hits, one life lost, 24,050;
+40 jittered runs: median 135.4 s, 11 hits, time 121 to 141 s, none with a continue.
+
+A first placing of the Bobbles had one more of them over the long ice together with two Tick-Tocks (placed at
+x 1320): 8 of 40 jittered runs then needed a continue. Without it: none of 40. A Flurry tried in the playroom's lock
+made no difference either way and was taken out again.
 
 Before the review's fixes three seeds in ten needed a continue: the King took five hearts off a bot that never
 walks out of a ring (one for each POP!, one in every round of BOING). The heart at his WIND UP for a hero on the last
 heart is what changed that (seeds 1 and 9: three lives lost and a continue before, two lives and none after); the
 King still lands his four or five hits on that bot.
 
-Missions 1 to 9, seed 1, are to the frame what they were before the mission was added (time, hits, score):
+Missions 1 to 9, seed 1, are to the frame what they were before the mission was added, and again after the variety
+step (time, hits by area, lives, score, pets):
 143.8 s / 15,050; 158.9 / 32,300; 194 / 31,100; Mission 4 not won by the land bot (as ever); 175.3 / 25,050;
 201.2 / 19,470; 148.4 / 18,660; 206.4 / 27,550; 141.4 / 13,370.
 
@@ -129,15 +170,30 @@ Missions 1 to 9, seed 1, are to the frame what they were before the mission was 
   while the King's red box slides in under the band, 600 to 800 px2 of its edges move each frame. After the band
   has come on, no frame turns 3600 px2 to or from red. Nothing of Mission 10's own blinks there.
 - The warning rings (POP!, BOING, TOY TOSS) are Mission 8's (`M8.ring`): dots of 2 x 2 pixels that swap red and
-  yellow, 270 px2 in all for the largest (POP!, 67 dots).
+  yellow, 270 px2 in all for the largest (POP!, 67 dots). The Bobble's ring is the same ring, smaller (radius 14).
+- After the variety step (the meter over the plain run, and over a run with Bobbles that cannot be shot down, so
+  that every ring and every parcel is on the screen): in step the readings are what they were. Light and dark
+  1.5 flashes a second at most, red 3.0 at the King's entrance (the engine's banner, above) and 0.0 s above three.
+  The Bobble blinks white once at its first hit, like the other small robots; its second hit brings it down.
+- One reading did rise: "moving detail" in red, which is not in step. By the meter's cells 7,100 px2 on the last
+  walk (frame 5287 of the plain run), where `main` reads 3,100 at most (at the playroom's start). Counted by single
+  pixels that turn to or from saturated red more than six times within a second (`tools/m10/red-pixels.js`):
+  4,781 px2 there (camera 7668), against 3,492 px2 at most on `main` (camera 5427, the playroom's start, with no
+  shake at all). What flickers is the room's red scenery: the two red books and the ball on the shelf, and the
+  train. They scroll past, and they shake a pixel or two when the hero is hit and the robots of the last walk blow
+  up in front of them (the engine's screen shake, 2.4 at most in that second). In step, red reads 0 there. The Bobbles add
+  nothing to it: with Bobbles that cannot be shot down the village reads 419 px2 at most (582 in the plain run).
+  So it is scenery in motion and no strobe, but there is more of it on the last walk than there was: read it again
+  if that stretch gets more robots or more red.
 
 ## Browser (2026-12-05, headless Chromium, the built file)
 
-`browser-check.mjs`, 25 checks: the bot's run (seed 2 with the jitter) replayed with sound and painted every frame
-ends as in Node to the frame; 1412 effect tones and 681 noises, none refused; all five tunes started; ten pictures
-identical to the harness's pixel for pixel; an update and a picture take 1.4 ms together. By hand from the title
-screen (Right nine times, the briefing, ten seconds of play): 60 updates a second, no picture late. The sled run in
-real time: 1 of 887 pictures late, by one frame, near its start (x 2282).
+`browser-check.mjs`, 25 checks, on the `m10-variety` build: the bot's run (seed 2 with the jitter) replayed with
+sound and painted every frame ends as in Node to the frame (137.2 s, hits 4, 4, 4, 2); 1442 effect tones and 681
+noises, none refused; all five tunes started; ten pictures identical to the harness's pixel for pixel; an update and
+a picture take 1.0 ms together. By hand from the title screen (Right nine times, the briefing, ten seconds of play):
+60 updates a second, none of 642 pictures late. The sled run in real time: none of 888 pictures late. (On `main`
+before the variety step: 1412 tones, 1.4 ms, 1 of 887 pictures on the sled one frame late.)
 
 ## The review (2026-12-05)
 
@@ -170,10 +226,53 @@ Left as they are, on purpose:
 - The tip for the paper plane shows only to a hero on foot near the stairs. On the train he passes under it; the
   plane on its shelf has its own blinking arrow.
 
+## Variety (2026-12-05, branch `m10-variety`)
+
+The owner, three hours after the mission went live: "lets make sure there is a good variety". Read as: the variety
+of what a player meets inside Mission 10, measured against the earlier missions (`node tools/m10/variety.mjs`).
+
+What the count showed. Strong: four ways to move (on foot, the sled, the toy train, the paper plane), four looks,
+three kinds of pet, five tunes, a boss in two parts with three attacks and a wind-up, and a sled run with three
+things to do in 18 seconds. Thin: the toy robots. The mission had six kinds, which is in the middle of the earlier
+missions (three to nine), but each walking area had exactly two that never met (the village: 10 Tick-Tocks and
+5 Flurries; the playroom: 18 drummers and 5 Whirlies), where Missions 8 and 9 put three to five kinds in most
+areas. And nothing came from above: every earlier land mission has a flyer (drone, eagle, bee, eye-drone, bats,
+kites and puffins, pterosaurs), and Mission 10 was the first without one.
+
+What changed:
+
+- **The Bobble**, a seventh robot and the mission's flyer: a toy blimp that floats to the hero and lets a parcel
+  fall into a ring on the ground ("The rules a child meets"). It brings a new thing to do (look up: Up + X, or a
+  shot from a jump) and it teaches the King's rule, walk out of the ring, two areas before the King.
+- **Three of them**, each met differently: alone, as the last wave of the village's lock; with a Flurry and a
+  Tick-Tock on the climb to the sled; and on the last walk to the hall.
+- **The last walk is mixed**: a row of drummers, a Tick-Tock, a Bobble and a Whirly, where there were drummers
+  and a Whirly. The village now has three kinds and the playroom four.
+- **Tips that can be read.** Looking at the Bobble's two tips showed a fault that is on `main` too: a tip took the
+  place of the one before it at once, and a robot on the screen whose tip had been said kept every later tip away.
+  In the bot's run on `main`, DRUM ROLL: JUMP THE ROW! stood for 30 frames, RIDE THE TOY TRAIN! for 12 and JUMP OVER
+  THE SPINNING TOP! for 43, each said once and never again; and a Flurry left alive would have hidden both of the
+  Bobble's tips. Now every tip stands 100 frames at least ("The rules a child meets"); in the same run the
+  shortest stands 100 frames and most stand 168 or more. The Bobble also waits until it has been on the screen for
+  110 frames before its first ring, so LOOK UP! can be read before WALK OUT OF THE RING! takes its place.
+
+Left as it is, on purpose:
+
+- The playroom's lock and the rail keep their two kinds: the hero can be on the train there, and its cork gun
+  cannot aim up at a Bobble.
+- The sled run and the King are untouched.
+- Weapons: three kinds to pick up (H.M.G., shotgun, grenades). The earlier missions have one to five.
+- No big robot of its own in a locked screen before the boss, as Missions 8 and 9 have (the clubtail, the ticket
+  punch); here the sled run stands in that place.
+
 ## Open points
 
+- Nobody has played against the Bobble with hands. The thing to watch: do the children look up and shoot it, walk
+  out of its ring, or stand still? If it is a nuisance, the dials are `BOB` in `src/level10_enemies.js` (`PARCELS`
+  3, `WARN` 50, `LOOK` 110) and its three places in `src/level10.js`.
+
 - Nobody has heard the tunes; nobody has played it with hands. Both wait for the children.
-- The bot's time (135 s) is under Mission 2's 150 s. If the children run through it too fast, the cheapest dials are
+- The bot's time (140 s; 134 s before the variety step) is under Mission 2's 150 s. If the children run through it too fast, the cheapest dials are
   the King's health (`KG.HP`, 320), his hops per round (`KG.HOPS`, 2) and the two locks' waves in `src/level10.js`.
 - A hero who presses against the edge of a locked screen and never turns round is hit from behind until he does
   (every hit with its warning). So it is in every mission with waves from both sides.
