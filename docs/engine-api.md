@@ -708,6 +708,15 @@ in their headers. Parity of Missions 1 to 7 and the measured numbers: `tools/m8/
 - **Robots that keep off the hero.** A robot that walks in at the edge of a locked screen stops where the engine
   puts it, which is on top of a hero pressed against that edge: he can neither see nor shoot it. Mission 10's
   robots carry `e.room` and their `walk` steps them out of that span to the side that has the room.
+- **A robot from above that a lock can wait for.** `bobble` is `flying` (the bot aims up at it) with
+  `contact: 'none'`; it drops `EB_TYPES.parcel10` (`shootable`) into an `M8.ring` and leaves by itself after three
+  parcels, so a locked screen ends even for a child who never shoots upwards. It flies home when a boss lock is
+  active, starts nothing over a hero on a ride that cannot aim up or steer away (the sled, the plane), and the
+  level data keeps it off the train's rail. It is on the screen for `BOB.LOOK` frames before its first ring.
+- **Tips that wait their turn.** `L10.tip(id, text, frames)` says a line once per try; a line is left alone for
+  `L10.TIP_READ` frames before the next may take its place (a tip for something that happens once waits in line,
+  one for something on the screen is asked again). Without that, three of this mission's tips stood for under a
+  second where several things come onto the screen together.
 - **The avalanche** is not an enemy: `L10.run` moves it, paints it and decides the catch (one heart, then it carries
   the sled ahead). A hero who falls on the sled comes back on the sled with the avalanche set back.
 - **A boss with a weak point that is another enemy.** `jackking` is `armored` and has a `shield`; the `jackcrank`
@@ -718,8 +727,8 @@ in their headers. Parity of Missions 1 to 7 and the measured numbers: `tools/m8/
 - **Health kept over a continue** (`L10.kingKeep`, Mission 8's rule with a floor: 75 % at most, 25 % at least).
 - **A briefing without a clue**: `briefFrom`, `briefNote`, `briefGuide` (section 5).
 
-Verification: `node tools/m10/m10-test.mjs` (120 checks: every warning and way out, the rides, the King);
-`node tools/m10/ensemble.mjs 10 4` (the bot plays every seed of this mission alike, so its runs are started a few
-frames late by `tools/m8/jitter.js`); `node tools/m10/music-check.mjs`; `node tools/m10/browser-check.mjs` (the built
+Verification: `node tools/m10/m10-test.mjs` (155 checks: every warning and way out, the rides, the King, the tips);
+`node tools/m10/phases.mjs 4` (the bot from all 42 start phases with four seeds: one run says little here, and the
+quicker `node tools/m10/ensemble.mjs 10 4` meets only some of the pairs); `node tools/m10/music-check.mjs`; `node tools/m10/browser-check.mjs` (the built
 file in Chromium with sound, 25 checks); `node tools/flash/glint-test.mjs jackking`; the flash meter; the campaign
 flow and the story as above. Numbers and what waits on a play test: `tools/m10/notes.md`.

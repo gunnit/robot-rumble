@@ -64378,6 +64378,41 @@ S.whirly = keyed('whirly', (warn, fr) => sprite(44, 40, 22, 36, b => {
   if (fr) { line(b, -15, -12, -18, -12, 0xffffff); line(b, 15, -8, 19, -8, 0xffffff); line(b, 14, -18, 17, -18, 0xffffff); }
   else { line(b, -15, -8, -18, -8, 0xffffff); line(b, 15, -12, 19, -12, 0xffffff); line(b, -14, -18, -17, -18, 0xffffff); }
 }, FL));
+// BOBBLE: the toy blimp, the one robot that comes from above. Painted nose LEFT, its origin under the parcel on its hook
+// (the blimp floats: e.y is that point). pose 0 = a parcel on the hook, 1 = warning (yellow eyes, the hook let down),
+// 2 = the hook empty; fr 0/1 = its propeller turning
+S.bobble = keyed('bobble', (pose, fr) => sprite(56, 48, 28, 44, b => {
+  const warn = pose === 1, low = warn ? 2 : 0;
+  // the fins and the propeller at its tail
+  poly(b, [[13, -33], [21, -40], [21, -31]], PAL.TEAL[3]); poly(b, [[13, -29], [21, -22], [21, -31]], PAL.TEAL[2]);
+  rect(b, 20, -32, 3, 2, PAL.TIN[2]);
+  if (fr) rect(b, 23, -37, 2, 12, PAL.TIN[4]); else { rect(b, 23, -33, 2, 4, PAL.TIN[3]); put(b, 23, -33, PAL.TIN[5]); }
+  // the envelope: red and cream stripes, lit from above
+  shape(b, -18, -39, 18, -23, (x, y) => (x / 18.4) ** 2 + ((y + 31) / 8.2) ** 2 <= 1,
+    (x, y) => { const c = Math.floor((x + 21) / 6) % 2 ? PAL.CREAM[3] : PAL.RED[3]; return y < -34 ? mixI(c, 0xffffff, 0.3) : y > -28 ? mixI(c, 0x101030, 0.32) : c; });
+  for (let x = -12; x <= 10; x += 2) put(b, x, -36, 0xffffff);
+  oval(b, -19, -31, 2.6, 2.6, SN[5]); put(b, -19, -30, SN[2]); put(b, -20, -32, 0xffffff);              // the bobble on its nose
+  // the tin gondola with its two lamps, the wind-up key behind it
+  rect(b, -4, -23, 1, 2, PAL.TIN[1]); rect(b, 3, -23, 1, 2, PAL.TIN[1]);
+  lit(b, PAL.TIN, 2, m => rect(b, -7, -21, 14, 7, m));
+  rect(b, -7, -15, 14, 1, PAL.GOLD[3]);
+  eyes(b, -6, -19, warn);
+  key(b, 7, -19);
+  // the hook, and the parcel on it
+  rect(b, 0, -14, 1, pose === 2 ? 3 : 4 + low, PAL.TIN[4]);
+  if (pose === 2) { put(b, -1, -11, PAL.TIN[4]); put(b, -1, -12, PAL.TIN[3]); }
+  else {
+    const y = -9 + low;
+    lit(b, PAL.PURP.slice(1), 2, m => rect(b, -5, y, 10, 9 - low, m));
+    rect(b, -1, y, 2, 9 - low, 0xfff3d6); rect(b, -5, y + 3, 10, 1, 0xfff3d6); rect(b, -2, y - 1, 4, 1, 0xfff3d6);
+  }
+}, FL));
+// the parcel a Bobble lets go (origin: its middle, on its lower edge). k = its wrapping
+S.bobParcel = keyed('bobParcel', k => sprite(16, 16, 8, 13, b => {
+  const col = [PAL.PURP, PAL.TEAL, PAL.BLUE][k % 3];
+  lit(b, col.slice(1), 2, m => rect(b, -5, -9, 10, 9, m));
+  rect(b, -1, -9, 2, 9, 0xfff3d6); rect(b, -5, -6, 10, 1, 0xfff3d6); oval(b, -2, -10, 2, 1.4, 0xfff3d6); oval(b, 2, -10, 2, 1.4, 0xfff3d6);
+}));
 // the snowman that sits on the sled run (shoot it, or bump through it)
 S.snowman = memo(() => sprite(36, 46, 18, 42, b => {
   ball(b, 0, -9, 11); ball(b, 0, -24, 8); ball(b, 0, -35, 6);
@@ -64629,19 +64664,23 @@ const WORKS = {
     { x: 6880, y: 192, w: 40, t: 'T' }, { x: 6930, y: 152, w: 40, t: 'O' }, { x: 6980, y: 112, w: 150, t: 'shelf' }
   ],
   spawns: [
-    // AREA 1: one new robot at a time: a Tick-Tock, two on the first ice, a Flurry; after the lock: Tick-Tocks on
-    // the long ice with a Flurry behind them, and one of each on the climb
+    // AREA 1: one new robot at a time: a Tick-Tock, two on the first ice, a Flurry; the lock's last wave is the first
+    // Bobble, alone. After the lock: Tick-Tocks on the long ice with a Flurry behind them, and one of each of the
+    // three on the climb (a Bobble wakes 500 px ahead and floats to the hero: this one meets him past the ice)
     { t: 'ticktock', x: 470 }, { t: 'ticktock', x: 700, cd: 30 }, { t: 'ticktock', x: 760, cd: 80 }, { t: 'flurry', x: 940 },
     { t: 'ticktock', x: 1430 }, { t: 'ticktock', x: 1520, cd: 70 }, { t: 'flurry', x: 1640 },
-    { t: 'flurry', x: 1830, cd: 60 }, { t: 'ticktock', x: 1900 },
-    // AREA 3: a row of drummers, the first Whirly, then both; after the lock the last stretch under the plane's path
+    { t: 'flurry', x: 1830, cd: 60 }, { t: 'ticktock', x: 1900 }, { t: 'bobble', x: 1960, cd: 90 },
+    // AREA 3: a row of drummers, the first Whirly, then both; after the train's buffer the last walk to the hall, where
+    // everything met so far comes once more. No Bobble wakes while the hero can be on the train (x 8040 at least: the
+    // cork gun cannot aim up), and none is in this area's lock
     ...drum3(5640), { t: 'whirly', x: 5990 }, ...drum3(6130),
-    ...drum3(7300), { t: 'whirly', x: 7460 }, ...drum3(7880), { t: 'whirly', x: 8120 }
+    ...drum3(7300), { t: 'whirly', x: 7460 }, ...drum3(7880), { t: 'ticktock', x: 8010, cd: 60 }, { t: 'bobble', x: 8060, cd: 80 }, { t: 'whirly', x: 8120 }
   ],
   locks: [
     { at: LOCK1, waves: [
       { t: 'ticktock', side: 1, d: 20 }, { t: 'ticktock', side: 1, d: 70, cd: 50 }, { t: 'flurry', side: 1, d: 190 },
-      { t: 'ticktock', side: -1, d: 300 }, { t: 'flurry', side: -1, d: 430 }, { t: 'ticktock', side: 1, d: 520 }
+      { t: 'ticktock', side: -1, d: 300 }, { t: 'flurry', side: -1, d: 430 }, { t: 'ticktock', side: 1, d: 520 },
+      { t: 'bobble', side: 1, d: 700, cd: 30 }
     ] },
     { at: LOCK3, waves: [
       { t: 'whirly', side: 1, d: 20 }, { t: 'tindrummer', side: 1, d: 120, i: 0 }, { t: 'tindrummer', side: 1, d: 136, i: 1 }, { t: 'tindrummer', side: 1, d: 152, i: 2 },
@@ -64689,6 +64728,8 @@ const WORKS = {
   },
   load(cp) {
     ST.slide = 0; ST.heartAt = -PITY; ST.tip = null; ST.small = cp >= ARCH_X - 60; ST.zap = 0;
+    for (const q of ST.line) delete ST.said[q.id];             // a tip that was still waiting in line is due again
+    ST.line = [];
     if (!cp) ST.said = {};
     L10.syncSlope(G.cam.x);
     // the sled run's slope was at another place when the engine put things on the ground: put them down again
@@ -64705,7 +64746,7 @@ L10.level = WORKS;
 Object.assign(L10, { S0, S1, K, TOP, BOT, ARCH_X, ROOM_X, RAIL0, RAIL1, HALL_X, BOSS_AT, ICE, SECTIONS });
 
 const PITY = 1200;                      // frames of play between two hearts for a hero on the last one
-const ST = { slide: 0, heartAt: -PITY, tip: null, said: {}, small: false, zap: 0 };
+const ST = { slide: 0, heartAt: -PITY, tip: null, line: [], said: {}, small: false, zap: 0 };
 const inM10 = () => LV === WORKS;
 L10.inM10 = inM10;
 L10.small = () => ST.small;            // the hero has been through the shrink arch
@@ -64773,31 +64814,47 @@ function arch() {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// Tips: one yellow line over the hero's head that stays on the screen, each said once per try from the start
+// Tips: one yellow line over the hero's head that stays on the screen, each said once per try from the start.
+// A line is left alone for TIP_READ frames, the time to read it, before another may take its place. Meanwhile a tip
+// for something that happens once (the arch, getting on a ride: tip() called from outside) waits in line, and a tip
+// for something on the screen (tips(), below) is simply asked again when the line is free. A tip that has been said
+// keeps no other tip away: each line of tips() asks first whether its own tip is still due.
 // ---------------------------------------------------------------------------------------------------------------------
+const TIP_READ = 100;
+L10.TIP_READ = TIP_READ;
+const tipBusy = () => !!ST.tip && ST.tip.t > 1 && ST.tip.t0 - ST.tip.t < TIP_READ;
+function showTip(s, t) {
+  const p = G.p, cam = G.cam.x;
+  if (ST.tip) ST.tip.t = Math.min(ST.tip.t, 2);
+  ST.tip = { x: 0, y: 84, s, t, t0: t, c: '#ffe066', sx: clamp((p ? p.x : cam + 200) + 30 - cam, s.length * 3 + 8, W - s.length * 3 - 8) };
+  ST.tip.x = cam + ST.tip.sx;
+  G.texts.push(ST.tip);
+}
 function tip(id, s, t = 170) {
   if (ST.said[id]) return false;
   ST.said[id] = true;
-  const p = G.p, cam = G.cam.x;
-  if (ST.tip) ST.tip.t = Math.min(ST.tip.t, 2);
-  ST.tip = { x: 0, y: 84, s, t, c: '#ffe066', sx: clamp((p ? p.x : cam + 200) + 30 - cam, s.length * 3 + 8, W - s.length * 3 - 8) };
-  ST.tip.x = cam + ST.tip.sx;
-  G.texts.push(ST.tip);
+  if (tipBusy()) ST.line.push({ id, s, t }); else showTip(s, t);
   return true;
 }
 L10.tip = tip;
 function tips() {
-  if (ST.tip) { if (ST.tip.t > 1) { ST.tip.x = G.cam.x + ST.tip.sx; ST.tip.y = 84; } else ST.tip = null; }   // it stays where it is on the screen
+  if (ST.tip) { if (ST.tip.t > 1 && G.texts.includes(ST.tip)) { ST.tip.x = G.cam.x + ST.tip.sx; ST.tip.y = 84; } else ST.tip = null; }   // it stays where it is on the screen
   const p = G.p;
   if (!p || p.dead || G.intro) return;
-  const cam = G.cam.x, seen = t => G.enemies.some(e => e.type === t && e.active && !e.dead && e.x > cam + 8 && e.x < cam + W - 8);
-  if (!p.ride && L10.iceAt(p.x + 40)) tip('ice', 'ICE IS SLIPPERY!');
-  else if (seen('skitock')) tip('ski', 'SHOOT THE SKIER!');
-  else if (seen('flurry')) tip('ball', 'SHOOT THE SNOWBALLS!');
-  else if (seen('tindrummer')) tip('drum', 'DRUM ROLL: JUMP THE ROW!');
-  else if (seen('whirly')) tip('top', 'JUMP OVER THE SPINNING TOP!');
-  else if (!p.ride && p.x > RAIL0 - 150 && p.x < RAIL0) tip('train', 'RIDE THE TOY TRAIN!');
-  else if (!p.ride && p.x > 6760 && p.x < 6860) tip('plane', 'CLIMB THE BLOCKS: A PAPER PLANE!');
+  if (tipBusy()) return;                                        // the line on the screen is still being read
+  if (ST.line.length) { const q = ST.line.shift(); showTip(q.s, q.t); return; }
+  const cam = G.cam.x, due = id => !ST.said[id];
+  const seen = t => G.enemies.some(e => e.type === t && e.active && !e.dead && e.x > cam + 8 && e.x < cam + W - 8);
+  const bobble = f => G.enemies.some(e => e.type === 'bobble' && e.active && !e.dead && f(e));
+  if (due('ring') && bobble(e => e.state === 'warn')) tip('ring', 'WALK OUT OF THE RING!');      // the one that cannot wait
+  else if (due('ice') && !p.ride && L10.iceAt(p.x + 40)) tip('ice', 'ICE IS SLIPPERY!');
+  else if (due('ski') && seen('skitock')) tip('ski', 'SHOOT THE SKIER!');
+  else if (due('ball') && seen('flurry')) tip('ball', 'SHOOT THE SNOWBALLS!');
+  else if (due('blimp') && bobble(e => e.on > 0 && e.state !== 'home')) tip('blimp', 'LOOK UP!  UP + X SHOOTS THE BLIMP');
+  else if (due('drum') && seen('tindrummer')) tip('drum', 'DRUM ROLL: JUMP THE ROW!');
+  else if (due('top') && seen('whirly')) tip('top', 'JUMP OVER THE SPINNING TOP!');
+  else if (due('train') && !p.ride && p.x > RAIL0 - 150 && p.x < RAIL0) tip('train', 'RIDE THE TOY TRAIN!');
+  else if (due('plane') && !p.ride && p.x > 6760 && p.x < 6860) tip('plane', 'CLIMB THE BLOCKS: A PAPER PLANE!');
 }
 
 // One tune per area; the boss's tune and the lullaby are left alone
@@ -64829,6 +64886,12 @@ var L10 = L10 || {};
 //   ENEMY_TYPES.whirly      hp 2, 150. The spinning top. Drifts to 150 px, wobbles for 40 frames (yellow eye, '!',
 //                           sparks), then zips along the floor for up to 250 px: jump over it (22 px tall). It
 //                           rests 80 frames, turns, again.
+//   ENEMY_TYPES.bobble      hp 2, 150. The toy blimp, the one robot that comes from above. It floats 62 px up to
+//                           over the hero, shows a ring on the ground under itself and yellow eyes for 50 frames
+//                           ('!'), then lets a parcel fall into the ring (EB parcel10, shootable): walk out of the
+//                           ring, or shoot the blimp down first (Up + X from under it, or a shot from the top of a
+//                           jump; with its parcel still on the hook it drops a coin). It never hurts by touch. Three
+//                           parcels, then it flies home. Not where the train runs (see its block below).
 //   ENEMY_TYPES.skitock     hp 2, 100. A Tick-Tock on skis on the sled run: it skis downhill more slowly than the
 //                           sled, so the sled comes up behind it. Shoot it (the tip SHOOT THE SKIER! says so; a
 //                           jump clears it only in a window of 9 frames); touching it hurts.
@@ -65089,6 +65152,86 @@ ENEMY_TYPES.whirly = {
 };
 
 // ---------------------------------------------------------------------------------------------------------------------
+// BOBBLE, the toy blimp: the one robot that comes from above. It floats BOB.ALT px over the ground to the hero, and
+// when it is over him it stops, shows a ring on the ground under itself and yellow eyes for BOB.WARN frames ('!'), then
+// lets its parcel go: the parcel falls straight down into the ring. Its first ring comes no sooner than BOB.LOOK
+// frames after it came onto the screen: a child sees it float in, and the tip LOOK UP! can be read before the ring's
+// own tip takes its place. Walk out of the ring; or shoot the blimp down first (Up + X from under it, or a shot from
+// the top of a jump: with its parcel still on the hook it drops a coin); or shoot the falling parcel. The blimp itself
+// never hurts. It carries BOB.PARCELS parcels, winds the next one down after a rest, and flies home after the last: a
+// child who never shoots upwards is not held up for ever (a lock ends).
+// It starts nothing over a hero on the sled or the paper plane; over the toy train its parcel costs the train a plate.
+// When the King's hall locks, a Bobble that has followed the hero there flies home.
+// e.y: the lower edge of the parcel on its hook. e.on: the frames it has been on the screen. The level data keeps it
+// away from the train's rail: the cork gun cannot aim up (m10-test.mjs holds that).
+// ---------------------------------------------------------------------------------------------------------------------
+const BOB = { ALT: 62, V: 1.4, LOOK: 110, WARN: 50, REST: 80, LOAD: 34, PARCELS: 3, RING: 14 };
+L10.BOB = BOB;
+const under = p => !p.ride || p.ride.type === 'toytrain';        // a hero it may drop a parcel on
+function burst(b) {
+  const y = Math.min(b.y, groundAt(b.x) - 4);
+  debris(b.x, y, 5, ['#6e42b0', '#30a09c', '#4470d0'][(b.v || 0) % 3]); sparks(b.x, y, 4, '#fff3d6'); SFX.pop();
+}
+ENEMY_TYPES.bobble = {
+  hp: 2, flying: true, contact: 'none', activateMargin: 20,
+  make(e, s) { e.cd = s.cd ?? 50; e.on = 0; e.left = BOB.PARCELS; e.has = true; e.y = groundAt(e.x) - BOB.ALT; go(e, 'drift'); },
+  update(e) {
+    const p = G.p, cam = G.cam.x;
+    if (e.state === 'home') {                                    // out of parcels: up and away
+      e.st++; e.y -= 1.5; e.x += e.facing * -0.5;
+      if (e.y < -24) e.dead = true;
+      return;
+    }
+    if (G.locks.some(l => l.boss && l.active)) { go(e, 'home'); return; }      // the King's rings are his own
+    const ty = groundAt(clamp(e.x, cam + 8, cam + W - 8)) - BOB.ALT;
+    e.y += clamp(ty - e.y, -1.5, 1.5);
+    if (e.stun > 0) { e.stun--; if (e.state === 'warn') go(e, 'drift'); return; }      // the whistle: it hangs where it is
+    e.st++;
+    if (e.cd > 0) e.cd--;
+    if (e.x >= cam + 8 && e.x <= cam + W - 8) e.on++;              // the frames it has been on the screen
+    const ok = heroUp() && under(p), dx = p.x - e.x;
+    if (e.state === 'drift') {
+      if (e.x > cam + W - 8) e.x -= BOB.V;                        // it comes onto the screen by itself
+      else if (e.x < cam + 8) e.x += BOB.V;
+      else if (ok) {
+        if (Math.abs(dx) > 1) e.facing = dx < 0 ? -1 : 1;
+        e.x = clamp(Math.abs(dx) <= BOB.V ? p.x : e.x + Math.sign(dx) * BOB.V, cam + 8, cam + W - 8);   // as far as the hero can go
+        if (e.cd <= 0 && e.on >= BOB.LOOK && e.has && e.x === p.x && p.y > e.y + 16) { go(e, 'warn'); SFX.tick(0); }
+      }
+    } else if (e.state === 'warn') {
+      if (!ok) { go(e, 'drift'); return; }
+      if (e.st === 25) SFX.tick(1);
+      if (e.st >= BOB.WARN) {
+        G.eb.push({ k: 'parcel10', x: e.x, y: e.y - 5, vx: 0, vy: 0.2, g: 0.08, life: 240, v: e.left, tx: e.x });
+        e.has = false; e.left--; SFX.toss(); go(e, 'rest');
+      }
+    } else if (e.state === 'rest') {
+      if (e.st >= BOB.REST) { if (e.left > 0) { go(e, 'load'); SFX.wind(); } else go(e, 'home'); }
+    } else if (e.st >= BOB.LOAD) { e.has = true; e.cd = 40; go(e, 'drift'); }           // 'load': the next parcel is wound down
+  },
+  draw(e) {
+    const warn = e.state === 'warn', hang = e.stun > 0 ? 0 : Math.round(Math.sin(e.t / 13) * 2);
+    if (warn) M8.ring(e.x, groundAt(e.x) + 1, BOB.RING, e.st > BOB.WARN - 18);
+    FLASH = e.hitT > 0;
+    put(S.bobble(warn ? 1 : e.has || e.state === 'load' && e.st > BOB.LOAD / 2 ? 0 : 2, Math.floor(e.t / 3) % 2), e.x + (warn && e.st % 6 < 3 ? 1 : 0), e.y + 1 + hang, e.facing);
+    FLASH = false;
+    if (warn) bang(e, 50);
+    stars(e, 46);
+  },
+  box: e => ({ x: e.x - 16, y: e.y - 40, w: 32, h: e.has ? 40 : 26 }),
+  onKill(e, cx, cy, b) {
+    scrap(e, cx, cy, b, 150, ['#b82a34', '#f8e4bc']);
+    if (e.has) dropItem('coin', e.x, e.y - 6, 0);                // its parcel falls and bursts open
+  }
+};
+EB_TYPES.parcel10 = {
+  r: 6, shootable: true,
+  draw(b) { M8.ring(b.tx, groundAt(b.tx) + 1, BOB.RING, true); blit(S.bobParcel(b.v || 0), b.x, b.y + 5); },
+  onGround: burst,
+  onHit: burst
+};
+
+// ---------------------------------------------------------------------------------------------------------------------
 // The sled run's two. Both stand on the moving slope (their y follows the ground every frame) and both are gone as soon
 // as the sled has passed them: nothing may wait behind a sled that cannot turn round.
 function passed(e) { const p = G.p; return !!p && !p.dead && e.x < p.x - 34; }
@@ -65187,7 +65330,7 @@ const Math = globalThis.Math;
 const S = M10.spr, blit = M8.px.blit;
 const { S0, S1, K, RAIL0, RAIL1 } = L10;
 const FLOOR = GROUND, TILT = Math.atan(K);
-const TOYS = { ticktock: 1, flurry: 1, tindrummer: 1, whirly: 1 };
+const TOYS = { ticktock: 1, flurry: 1, tindrummer: 1, whirly: 1, bobble: 1 };
 const puff = (x, y, n) => L10.snowPuff(x, y, n);
 
 // ---------------------------------------------------------------------------------------------------------------------

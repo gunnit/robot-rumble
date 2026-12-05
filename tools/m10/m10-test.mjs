@@ -84,6 +84,143 @@ section('Area 1: the toy robots');
 }
 
 // =====================================================================================================================
+section('The Bobble: the toy blimp that drops parcels');
+{
+  const parcels = () => G.eb.filter(b => b.k === 'parcel10');
+  const W = 480;
+  // it floats over the hero, shows a ring on the ground under itself and yellow eyes, then lets its parcel go
+  let p = stage(400), e = put('bobble', 560, { cd: 0 });
+  let warnAt = -1, dropAt = -1, hitAt = -1, touched = false, alt = 0;
+  for (let f = 0; f < 700 && hitAt < 0; f++) {
+    step(1);
+    if (warnAt < 0 && e.state === 'warn') { warnAt = f; alt = groundAt(e.x) - e.y; }
+    if (warnAt < 0 && hearts() < 3) touched = true;
+    if (dropAt < 0 && parcels().length) dropAt = f;
+    if (hearts() < 3) hitAt = f;
+  }
+  ok(warnAt >= 0 && !touched && Math.abs(e.x - G.p.x) < 8, `Bobble: it floats in by itself and stops over the hero (${Math.round(alt)} px up); floating there it hurts nobody`);
+  ok(dropAt > warnAt && hitAt - warnAt >= 60, `Bobble: the ring and its yellow eyes show ${hitAt - warnAt} frames before the parcel reaches a standing hero (60 at least)`);
+  ok(hitAt > 0 && hearts() === 2, 'Bobble: a hero who stands still in the ring is hit, one heart');
+  // the way out the ring teaches: walk out of it
+  for (const dir of ['left', 'right']) {
+    p = stage(400); e = put('bobble', 560, { cd: 0 });
+    until(() => e.state === 'warn', 700); step(120, [dir]);
+    ok(hearts() === 3 && !parcels().length, `Bobble: walking out of the ring to the ${dir} avoids the parcel (it bursts on the ground)`);
+  }
+  let late = -1;
+  for (let k = 0; k <= 70; k += 2) {
+    p = stage(400); e = put('bobble', 560, { cd: 0 });
+    until(() => e.state === 'warn', 700); step(k); step(80, ['right']);
+    if (hearts() === 3) late = k; else break;
+  }
+  ok(late >= 36, `Bobble: a child standing in the ring can start walking as late as ${late} frames in (36 at least)`);
+  // on the ice (the long patch, 1350..1570) the hero starts slowly: the ring still leaves time
+  let lateIce = -1;
+  for (let k = 0; k <= 70; k += 2) {
+    p = stage(1450); e = put('bobble', 1560, { cd: 0 });
+    until(() => e.state === 'warn', 700); step(k); step(90, ['right']);
+    if (hearts() === 3) lateIce = k; else break;
+  }
+  ok(L10.iceAt(1450) && lateIce >= 30, `Bobble over the ice: standing in the ring, a child can still start walking as late as ${lateIce} frames in (30 at least)`);
+  // Up + X from under it: two pistol shots; shot down while it still carries its parcel, the parcel falls as a coin
+  p = stage(400); e = put('bobble', 560, { cd: 0 });
+  until(() => Math.abs(e.x - G.p.x) < 10, 700);
+  const shot = until(() => e.dead || !G.enemies.includes(e), 60, ['up', 'fire']);
+  step(2);
+  ok(shot >= 0 && shot < 50 && hearts() === 3, `Bobble: Up + X from under it shoots it down in ${shot} frames, before it lets go`);
+  ok(G.items.some(i => i.k === 'coin'), 'Bobble: shot down with its parcel still on the hook, it drops a coin');
+  // a jump shot reaches it as it floats in (for a child who does not think of Up)
+  p = stage(400); e = put('bobble', 620, { cd: 9999 });
+  let jumpHit = -1;
+  for (let f = 0; f < 200 && jumpHit < 0; f++) { step(1, f % 60 < 24 ? ['fire', 'jump'] : ['fire']); if (e.hp < e.max || e.dead) jumpHit = f; }
+  ok(jumpHit >= 0, 'Bobble: a shot fired at the top of a jump reaches it while it floats in');
+  // the falling parcel can be shot (the blimp is given armour here, so only its parcels fall)
+  p = stage(400); e = put('bobble', 560, { cd: 0 }); e.hp = 999;
+  let drops = 0, had = false;
+  for (let f = 0; f < 900; f++) { step(1, ['up', 'fire']); const n = parcels().length > 0; if (n && !had) drops++; had = n; }
+  ok(drops >= 2 && hearts() === 3, `Bobble: a hero who keeps shooting upwards shoots its parcels down (${drops} of them)`);
+  // touching the blimp itself never hurts
+  p = stage(400); e = put('bobble', 404, { cd: 9999 });
+  for (let k = 0; k < 4; k++) { step(30, ['jump']); step(30); }
+  ok(hearts() === 3, 'Bobble: jumping into the blimp does not hurt');
+  // it has three parcels; then it flies home, so a child who never shoots upwards is not held up for ever
+  p = stage(400); e = put('bobble', 560, { cd: 0 }); g('dbg').god = true;
+  drops = 0; had = false; let goneAt = -1; const sc0 = G.score;
+  for (let f = 0; f < 2400 && goneAt < 0; f++) { step(1); const n = parcels().length > 0; if (n && !had) drops++; had = n; if (e.dead || !G.enemies.includes(e)) goneAt = f; }
+  ok(drops === 3 && goneAt > 0, `Bobble: after its third parcel it flies home (gone after ${(goneAt / 60).toFixed(1)} s)`);
+  // a locked screen: blimps come in by themselves from either side, and the lock ends even if nobody shoots upwards
+  p = stage(400);
+  const lock = { at: G.cam.x, done: false, waves: [{ t: 'bobble', side: 1, d: 10, cd: 0 }, { t: 'bobble', side: -1, d: 40, cd: 0 }] };
+  G.locks.push(lock);
+  let both = -1;
+  for (let f = 0; f < 400 && both < 0; f++) { step(1); const bs = G.enemies.filter(q => q.type === 'bobble' && !q.dead); if (bs.length === 2 && bs.every(q => q.x > G.cam.x + 10 && q.x < G.cam.x + W - 10)) both = f; }
+  ok(both >= 0, 'Bobble: in a locked screen they float in from the right and from the left');
+  const freed = until(() => lock.done, 3600);
+  ok(freed >= 0, `Bobble: left alone, the lock still opens (after ${(freed / 60).toFixed(0)} s, when they have flown home)`);
+  g('dbg').god = false; G.locks.length = 0; G.enemies.length = 0;
+  // a hero pressed against the edge of a locked screen is no safe spot: it stops over him there too, and he can walk out
+  for (const side of [-1, 1]) {
+    p = stage(400); const lk = { at: G.cam.x, done: false, waves: [{ t: 'bobble', side: -side, d: 150, cd: 0 }] };
+    G.locks.push(lk);
+    step(140, [side < 0 ? 'left' : 'right']);
+    const b = () => G.enemies.find(q => q.type === 'bobble');
+    const w = until(() => b() && b().state === 'warn', 900, [side < 0 ? 'left' : 'right']);
+    const edge = Math.round(G.p.x - G.cam.x), over = b() ? Math.abs(b().x - G.p.x) : 99;
+    step(100, [side < 0 ? 'right' : 'left']);
+    ok(w >= 0 && (edge === 8 || edge === 472) && over < 1 && hearts() === 3, `Bobble: over a hero pressed against the ${side < 0 ? 'left' : 'right'} edge of a locked screen it stops and warns too, and he walks out of the ring`);
+    G.locks.length = 0; G.enemies.length = 0;
+  }
+  // the last heart: a Bobble shot down leaves a heart like every toy robot
+  p = stage(400); p.hearts = 1; e = put('bobble', 560, { cd: 9999 });
+  until(() => Math.abs(e.x - G.p.x) < 10, 700); until(() => e.dead || !G.enemies.includes(e), 60, ['up', 'fire']); step(2);
+  ok(G.items.some(i => i.k === 'heart'), 'last heart: a Bobble shot down drops a heart');
+  // the toy train: the whistle stuns it in the air, and its parcel costs the train a plate, never a heart
+  p = stage(5700, { keep: true }); G.enemies.length = 0; for (const l of G.locks) l.done = true;
+  until(() => G.p.ride && G.p.ride.type === 'toytrain', 200, ['right']);
+  const tr = G.p.ride, hp0 = tr.hp;
+  e = put('bobble', G.p.x + 60, { cd: 0 });
+  until(() => e.state === 'warn', 400);
+  step(2, ['bomb']);
+  const y1 = e.y; step(100);
+  ok(e.stun > 0 && !parcels().length && Math.abs(e.y - y1) < 8 && groundAt(e.x) - e.y > 40, 'Bobble: the train\'s whistle stuns it where it floats, and it lets nothing go meanwhile');
+  until(() => tr.hp < hp0 || hearts() < 3, 900);
+  ok(tr.hp === hp0 - 1 && hearts() === 3, 'Bobble: its parcel on the train costs the train a plate, never a heart');
+  // the sled and the paper plane: it starts nothing over a hero on a ride that cannot fight back upwards
+  p = stage(6900); G.enemies.length = 0;
+  const shelf = LEVEL.plats.find(q => q.t === 'shelf');
+  G.p.x = shelf.x + 30; G.p.y = shelf.y; G.p.onGround = true; G.p.onPlat = shelf; G.p.vy = 0;
+  until(() => G.p.ride && G.p.ride.type === 'paperplane', 200, ['right']);
+  e = put('bobble', G.p.x + 40, { cd: 0 });
+  let planeDrop = false;
+  for (let f = 0; f < 600 && G.p.ride; f++) { step(1, ['up']); if (e.state === 'warn' || parcels().length) planeDrop = true; }
+  ok(!planeDrop && hearts() === 3, 'Bobble: it leaves a hero on the paper plane alone');
+  // the King's hall: a Bobble that has followed the hero there flies home when the King comes (his rings are his own)
+  p = stage(8200, { keep: true }); G.enemies.length = 0; for (const l of G.locks) if (!l.boss) l.done = true;
+  e = put('bobble', 8300, { cd: 9999 }); g('dbg').god = true;
+  const kingOn = until(() => G.locks.some(l => l.boss && l.active), 600, ['right']);
+  let ringsInHall = false, bobGone = -1;
+  for (let f = 0; f < 400 && bobGone < 0; f++) { step(1); if (e.state === 'warn' || parcels().length) ringsInHall = true; if (e.dead || !G.enemies.includes(e)) bobGone = f; }
+  g('dbg').god = false;
+  ok(kingOn >= 0 && bobGone >= 0 && !ringsInHall, `Bobble: when the King's hall locks it flies home (gone after ${bobGone} frames) and drops nothing there`);
+  // the tips, each once per try
+  g('beginMission')(0, false); step(2); said.clear();
+  G.enemies.length = 0; for (const l of G.locks) l.done = true; hero(400);
+  e = put('bobble', 700, { cd: 0 });
+  until(() => e.x < G.cam.x + W - 12, 300);
+  step(4);
+  ok(said.has('LOOK UP!  UP + X SHOOTS THE BLIMP'), 'the first Bobble on the screen brings the tip LOOK UP!  UP + X SHOOTS THE BLIMP');
+  until(() => e.state === 'warn', 700); step(4);
+  ok(said.has('WALK OUT OF THE RING!'), 'and its first ring brings the tip WALK OUT OF THE RING!');
+  // where they are: the village has them, the playroom's lock and rail do not (the train's cork gun cannot aim up)
+  const spawnsOf = (a, b) => LEVEL.spawns.filter(s => s.t === 'bobble' && s.x >= a && s.x < b).length;
+  const lockOf = at => LEVEL.locks.find(l => l.at === at).waves.filter(w => w.t === 'bobble').length;
+  ok(spawnsOf(0, 2000) >= 1 && lockOf(800) === 1 && LEVEL.locks.find(l => l.at === 800).waves.slice(-1)[0].t === 'bobble', `the village has ${spawnsOf(0, 2000) + lockOf(800)} Bobbles: the first is the last wave of its locked screen, alone`);
+  ok(lockOf(6340) === 0 && spawnsOf(5300, 8040) === 0 && spawnsOf(8040, 8300) >= 1, 'the playroom has none where the train runs (its cork gun cannot aim up) and one on the last walk to the hall');
+  const kinds = (a, b, at) => new Set([...LEVEL.spawns.filter(s => s.x >= a && s.x < b).map(s => s.t), ...(at ? LEVEL.locks.find(l => l.at === at).waves.map(w => w.t) : [])]).size;
+  ok(kinds(0, 2000, 800) >= 3 && kinds(5300, 8300, 6340) >= 4, `kinds of toy robot: ${kinds(0, 2000, 800)} in the village, ${kinds(5300, 8300, 6340)} in the playroom (3 and 4 at least)`);
+}
+
+// =====================================================================================================================
 section('Area 2: the sled run');
 {
   const RUN = L10.run.state;
@@ -359,6 +496,78 @@ section('Area 3: drummers, spinning tops, the train and the paper plane');
     return up;
   };
   ok(climb(6800) && climb(6840), 'the block stairs: Right held, a jump at the foot and one from each block gets up to the shelf');
+}
+
+// =====================================================================================================================
+section('The tips: every yellow line can be read');
+{
+  const W = 480, READ = 100;                 // frames a tip is left alone before another may take its place
+  const tipNow = () => { const t = G.texts.filter(q => q.c === '#ffe066' && q.y === 84 && q.t > 2).pop(); return t ? t.s : null; };
+  // play n frames and list every tip in turn: its words, the frames it stood, and whether another one cut it off
+  const watch = (n, actions, each) => {
+    const list = []; let cur = null;
+    for (let f = 0; f < n; f++) {
+      step(1, actions); if (each) each(f);
+      const s = tipNow();
+      if (cur && s === cur.s) cur.n++;
+      else { if (cur && s) cur.cut = true; cur = s ? { s, n: 1, cut: false } : null; if (cur) list.push(cur); }
+    }
+    return list;
+  };
+  const tell = list => list.map(q => `${q.s.split(/[!:]/)[0]} ${q.n}`).join(', ');
+  // the playroom's start is where they crowd: the drummers come onto the screen, the arch shrinks the hero, the train
+  // waits, a spinning top comes, and the train has keys of its own. A child walks through it in five seconds.
+  stage(100);
+  g('beginMission')(0, false); step(2); g('beginMission')(5300, false); g('dbg').god = true;      // a try whose tips are all due, from Area 3's checkpoint
+  let list = watch(700, ['right', 'fire']);
+  g('dbg').god = false;
+  const has = w => list.some(q => q.s.startsWith(w));
+  ok(has('DRUM ROLL') && has('ZAP') && has('RIDE THE TOY TRAIN') && has('X: CORKS'), `walking into the playroom brings its tips one after another (${tell(list)})`);
+  const cutShort = list.filter(q => q.cut && q.n < READ);
+  ok(list.length >= 4 && !cutShort.length, `and each stands ${READ} frames at least before the next takes its place` + (cutShort.length ? ` (cut short: ${tell(cutShort)})` : ''));
+  // a tip that was waiting in line when the hero fell is due again after the fall
+  g('beginMission')(0, false); step(2); g('beginMission')(5300, false); g('dbg').god = true;
+  until(() => G.p.x >= 5405, 400, ['right']);
+  const zapWaits = !said.has("ZAP! YOU'RE TOY-SIZED!") || tipNow() !== "ZAP! YOU'RE TOY-SIZED!";
+  g('beginMission')(5300, false); step(2); said.clear();
+  list = watch(260, ['right']);
+  g('dbg').god = false;
+  ok(zapWaits && list.some(q => q.s.startsWith('ZAP') && q.n >= READ), 'a tip that waited in line when the hero fell is said after the fall (ZAP! at the arch)');
+  // a robot whose tip has been said does not keep the later tips away: a Flurry stays on the screen, a Bobble comes
+  g('beginMission')(0, false); step(2); said.clear();
+  G.enemies.length = 0; for (const l of G.locks) l.done = true; hero(400);
+  const fl = put('flurry', 600, { cd: 99999 });
+  step(200);
+  const ballSaid = said.has('SHOOT THE SNOWBALLS!');
+  let e = put('bobble', 700, { cd: 0 });
+  until(() => e.x < G.cam.x + W - 12, 300); step(4);
+  const flurryThere = !fl.dead && fl.x > G.cam.x + 8 && fl.x < G.cam.x + W - 8;
+  ok(ballSaid && flurryThere && tipNow() === 'LOOK UP!  UP + X SHOOTS THE BLIMP', 'with a Flurry still on the screen (its tip said), the first Bobble brings LOOK UP! all the same');
+  until(() => e.state === 'warn', 700); step(3);
+  ok(e.state === 'warn' && tipNow() === 'WALK OUT OF THE RING!', 'and its first ring brings WALK OUT OF THE RING! while the ring is there');
+  // a line that is wiped off the screen with everything else must not hold the next one up for ever
+  g('beginMission')(0, false); step(2); stage(640); step(3);
+  const iceUp = tipNow() === 'ICE IS SLIPPERY!';
+  G.texts = []; put('flurry', 800, { cd: 99999 }); step(3);
+  ok(iceUp && tipNow() === 'SHOOT THE SNOWBALLS!', 'a tip wiped off the screen while it was being read does not hold the next one up');
+  // the first Bobble a child meets is the last wave of the village's lock. Over a hero who stands at the very edge it
+  // comes in by, it must still be seen for a while before its first ring, so that both of its tips can be read
+  g('beginMission')(0, false); step(2);                            // every tip is due again
+  let p = stage(700, { keep: true }); G.enemies.length = 0; said.clear(); g('dbg').god = true;
+  const lock = LEVEL.locks.find(l => l.at === 800);
+  let seenAt = -1, warnAt = -1, lookAt = -1, ringTipAt = -1;
+  for (let f = 0; f < 1600 && ringTipAt < 0 && !(warnAt >= 0 && f > warnAt + 60); f++) {
+    step(1, ['right']);
+    for (const q of G.enemies) if (q.type !== 'bobble' && !q.dead) { q.dead = true; }
+    const b = robot('bobble');
+    if (b && seenAt < 0 && b.x < G.cam.x + W - 8) seenAt = f;
+    if (b && warnAt < 0 && b.state === 'warn') warnAt = f;
+    if (lookAt < 0 && tipNow() === 'LOOK UP!  UP + X SHOOTS THE BLIMP') lookAt = f;
+    if (tipNow() === 'WALK OUT OF THE RING!') ringTipAt = f;
+  }
+  g('dbg').god = false;
+  ok(seenAt >= 0 && G.p.x > G.cam.x + W - 12 && warnAt - seenAt >= READ, `the lock's Bobble over a hero at the edge it comes in by: on the screen ${warnAt - seenAt} frames before its first ring (${READ} at least)`);
+  ok(lookAt >= 0 && lookAt - seenAt <= 2 && ringTipAt >= 0 && ringTipAt - warnAt <= 2, `LOOK UP! shows as it comes in (${lookAt - seenAt} frames), WALK OUT OF THE RING! with the ring (${ringTipAt - warnAt} frames)`);
 }
 
 // =====================================================================================================================

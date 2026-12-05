@@ -52,19 +52,23 @@ const WORKS = {
     { x: 6880, y: 192, w: 40, t: 'T' }, { x: 6930, y: 152, w: 40, t: 'O' }, { x: 6980, y: 112, w: 150, t: 'shelf' }
   ],
   spawns: [
-    // AREA 1: one new robot at a time: a Tick-Tock, two on the first ice, a Flurry; after the lock: Tick-Tocks on
-    // the long ice with a Flurry behind them, and one of each on the climb
+    // AREA 1: one new robot at a time: a Tick-Tock, two on the first ice, a Flurry; the lock's last wave is the first
+    // Bobble, alone. After the lock: Tick-Tocks on the long ice with a Flurry behind them, and one of each of the
+    // three on the climb (a Bobble wakes 500 px ahead and floats to the hero: this one meets him past the ice)
     { t: 'ticktock', x: 470 }, { t: 'ticktock', x: 700, cd: 30 }, { t: 'ticktock', x: 760, cd: 80 }, { t: 'flurry', x: 940 },
     { t: 'ticktock', x: 1430 }, { t: 'ticktock', x: 1520, cd: 70 }, { t: 'flurry', x: 1640 },
-    { t: 'flurry', x: 1830, cd: 60 }, { t: 'ticktock', x: 1900 },
-    // AREA 3: a row of drummers, the first Whirly, then both; after the lock the last stretch under the plane's path
+    { t: 'flurry', x: 1830, cd: 60 }, { t: 'ticktock', x: 1900 }, { t: 'bobble', x: 1960, cd: 90 },
+    // AREA 3: a row of drummers, the first Whirly, then both; after the train's buffer the last walk to the hall, where
+    // everything met so far comes once more. No Bobble wakes while the hero can be on the train (x 8040 at least: the
+    // cork gun cannot aim up), and none is in this area's lock
     ...drum3(5640), { t: 'whirly', x: 5990 }, ...drum3(6130),
-    ...drum3(7300), { t: 'whirly', x: 7460 }, ...drum3(7880), { t: 'whirly', x: 8120 }
+    ...drum3(7300), { t: 'whirly', x: 7460 }, ...drum3(7880), { t: 'ticktock', x: 8010, cd: 60 }, { t: 'bobble', x: 8060, cd: 80 }, { t: 'whirly', x: 8120 }
   ],
   locks: [
     { at: LOCK1, waves: [
       { t: 'ticktock', side: 1, d: 20 }, { t: 'ticktock', side: 1, d: 70, cd: 50 }, { t: 'flurry', side: 1, d: 190 },
-      { t: 'ticktock', side: -1, d: 300 }, { t: 'flurry', side: -1, d: 430 }, { t: 'ticktock', side: 1, d: 520 }
+      { t: 'ticktock', side: -1, d: 300 }, { t: 'flurry', side: -1, d: 430 }, { t: 'ticktock', side: 1, d: 520 },
+      { t: 'bobble', side: 1, d: 700, cd: 30 }
     ] },
     { at: LOCK3, waves: [
       { t: 'whirly', side: 1, d: 20 }, { t: 'tindrummer', side: 1, d: 120, i: 0 }, { t: 'tindrummer', side: 1, d: 136, i: 1 }, { t: 'tindrummer', side: 1, d: 152, i: 2 },
@@ -112,6 +116,8 @@ const WORKS = {
   },
   load(cp) {
     ST.slide = 0; ST.heartAt = -PITY; ST.tip = null; ST.small = cp >= ARCH_X - 60; ST.zap = 0;
+    for (const q of ST.line) delete ST.said[q.id];             // a tip that was still waiting in line is due again
+    ST.line = [];
     if (!cp) ST.said = {};
     L10.syncSlope(G.cam.x);
     // the sled run's slope was at another place when the engine put things on the ground: put them down again
@@ -128,7 +134,7 @@ L10.level = WORKS;
 Object.assign(L10, { S0, S1, K, TOP, BOT, ARCH_X, ROOM_X, RAIL0, RAIL1, HALL_X, BOSS_AT, ICE, SECTIONS });
 
 const PITY = 1200;                      // frames of play between two hearts for a hero on the last one
-const ST = { slide: 0, heartAt: -PITY, tip: null, said: {}, small: false, zap: 0 };
+const ST = { slide: 0, heartAt: -PITY, tip: null, line: [], said: {}, small: false, zap: 0 };
 const inM10 = () => LV === WORKS;
 L10.inM10 = inM10;
 L10.small = () => ST.small;            // the hero has been through the shrink arch
@@ -196,31 +202,47 @@ function arch() {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// Tips: one yellow line over the hero's head that stays on the screen, each said once per try from the start
+// Tips: one yellow line over the hero's head that stays on the screen, each said once per try from the start.
+// A line is left alone for TIP_READ frames, the time to read it, before another may take its place. Meanwhile a tip
+// for something that happens once (the arch, getting on a ride: tip() called from outside) waits in line, and a tip
+// for something on the screen (tips(), below) is simply asked again when the line is free. A tip that has been said
+// keeps no other tip away: each line of tips() asks first whether its own tip is still due.
 // ---------------------------------------------------------------------------------------------------------------------
+const TIP_READ = 100;
+L10.TIP_READ = TIP_READ;
+const tipBusy = () => !!ST.tip && ST.tip.t > 1 && ST.tip.t0 - ST.tip.t < TIP_READ;
+function showTip(s, t) {
+  const p = G.p, cam = G.cam.x;
+  if (ST.tip) ST.tip.t = Math.min(ST.tip.t, 2);
+  ST.tip = { x: 0, y: 84, s, t, t0: t, c: '#ffe066', sx: clamp((p ? p.x : cam + 200) + 30 - cam, s.length * 3 + 8, W - s.length * 3 - 8) };
+  ST.tip.x = cam + ST.tip.sx;
+  G.texts.push(ST.tip);
+}
 function tip(id, s, t = 170) {
   if (ST.said[id]) return false;
   ST.said[id] = true;
-  const p = G.p, cam = G.cam.x;
-  if (ST.tip) ST.tip.t = Math.min(ST.tip.t, 2);
-  ST.tip = { x: 0, y: 84, s, t, c: '#ffe066', sx: clamp((p ? p.x : cam + 200) + 30 - cam, s.length * 3 + 8, W - s.length * 3 - 8) };
-  ST.tip.x = cam + ST.tip.sx;
-  G.texts.push(ST.tip);
+  if (tipBusy()) ST.line.push({ id, s, t }); else showTip(s, t);
   return true;
 }
 L10.tip = tip;
 function tips() {
-  if (ST.tip) { if (ST.tip.t > 1) { ST.tip.x = G.cam.x + ST.tip.sx; ST.tip.y = 84; } else ST.tip = null; }   // it stays where it is on the screen
+  if (ST.tip) { if (ST.tip.t > 1 && G.texts.includes(ST.tip)) { ST.tip.x = G.cam.x + ST.tip.sx; ST.tip.y = 84; } else ST.tip = null; }   // it stays where it is on the screen
   const p = G.p;
   if (!p || p.dead || G.intro) return;
-  const cam = G.cam.x, seen = t => G.enemies.some(e => e.type === t && e.active && !e.dead && e.x > cam + 8 && e.x < cam + W - 8);
-  if (!p.ride && L10.iceAt(p.x + 40)) tip('ice', 'ICE IS SLIPPERY!');
-  else if (seen('skitock')) tip('ski', 'SHOOT THE SKIER!');
-  else if (seen('flurry')) tip('ball', 'SHOOT THE SNOWBALLS!');
-  else if (seen('tindrummer')) tip('drum', 'DRUM ROLL: JUMP THE ROW!');
-  else if (seen('whirly')) tip('top', 'JUMP OVER THE SPINNING TOP!');
-  else if (!p.ride && p.x > RAIL0 - 150 && p.x < RAIL0) tip('train', 'RIDE THE TOY TRAIN!');
-  else if (!p.ride && p.x > 6760 && p.x < 6860) tip('plane', 'CLIMB THE BLOCKS: A PAPER PLANE!');
+  if (tipBusy()) return;                                        // the line on the screen is still being read
+  if (ST.line.length) { const q = ST.line.shift(); showTip(q.s, q.t); return; }
+  const cam = G.cam.x, due = id => !ST.said[id];
+  const seen = t => G.enemies.some(e => e.type === t && e.active && !e.dead && e.x > cam + 8 && e.x < cam + W - 8);
+  const bobble = f => G.enemies.some(e => e.type === 'bobble' && e.active && !e.dead && f(e));
+  if (due('ring') && bobble(e => e.state === 'warn')) tip('ring', 'WALK OUT OF THE RING!');      // the one that cannot wait
+  else if (due('ice') && !p.ride && L10.iceAt(p.x + 40)) tip('ice', 'ICE IS SLIPPERY!');
+  else if (due('ski') && seen('skitock')) tip('ski', 'SHOOT THE SKIER!');
+  else if (due('ball') && seen('flurry')) tip('ball', 'SHOOT THE SNOWBALLS!');
+  else if (due('blimp') && bobble(e => e.on > 0 && e.state !== 'home')) tip('blimp', 'LOOK UP!  UP + X SHOOTS THE BLIMP');
+  else if (due('drum') && seen('tindrummer')) tip('drum', 'DRUM ROLL: JUMP THE ROW!');
+  else if (due('top') && seen('whirly')) tip('top', 'JUMP OVER THE SPINNING TOP!');
+  else if (due('train') && !p.ride && p.x > RAIL0 - 150 && p.x < RAIL0) tip('train', 'RIDE THE TOY TRAIN!');
+  else if (due('plane') && !p.ride && p.x > 6760 && p.x < 6860) tip('plane', 'CLIMB THE BLOCKS: A PAPER PLANE!');
 }
 
 // One tune per area; the boss's tune and the lullaby are left alone
