@@ -701,9 +701,13 @@ in their headers. Parity of Missions 1 to 7 and the measured numbers: `tools/m8/
   the world scrolls under it, and at the course's end it runs out into the flat floor. `groundAt` needs nothing else. Whatever the engine put on the ground
   before the points moved (items, POWs, the hero) is put down again in `load`.
 - **Rides that board themselves.** `RIDES.sled` is boarded by walking onto the slope and cannot be left (Down+Z does
-  nothing); `RIDES.toytrain` is a prop the hero walks into, takes the hits for him (5 plates), parks with Down+Z and
-  blows its whistle on C (`e.stun` on every toy robot on the screen); `RIDES.paperplane` waits on a shelf. Each has
-  a `help` line.
+  nothing); `RIDES.toytrain` is a prop the hero walks into, takes the hits for him (5 plates), parks with Down+Z
+  (the parked prop takes him back only after he has stepped out of its doorway once: a prop that boards on touch
+  would board him again as he lands) and blows its whistle on C (`e.stun` on every toy robot on the screen);
+  `RIDES.paperplane` waits on a shelf. Each has a `help` line.
+- **Robots that keep off the hero.** A robot that walks in at the edge of a locked screen stops where the engine
+  puts it, which is on top of a hero pressed against that edge: he can neither see nor shoot it. Mission 10's
+  robots carry `e.room` and their `walk` steps them out of that span to the side that has the room.
 - **The avalanche** is not an enemy: `L10.run` moves it, paints it and decides the catch (one heart, then it carries
   the sled ahead). A hero who falls on the sled comes back on the sled with the avalanche set back.
 - **A boss with a weak point that is another enemy.** `jackking` is `armored` and has a `shield`; the `jackcrank`
@@ -714,7 +718,7 @@ in their headers. Parity of Missions 1 to 7 and the measured numbers: `tools/m8/
 - **Health kept over a continue** (`L10.kingKeep`, Mission 8's rule with a floor: 75 % at most, 25 % at least).
 - **A briefing without a clue**: `briefFrom`, `briefNote`, `briefGuide` (section 5).
 
-Verification: `node tools/m10/m10-test.mjs` (100 checks: every warning and way out, the rides, the King);
+Verification: `node tools/m10/m10-test.mjs` (120 checks: every warning and way out, the rides, the King);
 `node tools/m10/ensemble.mjs 10 4` (the bot plays every seed of this mission alike, so its runs are started a few
 frames late by `tools/m8/jitter.js`); `node tools/m10/music-check.mjs`; `node tools/m10/browser-check.mjs` (the built
 file in Chromium with sound, 25 checks); `node tools/flash/glint-test.mjs jackking`; the flash meter; the campaign

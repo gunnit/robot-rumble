@@ -161,6 +161,26 @@ section('Area 2: the sled run');
   let n = 0; while (G.state === 'play' && !(L10.run.state.done) && n++ < 4000) step(1);
   ok(L10.run.state.done || G.state === 'over', 'left alone the run ends: at the bottom or with the lives used up (' + G.state + ', lives ' + G.lives + ')');
 
+  // the last heart lost on the run's last metres: back on his feet the run is over all the same (no sled tune and
+  // no bar in the next area)
+  p = stage(S1 - 300, { keep: true }); for (const l of G.locks) l.done = true; G.enemies.length = 0;
+  RUN.obs.forEach(o => { o.done = true; });
+  until(() => G.p.ride && G.p.ride.type === 'sled', 60);
+  until(() => G.p.x >= S1 - 38, 400);
+  const fellAt = G.p.x; G.p.hearts = 1; G.p.inv = 0; g('hurtPlayer')();
+  const up2 = until(() => !G.p.dead, 400); step(30);
+  ok(fellAt < S1 - 24 && up2 > 0 && !G.p.ride && RUN.done && !L10.run.active(), `the last heart lost ${Math.round(S1 - fellAt)} px before the end of the run: he gets up on foot and the run is over (x ${Math.round(G.p.x)})`);
+  step(200, ['right']);
+  ok(G.p.x > S1 + 100 && !G.p.ride && g('Music').track !== g('TRACKS').sledrun, 'he walks on into the Toy Works, the sled tune has stopped');
+
+  // the skiing Tick-Tock: the game says what to do about it (the signs only teach JUMP and DUCK)
+  g('beginMission')(0, false); step(2); said.clear();              // a new try from the start: every tip is due again
+  p = stage(S0 - 40, { keep: true }); for (const l of G.locks) l.done = true;
+  until(() => G.p.ride, 60, ['right']);
+  const ski = () => G.enemies.find(q => q.type === 'skitock' && q.active && !q.dead);
+  until(() => ski() && ski().x < G.cam.x + 470, 900, ['jump']); const skiGap = ski() ? ski().x - G.p.x : 0; step(5);
+  ok(skiGap > 200 && said.has('SHOOT THE SKIER!'), `the first skier: the tip SHOOT THE SKIER! comes while it is still ${Math.round(skiGap)} px ahead`);
+
   // a continue from the area's checkpoint starts the run afresh; from Area 3's checkpoint there is no run
   g('devStart')({ level: 10, x: 2060 }); step(2);
   ok(!RUN.started && !RUN.done && RUN.obs.every(o => !o.done), 'from the checkpoint at x 2000 the run is fresh');
@@ -215,6 +235,31 @@ section('Area 3: drummers, spinning tops, the train and the paper plane');
   until(() => e.state === 'warn', 400); step(60, ['fire']);
   ok(hearts() === 3 && (e.dead || !G.enemies.includes(e)), 'spinning top: shooting it while it wobbles stops it');
 
+  // the screen's edge: a hero pressed against the edge of a locked screen, the key held towards it. The robots that
+  // come in there do not stop on top of him (where he could neither see nor shoot them): they walk past, turn and
+  // attack from a step away, with their usual warning. (He cannot be hurt here: the test is where they stand.)
+  for (const side of [1, -1]) {
+    p = stage(6000, { noProps: true });
+    G.locks.push({ at: G.cam.x, done: false, waves: [{ t: 'whirly', side, d: 205 }, { t: 'tindrummer', side, d: 240, i: 0 }, { t: 'tindrummer', side, d: 256, i: 1 }, { t: 'tindrummer', side, d: 272, i: 2 }, { t: 'ticktock', side, d: 290, cd: 300 }] });   // they come when he is at the edge
+    g('dbg').god = true;
+    const on = new Map(); let longest = 0, who = '', topWarned = false;
+    for (let f = 0; f < 900; f++) {
+      step(1, [side > 0 ? 'right' : 'left']);
+      for (const q of G.enemies) {
+        if (q.dead || !q.active) continue;
+        if (q.type === 'whirly' && q.state === 'warn') topWarned = true;
+        const idle = q.state === 'march' || q.state === 'drift' || q.state === 'walk';
+        const n = idle && Math.abs(q.x - G.p.x) < 20 ? (on.get(q) || 0) + 1 : 0;
+        on.set(q, n); if (n > longest) { longest = n; who = q.type; }
+      }
+    }
+    g('dbg').god = false;
+    const edge = Math.round(G.p.x - G.cam.x);
+    ok((edge === 472 || edge === 8) && longest <= 70, `hero at the ${side > 0 ? 'right' : 'left'} edge of a locked screen: no robot stands on top of him (the longest was a ${who || 'robot'} for ${longest} frames, walking past)`);
+    ok(topWarned, 'and the spinning top that came in beside him wobbles and attacks from a step away');
+    G.locks.length = 0; G.enemies.length = 0;
+  }
+
   // the train
   p = stage(5700, { keep: true }); G.enemies.length = 0; for (const l of G.locks) l.done = true;
   const got = until(() => G.p.ride && G.p.ride.type === 'toytrain', 200, ['right']);
@@ -231,11 +276,16 @@ section('Area 3: drummers, spinning tops, the train and the paper plane');
   step(200);
   ok(tr.hp < hp0 && hearts() === 3, 'a hit on the train costs the train a plate, never a heart (' + tr.hp + ' of 5 left)');
   G.enemies.length = 0;
-  step(1, ['down']); step(1, ['down', 'jump']); step(10);
+  step(1, ['down']); step(1, ['down', 'jump']); step(60);
   const parked = G.props.find(o => o.k === 'toytrain');
-  ok(!G.p.ride && parked && parked.hp === tr.hp, 'Down+Z parks the train (it keeps its plates)');
-  hero(parked.x - 40); const again = until(() => G.p.ride && G.p.ride.type === 'toytrain', 200, ['right']);
-  ok(again >= 0 && G.p.ride.hp === tr.hp, 'and it can be boarded again');
+  ok(!G.p.ride && G.p.onGround && parked && parked.hp === tr.hp, 'Down+Z parks the train (it keeps its plates) and the hero stands beside it, with no key held');
+  step(40, ['left']);
+  ok(!G.p.ride && G.p.x < parked.x - 30, 'he can walk away from it to the left');
+  const again = until(() => G.p.ride && G.p.ride.type === 'toytrain', 200, ['right']);
+  ok(again >= 0 && G.p.ride.hp === tr.hp, 'and walking back into it boards it again');
+  step(1, ['down']); step(1, ['down', 'jump']); step(60, ['left']);
+  ok(!G.p.ride && G.p.x < G.props.find(o => o.k === 'toytrain').x - 30, 'Down+Z with Left held: out and away');
+  until(() => G.p.ride && G.p.ride.type === 'toytrain', 200, ['right']);
   // the cork gun: 2 damage a cork
   G.enemies.length = 0; e = put('whirly', G.p.x + 120, { cd: 9999 }); e.hp = 4; const hpw = e.hp;
   until(() => e.hp < hpw || e.dead, 60, ['fire']);
@@ -352,16 +402,25 @@ section('The Jack-in-the-Box King');
   until(() => K.state === 'popDown', 200);
   ok(K.state === 'popDown', 'after being dizzy he always hides in his box first');
 
-  // POP!: the shadow follows, stops, then 44 frames of warning. Standing still is hit; walking away is not.
+  // POP!: the shadow follows, stops, then KG.POP_WARN frames of warning. Standing still is hit; walking away is not.
   K = fight({ wait: 5 }); K.force = 'pop';
   until(() => K.state === 'under', 200);
   const follow = until(() => K.state === 'popWarn', 300), warn = until(() => K.state === 'popUp', 300);
   step(14);
-  ok(follow >= KG.POP_FOLLOW - 2 && warn >= 44 && hearts() === 2, `POP!: the shadow follows ${follow} frames, warns ${warn} more; a hero who stands still loses one heart`);
+  ok(follow >= KG.POP_FOLLOW - 2 && warn >= KG.POP_WARN && hearts() === 2, `POP!: the shadow follows ${follow} frames, warns ${warn} more; a hero who stands still loses one heart`);
   K = fight({ wait: 5 }); K.force = 'pop';
   until(() => K.state === 'popWarn', 500); const left = G.p.x - G.cam.x > 240;
   until(() => K.state === 'popOut', 200, [left ? 'left' : 'right']); step(40);
   ok(hearts() === 3, 'POP!: walking out of the ring when it turns fast is enough');
+  // how long a child standing in the middle of the ring has to start walking, once it turns fast
+  let popLate = -1;
+  for (let k = 0; k <= KG.POP_WARN; k += 2) {
+    K = fight({ wait: 5 }); K.force = 'pop';
+    until(() => K.state === 'popWarn', 500); const lf = G.p.x - G.cam.x > 240; step(k);
+    until(() => K.state === 'popOut', 200, [lf ? 'left' : 'right']); step(40);
+    if (hearts() === 3) popLate = k; else break;
+  }
+  ok(popLate >= 30, `POP!: he can still walk out when he starts ${popLate} frames after the ring turned fast (half a second at least)`);
   ok(K.x - G.cam.x >= 90 && K.x - G.cam.x <= 480 - 90, 'the box never comes up closer than 90 px to a wall (room on both sides)');
   ok((G.p.x - K.x) * K.facing > 0, 'he comes up facing the hero (the crank on his side)');
   // in a corner: the hero at the left wall
@@ -419,12 +478,56 @@ section('The Jack-in-the-Box King');
   ok(hearts() === 3, 'BOING: walking out of the ring avoids it (44 frames of squat, 46 in the air)');
   hero(K.x + 4); step(30);
   ok(hearts() === 3 && Math.abs(G.p.x - K.x) >= 20, 'touching him on the floor does not hurt; he moves the hero off his foot');
+  // BOING at a wall: a hero between the King and the wall is not walled in. While the King squats he can walk out past
+  // the King's foot (he does not have to wait for the take-off), also when he only starts half a second into the squat.
+  for (const side of [-1, 1]) for (const late of [0, 30]) {
+    K = fight(); K.ph = 2; K.sl = 30; K.hy = 0; K.inv = false; K.hopN = 0; K.sink = 0; K.flop = 0;
+    G.enemies.forEach(q => { if (q.type === 'jackcrank') q.dead = true; });
+    K.x = G.cam.x + (side < 0 ? 30 : 450); hero(G.cam.x + (side < 0 ? 8 : 472)); G.p.hearts = 3; G.p.inv = 0;
+    K.state = 'hopWait'; K.st = 0;
+    const out = side < 0 ? 'right' : 'left';
+    step(late);
+    until(() => K.state === 'hop', 100, [out]);
+    const past = (G.p.x - K.x) * -side;                       // how far past the King's middle he is at the take-off
+    until(() => K.state !== 'hop', 100, [out]); step(3);
+    ok(hearts() === 3 && (G.p.x - K.x) * -side > KG.LAND && (late || past > 20), `BOING with the hero between the King and the ${side < 0 ? 'left' : 'right'} wall: walking out ${late ? late + ' frames into the squat' : 'at once'} gets him clear (${late ? '' : Math.round(past) + ' px past the King before he takes off, '}${Math.round(Math.abs(G.p.x - K.x))} px away at the landing)`);
+  }
+  // and the wall is no trap for whoever lets go of the key: after a walk of a third of a second into the King's foot
+  // he is already on the open side
+  K = fight(); K.ph = 2; K.sl = 30; K.hy = 0; K.inv = false; K.hopN = 0; K.sink = 0; K.flop = 0;
+  G.enemies.forEach(q => { if (q.type === 'jackcrank') q.dead = true; });
+  K.x = G.cam.x + 30; hero(G.cam.x + 8); G.p.inv = 0; K.state = 'hopWait'; K.st = 0;
+  step(22, ['right']); step(10);
+  ok(G.p.x > K.x + 20, `BOING at the wall: 22 frames of walking into the King's foot and letting go: the hero stands on the open side (${Math.round(G.p.x - K.x)} px from his middle)`);
   // WIND UP
   G.p.inv = 9999;
   until(() => K.state !== 'wind', 400); until(() => K.state === 'wind', 900); hp = K.hp; dmg(K, 4);      // a WIND UP from its first frame
   ok(hp - K.hp === 8 && K.mood === 'back' && said.has('HE IS WINDING UP: SHOOT THE KEY!'), 'WIND UP: he turns his back, every hit counts double, the tip said so the first time');
   const wind = until(() => K.state !== 'wind', 400);
   ok(wind >= KG.WIND - 30, `WIND UP lasts ${wind} frames`);
+
+  // WIND UP with the hero on his last heart: a heart falls out beside the King, on the hero's side, at most one every
+  // ten seconds. With two hearts there is none. (Whoever walks out of the rings never sees it.)
+  const toWind = () => { K.hopN = KG.HOPS - 1; K.state = 'hopWait'; K.st = 0; until(() => K.state === 'wind', 200, [G.p.x > G.cam.x + 240 ? 'left' : 'right']); step(2); };   // he walks out of the ring
+  const heartsDown = () => G.items.filter(i => i.k === 'heart');
+  for (const h of [2, 1]) {
+    K = fight(); K.ph = 2; K.sl = 30; K.hy = 0; K.inv = false; K.sink = 0; K.flop = 0; K.hp = K.max / 2;
+    G.enemies.forEach(q => { if (q.type === 'jackcrank') q.dead = true; });
+    G.items.length = 0; G.p.hearts = h; G.p.inv = 9999;
+    toWind();
+    const it = heartsDown()[0];
+    ok(heartsDown().length === (h === 1 ? 1 : 0) && (!it || (it.x - K.x) * (G.p.x - K.x) > 0 && Math.abs(it.x - K.x) <= Math.abs(G.p.x - K.x)), h === 1 ? `WIND UP with the hero on his last heart: a heart falls out between the King and him (${it ? Math.round(Math.abs(it.x - K.x)) : '?'} px from the King, the hero ${Math.round(Math.abs(G.p.x - K.x))} px)` : 'WIND UP with two hearts left: no heart');
+  }
+  G.items.length = 0; G.p.hearts = 1; G.p.inv = 9999; const t0 = G.time;
+  toWind();
+  ok(heartsDown().length === 0 && G.time - t0 < 600, `the next WIND UP, ${((G.time - t0) / 60).toFixed(1)} s later: no second heart yet`);
+  step(600); G.p.hearts = 1; G.p.inv = 9999; toWind();
+  ok(heartsDown().length === 1, 'ten seconds on, still on the last heart: the next WIND UP drops one again');
+  // a hero who stands right beside the King (the landing has just hit him): the heart falls where he is, not behind him
+  G.items.length = 0; step(600); G.p.hearts = 1; G.p.inv = 9999;
+  K.hopN = KG.HOPS - 1; K.state = 'hopWait'; K.st = 0; until(() => K.state === 'hop', 100); hero(K.tx + 18); G.p.inv = 9999; until(() => K.state === 'wind', 100); step(2);
+  const offH = heartsDown()[0] ? Math.abs(heartsDown()[0].x - G.p.x) : 99; step(60);
+  ok(offH < 6 && hearts() === 2, `a hero 18 px from the King at the WIND UP: the heart falls on him (${Math.round(offH)} px off) and he has two again without a step`);
 
   // beaten: by a grenade, in the air, with the hero falling on his last life
   K = fight(); K.hp = 20; K.ph = 2; K.sl = 30; K.inv = false; K.state = 'hopWait'; K.st = 0; G.enemies.forEach(e => { if (e.type === 'jackcrank') e.dead = true; });

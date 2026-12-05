@@ -12,7 +12,7 @@ var L10 = L10 || {};
 //     the same while the world scrolls under it: 152 at the screen's left edge, 232 at its right
 //   - ice: on a patch the hero keeps part of his speed (L10.iceAt)
 //   - hearts: L10.robotDown(e, cx, cy), called by every toy robot when it is beaten: one beaten while the hero is on
-//     the last heart leaves a heart, at most one every 20 seconds
+//     the last heart leaves a heart, at most one every 20 seconds (the King's WIND UP: every 10 seconds)
 //   - the tips, the music by area, the shrink arch
 // The rides and the avalanche: level10_rides.js. The robots: level10_enemies.js. The King: level10_boss.js.
 // The picture: level10_scenery.js. The tunes: level10_music.js.
@@ -153,11 +153,12 @@ L10.onRun = x => inM10() && x > S0 && x < S1;
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Hearts (the rule of Mission 8): a toy robot beaten while the hero is on the last heart leaves one, at most one every
-// PITY frames of play. Whoever plays well never sees it.
+// PITY frames of play. Whoever plays well never sees it. The King gives one the same way when he winds up, with a
+// shorter wait (gap: his landings come every five seconds, and nobody shoots a robot down for a heart meanwhile).
 // ---------------------------------------------------------------------------------------------------------------------
-L10.robotDown = function (e, cx, cy) {
+L10.robotDown = function (e, cx, cy, gap = PITY) {
   const p = G.p;
-  if (!inM10() || !p || p.dead || p.hearts !== 1 || G.time - ST.heartAt < PITY) return;
+  if (!inM10() || !p || p.dead || p.hearts !== 1 || G.time - ST.heartAt < gap) return;
   ST.heartAt = G.time;
   dropItem('heart', cx, Math.min(cy, groundAt(cx) - 12), 0);
 };
@@ -214,6 +215,7 @@ function tips() {
   if (!p || p.dead || G.intro) return;
   const cam = G.cam.x, seen = t => G.enemies.some(e => e.type === t && e.active && !e.dead && e.x > cam + 8 && e.x < cam + W - 8);
   if (!p.ride && L10.iceAt(p.x + 40)) tip('ice', 'ICE IS SLIPPERY!');
+  else if (seen('skitock')) tip('ski', 'SHOOT THE SKIER!');
   else if (seen('flurry')) tip('ball', 'SHOOT THE SNOWBALLS!');
   else if (seen('tindrummer')) tip('drum', 'DRUM ROLL: JUMP THE ROW!');
   else if (seen('whirly')) tip('top', 'JUMP OVER THE SPINNING TOP!');

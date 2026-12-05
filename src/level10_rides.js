@@ -14,8 +14,9 @@ var L10 = L10 || {};
 //   RIDES.toytrain    THE SHRINKING ROOM's train on its rail (RAIL0 .. RAIL1). Armour 5, speed 2.6 (back 1.4), a cork
 //                     cannon (damage 2, low), C: the steam whistle stuns every toy robot on screen for 2 seconds (it
 //                     takes 6 seconds to build steam again). It knocks down a toy robot it runs into. Down+Z gets
-//                     out (the train waits, PROP toytrain). Freed pets ride in the wagon. At the buffer the hero is
-//                     put down and the train stays (PROP trainend, which cannot be boarded).
+//                     out: the train waits (PROP toytrain) and takes the hero back when he has stepped away from it
+//                     and walks into it again. Freed pets ride in the wagon. At the buffer the hero is put down and
+//                     the train stays (PROP trainend, which cannot be boarded).
 //   RIDES.paperplane  from the shelf (PROP planeperch): glides right and down, Up holds it up, Down dives, X fires
 //                     forward and down. Balloons give points. It comes down by itself before the hall; a hit folds
 //                     the plane and the hero drops unhurt.
@@ -61,6 +62,13 @@ function board(p) {
     say('Avalanche!', 1.1, 1.1);
   } else { RUN.av.x = Math.min(RUN.av.x, p.x - 170); RUN.av.pause = 60; }
 }
+// the valley floor: the run is over, the sled slides on a little by itself
+function madeIt(p, sledX, sledV) {
+  RUN.done = true; RUN.sledX = sledX; RUN.sledV = sledV;
+  G.texts.push({ x: p.x, y: p.y - 50, s: 'MADE IT!', t: 90, c: '#ffe066' });
+  addScore(1000, p.x, p.y - 36);
+  Snd.tone('triangle', 500, 1000, 0.25, 0.07);
+}
 function hitThing(p, r, o) {
   o.done = true;
   hurtPlayer();
@@ -79,11 +87,13 @@ L10.run = {
     RUN.sledX = RUN.done ? S1 + 34 : S0 - 30; RUN.sledV = 0;
     if (RUN.done) RUN.av.x = S1 - 150;
   },
-  // before the hero moves: whoever stands in the run without a ride is put on the sled
+  // before the hero moves: whoever stands in the run without a ride is put on the sled. On the run's last metres he
+  // is not (a new life there, after the last heart was lost just before the end): the run is over for him on foot.
   before() {
     const p = G.p;
     if (!L10.inM10() || !p || p.dead || p.ride || G.intro || RUN.done) return;
     if (p.x >= S0 - 30 && p.x < S1 - 40) board(p);
+    else if (RUN.started && p.x >= S1 - 40) madeIt(p, RUN.sledX, 0);
   },
   update() {
     const p = G.p, av = RUN.av;
@@ -211,13 +221,7 @@ RIDES.sled = {
       G.pb.push({ x: p.x + 14, y: p.y - 15, vx: 7.5, vy: (7.5 - r.v) * K, dmg: 1, life: 70 });
       Snd.shoot();
     }
-    if (p.x >= S1 - 24) {                                   // the valley floor: off the sled, which slides on a little
-      RUN.done = true; RUN.sledX = p.x + 8; RUN.sledV = r.v;
-      exitRide(p, false);
-      G.texts.push({ x: p.x, y: p.y - 50, s: 'MADE IT!', t: 90, c: '#ffe066' });
-      addScore(1000, p.x, p.y - 36);
-      Snd.tone('triangle', 500, 1000, 0.25, 0.07);
-    }
+    if (p.x >= S1 - 24) { const v = r.v; exitRide(p, false); madeIt(p, p.x + 8, v); }      // off the sled
   },
   box: (p, r) => r.duck ? { x: p.x - 11, y: p.y - 18, w: 24, h: 18 } : { x: p.x - 11, y: p.y - 31, w: 24, h: 31 },
   draw(p, r) {
@@ -267,8 +271,9 @@ function drawTrain(x, y, r, hero) {
 function steam(x, y, n) {
   for (let i = 0; i < n; i++) G.parts.push({ type: 'smoke', x: x + rand(-3, 3), y, vx: rand(-0.5, 0.5), vy: -rand(0.8, 1.8), life: rand(20, 34), max: 34, size: rand(2, 4) });
 }
+// wait: the hero has just got out (Down+Z). The train takes him back only after he has stepped away from it once.
 function parkTrain(x, r, end) {
-  G.props.push({ k: end ? 'trainend' : 'toytrain', x, y: FLOOR, hitT: 0, dead: false, hp: r.hp, pets: r.pets, wh: r.wh });
+  G.props.push({ k: end ? 'trainend' : 'toytrain', x, y: FLOOR, hitT: 0, dead: false, hp: r.hp, pets: r.pets, wh: r.wh, wait: !end });
 }
 RIDES.toytrain = {
   help: 'X: CORKS   C: WHISTLE   DOWN+Z: GET OUT',
@@ -334,7 +339,9 @@ PROP_TYPES.toytrain = {
   box: () => null, hit() {},
   update(o) {
     const p = G.p; o.t++;
-    if (p.dead || p.ride || !p.onGround || p.onPlat || Math.abs(p.x - (o.x - 12)) > 26 || Math.abs(p.y - o.y) > 6) return;
+    if (p.dead || p.ride) return;
+    if (Math.abs(p.x - (o.x - 12)) > 26) { o.wait = false; return; }
+    if (o.wait || !p.onGround || p.onPlat || Math.abs(p.y - o.y) > 6) return;
     if (!boardRide(p, { type: 'toytrain', hp: o.hp, pets: o.pets, cd: 10, wh: o.wh || 0, v: 0, t: 0 })) return;
     p.x = o.x; p.y = FLOOR; o.dead = true;
     Snd.tone('sine', 1250, 1180, 0.16, 0.07);

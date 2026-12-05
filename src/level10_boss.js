@@ -15,13 +15,15 @@ var L10 = L10 || {};
 //                be shot down; walking into one hurts). A drummer that lands plays its roll and charges like any
 //                other. At most three of his drummers at a time.
 //     POP!       he ducks into the box, the box sinks into the floor. Its shadow follows the hero for 90 frames,
-//                stops, and after 44 more frames of a fast ring the box shoots up there: walk out of the ring.
+//                stops, and after 60 more frames of a fast ring the box shoots up there: walk out of the ring
+//                (a child standing in its middle can start as late as 36 frames in).
 //                After being dizzy he always hides this way first (so he cannot be kept dizzy for ever).
 //   PART 2: ON HIS SPRING (the box has fallen apart; a heart drops out of it).
 //     BOING      yellow eyes and a ring where he will land (the hero's place when he squats): 44 frames, then a hop
-//                of 46 frames. Landing on the hero hurts; touching him at rest does not. Two hops, then
+//                of 46 frames. Landing on the hero hurts; touching him at rest does not, and he walls nobody in:
+//                a walking hero passes his foot, beside a wall he moves a standing one out. Two hops, then
 //     WIND UP    his spring has run down: he turns round to wind the big key in his back for 150 frames. Every shot
-//                counts double.
+//                counts double. A hero on his last heart finds a heart beside him (at most one every 10 seconds).
 //   Beaten: he winds down and falls asleep, his drummers topple; the pets hop round him (PROP kingwreck).
 //
 // ENEMY_TYPES.jackking  the King (boss). ENEMY_TYPES.jackcrank: the crank, a target of its own that passes every hit
@@ -37,7 +39,7 @@ const KG = {
   HP: 320, X: 372,                       // his health; where the box stops, from the screen's left edge
   IDLE: 84,                              // frames between attacks in the box
   TOSS_WARN: 50, TOSS_T: 70, TOSS_G: 0.12, KIDS: 3,
-  POP_DOWN: 40, POP_FOLLOW: 90, POP_V: 2.2, POP_WARN: 44, POP_UP: 10, SINK: 70,
+  POP_DOWN: 40, POP_FOLLOW: 90, POP_V: 2.2, POP_WARN: 60, POP_UP: 10, SINK: 70,
   JAM: 10, DIZZY: 190, FLOP: 14,
   BREAK: 90,
   AWAY_D: 190,                           // with no room to throw he comes up this far from the hero instead of under him
@@ -260,10 +262,13 @@ const quick = e => e.hp < e.max * 0.2 ? 8 : 0;          // near the end he squat
 function phase2(e) {
   const p = G.p, cam = G.cam.x;
   e.y = FLOOR;
-  // on the floor he gently moves the hero off his foot: nobody stands inside the King
-  if (heroUp() && !p.ride && !(e.hy > 0) && Math.abs(p.x - e.x) < 22 && p.y > FLOOR - 40) {
-    const side = p.x > e.x || (p.x === e.x && e.facing > 0) ? 1 : -1;
-    p.x = clamp(p.x + side * Math.min(2.5, 22 - Math.abs(p.x - e.x)), cam + 8, cam + W - 8);
+  // On the floor he gently moves the hero off his foot: nobody stands inside the King. But nobody is walled in by
+  // him either: a hero who is walking (Left or Right held) walks through, and beside a wall the King moves him out
+  // to the open side, so the way out of a BOING ring between the King and a wall is always open.
+  if (heroUp() && !p.ride && !(e.hy > 0) && Math.abs(p.x - e.x) < 22 && p.y > FLOOR - 40 && !ctl('left') && !ctl('right')) {
+    const d = p.x - e.x;
+    const side = e.x - cam < 52 ? 1 : cam + W - e.x < 52 ? -1 : d > 0 || (d === 0 && e.facing > 0) ? 1 : -1;
+    p.x = clamp(p.x + side * (d * side >= 0 ? Math.min(2.5, 22 - Math.abs(d)) : 2.5), cam + 8, cam + W - 8);
   }
   if (e.state === 'break') {
     e.sl += (30 - e.sl) * 0.2;
@@ -289,6 +294,9 @@ function phase2(e) {
       if (heroUp() && Math.abs(p.x - e.x) < KG.LAND && p.y > FLOOR - 36) hurtPlayer();
       if (e.hopN >= KG.HOPS) {
         go(e, 'wind'); e.mood = 'back'; e.hopN = 0;
+        // a hero on his last heart: one falls out of the King's pocket between the two of them, 40 px from the King
+        // at most (on a hero who stands closer), at most one every 10 seconds
+        if (L10.robotDown) L10.robotDown(e, clamp(e.x + clamp(p.x - e.x, -40, 40), cam + 16, cam + W - 16), FLOOR - 50, 600);
         if (L10.tip && L10.tip('key', 'HE IS WINDING UP: SHOOT THE KEY!', 200)) e.arrow = 150;
       } else go(e, 'hopWait');
     }

@@ -17,12 +17,14 @@ var L10 = L10 || {};
 //                           sparks), then zips along the floor for up to 250 px: jump over it (22 px tall). It
 //                           rests 80 frames, turns, again.
 //   ENEMY_TYPES.skitock     hp 2, 100. A Tick-Tock on skis on the sled run: it skis downhill more slowly than the
-//                           sled, so the sled comes up behind it. Shoot it or jump it; touching it hurts.
+//                           sled, so the sled comes up behind it. Shoot it (the tip SHOOT THE SKIER! says so; a
+//                           jump clears it only in a window of 9 frames); touching it hurts.
 //   ENEMY_TYPES.snowman10   hp 2, 50. A snowman on the sled run: shoot it, or bump through it (the sled is slowed,
 //                           no heart is lost: level10_rides.js).
 //   The rule for all of them: no hit without yellow eyes first (the sled run's two are obstacles in plain sight).
 //   e.stun (frames): the toy train's whistle stops a toy robot where it stands; it hurts nobody meanwhile.
-//   Every ground robot comes onto the screen by itself and stays on it, and none stops on top of the hero.
+//   Every ground robot comes onto the screen by itself and stays on it, and none stops on top of the hero: closer
+//   than e.room px (Tick-Tock 24, the drummers 30/40/50, the Whirly 48; the Flurry keeps 110 px anyway) it steps aside.
 //   POW_KINDS.giftpet       a pet in a present (puppy, kitten, bunny by its number). PROP_TYPES.giftbox10: a parcel
 //                           with an item in it.
 // Tuning from the level data (all optional): { cd: frames before the first attack }.
@@ -35,13 +37,32 @@ const go = (e, s) => { e.state = s; e.st = 0; };
 const heroUp = () => { const p = G.p; return !!p && !p.dead && !p.hidden && !G.intro && G.winT <= 0; };
 const down = (e, cx, cy) => { if (L10.robotDown) L10.robotDown(e, cx, cy); };
 const onScreen = (e, m = 10) => e.x > G.cam.x + m && e.x < G.cam.x + W - m;
+// Where a robot may not stand: on top of the hero, where he could neither see nor shoot it (a hero pressed against the
+// edge of a locked screen, with robots coming in at that edge). [a, b]: e.room px to either side of him, or of the toy
+// train's engine when he rides it; null: anywhere (no e.room, the hero is down, or he is in the air on the plane).
+function noStand(e) {
+  const p = G.p, r = e.room;
+  if (!r || !heroUp() || p.ride && p.ride.type !== 'toytrain') return null;
+  return p.ride ? [p.x - 28 - r, p.x + 34 + r] : [p.x - r, p.x + r];
+}
 // walk by v (signed) without walking off the screen; from outside it walks in (a robot the hero has left behind
-// does not ride along on the screen's edge: it hurries after him at its own pace and is dropped when it falls back)
+// does not ride along on the screen's edge: it hurries after him at its own pace and is dropped when it falls back).
+// It stops at the edge of the place where it may not stand; if it is in there (it came in beside him, or he walked up
+// to it), it steps out by the nearer side, or by the other one if the screen ends there. It attacks from where it is.
 function walk(e, v) {
   const cam = G.cam.x;
   if (e.x > cam + W - 16) e.x -= Math.max(0.9, Math.abs(v));
   else if (e.x < cam + 16) e.x += Math.max(0.9, Math.abs(v), e.lock ? 0 : 1.2);   // left behind: it hurries after the hero
-  else e.x = clamp(e.x + v, cam + 14, cam + W - 14);
+  else {
+    const z = noStand(e);
+    let nx = e.x + v;
+    if (z && e.x > z[0] && e.x < z[1]) {
+      let s = e.x < (z[0] + z[1]) / 2 ? -1 : 1;
+      if (s > 0 && z[1] > cam + W - 14) s = -1; else if (s < 0 && z[0] < cam + 14) s = 1;
+      nx = s < 0 ? Math.max(z[0], e.x - 0.9) : Math.min(z[1], e.x + 0.9);
+    } else if (z && nx > z[0] && nx < z[1]) nx = e.x <= z[0] ? z[0] : z[1];
+    e.x = clamp(nx, cam + 14, cam + W - 14);
+  }
   e.y = groundAt(e.x);
 }
 // stunned by the train's whistle: stars round its head, nothing else happens
@@ -85,7 +106,7 @@ function scrap(e, cx, cy, b, pts, cols) {
 ENEMY_TYPES.ticktock = {
   hp: 2, melee: true, activateMargin: 20,
   contact: e => e.state === 'lunge' && !(e.stun > 0) ? 'hurt' : 'none',
-  make(e, s) { e.cd = s.cd ?? 40; e.home = 'march'; go(e, 'march'); },
+  make(e, s) { e.cd = s.cd ?? 40; e.home = 'march'; e.room = 24; go(e, 'march'); },
   update(e) {
     if (stunned(e)) return;
     e.st++;
@@ -174,7 +195,7 @@ const squad = e => G.enemies.filter(o => o.type === 'tindrummer' && !o.dead && o
 ENEMY_TYPES.tindrummer = {
   hp: 1, melee: true, activateMargin: 20,
   contact: e => e.state === 'charge' && !(e.stun > 0) ? 'hurt' : 'none',
-  make(e, s) { e.i = s.i || 0; e.sq = s.sq ?? (s.side ? 'w' + s.side + ':' + Math.floor((s.d || 0) / 100) : 'r' + Math.round((s.x - e.i * 24) / 10)); e.cd = s.cd ?? 30; e.home = 'march'; go(e, 'march'); },
+  make(e, s) { e.i = s.i || 0; e.sq = s.sq ?? (s.side ? 'w' + s.side + ':' + Math.floor((s.d || 0) / 100) : 'r' + Math.round((s.x - e.i * 24) / 10)); e.cd = s.cd ?? 30; e.home = 'march'; e.room = 30 + e.i * 10; go(e, 'march'); },
   update(e) {
     if (stunned(e)) return;
     e.st++;
@@ -217,7 +238,7 @@ ENEMY_TYPES.tindrummer = {
 ENEMY_TYPES.whirly = {
   hp: 2, melee: true, activateMargin: 20,
   contact: e => e.state === 'zip' && !(e.stun > 0) ? 'hurt' : 'none',
-  make(e, s) { e.cd = s.cd ?? 20; e.home = 'drift'; go(e, 'drift'); },
+  make(e, s) { e.cd = s.cd ?? 20; e.home = 'drift'; e.room = 48; go(e, 'drift'); },
   update(e) {
     if (stunned(e)) return;
     e.st++;
