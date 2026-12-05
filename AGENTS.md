@@ -20,6 +20,7 @@ A side-scrolling run-and-gun HTML5 canvas game (480x270) a parent is making for 
 | 7 | THE LAST LIGHTHOUSE | `src/level7*.js` |
 | 8 | DINOSAUR VALLEY | `src/level8*.js`, design `docs/superpowers/specs/2026-11-27-mission8-dinosaur-valley-design.md`, notes `tools/m8/` |
 | 9 | GREAT EGGCUP DERBY | `src/level9*.js`, storyboard `proposals/level9/`, notes and checks `tools/m9/` |
+| 10 | WINTER TOY WORKS | `src/level10*.js`, proposal `proposals/level10/`, design `docs/superpowers/specs/2026-12-05-mission10-winter-toy-works-design.md`, notes and checks `tools/m10/` |
 
 Engine API for mission authors: `docs/engine-api.md`.
 
@@ -31,6 +32,13 @@ outside the original eight-clue collection. Every mission needs a `BRIEF` entry.
 souvenir with the level's `drawWinExtras` hook. Run `node tools/m9/derby-test.mjs` for the mounted
 and on-foot chase, steam vents, moving parade float, three camera shots and checkpoint rewards.
 The seven-section course and reference playthroughs are in `tools/m9/notes.md`.
+
+Winter Toy Works is a stand-alone adventure after the derby (no clue). Its briefing is three keys on the level
+(`briefFrom`, `briefNote`, `briefGuide`), which `src/story.js` reads for any mission after the derby. Run
+`node tools/m10/m10-test.mjs` for what a child meets (every toy robot's warning and ways out, the sled run and its
+avalanche, the toy train, the paper plane, the Jack-in-the-Box King's fight) and `node tools/m10/browser-check.mjs`
+for the built file in Chromium with sound. The harness bot plays every seed of this mission alike: judge a change on
+`node tools/m10/ensemble.mjs 10 4` (many runs, each started a few frames late). Numbers: `tools/m10/notes.md`.
 
 For Coral Kingdom, run `node tools/mission4/test.mjs` for the swim controls, net and shipwreck.
 Use `node tools/m4polish/sim-nododge.mjs 0 1` for a full scuba run and append `sub` for the mini-sub.

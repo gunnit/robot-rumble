@@ -107,10 +107,10 @@ function hitAdds(g, i, more = {}) {
 // The big robots (white blink of a whole hit, measured before the change: the crab 7920 px2, the Mega Bear 13718,
 // the whale shark 19460, the Mega Octopus 11430, the Mega Oggle's tint 4307, the roost matriarch 4409, Count
 // Clockfang about 6400, the storm manta 5584; the Robo Bear 2342, the Ink Captain 2371, the bell heron about 2600).
-// Mission 8's two giants glinted from the start and are here to keep them so.
+// Mission 8's two giants glinted from the start and are here to keep them so; so did Mission 10's Jack-in-the-Box King.
 const BIG = [[1, 'crab'], [2, 'robobear'], [2, 'megabear'], [3, 'megawhale'], [4, 'robocuttle'], [4, 'megaoctopus'], [5, 'megaoggle'],
   [6, 'roostMatriarch'], [6, 'countClockfang'], [7, 'bellHeron'], [7, 'stormManta'], [8, 'clubtail'], [8, 'ogglerex'],
-  [9, 'ticketPunch'], [9, 'photoFinish']];
+  [9, 'ticketPunch'], [9, 'photoFinish'], [10, 'jackking']];
 const FIRE = 150, GAP = 4;
 for (const [n, t] of BIG) {
   if (!on(t) && !on('robots')) continue;

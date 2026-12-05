@@ -6,7 +6,7 @@ const e=boot(1,process.env.RR_HTML||null),g=e.get,G=g('G'),S=g('STORY');let fail
 const ok=(c,m)=>{console.log((c?'ok   ':'FAIL ')+m);if(!c)fails++;};
 const enter=()=>{e.step(1,['enter']);e.step(1,[]);};
 const N=S.CLUES.length,LAST=g('LEVELS.length');
-ok(N===8&&LAST===9&&g('LEVELS[7].title')==='DINOSAUR VALLEY','eight case clues and the bonus derby');
+ok(N===8&&LAST===10&&g('LEVELS[7].title')==='DINOSAUR VALLEY'&&g('LEVELS[9].title')==='WINTER TOY WORKS','eight case clues, the bonus derby and the Toy Works');
 // mission select with 3 clues found
 G.rec={0:{stars:3,best:1},1:{stars:2,best:1},2:{stars:1,best:1}};
 G.state='missions';G.level=2;e.step(5);e.shot(out+'story-missions.png');
@@ -47,8 +47,16 @@ e.step(40);e.shot(out+'story-ending.png');enter();
 ok(G.state==='play'&&G.level===8&&S.briefing()?.i===8,'the next morning opens the derby briefing');
 const finishX=g('LEVELS[8].end')-100;
 g('devStart')({level:9,x:finishX,god:true});g('toWin')();e.step(130);e.shot(out+'story-finish-photo.png');enter();
-ok(G.state==='allclear','derby win reaches ALL MISSIONS COMPLETE');
-e.step(80);ok(g('Music.track')===g('TRACKS.dinodawn'),'the valley tune plays under the fireworks');
+ok(G.state==='play'&&G.level===9&&S.briefing()?.i===9,'derby win opens the Toy Works briefing');
+e.step(260);e.shot(out+'story-brief10-after-derby.png');enter();ok(!S.briefing(),'Enter: Mission 10 starts');
+// Mission 10 (an adventure of its own, no clue) is the last one: its win reaches ALL MISSIONS COMPLETE
+const lastX=g('LEVELS[9].end')-100;
+const lastWin=()=>{g('devStart')({level:10,x:lastX,god:true});g('toWin')();e.step(130);};
+lastWin();e.shot(out+'story-win10.png');
+ok(G.state==='win'&&G.rec[9]?.stars>0,'Mission 10 win saves its stars');
+enter();
+ok(G.state==='allclear','the last mission reaches ALL MISSIONS COMPLETE');
+e.step(80);ok(g('Music.track')===g('TRACKS.victory'),'the victory tune plays under the fireworks');
 e.step(50);e.shot(out+'story-allclear-missing.png');enter();
 ok(G.state==='title','missing clues: Enter goes to the title (no CASE CLOSED)');
 for(let i=0;i<N-1;i++)G.rec[i]={stars:1,best:0};
@@ -62,9 +70,12 @@ enter();ok(G.state==='play'&&G.level===8&&S.briefing()?.i===8,'the closed case l
 G.state='missions';G.level=7;e.step(5);e.shot(out+'story-missions-full.png');
 const prior=JSON.stringify(Array.from({length:N},(_,i)=>G.rec[i]));
 g('devStart')({level:9,x:finishX,god:true});g('toWin')();e.step(130);enter();
-ok(G.state==='allclear','second run reaches ALL MISSIONS COMPLETE');
+ok(G.state==='play'&&S.briefing()?.i===9,'second run: the derby leads on to the Toy Works');
 ok(G.rec[8]?.stars>0 && JSON.stringify(Array.from({length:N},(_,i)=>G.rec[i]))===prior,'finish photo has its own record alongside the original eight');
-e.step(130);enter();ok(G.state==='title','derby fireworks lead back to title');
+enter();lastWin();enter();
+ok(G.state==='allclear','second run reaches ALL MISSIONS COMPLETE');
+ok(G.rec[9]?.stars>0 && JSON.stringify(Array.from({length:N},(_,i)=>G.rec[i]))===prior,'the Toy Works has its own record alongside the original eight');
+e.step(130);enter();ok(G.state==='title','the fireworks lead back to title');
 for(const i of [1,6]){
   delete G.rec[i];g('devStart')({level:i+1,god:true});g('toWin')();e.step(130);enter();
   ok(S.card()?.mode==='epilogue','a last missing clue closes the case in mission '+(i+1));
