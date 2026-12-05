@@ -1,13 +1,14 @@
 # Mission 10: WINTER TOY WORKS, notes
 
-STATUS: [2026-12-05] LIVE: merged into `main` (PR 5, merge commit `7a79f3e`) and deployed the same day; the owner
-had picked the idea from three, seen the screenshot proposal (`proposals/level10/`) and said "build it and deploy
-it". A SECOND STEP the same day is on branch `m10-variety` (PR 6, a draft, NOT merged: it waits for the owner's
-word, because a merge into `main` goes live): the owner asked to "make sure there is a good variety". It adds a
-seventh toy robot, the BOBBLE (a toy blimp, the first robot that comes from above), mixes the kinds of robot, and
-makes every yellow tip stay long enough to be read ("Variety", below). Everything in this file describes the
-`m10-variety` build unless it says `main`. Waits on: the owner's yes to that merge, a play test by the children, and
-somebody listening to the five tunes (written from theory and checked by rule; nobody has heard them).
+STATUS: [2026-12-05] LIVE, in two steps the same day. The first build was merged into `main` with PR 5 (merge
+commit `7a79f3e`) and deployed; the owner had picked the idea from three, seen the screenshot proposal
+(`proposals/level10/`) and said "build it and deploy it". The SECOND STEP (branch `m10-variety`, PR 6) was merged
+into `main` on the owner's word ("Merge it now", on a card that said a merge goes live): the owner had asked to
+"make sure there is a good variety". It adds a seventh toy robot, the BOBBLE (a toy blimp, the first robot that
+comes from above), mixes the kinds of robot, and makes every yellow tip stay long enough to be read ("Variety",
+below). Everything in this file describes the build with that step. Where a comparison says `main`, it means `main`
+before the step (`7a79f3e`). Waits on: a play test by the children (nobody has played against the Bobble by hand),
+and somebody listening to the five tunes (written from theory and checked by rule; nobody has heard them).
 
 Design: `docs/superpowers/specs/2026-12-05-mission10-winter-toy-works-design.md`. Build plan:
 `docs/superpowers/plans/2026-12-05-mission10-winter-toy-works.md`.
