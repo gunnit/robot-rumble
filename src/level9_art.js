@@ -23,18 +23,22 @@ const DerbyArt = (() => {
     }
     disk(x, y, 2, brass);
   }
-  function egg(x, y, cracked) {
-    ctx.save(); ctx.translate(Math.round(x), Math.round(y));
+  function egg(x, y, cracked, tilt = 0, peek = false) {
+    ctx.save(); ctx.translate(Math.round(x), Math.round(y)); if (tilt) ctx.rotate(tilt);
     shape([[-12,0],[-15,-7],[-13,-17],[-7,-28],[-2,-31],[5,-29],[12,-19],[16,-8],[13,0]], ink);
     shape([[-10,-2],[-12,-8],[-10,-17],[-4,-27],[1,-28],[6,-24],[12,-13],[12,-4]], '#a2cf9a');
     shape([[-8,-5],[-10,-10],[-7,-18],[-2,-26],[2,-25],[8,-15],[8,-6]], '#f6e8aa');
     for (const [a,b] of [[-5,-16],[2,-10],[3,-22]]) R(a,b,3,3,teal);
     if (cracked) { line(-8,-16,-2,-12,2,ink); line(-2,-12,1,-17,2,ink); line(1,-17,6,-13,2,ink); }
+    if (peek) { R(-5,-15,3,3,ink); R(1,-16,3,3,ink); R(-4,-15,1,1,cream); R(2,-16,1,1,cream); }
     ctx.restore();
   }
-  function cart(x, y, spin, hatch = 0) {
+  function cart(x, y, spin, hatch = 0, stir = 0) {
     wheel(x-15,y-4,6,spin); wheel(x+15,y-4,6,spin);
-    if (hatch < 75) egg(x, y-18-(hatch ? Math.abs(Math.sin(hatch/5))*3 : 0), hatch > 20);
+    // stir 0..1: now and then the egg rocks in its cup and hops; near the end a crack opens and two eyes look out
+    const fit = stir > 0 && !hatch && G.t % 150 < 24 + stir * 30, k = fit ? Math.sin(G.t / 3) : 0;
+    if (hatch < 75) egg(x, y-18-(hatch ? Math.abs(Math.sin(hatch/5))*3 : Math.abs(k)*stir*3), hatch > 20 || stir >= 0.6,
+      k*stir*0.2, stir >= 1 && G.t % 300 < 150);
     else shape([[x-12,y-22],[x-14,y-34],[x-8,y-30],[x-4,y-35],[x,y-29],[x+5,y-34],[x+10,y-29],[x+14,y-34],[x+12,y-22]], cream);
     shape([[x-26,y-25],[x+26,y-25],[x+20,y-9],[x-18,y-9]], ink);
     shape([[x-23,y-23],[x+22,y-23],[x+18,y-12],[x-16,y-12]], red);
