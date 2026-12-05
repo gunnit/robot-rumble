@@ -63234,18 +63234,22 @@ const DerbyArt = (() => {
     }
     disk(x, y, 2, brass);
   }
-  function egg(x, y, cracked) {
-    ctx.save(); ctx.translate(Math.round(x), Math.round(y));
+  function egg(x, y, cracked, tilt = 0, peek = false) {
+    ctx.save(); ctx.translate(Math.round(x), Math.round(y)); if (tilt) ctx.rotate(tilt);
     shape([[-12,0],[-15,-7],[-13,-17],[-7,-28],[-2,-31],[5,-29],[12,-19],[16,-8],[13,0]], ink);
     shape([[-10,-2],[-12,-8],[-10,-17],[-4,-27],[1,-28],[6,-24],[12,-13],[12,-4]], '#a2cf9a');
     shape([[-8,-5],[-10,-10],[-7,-18],[-2,-26],[2,-25],[8,-15],[8,-6]], '#f6e8aa');
     for (const [a,b] of [[-5,-16],[2,-10],[3,-22]]) R(a,b,3,3,teal);
     if (cracked) { line(-8,-16,-2,-12,2,ink); line(-2,-12,1,-17,2,ink); line(1,-17,6,-13,2,ink); }
+    if (peek) { R(-5,-15,3,3,ink); R(1,-16,3,3,ink); R(-4,-15,1,1,cream); R(2,-16,1,1,cream); }
     ctx.restore();
   }
-  function cart(x, y, spin, hatch = 0) {
+  function cart(x, y, spin, hatch = 0, stir = 0) {
     wheel(x-15,y-4,6,spin); wheel(x+15,y-4,6,spin);
-    if (hatch < 75) egg(x, y-18-(hatch ? Math.abs(Math.sin(hatch/5))*3 : 0), hatch > 20);
+    // stir 0..1: now and then the egg rocks in its cup and hops; near the end a crack opens and two eyes look out
+    const fit = stir > 0 && !hatch && G.t % 150 < 24 + stir * 30, k = fit ? Math.sin(G.t / 3) : 0;
+    if (hatch < 75) egg(x, y-18-(hatch ? Math.abs(Math.sin(hatch/5))*3 : Math.abs(k)*stir*3), hatch > 20 || stir >= 0.6,
+      k*stir*0.2, stir >= 1 && G.t % 300 < 150);
     else shape([[x-12,y-22],[x-14,y-34],[x-8,y-30],[x-4,y-35],[x,y-29],[x+5,y-34],[x+10,y-29],[x+14,y-34],[x+12,y-22]], cream);
     shape([[x-26,y-25],[x+26,y-25],[x+20,y-9],[x-18,y-9]], ink);
     shape([[x-23,y-23],[x+22,y-23],[x+18,y-12],[x-16,y-12]], red);
@@ -63358,7 +63362,30 @@ const DerbyArt = (() => {
     }
     flags(x-61,y-107,113);sign(x,y-76,'LAGOON');
   }
-  return {line,shape,disk,wheel,egg,cart,bell,key,camera,punch,flags,sign,finish,finishGate,eggCam,pass,ink,wood,brass,cream,red,teal,mint};
+  function portal(x,lintel,ground,dir) {
+    // The mountain closes over the track where the rails go underground, so the cave reads as a tunnel and not a
+    // window cut into the sky. dir 1: the outdoors is on the left (the way in); -1: on the right (the way out).
+    const P=pts=>pts.map(([dx,y])=>[x+dx*dir,y]);
+    shape(P([[-170,ground+14],[-132,ground-42],[-108,122],[-84,62],[-74,-12],[132,-12],[128,6],[92,16],[62,30],
+      [42,lintel-12],[30,lintel-2],[12,lintel+4],[-8,lintel+4],[-26,lintel-1],[-40,lintel+12],[-46,ground+14]]),'#3b3140');
+    for(const [dx,y,r] of [[-40,30,16],[8,18,13],[60,0,15],[-56,96,11],[-20,lintel-30,12],[24,lintel-40,10],[-90,190,12]]) {
+      const cx0=x+dx*dir;
+      shape([[cx0-r,y+r*0.4],[cx0-r*0.6,y-r*0.5],[cx0+r*0.3,y-r*0.7],[cx0+r,y],[cx0+r*0.5,y+r*0.6]],'#46394c');
+      line(cx0-r*0.6,y-r*0.5,cx0+r*0.3,y-r*0.7,1,'#6a5468');
+    }
+    // the lava-lit face on the outdoor side
+    shape(P([[-170,ground+14],[-132,ground-42],[-108,122],[-84,62],[-74,-12],[-58,-12],[-68,62],[-92,124],
+      [-116,ground-40],[-150,ground+14]]),'#8a5648');
+    for(const [dx,y,w] of [[-96,96,26],[-80,40,22],[-118,170,30],[-30,22,40],[30,4,44]])
+      line(x+dx*dir,y,x+(dx+w)*dir,y+5,2,'#57465a');
+    // the arch's stones over the rails
+    for(let k=0;k<7;k++) {
+      const dx=-36+k*12, ky=lintel+5-Math.round(Math.abs(dx-3)*0.16);
+      const kx=Math.round(x+dx*dir)-4;
+      R(kx,ky-8,9,9,'#5a4655');R(kx+1,ky-8,7,2,'#8f7576');R(kx,ky,9,1,'#241d2b');
+    }
+  }
+  return {line,shape,disk,wheel,egg,cart,bell,key,camera,punch,flags,sign,finish,finishGate,eggCam,pass,portal,ink,wood,brass,cream,red,teal,mint};
 })();
 </script>
 <script>
@@ -63858,7 +63885,8 @@ const DerbyParade = (() => {
 // Mission 9 follows the closed Oggle case. The racecourse runs on clockwork.
 const Derby = (() => {
   const A=DerbyArt, tunnel=DerbyTunnel, extra=tunnel.length;
-  const SWITCH=[400,1830], PUNCH=3300, SADDLE=3785, NET=5410+extra, SEAM=5480+extra, PHOTO=6350+extra, END=PHOTO+W;
+  // TOPS waits at Fern Fork (JOIN) and carries the hero for most of the race; the rails lift and the chase starts at SADDLE.
+  const SWITCH=[400,1830], PUNCH=3300, JOIN=1700, SADDLE=3785, NET=5410+extra, SEAM=5480+extra, PHOTO=6350+extra, END=PHOTO+W;
   const GATES=SWITCH.map(at=>at+345);
   const hurdles=[4140,4520,tunnel.entrance+485,5200+extra];
   const EGG_AT=PHOTO+236, TAPE=PHOTO+369, HATCH_FRAME=74;
@@ -63942,6 +63970,8 @@ const Derby = (() => {
   function drawCourse(cx) {
     const near=(x,margin=80)=>x>=cx-margin && x<=cx+W+margin;
     if(near(SEAM)) A.pass(SEAM,groundAt(SEAM));
+    for(const [x,dir] of [[tunnel.entrance,1],[tunnel.exit,-1]])
+      if(near(x,100)) A.portal(x,railY(x)-52,groundAt(x),dir);
     rails(cx);
     tunnel.whistles(cx);
     DerbyParade.draw(cx);
@@ -63985,7 +64015,7 @@ const Derby = (() => {
         A.line(NET-25+j*9,y-10,NET-13+j*6,y+11,1,A.cream);
         A.line(NET-14+j*6,y+11,NET-3+j*8,y-10,1,A.cream);
       }
-      A.sign(NET+40,y-42,'CATCH NET');
+      A.sign(NET-62,y-58,'CATCH NET'); // left of the net: the LAGOON sign hangs at the pass just beyond it
     }
     if(near(PHOTO+316,160)) {
       const x=PHOTO+316,y=groundAt(x);
@@ -63997,7 +64027,7 @@ const Derby = (() => {
     if(near(s.cart)) {
       if(s.caught && G.p.ride && Math.abs(G.p.x-s.cart)<100)
         A.line(s.cart-15,railY(s.cart)-11,G.p.x+30,G.p.y-18,2,A.cream);
-      A.cart(s.cart,railY(s.cart)-1,s.cart/6,s.hatch);
+      A.cart(s.cart,railY(s.cart)-1,s.cart/6,s.hatch,stir());
     }
     if(s.hatch) {
       const x=babyX(), y=groundAt(x);
@@ -64009,6 +64039,8 @@ const Derby = (() => {
       }
     }
   }
+  // How restless the egg is: still at the start, wobbling harder towards the net, peeking out once it is caught.
+  function stir() { return s.caught?1:clamp((s.cart-JOIN)/(NET-JOIN),0,1)*0.9; }
   function trackCart() {
     const p=G.p;
     if(G.intro) {s.cart=275+clamp((s.introT-58)*1.1,0,123);return;}
@@ -64056,7 +64088,7 @@ const Derby = (() => {
     tunnel.load();
     s.introT=0; s.song=null; s.lastHeart=-1800; s.saddleClosed=cp>=NET+50;
     if(!cp)L8.topsHelpAgain();
-    if(cp<NET+50) L8.parkTops(Math.max(SADDLE+70,cp+95),1,null,true);
+    if(cp<NET+50) L8.parkTops(Math.max(JOIN,cp+95),1,null,true);
     G.section=sections.reduce((idx,area,i)=>area.x<=cp?i:idx,0);G.banner.s=sections[G.section].name;
     G.pows=G.pows.filter(o=>!G.freed.has(o.id));
     L8.sceneWarm();
@@ -64070,7 +64102,8 @@ const Derby = (() => {
     DerbyParade.collect();
     rosettes.forEach((r,i)=>{
       const p=G.p;
-      if(s.rosettes.has(i) || p.dead || Math.abs(p.x-r.x)>16 || Math.abs(p.y-17-r.y)>21)return;
+      // a rider sits about 30 px above TOPS's feet: a hop from the saddle reaches a rosette
+      if(s.rosettes.has(i) || p.dead || Math.abs(p.x-r.x)>16 || Math.abs(p.y-(p.ride?30:0)-17-r.y)>21)return;
       s.rosettes.add(i);DerbyMachines.chime(i);addScore(s.rosettes.size===3?750:250,r.x,r.y);
       G.texts.push({x:r.x,y:r.y-18,s:'ROSETTES '+s.rosettes.size+'/3',t:85,c:A.cream});
     });
@@ -64096,7 +64129,8 @@ const Derby = (() => {
         if(s.broken.has(x)) R(px+3,19,2,6,A.cream);
       });
     }
-    if(!s.caught && G.p.x>=SADDLE && G.p.x<NET && s.cart>G.cam.x+W-26)
+    // On foot too: the egg is never out of sight for long.
+    if(!s.caught && G.p.x<NET && s.cart>G.cam.x+W-26)
       A.eggCam(s.cart,NET);
     const machine=G.enemies.find(e=>e.active && !e.dead && (e.type==='ticketPunch'||e.type==='photoFinish'));
     let msg='';
@@ -64108,6 +64142,8 @@ const Derby = (() => {
       msg=G.enemies.some(e=>e.type==='derbyBell'&&!e.dead)?'SHOOT THE BELL TO LOWER THE BRIDGE':'BRIDGE DOWN!';
     }
     else if(G.p.x>=tunnel.entrance && G.p.x<tunnel.exit) msg=G.p.ride?'STEAM LIFTS YOU!  C: CHARGE THROUGH':'RIDE THE STEAM!';
+    else if(!G.p.ride && G.p.x>=JOIN-160 && G.p.x<SADDLE && G.props.some(o=>o.k==='tops' && !o.dead && Math.abs(o.x-G.p.x)<230))
+      msg='TOPS WANTS TO RACE! WALK INTO HER  >';
     else if(G.p.x>SADDLE && G.p.x<NET) msg=s.caught?'EGG SAFE!  TO THE FINISH  >':G.p.ride?'C: CHARGE!  CATCH THE EGG  >':'CATCH THE EGG!  TOPS CAN HELP  >';
     else msg=DerbyParade.hint();
     if(msg) { const w=msg.length*6+14;R((W-w)/2,H-19,w,14,'rgba(22,28,33,0.9)');text(msg,W/2,H-16,A.cream,1,'center'); }
