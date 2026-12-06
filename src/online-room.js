@@ -2,7 +2,7 @@
 {
 const el = id => document.getElementById(id);
 const lobby = el('online-lobby');
-if (lobby) {
+if (typeof lobby?.showModal === 'function') {
   const openButton = el('online-open'), leaveButton = el('online-leave');
   const remote = el('online-remote'), status = el('online-status');
   const choices = el('online-choices'), waiting = el('online-wait');
@@ -13,7 +13,7 @@ if (lobby) {
   const guestKeys = new Set();
   const sounds = ['shoot','hmg','laser','jump','hit','clank','boom','cannon','throw','hurt','die','pickup','freed','slash','win'];
   let role = '', code = '', connected = false, paired = false, ws, picture;
-  let attempt = 0, retry, deadline, lastHeld = 0, lastInput = 0, guestMusic = true;
+  let attempt = 0, retry, deadline, lastHeld = 0, lastInput = 0, lastGuestInput = 0, guestMusic = true;
   let soundEvents = [], lastAudio = 0, lastTrack;
   function show() { if (!lobby.open) lobby.showModal(); }
   function message(s) { status.textContent = s; }
@@ -119,7 +119,12 @@ if (lobby) {
       case 'partner':
         connected = true; if (!paired) enter();
         break;
-      case 'input': if (paired && role === 'host') CoopGame.setInput(m.held, m.tap); break;
+      case 'input':
+        if (paired && role === 'host') {
+          lastGuestInput = performance.now();
+          CoopGame.setInput(m.held, m.tap);
+        }
+        break;
       case 'pause':
         if (role === 'host' && (G.state === 'play' || G.state === 'pause')) {
           G.state = G.state === 'play' ? 'pause' : 'play'; resetKeys();
@@ -198,6 +203,7 @@ if (lobby) {
     beforeFrame(now) {
       openButton.hidden = G.state !== 'title' || lobby.open || !!role;
       if (lobby.open) return true;
+      if (paired && role === 'host' && now - lastGuestInput > 2000) CoopGame.clearInput();
       if (role !== 'guest' || !paired) return false;
       picture?.frame(now);
       if (guestMusic) Music.update();
