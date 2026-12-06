@@ -59,10 +59,10 @@ wss.on('connection', ws => {
     if (!m || typeof m !== 'object') return;
     if (!room) {
       if (m.type === 'create' && rooms.size < 32) {
-        room = { code: makeCode(), host: ws, guest: null };
+        room = { code: makeCode(), host: ws, guest: null, inputV: m.inputV === 1, generation: 0, inputEpoch: 0 };
         rooms.set(room.code, room);
         host = true;
-        tell(ws, { type: 'created', code: room.code });
+        tell(ws, { type: 'created', code: room.code, inputV: 1 });
       } else if (m.type === 'join' && typeof m.code === 'string') {
         const found = rooms.get(m.code);
         if (!found || found.guest) {
@@ -71,21 +71,29 @@ wss.on('connection', ws => {
         } else {
           room = found;
           room.guest = ws;
-          tell(ws, { type: 'joined' });
-          tell(room.host, { type: 'partner' });
+          // Only peers which advertised sequenced controls mirror their inputs over WebRTC.
+          room.inputEpoch = room.inputV && m.inputV === 1 ? ++room.generation : 0;
+          tell(ws, { type: 'joined', epoch: room.inputEpoch });
+          tell(room.host, { type: 'partner', epoch: room.inputEpoch });
         }
       } else { tell(ws, { type: 'error', reason: 'busy' }); ws.close(); }
       return;
     }
     if (!peer || peer.readyState !== WebSocket.OPEN) return;
     if (!host && m.type === 'input' && Number.isInteger(m.held) && Number.isInteger(m.tap)) {
-      tell(peer, { type: 'input', held: m.held & 127, tap: m.tap & 127 });
-    } else if (!host && ['ack', 'video-on', 'video-off', 'pause'].includes(m.type)) {
+      const input = { type: 'input', held: m.held & 127, tap: m.tap & 127 };
+      if (room.inputEpoch) {
+        if (m.epoch !== room.inputEpoch || !Number.isSafeInteger(m.seq) || m.seq < 1) return;
+        input.epoch = m.epoch;
+        input.seq = m.seq;
+      }
+      tell(peer, input);
+    } else if (!host && ['ack', 'video-on', 'video-off', 'pause', 'resume'].includes(m.type)) {
       tell(peer, { type: m.type });
     } else if (m.type === 'signal' && data.length < 16384) {
       tell(peer, { type: 'signal', signal: m.signal });
     } else if (host && m.type === 'audio' && data.length < 512) {
-      tell(peer, { type: 'audio', track: m.track, sounds: m.sounds, music: m.music });
+      tell(peer, { type: 'audio', track: m.track, sounds: m.sounds, music: m.music, state: m.state });
     }
   });
   ws.on('close', () => {
