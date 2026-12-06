@@ -80,13 +80,15 @@ const KEYMAP = {
   ok: ['Enter', 'Space', 'KeyZ', 'KeyX'], pause: ['KeyP', 'Escape'], mute: ['KeyM'], quit: ['KeyQ']
 };
 addEventListener('keydown', e => {
+  if (window.OnlinePlay?.key(e, true)) return;
   if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
   if (!keys[e.code]) pressed[e.code] = true;
   keys[e.code] = true;
   Snd.init();
 });
-addEventListener('keyup', e => { keys[e.code] = false; });
+addEventListener('keyup', e => { window.OnlinePlay?.key(e, false); keys[e.code] = false; });
 addEventListener('blur', () => {
+  if (window.OnlinePlay?.blur()) return;
   for (const k in keys) keys[k] = false;
   if (G.state === 'play') G.state = 'pause';
 });

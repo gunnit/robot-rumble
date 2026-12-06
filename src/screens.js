@@ -26,7 +26,7 @@ function logoText(s, y, sc, base, top, shadow) {
 function grenadeIcon(x, y) { RO(x, y + 1, 5, 6, '#3e6b35'); R(x, y + 1, 5, 1, '#5f9a52'); R(x + 1, y - 1, 3, 2, '#9aa3ab'); }
 const blinkOn = n => Math.floor(G.t / n) % 2 === 0;
 
-function drawHUD() {
+function drawSoloStatus() {
   const p = G.p, h = HEROES[G.hero];
   // hero panel: portrait, hearts, lives
   panel(4, 4, 118, 28);
@@ -49,6 +49,29 @@ function drawHUD() {
     grenadeIcon(133, 19);
     text('X' + p.bombs, 141, 20, p.bombs ? '#ffffff' : '#ff6b6b');
   }
+}
+
+function drawTeamStatus() {
+  for (const [i, p] of missionPlayers().entries()) {
+    const h = HEROES[i], x = 4 + 136 * i;
+    panel(x, 4, 132, 28);
+    RO(x + 4, 8, 18, 20, h.outD);
+    ctx.save(); ctx.beginPath(); ctx.rect(x + 4, 8, 18, 20); ctx.clip(); spr(h.head, x + 6, 11); ctx.restore();
+    text(h.name, x + 27, 8, h.col);
+    for (let j = 0; j < 3; j++) drawHeart(x + 27 + j * 10, 19, 1, j < p.hearts);
+    if (p.dead) text('DOWN', x + 127, 19, '#ff8a9a', 1, 'right');
+    else {
+      text(p.weapon === 'hmg' ? 'HMG ' + p.ammo : 'PISTOL', x + 127, 8, '#ffe066', 1, 'right');
+      grenadeIcon(x + 93, 19); text('X' + p.bombs, x + 127, 19, '#ffffff', 1, 'right');
+    }
+  }
+  panel(276, 4, 96, 28);
+  text('TEAM REVIVES', 324, 8, '#9aa3c0', 1, 'center');
+  text(String(G.lives), 324, 19, '#8be0a8', 1, 'center');
+}
+
+function drawHUD() {
+  if (G.p2) drawTeamStatus(); else drawSoloStatus();
   // score
   panel(W - 104, 4, 100, 28);
   text('SCORE', W - 9, 8, '#9aa3c0', 1, 'right');
@@ -108,6 +131,7 @@ function drawPlay() {
   for (const it of G.items) drawItem(it);
   for (const e of G.enemies) if (e.active) drawEnemy(e);
   drawPlayer();
+  if (G.p2) drawPlayer(G.p2, 1);
   drawGrenades();
   for (const b of G.pb) drawPB(b);
   for (const b of G.eb) drawEB(b);
@@ -364,6 +388,11 @@ function drawOver() {
   drawPlay();
   ctx.fillStyle = 'rgba(0,0,0,0.65)'; ctx.fillRect(0, 0, W, H);
   logoText('GAME OVER', 52, 4, '#c0392b', '#ff6b6b', '#200000');
+  if (G.p2) {
+    text('BACK TO THE CHECKPOINT?', W / 2, 121, '#ffffff', 2, 'center');
+    text('HOST: PRESS ENTER TO RETRY TOGETHER', W / 2, 173, '#ffe066', 1, 'center');
+    return;
+  }
   text('CONTINUE?', W / 2, 112, '#ffffff', 2, 'center');
   const n = Math.max(0, Math.ceil(G.overT / 60) - 1);
   logoText(String(n), 134, 5, '#ff9a1f', '#ffe066', '#3a1200');
@@ -379,7 +408,7 @@ function drawWin() {
   const h = HEROES[G.hero];
   logoText('MISSION', 16, 4, '#ff9a1f', '#ffe066', '#3a1200');
   logoText('COMPLETE!', 48, 4, '#e8541e', '#ffb347', '#3a0a00');
-  text('GREAT JOB, ' + h.name + '!', W / 2, 88, h.col, 2, 'center');
+  text(G.p2 ? 'GREAT JOB, INES AND MATHIAS!' : 'GREAT JOB, ' + h.name + '!', W / 2, 88, h.col, 2, 'center');
   // stars: finishing, freeing every prisoner, never needing a continue
   const stars = missionStars();
   for (let i = 0; i < 3; i++) {
@@ -399,6 +428,13 @@ function drawWin() {
   ctx.save(); ctx.translate(62, 236 - Math.abs(Math.sin(G.endT * 0.12)) * 14); ctx.scale(2, 2);
   drawHero(h, 0, 0, 1, { pose: 'jump', t: G.endT, aim: 'up', muzzle: G.endT % 20 < 3 ? 3 : 0 });
   ctx.restore();
+  if (G.p2) {
+    ctx.save(); ctx.translate(W - 62, 236 - Math.abs(Math.sin(G.endT * 0.12 + 1)) * 14); ctx.scale(2, 2);
+    drawHero(HEROES[1], 0, 0, -1, { pose: 'jump', t: G.endT, aim: 'up' });
+    ctx.restore();
+    if (G.endT > 120 && blinkOn(25)) text('HOST: ENTER TO PLAY AGAIN', W / 2, 214, '#ffe066', 1, 'center');
+    return;
+  }
   const next = LEVELS[G.level + 1];
   const prompt = next ? 'PRESS ENTER FOR ' + (next.mission || 'MISSION ' + (G.level + 2)) + '!' : LEVELS.length > 1 ? 'PRESS ENTER TO CONTINUE' : 'PRESS ENTER TO PLAY AGAIN';
   if (G.endT > 120 && blinkOn(25)) text(prompt, W / 2, 214, '#ffe066', 1, 'center');
@@ -460,7 +496,8 @@ function drawPause() {
   const controls = ride?.controls || LV.controls || ['ARROWS: MOVE, AIM UP, CROUCH','Z: JUMP   X: SHOOT   C: GRENADE'];
   text(controls[0], W / 2, 119, '#ffffff', 1, 'center');
   text(controls[1], W / 2, 133, '#ffffff', 1, 'center');
-  text('M: MUSIC ' + (Music.on ? 'ON' : 'OFF') + '   Q: QUIT TO TITLE', W / 2, 150, '#9aa3c0', 1, 'center');
+  const quit = G.p2 ? 'HOST: P TO RESUME' : 'Q: QUIT TO TITLE';
+  text('M: MUSIC ' + (Music.on ? 'ON' : 'OFF') + '   ' + quit, W / 2, 150, '#9aa3c0', 1, 'center');
   if (ride && ride.help && !ride.controls) text(ride.help, W / 2, 174, '#8be0a8', 1, 'center');
   else if (LV.pauseHint) text(LV.pauseHint, W / 2, 174, '#cbe7e3', 1, 'center');
   if (blinkOn(25)) text('PRESS P OR ENTER TO KEEP PLAYING', W / 2, 190, '#ffe066', 1, 'center');

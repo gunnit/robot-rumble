@@ -306,7 +306,7 @@ const STORY = (() => {
       return;
     }
     if (G.state !== 'play') brief = null;
-    const won = on && G.state === 'win' && G.endT > 120 && LEVELS[G.level] === LV && tap('ok');
+    const won = on && !G.p2 && G.state === 'win' && G.endT > 120 && LEVELS[G.level] === LV && tap('ok');
     // A replay of an earlier mission can earn the last missing clue too.
     if (won && G.level < FINAL && collecting && full()) { closeCase(); return; }
     // Mission 7's win: the tracker's trail comes before Mission 8

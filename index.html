@@ -4,14 +4,71 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Robot Rumble</title>
+<link rel="icon" href="data:,">
 <style>
   html, body { margin: 0; height: 100%; background: #0b0b12; overflow: hidden; }
   body { display: flex; align-items: center; justify-content: center; }
   canvas { image-rendering: pixelated; image-rendering: crisp-edges; background: #000; display: block; }
+  [hidden] { display: none !important; }
+  #game-stage { position: relative; }
+  #online-remote { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #online-open, #online-leave, #online-lobby { font-family: system-ui, sans-serif; color: #fff3da; }
+  #online-open, #online-leave { position: absolute; right: 2%; font-weight: 750; cursor: pointer; border: 1px solid #d5ab52; background: #222230; border-radius: 4px; padding: .45em .75em; font-size: clamp(11px, min(1.55vw, 2.75vh), 20px); }
+  #online-open { top: 3%; color: #ffe193; box-shadow: 0 2px 0 #805022; }
+  #online-leave { bottom: 1%; font-size: clamp(10px, min(1.1vw, 2vh), 14px); opacity: .25; }
+  #online-leave:hover, #online-leave:focus-visible { opacity: 1; }
+  #online-lobby { color-scheme: dark; box-sizing: border-box; width: min(390px, calc(100vw - 24px)); max-height: calc(100dvh - 20px); padding: 20px 24px 24px; border: 2px solid #676179; border-top: 5px solid #ffb346; border-radius: 7px; background: #19192b; box-shadow: 0 8px 0 #080812; }
+  #online-lobby::backdrop { background: rgba(8,9,24,.82); }
+  #online-lobby header, #online-lobby .crew, #online-lobby .crew > div, #online-lobby .join-row { display: flex; align-items: center; }
+  #online-lobby header { justify-content: space-between; gap: 8px; color: #ffc574; font: bold 11px/1.4 ui-monospace, monospace; letter-spacing: .08em; }
+  #online-lobby h1 { margin: 3px 0 13px; font-size: 32px; line-height: 1.1; }
+  #online-lobby .crew { gap: 15px; padding: 8px 0; border-block: 1px solid #474354; }
+  #online-lobby .crew > div { gap: 6px; flex: 1; }
+  #online-lobby .crew canvas { width: 36px; height: auto; background: transparent; }
+  #online-lobby small { display: block; color: #c4bdce; font-size: 11px; }
+  #online-lobby p { font-size: 14px; line-height: 1.4; color: #e4dfea; }
+  #online-lobby label, #online-lobby .code-label { display: block; margin: 15px 0 5px; font-weight: 650; font-size: 13px; }
+  #online-lobby button, #online-lobby input { font: 600 14px/1.3 system-ui, sans-serif; border-radius: 4px; }
+  #online-lobby button { cursor: pointer; padding: 9px 12px; color: #fff2d6; border: 1px solid #9a8160; background: #423547; }
+  #online-lobby button:disabled { opacity: .55; cursor: wait; }
+  #online-lobby .primary { width: 100%; background: #ffc36a; border-color: #ffd789; color: #352215; }
+  #online-lobby #online-close { padding: 0 8px; font-size: 23px; line-height: 1.2; color: #c9c1cf; border-color: transparent; background: transparent; }
+  #online-lobby .join-row { gap: 8px; }
+  #online-lobby input { box-sizing: border-box; min-width: 0; width: 0; flex: 1; padding: 9px 8px; border: 1px solid #696477; background: #10101e; color: white; }
+  #online-join-code { text-transform: uppercase; }
+  #online-lobby #online-code { display: block; font: bold 27px/1.25 ui-monospace, monospace; color: #9ce4b5; letter-spacing: .12em; }
+  button:focus-visible, input:focus-visible { outline: 3px solid #95dfff; outline-offset: 2px; }
+  @media (max-height: 430px) { #online-lobby { padding: 9px 16px 13px; } #online-lobby .crew { padding: 2px 0; } #online-lobby h1 { font-size: 25px; margin-bottom: 6px; } }
 </style>
 </head>
 <body>
-<canvas id="game" width="480" height="270"></canvas>
+<div id="game-stage">
+<canvas id="game" width="480" height="270" aria-label="Robot Rumble game"></canvas>
+<canvas id="online-remote" width="480" height="270" hidden aria-label="Mathias's shared game view"></canvas>
+<button id="online-open" type="button" hidden>2 players online</button>
+<button id="online-leave" type="button" hidden>Leave room</button>
+</div>
+<dialog id="online-lobby" aria-labelledby="online-title">
+  <header><span>MISSION 01 &nbsp;/&nbsp; ONLINE CO-OP</span><button type="button" id="online-close" aria-label="Back to title">&times;</button></header>
+  <h1 id="online-title">Robot Jungle</h1>
+  <div class="crew">
+    <div><canvas id="ines-portrait" width="32" height="42" aria-hidden="true"></canvas><span><b>Ines</b><small>Room host</small></span></div>
+    <div><canvas id="mathias-portrait" width="32" height="42" aria-hidden="true"></canvas><span><b>Mathias</b><small>Second computer</small></span></div>
+  </div>
+  <p id="online-status" role="status" aria-live="polite"></p>
+  <section id="online-choices">
+    <button id="online-create" type="button" class="primary">Create room as Ines</button>
+    <form id="online-form">
+      <label for="online-join-code">Have a room code?</label>
+      <div class="join-row"><input id="online-join-code" maxlength="8" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="Room code" required><button id="online-join" type="submit">Join as Mathias</button></div>
+    </form>
+  </section>
+  <section id="online-wait" hidden>
+    <span class="code-label">Room code</span><strong id="online-code"></strong>
+    <label for="online-invite">Invite link</label>
+    <div class="join-row"><input id="online-invite" readonly><button type="button" id="online-copy">Copy link</button></div>
+  </section>
+</dialog>
 <!-- BUILT by build.py from src/manifest.json: edit the src/ files and rebuild, not this file -->
 <script>
 // ---- src/core.js ----
@@ -97,13 +154,15 @@ const KEYMAP = {
   ok: ['Enter', 'Space', 'KeyZ', 'KeyX'], pause: ['KeyP', 'Escape'], mute: ['KeyM'], quit: ['KeyQ']
 };
 addEventListener('keydown', e => {
+  if (window.OnlinePlay?.key(e, true)) return;
   if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
   if (!keys[e.code]) pressed[e.code] = true;
   keys[e.code] = true;
   Snd.init();
 });
-addEventListener('keyup', e => { keys[e.code] = false; });
+addEventListener('keyup', e => { window.OnlinePlay?.key(e, false); keys[e.code] = false; });
 addEventListener('blur', () => {
+  if (window.OnlinePlay?.blur()) return;
   for (const k in keys) keys[k] = false;
   if (G.state === 'play') G.state = 'pause';
 });
@@ -593,7 +652,7 @@ const EB_TYPES = {};        // custom enemy-projectile kinds
 // ============================================================
 const G = {
   state: 'title', t: 0, hero: 0, level: 0, score: 0, lives: 3, best: 0, time: 0, checkpoint: 0, section: 0,
-  cam: { x: 0 }, p: null, enemies: [], pb: [], eb: [], grenades: [], props: [], pows: [], items: [],
+  cam: { x: 0 }, p: null, p2: null, enemies: [], pb: [], eb: [], grenades: [], props: [], pows: [], items: [],
   parts: [], rings: [], texts: [], later: [], markers: [], locks: [], fw: [], sflash: 0, sfHold: 0, sfAt: -99,
   freed: new Set(), continues: 0, fade: 0, shake: 0, banner: null, big: null, goT: 0, warnT: 0, winT: 0, overT: 0, endT: 0,
   intro: false, introKeys: {}, lockT: 0
@@ -631,6 +690,14 @@ function newPlayer(x) {
   };
 }
 
+function missionPlayers() { return G.p2 ? [G.p, G.p2] : [G.p]; }
+
+// Retarget when a teammate falls. With both down, AI keeps its last opportunity to move without a live target.
+function nearestPlayer(x) {
+  const a = G.p, b = G.p2;
+  return b && !b.dead && (a.dead || Math.abs(b.x - x) < Math.abs(a.x - x)) ? b : a;
+}
+
 // Stand-in for an enemy type nobody has written yet. makeEnemy returns one (already dead, so nothing touches it and
 // updateEnemies drops it) instead of null, so content can push or set up whatever makeEnemy returns.
 ENEMY_TYPES['?'] = { hp: 1, contact: 'none', update() {}, draw() {}, box: e => ({ x: e.x, y: e.y, w: 0, h: 0 }) };
@@ -662,6 +729,7 @@ function powKind(k = 'human') {
 function loadLevel(cp) {
   G.cam.x = cp;
   G.p = newPlayer(cp === 0 && LV.heroStart != null ? LV.heroStart : cp + 60);
+  G.p2 = CoopGame.active && LV === LEVELS[0] ? newPlayer(G.p.x + 27) : null;
   G.enemies = LV.spawns.filter(s => s.x >= cp + 40).map(s => makeEnemy(s)).filter(e => !e.dead);
   G.pows = LV.pows.map((o, i) => ({ id: i, x: o.x, y: groundAt(o.x), item: o.item, kind: powKind(o.kind), state: 'tied', t: 0 })).filter(o => o.x >= cp);
   G.props = LV.props.filter(o => o.x >= cp).map(makeProp).filter(Boolean);
@@ -767,7 +835,7 @@ function addScore(n, x, y) {
 function blast(x, y, r, dmg, src) {
   boom(x, y, r / 24);
   if (src === 'enemy') {
-    if (!G.p.dead && distToBox(x, y, pbox(G.p)) < r * 0.8) hurtPlayer();
+    for (const p of missionPlayers()) if (!p.dead && distToBox(x, y, pbox(p)) < r * 0.8) hurtPlayer(p);
     return;
   }
   for (const e of G.enemies) if (e.active && !e.dead && distToBox(x, y, ebox(e)) < r) damageEnemy(e, dmg);
@@ -811,8 +879,7 @@ let prevIntroKeys = {};
 const ctl = a => G.intro ? !!G.introKeys[a] : held(a);
 const ctlTap = a => G.intro ? !!G.introKeys[a] && !prevIntroKeys[a] : tap(a);
 
-function hurtPlayer() {
-  const p = G.p;
+function hurtPlayer(p = G.p) {
   if (dbg.god || p.inv > 0 || p.dead || G.winT > 0 || G.state !== 'play' || G.intro) return;
   if (dbg.onHurt) dbg.onHurt(G.section);
   if (p.ride) { RIDES[p.ride.type].hurt(p, p.ride); return; }
@@ -827,14 +894,15 @@ function hurtPlayer() {
   }
 }
 
-function playerRespawn() {
-  const old = G.p;
-  G.lives--;
-  if (G.lives > 0) {
+function playerRespawn(old = G.p) {
+  // In co-op the counter is shared spare revives. A teammate can finish the mission on the last heart.
+  const canRevive = G.p2 ? G.lives > 0 || G.winT > 0 : G.lives > 1;
+  if (!G.p2 || (canRevive && G.winT === 0)) G.lives--;
+  if (canRevive) {
     const p = newPlayer(clamp(old.x, G.cam.x + 40, G.cam.x + W - 60));
     p.y = -20; p.onGround = false; p.inv = 180; p.bombs = Math.max(10, old.bombs);
-    G.p = p;
-  } else {
+    if (old === G.p2) G.p2 = p; else G.p = p;
+  } else if (!G.p2 || (G.p.dead > 110 && G.p2.dead > 110)) {
     G.state = 'over'; G.overT = 600;
     saveBest();
     Music.stop();
@@ -880,31 +948,30 @@ function shoot(p) {
   if (wp.ammo !== Infinity && --p.ammo <= 0) { p.weapon = 'pistol'; p.ammo = 0; }
 }
 
-function updatePlayer() {
-  const p = G.p;
+function updatePlayer(p = G.p, control = ctl, controlTap = ctlTap) {
   if (p.dead) {
     p.dead++;
     p.vy += 0.25; p.x += p.vx; p.y += p.vy;
     const gy = groundAt(p.x);
     if (p.y >= gy) { p.y = gy; p.vy *= -0.3; p.vx *= 0.6; p.rot = -Math.PI / 2; }
     else p.rot -= 0.15;
-    if (p.dead > 110) playerRespawn();
+    if (p.dead > 110) playerRespawn(p);
     return;
   }
   p.t++;
   if (p.inv > 0) p.inv--;
   if (p.ride) { RIDES[p.ride.type].update(p, p.ride); return; }
-  const L = ctl('left'), Rt = ctl('right'), U = ctl('up'), D = ctl('down');
+  const L = control('left'), Rt = control('right'), U = control('up'), D = control('down');
   const mv = L && !Rt ? -1 : Rt && !L ? 1 : 0;
   if (mv) p.facing = mv;
   p.crouch = D && p.onGround;
   p.vx = mv * (p.crouch ? 0.9 : 1.7);
   if (p.kb) { p.vx += p.kb; p.kb *= 0.85; if (Math.abs(p.kb) < 0.15) p.kb = 0; }
-  if (ctlTap('jump') && p.onGround) {
+  if (controlTap('jump') && p.onGround) {
     if (D && p.onPlat) { p.dropT = 12; p.y += 1; p.onGround = false; }
     else { p.vy = -5.4; p.onGround = false; Snd.jump(); }
   }
-  if (!ctl('jump') && p.vy < -2.6) p.vy = -2.6; // short hop when jump is released early
+  if (!control('jump') && p.vy < -2.6) p.vy = -2.6; // short hop when jump is released early
   p.vy = Math.min(p.vy + 0.26, 6);
   const py = p.y, wasGround = p.onGround, fall = p.vy;
   p.x += p.vx; p.y += p.vy;
@@ -919,12 +986,12 @@ function updatePlayer() {
   if (p.fireCd > 0) p.fireCd--;
   if (p.muzzle > 0) p.muzzle--;
   if (p.knife > 0) p.knife--;
-  if ((ctlTap('fire') && p.fireCd <= (weaponOf(p.weapon).tapCd ?? 4)) || (ctl('fire') && p.fireCd <= 0)) {
+  if ((controlTap('fire') && p.fireCd <= (weaponOf(p.weapon).tapCd ?? 4)) || (control('fire') && p.fireCd <= 0)) {
     const tg = p.aim === 'fwd' ? knifeTarget(p) : null;
     if (tg) { p.knife = 10; p.fireCd = 14; damageEnemy(tg, 2); Snd.slash(); }
     else shoot(p);
   }
-  if (ctlTap('bomb') && p.bombs > 0 && G.grenades.length < 2) {
+  if (controlTap('bomb') && p.bombs > 0 && G.grenades.length < (G.p2 ? 4 : 2)) {
     p.bombs--;
     G.grenades.push({ x: p.x + p.facing * 4, y: p.y - 18 + (p.crouch ? 7 : 0), vx: p.facing * 2.4 + p.vx * 0.4, vy: -3.4, b: 0, t: 0 });
     Snd.throw();
@@ -960,7 +1027,7 @@ function killEnemy(e) {
 function bossDefeated(e) { e.dead = true; G.winT = 210; }
 
 function updateEnemies() {
-  const p = G.p;
+  const players = missionPlayers();
   for (const e of G.enemies) {
     const type = ENEMY_TYPES[e.type];
     if (!e.active) { if (e.x <= G.cam.x + W + (type.activateMargin ?? 30)) e.active = true; else continue; }
@@ -968,7 +1035,9 @@ function updateEnemies() {
     if (e.hitT > 0) e.hitT--;
     if (e.hitT >= 3 && G.t - (e.flAt ?? -99) >= GLINT_GAP) e.flAt = G.t;    // a hit starts a glint (see glintTint)
     try { type.update(e); } catch (err) { e.dead = true; errorOnce(err); continue; } // a broken enemy is dropped
-    if (!e.dead && !p.dead && !offStage(e)) {
+    if (e.dead || offStage(e)) continue;
+    for (const p of players) {
+      if (p.dead) continue;
       const c = typeof type.contact === 'function' ? type.contact(e) : type.contact || 'hurt';
       if (c === 'block') {
         // solid enemies push you back (jump over them!) but touching them doesn't hurt.
@@ -979,7 +1048,7 @@ function updateEnemies() {
           else p.x += pb.x + pb.w / 2 < tb.x + tb.w / 2 ? tb.x - (pb.x + pb.w) : tb.x + tb.w - pb.x;
           p.x = clamp(p.x, G.cam.x + 8, G.cam.x + W - 8); // a push never leaves the hero off screen
         }
-      } else if (c === 'hurt' && overlap(pbox(p), ebox(e))) hurtPlayer();
+      } else if (c === 'hurt' && overlap(pbox(p), ebox(e))) hurtPlayer(p);
     }
   }
   G.enemies = G.enemies.filter(e => !e.dead && !(e.x < G.cam.x - 120 && !ENEMY_TYPES[e.type].boss));
@@ -1041,11 +1110,11 @@ function updateBullet(b) {
 // A kind that is neither is dropped with a warning (it would be invisible but still hurt), one whose hook throws too.
 const EB_BUILTIN = new Set(['laser', 'orb', 'mg', 'shell', 'bomb', 'mup', 'mdown', 'wave']);
 function updateEnemyBullets() {
-  const pb = G.p.dead ? null : pbox(G.p);
-  for (const b of G.eb) try { updateEnemyBullet(b, pb); } catch (err) { b.life = 0; errorOnce(err); }
+  const targets = missionPlayers().filter(p => !p.dead).map(p => ({ p, box: pbox(p) }));
+  for (const b of G.eb) try { updateEnemyBullet(b, targets); } catch (err) { b.life = 0; errorOnce(err); }
   G.eb = G.eb.filter(b => b.life > 0);
 }
-function updateEnemyBullet(b, pb) {
+function updateEnemyBullet(b, targets) {
   if (b.life <= 0) return; // shot down or dropped since the last update
   const type = EB_TYPES[b.k];
   if (!type && !EB_BUILTIN.has(b.k)) { warnOnce('enemy projectile', b.k); b.life = 0; return; }
@@ -1053,13 +1122,15 @@ function updateEnemyBullet(b, pb) {
   b.x += b.vx; b.y += b.vy; if (b.g) b.vy += b.g; b.life--;
   if (b.k === 'wave' && G.t % 3 === 0) G.parts.push({ type: 'smoke', x: b.x, y: groundAt(b.x) - 3, vx: 0.5, vy: -0.4, life: 20, max: 20, size: 3 });
   if (b.k === 'mup' && b.y < -20) b.life = 0;
-  if (pb && b.life > 0) {
+  for (const { p, box: pb } of targets) {
+    if (b.life <= 0) break;
+    if (p.dead) continue;
     const hit = b.k === 'wave' ? overlap({ x: b.x - 6, y: groundAt(b.x) - 12, w: 12, h: 12 }, pb) : distToBox(b.x, b.y, pb) < (b.r != null ? b.r : type ? type.r : 3);
     if (hit) {
-      hurtPlayer();
+      hurtPlayer(p);
       if (type) { if (type.onHit) type.onHit(b); }
       else if (b.k === 'shell' || b.k === 'bomb' || b.k === 'mdown') boom(b.x, b.y, 0.6);
-      if (b.k !== 'wave') b.life = 0;
+      if (b.k !== 'wave' && !(G.p2 && b.k === 'l1wave')) b.life = 0;
     }
   }
   if (b.life > 0 && b.k !== 'wave') {
@@ -1124,11 +1195,11 @@ function freePow(o) {
 }
 
 function updatePows() {
-  const p = G.p;
+  const players = missionPlayers();
   for (const o of G.pows) {
     o.t++;
     if (o.state === 'tied') {
-      if (!p.dead && Math.abs(p.x - o.x) < 12 && Math.abs(p.y - o.y) < 20) freePow(o);
+      if (players.some(p => !p.dead && Math.abs(p.x - o.x) < 12 && Math.abs(p.y - o.y) < 20)) freePow(o);
     } else if (o.state === 'free') {
       if (o.t === 24) o.state = 'salute';
     } else if (o.state === 'salute') {
@@ -1149,7 +1220,7 @@ function dropItem(k, x, y, dir) {
 }
 
 function updateItems() {
-  const p = G.p;
+  const players = missionPlayers();
   for (const it of G.items) {
     it.t++;
     if (!it.onGround) {
@@ -1159,7 +1230,8 @@ function updateItems() {
       land(it, py);
       if (it.onGround) it.vx = 0;
     }
-    if (!p.dead && it.t > 10 && overlap(pbox(p), { x: it.x - 7, y: it.y - 14, w: 14, h: 14 })) {
+    const p = it.t > 10 && players.find(p => !p.dead && overlap(pbox(p), { x: it.x - 7, y: it.y - 14, w: 14, h: 14 }));
+    if (p) {
       Snd.pickup(); ITEMS[it.k].collect(it, p); it.gone = true;
     }
   }
@@ -1236,13 +1308,15 @@ function updateFx() {
 // Camera, locks, checkpoints
 // ============================================================
 function updateCamera() {
-  const p = G.p;
+  const players = missionPlayers();
   let maxCam = LV.end - W;
   const lk = G.locks.find(l => !l.done);
   if (lk) maxCam = Math.min(maxCam, lk.at);
-  const target = p.x - W * 0.42;
+  let center = G.p.x;
+  if (G.p2 && !G.p2.dead) center = G.p.dead ? G.p2.x : (G.p.x + G.p2.x) / 2;
+  const target = center - W * 0.42;
   if (target > G.cam.x) G.cam.x = Math.min(G.cam.x + Math.min(target - G.cam.x, 4), maxCam);
-  if (!p.dead) p.x = clamp(p.x, G.cam.x + 8, G.cam.x + W - 8);
+  for (const p of players) if (!p.dead) p.x = clamp(p.x, G.cam.x + 8, G.cam.x + W - 8);
 }
 
 // Camera locks: the screen stops scrolling at l.at until its waves are beaten
@@ -1273,7 +1347,7 @@ function updateLocks() {
 }
 
 function updatePlay() {
-  if (tap('pause')) { G.state = 'pause'; return; }
+  if (tap('pause')) { if (G.p2) CoopGame.clearInput(); G.state = 'pause'; return; }
   // A level can take over one play tick for a self-contained scene.
   // Pause above and music in update() still use the normal campaign controls.
   if (!G.intro && LV.updateScene && LV.updateScene()) { G.time++; return; }
@@ -1281,11 +1355,15 @@ function updatePlay() {
   if (!G.intro) G.time++;
   if (LV.beforePlayerUpdate) LV.beforePlayerUpdate();
   updatePlayer();
+  if (G.p2 && G.state === 'play') {
+    updatePlayer(G.p2, CoopGame.held, CoopGame.tapped);
+    CoopGame.finishStep();
+  }
   if (G.intro) prevIntroKeys = { ...G.introKeys }; // what the player has seen: a key set after this is a new tap
   updateCamera();
   updateLocks();
   for (let i = G.section + 1; i < LV.sections.length; i++) {
-    if (G.p.x >= LV.sections[i].x + 30) {
+    if (Math.max(G.p.x, G.p2 && !G.p2.dead ? G.p2.x : -Infinity) >= LV.sections[i].x + 30) {
       G.section = i; G.checkpoint = LV.sections[i].x;
       G.banner = { s: LV.sections[i].name, t: 200 };
     }
@@ -1350,11 +1428,12 @@ function update() {
       updatePlay();
       break;
     case 'pause':
-      if (tap('quit')) { saveBest(); Music.stop(); G.state = 'title'; G.fade = 1; } // the mission select opens on this mission
+      if (G.p2) CoopGame.clearInput();
+      if (!G.p2 && tap('quit')) { saveBest(); Music.stop(); G.state = 'title'; G.fade = 1; } // the mission select opens on this mission
       else if (tap('pause') || tap('ok')) G.state = 'play';
       break;
     case 'over':
-      G.overT--;
+      if (!G.p2 || G.overT > 560) G.overT--;
       updateFx();
       if (tap('ok') && G.overT < 570) continueGame();
       else if (G.overT <= 0) { G.state = 'title'; G.fade = 1; }
@@ -1362,7 +1441,8 @@ function update() {
     case 'win':
       fireworks(22);
       if (G.endT > 120 && tap('ok')) {
-        if (G.level + 1 < LEVELS.length) startMission(G.level + 1);
+        if (G.p2) CoopGame.start();
+        else if (G.level + 1 < LEVELS.length) startMission(G.level + 1);
         else if (LEVELS.length > 1) { G.state = 'allclear'; G.endT = 0; G.fw = []; G.fade = 1; Snd.win(); say('All missions complete!'); }
         else { G.state = 'title'; G.fade = 1; } // the only mission (so far): play again, as before Mission 2 existed
       }
@@ -1416,13 +1496,12 @@ function paintGlintPieces(e, paint, tint = glintTint(e)) {
   try { return paint(); } finally { GLINT = 0; }
 }
 
-function drawPlayer() {
-  const p = G.p;
+function drawPlayer(p = G.p, hero = G.hero) {
   if (p.ride) { RIDES[p.ride.type].draw(p, p.ride); return; }
   if (p.hidden) return; // out of sight, e.g. still inside the house during Mission 2's intro
   if (p.inv > 0 && !p.dead && Math.floor(p.inv / 3) % 2) return;
   const pose = p.dead ? 'jump' : p.crouch ? 'crouch' : !p.onGround ? 'jump' : p.vx ? 'run' : 'idle';
-  drawHero(HEROES[G.hero], p.x, p.y, p.facing, { pose, t: p.t, aim: p.aim, weapon: p.weapon, muzzle: p.muzzle, knife: p.knife, rot: p.dead ? p.rot : 0 });
+  drawHero(HEROES[hero], p.x, p.y, p.facing, { pose, t: p.t, aim: p.aim, weapon: p.weapon, muzzle: p.muzzle, knife: p.knife, rot: p.dead ? p.rot : 0 });
 }
 
 function drawGrenades() {
@@ -1504,6 +1583,38 @@ function drawFx() {
   }
   for (const t of G.texts) text(t.s, t.x, t.y, t.c, 1, 'center');
 }
+</script>
+<script>
+// ---- src/coop-game.js ----
+'use strict';
+// The host runs one copy of Robot Jungle. Guest input uses the same actions as the host's keyboard.
+const CoopGame = (() => {
+  const bits = { left: 1, right: 2, up: 4, down: 8, jump: 16, fire: 32, bomb: 64 };
+  let active = false, down = 0, edges = 0;
+  function clearInput() { down = 0; edges = 0; }
+  function start() {
+    clearInput(); active = true;
+    G.level = 0; LV = LEVELS[0]; G.hero = 0; G.score = 0;
+    beginMission(0, false);
+  }
+  function stop() {
+    if (!active) return;
+    clearInput(); active = false; G.p2 = null;
+    Music.stop(); G.state = 'title'; G.fade = 1;
+  }
+  return {
+    get active() { return active; },
+    start, stop, clearInput,
+    setInput(heldMask, tapMask) {
+      if (!active || G.state !== 'play') { clearInput(); return; }
+      down = heldMask & 127; edges |= tapMask & 127;
+    },
+    held: action => !!(down & bits[action]),
+    tapped: action => !!(edges & bits[action]),
+    finishStep() { edges = 0; }
+  };
+})();
+window.CoopGame = CoopGame;
 </script>
 <script>
 // ---- src/level1.js ----
@@ -1593,7 +1704,7 @@ function drawDrone(e) {
   R(-7, -12, 2, 2, e.t % 30 < 15 ? EVIL : '#5a1a1a'); R(5, -12, 2, 2, e.t % 30 >= 15 ? EVIL : '#5a1a1a');
   // eye lens follows the player
   RO(-3, -11, 7, 5, '#22303c');
-  const look = clamp(Math.round((G.p.x - e.x) * e.facing / 20), -2, 2);
+  const look = clamp(Math.round((nearestPlayer(e.x).x - e.x) * e.facing / 20), -2, 2);
   R(look + 0, -10, 2, 3, EVIL); R(look + 0, -10, 1, 1, '#ffd0cc');
   // bomb bay + hanging bomb when ready
   RO(-3, -6, 6, 2, METDD);
@@ -1641,7 +1752,9 @@ function drawTank(e) {
     for (let i = 4 + (G.t >> 1) % 8; i < len; i += 8) { R(37 + i, -30, 6, 4, 'rgba(30,10,10,0.5)'); R(38 + i, -29, 4, 2, on ? '#ff3b30' : '#ffe066'); }
   }
   FLASH = false; ctx.restore();
-  if (mg || G.eb.some(b => b.k === 'mg' && (G.p.x - b.x) * b.vx > 0)) heroHint('DUCK!', false, '#ffe066', e.y - 28);
+  for (const p of missionPlayers()) {
+    if (mg || G.eb.some(b => b.k === 'mg' && (p.x - b.x) * b.vx > 0)) heroHint(p, 'DUCK!', false, '#ffe066', e.y - 28);
+  }
 }
 
 function drawCrab(e) {
@@ -1692,7 +1805,7 @@ function drawCrab(e) {
   // eyes on stalks, looking at the player, blinking now and then
   RO(-34, -94, 3, 18, STL); RO(-20, -98, 3, 22, STL); R(-34, -86, 3, 1, STD); R(-20, -88, 3, 1, STD);
   const eyeC = ph2 ? '#ff3b30' : '#ffe066', blink = e.t % 180 < 6;
-  const look = clamp(Math.round((G.p.x - e.x) / 60), -3, 0);
+  const look = clamp(Math.round((nearestPlayer(e.x).x - e.x) / 60), -3, 0);
   for (const [ex, ey] of [[-39, -103], [-25, -107]]) {
     RO(ex, ey, 12, 10, blink ? C2 : '#ffffff');
     if (!blink) { R(ex + 1, ey + 1, 10, 8, eyeC); R(ex + 4 + look, ey + 2, 4, 6, OUT); R(ex + 4 + look, ey + 2, 1, 2, '#ffffff'); }
@@ -1800,7 +1913,7 @@ const RING_R = '#ff3b30', RING_Y = '#ffe066';
 
 // One at a time: gateT = G.t before which no soldier, drone or tank starts a warning (and none while the hero is down)
 let gateT = 0;
-const gateOpen = () => G.t >= gateT && !G.p.dead;
+const gateOpen = () => G.t >= gateT && (!G.p.dead || (G.p2 && !G.p2.dead));
 const gate = n => { gateT = G.t + n; };
 
 // A landing ring: a red / yellow ellipse blinking on the ground at (x, gy), rx wide (= the danger), a '!' above it.
@@ -1826,8 +1939,7 @@ function hintArrow(x, y, up, col) {
 }
 // What to do, over the hero's head: JUMP! (arrow up) or DUCK! (arrow down). lineY: only when the hero's body
 // crosses that height (a machine gun burst flying over a platform hero's feet needs no hint)
-function heroHint(s, up, col, lineY) {
-  const p = G.p;
+function heroHint(p, s, up, col, lineY) {
   if (!p || p.dead || p.ride) return;
   if (lineY != null && (p.y < lineY - 2 || p.y - 34 > lineY)) return;
   if (Math.floor(G.t / 6) % 3 === 0) return;
@@ -1836,9 +1948,8 @@ function heroHint(s, up, col, lineY) {
 }
 // A bomb, shell or missile going off at (x, y): it hurts a hero whose body is within d px (the ring is d + 2 wide)
 function impact(x, y, d, size) {
-  const p = G.p;
   boom(x, y - 4, size);
-  if (!p.dead && distToBox(x, y - 4, pbox(p)) < d) hurtPlayer();
+  for (const p of missionPlayers()) if (!p.dead && distToBox(x, y - 4, pbox(p)) < d) hurtPlayer(p);
 }
 // A heart from a robot (the tank and the crab crack open, a rescue heart) pops out and flies to the hero by itself,
 // so it is never left behind a wreck, under the crab or up on a platform. It is an ordinary heart item with
@@ -1846,11 +1957,15 @@ function impact(x, y, d, size) {
 function throwHeart(x, y) {
   G.items.push({ k: 'heart', x, y, vx: 0, vy: -2.5, onGround: false, t: 0, home: true, dropT: 999 }); // dropT: through platforms
 }
+function heartTarget(x) {
+  if (G.p2 && !G.p.dead && !G.p2.dead && G.p.hearts !== G.p2.hearts) return G.p.hearts < G.p2.hearts ? G.p : G.p2;
+  return nearestPlayer(x);
+}
 function flyHearts() {
-  const p = G.p;
-  if (p.dead) return;
   for (const it of G.items) {
     if (!it.home || it.t < 16) continue;
+    const p = heartTarget(it.x);
+    if (p.dead) continue;
     const dx = p.x - it.x, dy = p.y - 7 - it.y, d = Math.hypot(dx, dy) || 1, v = Math.min(3.2, 0.8 + (it.t - 16) * 0.08);
     it.vx = dx / d * v; it.vy = dy / d * v - 0.2; it.onGround = false; // (the engine adds the 0.2 back)
   }
@@ -1859,7 +1974,7 @@ function flyHearts() {
 // (once per area; a continue starts afresh)
 let rescueSec = -1;
 function rescueHeart(x, y) {
-  const p = G.p;
+  const p = heartTarget(x);
   if (p.dead || p.hearts !== 1 || rescueSec === G.section) return;
   rescueSec = G.section; throwHeart(x, y);
 }
@@ -1874,7 +1989,7 @@ function surfaceBelow(x, y) {
 // Enemy behaviour
 // ============================================================
 function updSoldier(e) {
-  const p = G.p, dx = p.x - e.x, adx = Math.abs(dx);
+  const p = nearestPlayer(e.x), dx = p.x - e.x, adx = Math.abs(dx);
   const vis = e.x > G.cam.x + 16 && e.x < G.cam.x + W - 16; // far enough in for its flash to be seen
   e.moving = false;
   if (e.state === 'walk') {
@@ -1908,7 +2023,7 @@ function updSoldier(e) {
 }
 
 function updDrone(e) {
-  const p = G.p;
+  const p = nearestPlayer(e.x);
   if (e.bomb && (e.bomb.life <= 0 || !e.bomb.hold)) e.bomb = null; // dropped, or gone
   if (e.t % 160 === 1) e.offX = rand(-50, 50);
   if (!e.bomb) { // it hangs still while its bomb's ring blinks
@@ -1933,7 +2048,7 @@ function shellLanding(x, y, vx, vy, g) {
 }
 
 function updTank(e) {
-  const p = G.p;
+  const p = nearestPlayer(e.x);
   e.y = groundAt(e.x);
   if (e.recoil > 0) e.recoil -= 0.5;
   if (!e.gift && e.hp <= e.max / 2) { // half way: a plate flies off and a heart with it (and another one when it blows up)
@@ -1980,8 +2095,8 @@ function updTank(e) {
 function crabToIdle(e, ph2) { e.state = 'idle'; e.st = (ph2 ? CRAB_REST2 : CRAB_REST) + (e.mercy ? CRAB_MERCY : 0); e.mercy = false; e.tx = null; }
 
 function updCrab(e) {
-  const p = G.p, L = G.cam.x, ph2 = e.hp < e.max / 2;
-  if (e.state !== 'dying' && !p.dead && p.x > e.x - 112) p.x = e.x - 112; // stay in front of the crab's claws
+  const players = missionPlayers(), p = nearestPlayer(e.x), L = G.cam.x, ph2 = e.hp < e.max / 2;
+  for (const hero of players) if (e.state !== 'dying' && !hero.dead && hero.x > e.x - 112) hero.x = e.x - 112;
   // a piece of armour breaks off at every fifth of its health (4 times): a heart flies out to the hero
   if (e.state !== 'dying' && e.gift < 4 && e.hp <= e.max * (4 - e.gift) / 5) {
     e.gift++;
@@ -1992,7 +2107,7 @@ function updCrab(e) {
   }
   if (ph2 && e.state !== 'dying' && e.t % 40 === 0) sparks(e.x + rand(-40, 30), e.y + e.oy - rand(40, 70), 6);
   if (ph2 && e.state !== 'dying' && e.t % 12 === 0) G.parts.push({ type: 'smoke', x: e.x + rand(-40, 30), y: e.y + e.oy - 66, vx: rand(-0.3, 0.3), vy: -0.8, life: 50, max: 50, size: 5 });
-  if (e.state !== 'idle' && (p.inv > 0 || p.dead)) e.mercy = true; // this attack hit: a longer rest after it
+  if (e.state !== 'idle' && players.some(hero => hero.inv > 0 || hero.dead && hero.dead < 110)) e.mercy = true;
   switch (e.state) {
     case 'intro':
       e.x -= 0.9; e.walk++;
@@ -2185,26 +2300,26 @@ EB_TYPES.l1aim = {
 };
 
 // the stomp's shockwave: it waits under the crab (b.wait) until the crab lands, then rolls left; jump it.
-// Over the hero (b.hint): an arrow first (1), JUMP! (2) from JUMP_LEAD frames before the wave is past him, counting
-// with the way he is walking (toward it: sooner)
+// Each hero sees an arrow, then JUMP! as the wave reaches them. Walking toward it brings the warning forward.
 EB_TYPES.l1wave = {
   r: 5, // hurts feet lower than 8 px over the ground (the crest is drawn 16 px tall)
   update(b) {
-    const e = b.e, p = G.p;
+    const e = b.e;
     if (b.wait) { if (!e || e.dead || e.state !== 'stomp') { b.life = 0; return; } b.x = e.x - WAVE_X; b.y = -80; b.life = 400; }
     else {
       b.y = groundAt(b.x + b.vx) - 3;
       if (G.t % 3 === 0) G.parts.push({ type: 'smoke', x: b.x, y: b.y, vx: 0.5, vy: -0.4, life: 20, max: 20, size: 3 });
     }
-    // frames until it is past the hero: the wait for the landing, then the gap closing at the wave's speed plus his
-    const wait = b.wait ? Math.max(0, 60 - e.st) : 0, pv = p.dead ? 0 : clamp(p.vx, -1.7, 1.7);
-    const left = b.x - (p.x - 11) - pv * wait;
-    b.hint = p.dead || left <= 0 ? 0 : wait + left / (WAVE_V + pv) <= JUMP_LEAD ? 2 : 1;
   },
   draw(b) {
-    const p = G.p, x = Math.round(b.x), gy = Math.round(groundAt(b.x));
-    if (b.hint === 2) heroHint('JUMP!', true, G.t % 6 < 3 ? '#ffe066' : '#ffffff');
-    else if (b.hint === 1 && Math.floor(G.t / 8) % 2) hintArrow(Math.round(p.x), Math.round(p.y) - (p.crouch ? 26 : 34) - 9, true, '#ffe066');
+    const x = Math.round(b.x), gy = Math.round(groundAt(b.x));
+    const wait = b.wait && b.e ? Math.max(0, 60 - b.e.st) : 0;
+    for (const p of missionPlayers()) {
+      const pv = clamp(p.vx, -1.7, 1.7), left = b.x - (p.x - 11) - pv * wait;
+      if (p.dead || left <= 0) continue;
+      if (wait + left / (WAVE_V + pv) <= JUMP_LEAD) heroHint(p, 'JUMP!', true, G.t % 6 < 3 ? '#ffe066' : '#ffffff');
+      else if (Math.floor(G.t / 8) % 2) hintArrow(Math.round(p.x), Math.round(p.y) - (p.crouch ? 26 : 34) - 9, true, '#ffe066');
+    }
     if (b.wait) return;
     const k = G.t % 6 < 3;
     ctx.fillStyle = 'rgba(255,214,90,0.3)'; ctx.beginPath(); ctx.ellipse(x, gy, 16, 18, 0, Math.PI, 0); ctx.fill();
@@ -2271,7 +2386,7 @@ ENEMY_TYPES.crab = {
     addScore(5000, cx, b.y);
     // nothing hurts the hero from here on (same win time), and one falling on the last life comes back and wins
     G.winT = 360;
-    if (G.p.dead && G.lives <= 1) G.lives = 2;
+    if (!G.p2 && G.p.dead && G.lives <= 1) G.lives = 2;
     return 'dying';
   }
 };
@@ -8775,7 +8890,7 @@ function drawCrab(e) {
     // (it squints along the cannon while it aims, glances up after its missiles and down at the floor in the stomp)
     const bt = e.t % 180, squint = e.state === 'spread' && !ph2 ? 2 : 0;
     const lid = dying ? 0 : bt < 2 ? 4 : bt < 5 ? 8 : bt < 7 ? 4 : squint;
-    const look = clamp(Math.round((G.p.x - e.x) / 60), -3, 0);
+    const look = clamp(Math.round((nearestPlayer(e.x).x - e.x) / 60), -3, 0);
     const up = e.state === 'missile' && e.st > 15 && e.st < 75 ? -1 : e.state === 'stomp' && oy < -8 ? 1 : 0;
     drawEye(e, A, -39, -103 + Math.round(Math.sin(wk * 2) * 0.7), 0, ph2, look, up, lid);
     drawEye(e, A, -25, -107 + Math.round(Math.sin(wk * 2 + 2.2) * 0.7), 1, ph2, look, up, lid);
@@ -66904,7 +67019,7 @@ function logoText(s, y, sc, base, top, shadow) {
 function grenadeIcon(x, y) { RO(x, y + 1, 5, 6, '#3e6b35'); R(x, y + 1, 5, 1, '#5f9a52'); R(x + 1, y - 1, 3, 2, '#9aa3ab'); }
 const blinkOn = n => Math.floor(G.t / n) % 2 === 0;
 
-function drawHUD() {
+function drawSoloStatus() {
   const p = G.p, h = HEROES[G.hero];
   // hero panel: portrait, hearts, lives
   panel(4, 4, 118, 28);
@@ -66927,6 +67042,29 @@ function drawHUD() {
     grenadeIcon(133, 19);
     text('X' + p.bombs, 141, 20, p.bombs ? '#ffffff' : '#ff6b6b');
   }
+}
+
+function drawTeamStatus() {
+  for (const [i, p] of missionPlayers().entries()) {
+    const h = HEROES[i], x = 4 + 136 * i;
+    panel(x, 4, 132, 28);
+    RO(x + 4, 8, 18, 20, h.outD);
+    ctx.save(); ctx.beginPath(); ctx.rect(x + 4, 8, 18, 20); ctx.clip(); spr(h.head, x + 6, 11); ctx.restore();
+    text(h.name, x + 27, 8, h.col);
+    for (let j = 0; j < 3; j++) drawHeart(x + 27 + j * 10, 19, 1, j < p.hearts);
+    if (p.dead) text('DOWN', x + 127, 19, '#ff8a9a', 1, 'right');
+    else {
+      text(p.weapon === 'hmg' ? 'HMG ' + p.ammo : 'PISTOL', x + 127, 8, '#ffe066', 1, 'right');
+      grenadeIcon(x + 93, 19); text('X' + p.bombs, x + 127, 19, '#ffffff', 1, 'right');
+    }
+  }
+  panel(276, 4, 96, 28);
+  text('TEAM REVIVES', 324, 8, '#9aa3c0', 1, 'center');
+  text(String(G.lives), 324, 19, '#8be0a8', 1, 'center');
+}
+
+function drawHUD() {
+  if (G.p2) drawTeamStatus(); else drawSoloStatus();
   // score
   panel(W - 104, 4, 100, 28);
   text('SCORE', W - 9, 8, '#9aa3c0', 1, 'right');
@@ -66986,6 +67124,7 @@ function drawPlay() {
   for (const it of G.items) drawItem(it);
   for (const e of G.enemies) if (e.active) drawEnemy(e);
   drawPlayer();
+  if (G.p2) drawPlayer(G.p2, 1);
   drawGrenades();
   for (const b of G.pb) drawPB(b);
   for (const b of G.eb) drawEB(b);
@@ -67242,6 +67381,11 @@ function drawOver() {
   drawPlay();
   ctx.fillStyle = 'rgba(0,0,0,0.65)'; ctx.fillRect(0, 0, W, H);
   logoText('GAME OVER', 52, 4, '#c0392b', '#ff6b6b', '#200000');
+  if (G.p2) {
+    text('BACK TO THE CHECKPOINT?', W / 2, 121, '#ffffff', 2, 'center');
+    text('HOST: PRESS ENTER TO RETRY TOGETHER', W / 2, 173, '#ffe066', 1, 'center');
+    return;
+  }
   text('CONTINUE?', W / 2, 112, '#ffffff', 2, 'center');
   const n = Math.max(0, Math.ceil(G.overT / 60) - 1);
   logoText(String(n), 134, 5, '#ff9a1f', '#ffe066', '#3a1200');
@@ -67257,7 +67401,7 @@ function drawWin() {
   const h = HEROES[G.hero];
   logoText('MISSION', 16, 4, '#ff9a1f', '#ffe066', '#3a1200');
   logoText('COMPLETE!', 48, 4, '#e8541e', '#ffb347', '#3a0a00');
-  text('GREAT JOB, ' + h.name + '!', W / 2, 88, h.col, 2, 'center');
+  text(G.p2 ? 'GREAT JOB, INES AND MATHIAS!' : 'GREAT JOB, ' + h.name + '!', W / 2, 88, h.col, 2, 'center');
   // stars: finishing, freeing every prisoner, never needing a continue
   const stars = missionStars();
   for (let i = 0; i < 3; i++) {
@@ -67277,6 +67421,13 @@ function drawWin() {
   ctx.save(); ctx.translate(62, 236 - Math.abs(Math.sin(G.endT * 0.12)) * 14); ctx.scale(2, 2);
   drawHero(h, 0, 0, 1, { pose: 'jump', t: G.endT, aim: 'up', muzzle: G.endT % 20 < 3 ? 3 : 0 });
   ctx.restore();
+  if (G.p2) {
+    ctx.save(); ctx.translate(W - 62, 236 - Math.abs(Math.sin(G.endT * 0.12 + 1)) * 14); ctx.scale(2, 2);
+    drawHero(HEROES[1], 0, 0, -1, { pose: 'jump', t: G.endT, aim: 'up' });
+    ctx.restore();
+    if (G.endT > 120 && blinkOn(25)) text('HOST: ENTER TO PLAY AGAIN', W / 2, 214, '#ffe066', 1, 'center');
+    return;
+  }
   const next = LEVELS[G.level + 1];
   const prompt = next ? 'PRESS ENTER FOR ' + (next.mission || 'MISSION ' + (G.level + 2)) + '!' : LEVELS.length > 1 ? 'PRESS ENTER TO CONTINUE' : 'PRESS ENTER TO PLAY AGAIN';
   if (G.endT > 120 && blinkOn(25)) text(prompt, W / 2, 214, '#ffe066', 1, 'center');
@@ -67338,7 +67489,8 @@ function drawPause() {
   const controls = ride?.controls || LV.controls || ['ARROWS: MOVE, AIM UP, CROUCH','Z: JUMP   X: SHOOT   C: GRENADE'];
   text(controls[0], W / 2, 119, '#ffffff', 1, 'center');
   text(controls[1], W / 2, 133, '#ffffff', 1, 'center');
-  text('M: MUSIC ' + (Music.on ? 'ON' : 'OFF') + '   Q: QUIT TO TITLE', W / 2, 150, '#9aa3c0', 1, 'center');
+  const quit = G.p2 ? 'HOST: P TO RESUME' : 'Q: QUIT TO TITLE';
+  text('M: MUSIC ' + (Music.on ? 'ON' : 'OFF') + '   ' + quit, W / 2, 150, '#9aa3c0', 1, 'center');
   if (ride && ride.help && !ride.controls) text(ride.help, W / 2, 174, '#8be0a8', 1, 'center');
   else if (LV.pauseHint) text(LV.pauseHint, W / 2, 174, '#cbe7e3', 1, 'center');
   if (blinkOn(25)) text('PRESS P OR ENTER TO KEEP PLAYING', W / 2, 190, '#ffe066', 1, 'center');
@@ -67673,7 +67825,7 @@ const STORY = (() => {
       return;
     }
     if (G.state !== 'play') brief = null;
-    const won = on && G.state === 'win' && G.endT > 120 && LEVELS[G.level] === LV && tap('ok');
+    const won = on && !G.p2 && G.state === 'win' && G.endT > 120 && LEVELS[G.level] === LV && tap('ok');
     // A replay of an earlier mission can earn the last missing clue too.
     if (won && G.level < FINAL && collecting && full()) { closeCase(); return; }
     // Mission 7's win: the tracker's trail comes before Mission 8
@@ -67725,6 +67877,361 @@ const STORY = (() => {
 })();
 </script>
 <script>
+// ---- src/online-picture.js ----
+'use strict';
+// A direct video track gives the second computer the host's exact pixel scene.
+// While it connects (or if a router blocks it), small pictures travel through the room.
+function roomPicture(send, remoteCanvas, isHost) {
+  const view = remoteCanvas.getContext('2d');
+  const video = document.createElement('video');
+  video.muted = true;
+  video.playsInline = true;
+  let pc, stream, closed = false, direct = false, candidates = [];
+  let encoding = false, unacked = 0, lastPicture = -Infinity, lastVideo = -1, lastGood = 0;
+  let sequence = 0, painted = 0;
+  function directView(on) {
+    if (direct === on) return;
+    direct = on;
+    send({ type: on ? 'video-on' : 'video-off' });
+  }
+  async function setup() {
+    if (!window.RTCPeerConnection || (isHost && !cvs.captureStream)) return;
+    try {
+      pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+      pc.onicecandidate = e => { if (!closed && e.candidate) send({ type: 'signal', signal: { candidate: e.candidate.toJSON() } }); };
+      pc.ontrack = e => {
+        if (closed) return;
+        video.srcObject = new MediaStream([e.track]);
+        video.play().catch(() => {});
+      };
+      if (isHost) {
+        stream = cvs.captureStream(30);
+        const track = stream.getVideoTracks()[0];
+        track.contentHint = 'detail';
+        pc.addTrack(track, stream);
+        await pc.setLocalDescription(await pc.createOffer());
+        if (!closed) send({ type: 'signal', signal: { description: pc.localDescription } });
+      }
+    } catch { /* The relay is already showing the mission. */ }
+  }
+  async function signal(s) {
+    if (!pc || !s || closed) return;
+    try {
+      if (s.description && s.description.type === (isHost ? 'answer' : 'offer')) {
+        await pc.setRemoteDescription(s.description);
+        if (closed) return;
+        for (const candidate of candidates) await pc.addIceCandidate(candidate);
+        candidates = [];
+        if (!isHost) {
+          await pc.setLocalDescription(await pc.createAnswer());
+          if (!closed) send({ type: 'signal', signal: { description: pc.localDescription } });
+        }
+      } else if (s.candidate) {
+        if (pc.remoteDescription) await pc.addIceCandidate(s.candidate);
+        else if (candidates.length < 48) candidates.push(s.candidate);
+      }
+    } catch { /* Incompatible peers continue on the picture relay. */ }
+  }
+  function frame(now) {
+    if (!isHost) {
+      const current = video.getVideoPlaybackQuality?.().totalVideoFrames || video.currentTime;
+      if (video.readyState >= 2 && video.videoWidth && lastVideo !== current && !video.srcObject?.getVideoTracks()[0]?.muted) {
+        view.drawImage(video, 0, 0, W, H);
+        lastVideo = current;
+        lastGood = now;
+        directView(true);
+      } else if (now - lastGood > 1100 || pc?.connectionState === 'failed' || pc?.connectionState === 'disconnected') directView(false);
+      return;
+    }
+    if (direct || encoding || unacked >= 4 || now - lastPicture < 1000 / 16) return;
+    lastPicture = now;
+    encoding = true;
+    cvs.toBlob(blob => {
+      encoding = false;
+      if (!closed && !direct && blob && blob.size <= 48 * 1024 && send(blob)) unacked++;
+    }, 'image/webp', 0.68);
+  }
+  async function receive(blob) {
+    const id = ++sequence;
+    let bmp, url;
+    try {
+      if (window.createImageBitmap) bmp = await createImageBitmap(blob);
+      else {
+        url = URL.createObjectURL(blob);
+        bmp = new Image(); bmp.src = url;
+        await bmp.decode();
+      }
+      if (!closed && !direct && id > painted) {
+        view.drawImage(bmp, 0, 0, W, H);
+        painted = id;
+      }
+    } catch { /* A newer frame will replace this one. */ }
+    finally {
+      if (bmp?.close) bmp.close();
+      if (url) URL.revokeObjectURL(url);
+      if (!closed) send({ type: 'ack' });
+    }
+  }
+  setup();
+  return {
+    frame, receive, signal,
+    ack() { unacked = Math.max(0, unacked - 1); },
+    useVideo(on) { direct = on; },
+    close() {
+      closed = true;
+      if (pc) pc.close();
+      if (stream) stream.getTracks().forEach(track => track.stop());
+      video.pause(); video.srcObject = null;
+    }
+  };
+}
+</script>
+<script>
+// ---- src/online-room.js ----
+'use strict';
+{
+const el = id => document.getElementById(id);
+const lobby = el('online-lobby');
+if (lobby) {
+  const openButton = el('online-open'), leaveButton = el('online-leave');
+  const remote = el('online-remote'), status = el('online-status');
+  const choices = el('online-choices'), waiting = el('online-wait');
+  const codeInput = el('online-join-code'), invite = el('online-invite');
+  const local = ['127.0.0.1', 'localhost'].includes(location.hostname);
+  const endpoint = local ? 'ws://' + location.hostname + ':8124/v1' : 'wss://robot-rumble-rooms.onrender.com/v1';
+  const actions = ['left', 'right', 'up', 'down', 'jump', 'fire', 'bomb'];
+  const guestKeys = new Set();
+  const sounds = ['shoot','hmg','laser','jump','hit','clank','boom','cannon','throw','hurt','die','pickup','freed','slash','win'];
+  let role = '', code = '', connected = false, paired = false, ws, picture;
+  let attempt = 0, retry, deadline, lastHeld = 0, lastInput = 0, guestMusic = true;
+  let soundEvents = [], lastAudio = 0, lastTrack;
+  function show() { if (!lobby.open) lobby.showModal(); }
+  function message(s) { status.textContent = s; }
+  function busy(value) {
+    el('online-create').disabled = value;
+    el('online-join').disabled = value;
+    codeInput.disabled = value;
+  }
+  function resetKeys() {
+    guestKeys.clear(); lastHeld = 0;
+    for (const k in keys) delete keys[k];
+    for (const k in pressed) delete pressed[k];
+    CoopGame.clearInput();
+  }
+  function send(data) {
+    if (ws?.readyState !== WebSocket.OPEN) return false;
+    if (data instanceof Blob && ws.bufferedAmount > 96 * 1024) return false;
+    ws.send(data instanceof Blob ? data : JSON.stringify(data));
+    return true;
+  }
+  function stopPicture() {
+    if (picture) picture.close();
+    picture = null; paired = false;
+    remote.hidden = true; leaveButton.hidden = true;
+    resetKeys(); soundEvents = []; lastTrack = undefined;
+  }
+  function leave() {
+    attempt++; clearTimeout(retry); clearTimeout(deadline);
+    if (ws) { ws.onclose = null; ws.close(); ws = null; }
+    stopPicture();
+    if (role === 'guest') Music.stop();
+    CoopGame.stop();
+    connected = false; role = ''; code = '';
+    if (lobby.open) lobby.close();
+    busy(false); choices.hidden = false; waiting.hidden = true;
+    el('online-create').hidden = false;
+    invite.value = ''; el('online-code').textContent = ''; el('online-copy').textContent = 'Copy link';
+    if (location.hash.startsWith('#room=')) history.replaceState(null, '', location.pathname + location.search);
+    if (document.activeElement?.blur) document.activeElement.blur();
+  }
+  function menu(note) {
+    openButton.hidden = true; choices.hidden = false; waiting.hidden = true;
+    message(note || 'Create a room, or enter the code from the other computer.');
+    show();
+  }
+  function hostWait(note) {
+    choices.hidden = true; waiting.hidden = false;
+    el('online-code').textContent = code;
+    const link = new URL(location.href);
+    link.hash = 'room=' + code;
+    invite.value = link.href;
+    message(note); show();
+  }
+  function enter() {
+    paired = true; busy(false);
+    if (lobby.open) lobby.close();
+    openButton.hidden = true; leaveButton.hidden = false;
+    resetKeys();
+    if (role === 'host' && !CoopGame.active) CoopGame.start();
+    if (role === 'guest') {
+      remote.getContext('2d').clearRect(0, 0, W, H);
+      remote.hidden = false;
+    }
+    message('Both players connected.');
+    document.activeElement?.blur?.();
+    picture = roomPicture(send, remote, role === 'host');
+  }
+  // Forward the game's own synthesizer cues. The guest only plays known sounds and music.
+  for (const name of sounds) {
+    const original = Snd[name];
+    Snd[name] = function (...args) {
+      if (paired && role === 'host' && soundEvents.length < 16) soundEvents.push(name === 'boom' && args[0] ? 'bigBoom' : name);
+      return original.apply(this, args);
+    };
+  }
+  const trackNames = new Map(Object.entries(TRACKS).map(([name, track]) => [track, name]));
+  function hostAudio(now) {
+    if (now - lastAudio < 75) return;
+    lastAudio = now;
+    const track = Music.on && G.state !== 'pause' ? trackNames.get(Music.track) || '' : '';
+    if (track !== lastTrack || soundEvents.length) {
+      send({ type: 'audio', track, sounds: soundEvents });
+      lastTrack = track; soundEvents = [];
+    }
+  }
+  function playAudio(m) {
+    const track = typeof m.track === 'string' && Object.hasOwn(TRACKS, m.track) ? m.track : '';
+    if (track && Music.track !== TRACKS[track]) Music.play(track);
+    if (!track) Music.stop();
+    if (!Array.isArray(m.sounds)) return;
+    for (const name of m.sounds.slice(0, 16)) {
+      if (name === 'bigBoom') Snd.boom(true);
+      else if (sounds.includes(name)) Snd[name]();
+    }
+  }
+  function received(m) {
+    switch (m.type) {
+      case 'created':
+        connected = true; code = m.code;
+        hostWait('Waiting for Mathias. Open this invite link on the second computer, or enter the room code there.');
+        break;
+      case 'joined':
+      case 'partner':
+        connected = true; if (!paired) enter();
+        break;
+      case 'input': if (paired && role === 'host') CoopGame.setInput(m.held, m.tap); break;
+      case 'pause':
+        if (role === 'host' && (G.state === 'play' || G.state === 'pause')) {
+          G.state = G.state === 'play' ? 'pause' : 'play'; resetKeys();
+        }
+        break;
+      case 'ack': picture?.ack(); break;
+      case 'signal': picture?.signal(m.signal); break;
+      case 'video-on': case 'video-off': if (role === 'host') picture?.useVideo(m.type === 'video-on'); break;
+      case 'audio': if (role === 'guest') playAudio(m); break;
+      case 'left':
+        stopPicture();
+        hostWait('Mathias disconnected. The mission is waiting. Rejoin using the same link or code to resume.');
+        break;
+      case 'ended':
+        leave(); menu('Ines closed the room. You can start or join another one.'); break;
+      case 'error': {
+        const reason = { full: 'Both places in this room are taken.', missing: 'Room not found. Check the code and make sure Ines still has the room open.', busy: 'The room service is busy. Please try again.' }[m.reason];
+        leave(); menu(reason || 'Unable to open the room. Please try again.'); break;
+      }
+    }
+  }
+  function connect(as, roomCode) {
+    if (role) return;
+    if (!window.WebSocket) { message('Online rooms need a browser with WebSocket support.'); return; }
+    Snd.init(); role = as; busy(true);
+    message('Connecting to the room service. The first room can take about a minute to wake up.');
+    const id = ++attempt, started = Date.now();
+    const failed = () => { leave(); menu('Could not reach the room service. Check your connection and try again.'); };
+    deadline = setTimeout(() => { if (id === attempt && !connected) failed(); }, 115000);
+    function dial() {
+      if (attempt !== id) return;
+      let socket;
+      try { socket = new WebSocket(endpoint); } catch { failed(); return; }
+      ws = socket;
+      socket.onopen = () => send(as === 'host' ? { type: 'create' } : { type: 'join', code: roomCode });
+      socket.onmessage = e => {
+        if (attempt !== id || ws !== socket) return;
+        if (typeof e.data === 'string') {
+          try { received(JSON.parse(e.data)); } catch (error) { errorOnce(error); }
+        } else if (paired && role === 'guest') picture?.receive(e.data);
+        if (connected) clearTimeout(deadline);
+      };
+      socket.onclose = () => {
+        if (attempt !== id) return;
+        if (!connected && Date.now() - started < 108000) { retry = setTimeout(dial, 2800); return; }
+        if (!connected) { failed(); return; }
+        const wasGuest = role === 'guest';
+        leave(); menu(wasGuest ? 'Connection lost. Enter the same room code to rejoin if Ines is still there.' : 'Connection lost. Create a new room to play together again.');
+      };
+    }
+    dial();
+  }
+  function bits() {
+    return actions.reduce((mask, action, i) => KEYMAP[action].some(k => guestKeys.has(k)) ? mask | (1 << i) : mask, 0);
+  }
+  window.OnlinePlay = {
+    key(e, down) {
+      if (lobby.open || e.target?.tagName === 'BUTTON') return true;
+      if (!paired || role !== 'guest') return false;
+      if (down && !e.repeat && KEYMAP.pause.includes(e.code)) send({ type: 'pause' });
+      if (down && !e.repeat && KEYMAP.mute.includes(e.code)) guestMusic = !guestMusic;
+      if (actions.some(a => KEYMAP[a].includes(e.code))) {
+        e.preventDefault();
+        if (down) guestKeys.add(e.code); else guestKeys.delete(e.code);
+        const mask = bits();
+        if (mask !== lastHeld) { send({ type: 'input', held: mask, tap: mask & ~lastHeld }); lastHeld = mask; }
+      }
+      return true;
+    },
+    blur() {
+      if (!role) return false;
+      resetKeys();
+      if (role === 'guest' && paired) send({ type: 'input', held: 0, tap: 0 });
+      return true;
+    },
+    beforeFrame(now) {
+      openButton.hidden = G.state !== 'title' || lobby.open || !!role;
+      if (lobby.open) return true;
+      if (role !== 'guest' || !paired) return false;
+      picture?.frame(now);
+      if (guestMusic) Music.update();
+      // Refresh held keys across pause/resume and keep a quiet room alive.
+      if (now - lastInput > 500) { send({ type: 'input', held: lastHeld, tap: 0 }); lastInput = now; }
+      return true;
+    },
+    afterFrame(now) { if (paired && role === 'host') { picture?.frame(now); hostAudio(now); } }
+  };
+  for (const [i, name] of ['ines', 'mathias'].entries()) {
+    const g = el(name + '-portrait').getContext('2d');
+    g.imageSmoothingEnabled = false;
+    g.drawImage(HEROES[i].head.img, 1, 7, HEROES[i].head.w * 2, HEROES[i].head.h * 2);
+  }
+  openButton.onclick = () => {
+    if (location.protocol === 'file:') { location.href = 'https://gunnit.github.io/robot-rumble/#online'; return; }
+    menu();
+  };
+  leaveButton.onclick = leave;
+  el('online-close').onclick = leave;
+  lobby.addEventListener('cancel', e => { e.preventDefault(); leave(); });
+  el('online-create').onclick = () => connect('host');
+  el('online-form').onsubmit = e => {
+    e.preventDefault();
+    const value = codeInput.value.trim().toUpperCase();
+    if (!/^[A-HJ-NP-Z2-9]{8}$/.test(value)) { message('Enter the eight letters and numbers from Ines’s room.'); codeInput.focus(); return; }
+    connect('guest', value);
+  };
+  el('online-copy').onclick = async () => {
+    try { await navigator.clipboard.writeText(invite.value); el('online-copy').textContent = 'Copied!'; }
+    catch { invite.focus(); invite.select(); message('The invite link is selected. Copy it and open it on the second computer.'); }
+  };
+  addEventListener('pagehide', () => { if (ws) ws.close(); });
+  const room = new URLSearchParams(location.hash.slice(1)).get('room');
+  if (room && /^[A-HJ-NP-Z2-9]{8}$/i.test(room)) {
+    codeInput.value = room.toUpperCase();
+    el('online-create').hidden = true;
+    menu('Ines invited you to Robot Jungle. Join as Mathias when you’re ready.');
+    el('online-join').focus();
+  } else if (location.hash === '#online') menu();
+}
+}
+</script>
+<script>
 // ---- src/main.js ----
 'use strict';
 // ============================================================
@@ -67760,6 +68267,7 @@ function frame(now) {
     booting = false;
     boot.t1 = Math.round(now); window.bootInfo = boot; // dev: when the loading bar started / ended (ms) and its frames
   }
+  if (window.OnlinePlay?.beforeFrame(now)) { last = now; acc = 0; return; }
   acc += Math.min(now - last, 100);
   last = now;
   // An error doesn't stop the game (errorOnce logs it once): a failed update still counts as a step, so the game
@@ -67770,6 +68278,7 @@ function frame(now) {
     for (const k in pressed) delete pressed[k];
   }
   try { draw(); } catch (err) { errorOnce(err); resetCanvas(); }
+  window.OnlinePlay?.afterFrame(now);
   // Mission 4's painted scenery bakes in idle time on the menus (a few ms per frame), so starting it never pauses
   if ((G.state === 'title' || G.state === 'missions' || G.state === 'select') && typeof L4ART !== 'undefined' && L4ART.left && L4ART.left() > 0) {
     try { L4ART.pump(5); } catch (err) { errorOnce(err); }

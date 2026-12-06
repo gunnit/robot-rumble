@@ -24,6 +24,12 @@ A side-scrolling run-and-gun HTML5 canvas game (480x270) a parent is making for 
 
 Engine API for mission authors: `docs/engine-api.md`.
 
+Robot Jungle supports online two-computer co-op from **2 players online** on the title screen.
+Ines hosts the simulation and Mathias joins by invite or room code. Co-op gameplay lives in `src/coop-game.js`
+and the Mission 1/engine hooks. Room controls and the guest picture live in `src/online-room.js` and
+`src/online-picture.js`. The two-seat WebSocket relay in `online/` runs separately from GitHub Pages.
+Local setup, deployment and the two-player harness check are in `tools/coop/notes.md`.
+
 Story across missions (THE OGGLE CASE FILE): `src/story.js` (briefings, a clue per boss, the Case File, the bridge
 card after Mission 7, the ending after Mission 8 and CASE CLOSED once all eight clues are found; the two last
 pictures are Mission 8's, `src/level8_story.js`); notes and its test in `tools/audit/`

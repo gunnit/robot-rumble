@@ -4,6 +4,7 @@
   "heroes.js",
   "weapons.js",
   "engine.js",
+  "coop-game.js",
   "level1.js",
   "level1_jungle.js",
   "level1_camp.js",
@@ -102,5 +103,7 @@
   "level10_scenery.js",
   "screens.js",
   "story.js",
+  "online-picture.js",
+  "online-room.js",
   "main.js"
 ]

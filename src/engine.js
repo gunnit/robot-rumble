@@ -17,7 +17,7 @@ const EB_TYPES = {};        // custom enemy-projectile kinds
 // ============================================================
 const G = {
   state: 'title', t: 0, hero: 0, level: 0, score: 0, lives: 3, best: 0, time: 0, checkpoint: 0, section: 0,
-  cam: { x: 0 }, p: null, enemies: [], pb: [], eb: [], grenades: [], props: [], pows: [], items: [],
+  cam: { x: 0 }, p: null, p2: null, enemies: [], pb: [], eb: [], grenades: [], props: [], pows: [], items: [],
   parts: [], rings: [], texts: [], later: [], markers: [], locks: [], fw: [], sflash: 0, sfHold: 0, sfAt: -99,
   freed: new Set(), continues: 0, fade: 0, shake: 0, banner: null, big: null, goT: 0, warnT: 0, winT: 0, overT: 0, endT: 0,
   intro: false, introKeys: {}, lockT: 0
@@ -55,6 +55,14 @@ function newPlayer(x) {
   };
 }
 
+function missionPlayers() { return G.p2 ? [G.p, G.p2] : [G.p]; }
+
+// Retarget when a teammate falls. With both down, AI keeps its last opportunity to move without a live target.
+function nearestPlayer(x) {
+  const a = G.p, b = G.p2;
+  return b && !b.dead && (a.dead || Math.abs(b.x - x) < Math.abs(a.x - x)) ? b : a;
+}
+
 // Stand-in for an enemy type nobody has written yet. makeEnemy returns one (already dead, so nothing touches it and
 // updateEnemies drops it) instead of null, so content can push or set up whatever makeEnemy returns.
 ENEMY_TYPES['?'] = { hp: 1, contact: 'none', update() {}, draw() {}, box: e => ({ x: e.x, y: e.y, w: 0, h: 0 }) };
@@ -86,6 +94,7 @@ function powKind(k = 'human') {
 function loadLevel(cp) {
   G.cam.x = cp;
   G.p = newPlayer(cp === 0 && LV.heroStart != null ? LV.heroStart : cp + 60);
+  G.p2 = CoopGame.active && LV === LEVELS[0] ? newPlayer(G.p.x + 27) : null;
   G.enemies = LV.spawns.filter(s => s.x >= cp + 40).map(s => makeEnemy(s)).filter(e => !e.dead);
   G.pows = LV.pows.map((o, i) => ({ id: i, x: o.x, y: groundAt(o.x), item: o.item, kind: powKind(o.kind), state: 'tied', t: 0 })).filter(o => o.x >= cp);
   G.props = LV.props.filter(o => o.x >= cp).map(makeProp).filter(Boolean);
@@ -191,7 +200,7 @@ function addScore(n, x, y) {
 function blast(x, y, r, dmg, src) {
   boom(x, y, r / 24);
   if (src === 'enemy') {
-    if (!G.p.dead && distToBox(x, y, pbox(G.p)) < r * 0.8) hurtPlayer();
+    for (const p of missionPlayers()) if (!p.dead && distToBox(x, y, pbox(p)) < r * 0.8) hurtPlayer(p);
     return;
   }
   for (const e of G.enemies) if (e.active && !e.dead && distToBox(x, y, ebox(e)) < r) damageEnemy(e, dmg);
@@ -235,8 +244,7 @@ let prevIntroKeys = {};
 const ctl = a => G.intro ? !!G.introKeys[a] : held(a);
 const ctlTap = a => G.intro ? !!G.introKeys[a] && !prevIntroKeys[a] : tap(a);
 
-function hurtPlayer() {
-  const p = G.p;
+function hurtPlayer(p = G.p) {
   if (dbg.god || p.inv > 0 || p.dead || G.winT > 0 || G.state !== 'play' || G.intro) return;
   if (dbg.onHurt) dbg.onHurt(G.section);
   if (p.ride) { RIDES[p.ride.type].hurt(p, p.ride); return; }
@@ -251,14 +259,15 @@ function hurtPlayer() {
   }
 }
 
-function playerRespawn() {
-  const old = G.p;
-  G.lives--;
-  if (G.lives > 0) {
+function playerRespawn(old = G.p) {
+  // In co-op the counter is shared spare revives. A teammate can finish the mission on the last heart.
+  const canRevive = G.p2 ? G.lives > 0 || G.winT > 0 : G.lives > 1;
+  if (!G.p2 || (canRevive && G.winT === 0)) G.lives--;
+  if (canRevive) {
     const p = newPlayer(clamp(old.x, G.cam.x + 40, G.cam.x + W - 60));
     p.y = -20; p.onGround = false; p.inv = 180; p.bombs = Math.max(10, old.bombs);
-    G.p = p;
-  } else {
+    if (old === G.p2) G.p2 = p; else G.p = p;
+  } else if (!G.p2 || (G.p.dead > 110 && G.p2.dead > 110)) {
     G.state = 'over'; G.overT = 600;
     saveBest();
     Music.stop();
@@ -304,31 +313,30 @@ function shoot(p) {
   if (wp.ammo !== Infinity && --p.ammo <= 0) { p.weapon = 'pistol'; p.ammo = 0; }
 }
 
-function updatePlayer() {
-  const p = G.p;
+function updatePlayer(p = G.p, control = ctl, controlTap = ctlTap) {
   if (p.dead) {
     p.dead++;
     p.vy += 0.25; p.x += p.vx; p.y += p.vy;
     const gy = groundAt(p.x);
     if (p.y >= gy) { p.y = gy; p.vy *= -0.3; p.vx *= 0.6; p.rot = -Math.PI / 2; }
     else p.rot -= 0.15;
-    if (p.dead > 110) playerRespawn();
+    if (p.dead > 110) playerRespawn(p);
     return;
   }
   p.t++;
   if (p.inv > 0) p.inv--;
   if (p.ride) { RIDES[p.ride.type].update(p, p.ride); return; }
-  const L = ctl('left'), Rt = ctl('right'), U = ctl('up'), D = ctl('down');
+  const L = control('left'), Rt = control('right'), U = control('up'), D = control('down');
   const mv = L && !Rt ? -1 : Rt && !L ? 1 : 0;
   if (mv) p.facing = mv;
   p.crouch = D && p.onGround;
   p.vx = mv * (p.crouch ? 0.9 : 1.7);
   if (p.kb) { p.vx += p.kb; p.kb *= 0.85; if (Math.abs(p.kb) < 0.15) p.kb = 0; }
-  if (ctlTap('jump') && p.onGround) {
+  if (controlTap('jump') && p.onGround) {
     if (D && p.onPlat) { p.dropT = 12; p.y += 1; p.onGround = false; }
     else { p.vy = -5.4; p.onGround = false; Snd.jump(); }
   }
-  if (!ctl('jump') && p.vy < -2.6) p.vy = -2.6; // short hop when jump is released early
+  if (!control('jump') && p.vy < -2.6) p.vy = -2.6; // short hop when jump is released early
   p.vy = Math.min(p.vy + 0.26, 6);
   const py = p.y, wasGround = p.onGround, fall = p.vy;
   p.x += p.vx; p.y += p.vy;
@@ -343,12 +351,12 @@ function updatePlayer() {
   if (p.fireCd > 0) p.fireCd--;
   if (p.muzzle > 0) p.muzzle--;
   if (p.knife > 0) p.knife--;
-  if ((ctlTap('fire') && p.fireCd <= (weaponOf(p.weapon).tapCd ?? 4)) || (ctl('fire') && p.fireCd <= 0)) {
+  if ((controlTap('fire') && p.fireCd <= (weaponOf(p.weapon).tapCd ?? 4)) || (control('fire') && p.fireCd <= 0)) {
     const tg = p.aim === 'fwd' ? knifeTarget(p) : null;
     if (tg) { p.knife = 10; p.fireCd = 14; damageEnemy(tg, 2); Snd.slash(); }
     else shoot(p);
   }
-  if (ctlTap('bomb') && p.bombs > 0 && G.grenades.length < 2) {
+  if (controlTap('bomb') && p.bombs > 0 && G.grenades.length < (G.p2 ? 4 : 2)) {
     p.bombs--;
     G.grenades.push({ x: p.x + p.facing * 4, y: p.y - 18 + (p.crouch ? 7 : 0), vx: p.facing * 2.4 + p.vx * 0.4, vy: -3.4, b: 0, t: 0 });
     Snd.throw();
@@ -384,7 +392,7 @@ function killEnemy(e) {
 function bossDefeated(e) { e.dead = true; G.winT = 210; }
 
 function updateEnemies() {
-  const p = G.p;
+  const players = missionPlayers();
   for (const e of G.enemies) {
     const type = ENEMY_TYPES[e.type];
     if (!e.active) { if (e.x <= G.cam.x + W + (type.activateMargin ?? 30)) e.active = true; else continue; }
@@ -392,7 +400,9 @@ function updateEnemies() {
     if (e.hitT > 0) e.hitT--;
     if (e.hitT >= 3 && G.t - (e.flAt ?? -99) >= GLINT_GAP) e.flAt = G.t;    // a hit starts a glint (see glintTint)
     try { type.update(e); } catch (err) { e.dead = true; errorOnce(err); continue; } // a broken enemy is dropped
-    if (!e.dead && !p.dead && !offStage(e)) {
+    if (e.dead || offStage(e)) continue;
+    for (const p of players) {
+      if (p.dead) continue;
       const c = typeof type.contact === 'function' ? type.contact(e) : type.contact || 'hurt';
       if (c === 'block') {
         // solid enemies push you back (jump over them!) but touching them doesn't hurt.
@@ -403,7 +413,7 @@ function updateEnemies() {
           else p.x += pb.x + pb.w / 2 < tb.x + tb.w / 2 ? tb.x - (pb.x + pb.w) : tb.x + tb.w - pb.x;
           p.x = clamp(p.x, G.cam.x + 8, G.cam.x + W - 8); // a push never leaves the hero off screen
         }
-      } else if (c === 'hurt' && overlap(pbox(p), ebox(e))) hurtPlayer();
+      } else if (c === 'hurt' && overlap(pbox(p), ebox(e))) hurtPlayer(p);
     }
   }
   G.enemies = G.enemies.filter(e => !e.dead && !(e.x < G.cam.x - 120 && !ENEMY_TYPES[e.type].boss));
@@ -465,11 +475,11 @@ function updateBullet(b) {
 // A kind that is neither is dropped with a warning (it would be invisible but still hurt), one whose hook throws too.
 const EB_BUILTIN = new Set(['laser', 'orb', 'mg', 'shell', 'bomb', 'mup', 'mdown', 'wave']);
 function updateEnemyBullets() {
-  const pb = G.p.dead ? null : pbox(G.p);
-  for (const b of G.eb) try { updateEnemyBullet(b, pb); } catch (err) { b.life = 0; errorOnce(err); }
+  const targets = missionPlayers().filter(p => !p.dead).map(p => ({ p, box: pbox(p) }));
+  for (const b of G.eb) try { updateEnemyBullet(b, targets); } catch (err) { b.life = 0; errorOnce(err); }
   G.eb = G.eb.filter(b => b.life > 0);
 }
-function updateEnemyBullet(b, pb) {
+function updateEnemyBullet(b, targets) {
   if (b.life <= 0) return; // shot down or dropped since the last update
   const type = EB_TYPES[b.k];
   if (!type && !EB_BUILTIN.has(b.k)) { warnOnce('enemy projectile', b.k); b.life = 0; return; }
@@ -477,13 +487,15 @@ function updateEnemyBullet(b, pb) {
   b.x += b.vx; b.y += b.vy; if (b.g) b.vy += b.g; b.life--;
   if (b.k === 'wave' && G.t % 3 === 0) G.parts.push({ type: 'smoke', x: b.x, y: groundAt(b.x) - 3, vx: 0.5, vy: -0.4, life: 20, max: 20, size: 3 });
   if (b.k === 'mup' && b.y < -20) b.life = 0;
-  if (pb && b.life > 0) {
+  for (const { p, box: pb } of targets) {
+    if (b.life <= 0) break;
+    if (p.dead) continue;
     const hit = b.k === 'wave' ? overlap({ x: b.x - 6, y: groundAt(b.x) - 12, w: 12, h: 12 }, pb) : distToBox(b.x, b.y, pb) < (b.r != null ? b.r : type ? type.r : 3);
     if (hit) {
-      hurtPlayer();
+      hurtPlayer(p);
       if (type) { if (type.onHit) type.onHit(b); }
       else if (b.k === 'shell' || b.k === 'bomb' || b.k === 'mdown') boom(b.x, b.y, 0.6);
-      if (b.k !== 'wave') b.life = 0;
+      if (b.k !== 'wave' && !(G.p2 && b.k === 'l1wave')) b.life = 0;
     }
   }
   if (b.life > 0 && b.k !== 'wave') {
@@ -548,11 +560,11 @@ function freePow(o) {
 }
 
 function updatePows() {
-  const p = G.p;
+  const players = missionPlayers();
   for (const o of G.pows) {
     o.t++;
     if (o.state === 'tied') {
-      if (!p.dead && Math.abs(p.x - o.x) < 12 && Math.abs(p.y - o.y) < 20) freePow(o);
+      if (players.some(p => !p.dead && Math.abs(p.x - o.x) < 12 && Math.abs(p.y - o.y) < 20)) freePow(o);
     } else if (o.state === 'free') {
       if (o.t === 24) o.state = 'salute';
     } else if (o.state === 'salute') {
@@ -573,7 +585,7 @@ function dropItem(k, x, y, dir) {
 }
 
 function updateItems() {
-  const p = G.p;
+  const players = missionPlayers();
   for (const it of G.items) {
     it.t++;
     if (!it.onGround) {
@@ -583,7 +595,8 @@ function updateItems() {
       land(it, py);
       if (it.onGround) it.vx = 0;
     }
-    if (!p.dead && it.t > 10 && overlap(pbox(p), { x: it.x - 7, y: it.y - 14, w: 14, h: 14 })) {
+    const p = it.t > 10 && players.find(p => !p.dead && overlap(pbox(p), { x: it.x - 7, y: it.y - 14, w: 14, h: 14 }));
+    if (p) {
       Snd.pickup(); ITEMS[it.k].collect(it, p); it.gone = true;
     }
   }
@@ -660,13 +673,15 @@ function updateFx() {
 // Camera, locks, checkpoints
 // ============================================================
 function updateCamera() {
-  const p = G.p;
+  const players = missionPlayers();
   let maxCam = LV.end - W;
   const lk = G.locks.find(l => !l.done);
   if (lk) maxCam = Math.min(maxCam, lk.at);
-  const target = p.x - W * 0.42;
+  let center = G.p.x;
+  if (G.p2 && !G.p2.dead) center = G.p.dead ? G.p2.x : (G.p.x + G.p2.x) / 2;
+  const target = center - W * 0.42;
   if (target > G.cam.x) G.cam.x = Math.min(G.cam.x + Math.min(target - G.cam.x, 4), maxCam);
-  if (!p.dead) p.x = clamp(p.x, G.cam.x + 8, G.cam.x + W - 8);
+  for (const p of players) if (!p.dead) p.x = clamp(p.x, G.cam.x + 8, G.cam.x + W - 8);
 }
 
 // Camera locks: the screen stops scrolling at l.at until its waves are beaten
@@ -697,7 +712,7 @@ function updateLocks() {
 }
 
 function updatePlay() {
-  if (tap('pause')) { G.state = 'pause'; return; }
+  if (tap('pause')) { if (G.p2) CoopGame.clearInput(); G.state = 'pause'; return; }
   // A level can take over one play tick for a self-contained scene.
   // Pause above and music in update() still use the normal campaign controls.
   if (!G.intro && LV.updateScene && LV.updateScene()) { G.time++; return; }
@@ -705,11 +720,15 @@ function updatePlay() {
   if (!G.intro) G.time++;
   if (LV.beforePlayerUpdate) LV.beforePlayerUpdate();
   updatePlayer();
+  if (G.p2 && G.state === 'play') {
+    updatePlayer(G.p2, CoopGame.held, CoopGame.tapped);
+    CoopGame.finishStep();
+  }
   if (G.intro) prevIntroKeys = { ...G.introKeys }; // what the player has seen: a key set after this is a new tap
   updateCamera();
   updateLocks();
   for (let i = G.section + 1; i < LV.sections.length; i++) {
-    if (G.p.x >= LV.sections[i].x + 30) {
+    if (Math.max(G.p.x, G.p2 && !G.p2.dead ? G.p2.x : -Infinity) >= LV.sections[i].x + 30) {
       G.section = i; G.checkpoint = LV.sections[i].x;
       G.banner = { s: LV.sections[i].name, t: 200 };
     }
@@ -774,11 +793,12 @@ function update() {
       updatePlay();
       break;
     case 'pause':
-      if (tap('quit')) { saveBest(); Music.stop(); G.state = 'title'; G.fade = 1; } // the mission select opens on this mission
+      if (G.p2) CoopGame.clearInput();
+      if (!G.p2 && tap('quit')) { saveBest(); Music.stop(); G.state = 'title'; G.fade = 1; } // the mission select opens on this mission
       else if (tap('pause') || tap('ok')) G.state = 'play';
       break;
     case 'over':
-      G.overT--;
+      if (!G.p2 || G.overT > 560) G.overT--;
       updateFx();
       if (tap('ok') && G.overT < 570) continueGame();
       else if (G.overT <= 0) { G.state = 'title'; G.fade = 1; }
@@ -786,7 +806,8 @@ function update() {
     case 'win':
       fireworks(22);
       if (G.endT > 120 && tap('ok')) {
-        if (G.level + 1 < LEVELS.length) startMission(G.level + 1);
+        if (G.p2) CoopGame.start();
+        else if (G.level + 1 < LEVELS.length) startMission(G.level + 1);
         else if (LEVELS.length > 1) { G.state = 'allclear'; G.endT = 0; G.fw = []; G.fade = 1; Snd.win(); say('All missions complete!'); }
         else { G.state = 'title'; G.fade = 1; } // the only mission (so far): play again, as before Mission 2 existed
       }
@@ -840,13 +861,12 @@ function paintGlintPieces(e, paint, tint = glintTint(e)) {
   try { return paint(); } finally { GLINT = 0; }
 }
 
-function drawPlayer() {
-  const p = G.p;
+function drawPlayer(p = G.p, hero = G.hero) {
   if (p.ride) { RIDES[p.ride.type].draw(p, p.ride); return; }
   if (p.hidden) return; // out of sight, e.g. still inside the house during Mission 2's intro
   if (p.inv > 0 && !p.dead && Math.floor(p.inv / 3) % 2) return;
   const pose = p.dead ? 'jump' : p.crouch ? 'crouch' : !p.onGround ? 'jump' : p.vx ? 'run' : 'idle';
-  drawHero(HEROES[G.hero], p.x, p.y, p.facing, { pose, t: p.t, aim: p.aim, weapon: p.weapon, muzzle: p.muzzle, knife: p.knife, rot: p.dead ? p.rot : 0 });
+  drawHero(HEROES[hero], p.x, p.y, p.facing, { pose, t: p.t, aim: p.aim, weapon: p.weapon, muzzle: p.muzzle, knife: p.knife, rot: p.dead ? p.rot : 0 });
 }
 
 function drawGrenades() {

@@ -84,7 +84,7 @@ function drawDrone(e) {
   R(-7, -12, 2, 2, e.t % 30 < 15 ? EVIL : '#5a1a1a'); R(5, -12, 2, 2, e.t % 30 >= 15 ? EVIL : '#5a1a1a');
   // eye lens follows the player
   RO(-3, -11, 7, 5, '#22303c');
-  const look = clamp(Math.round((G.p.x - e.x) * e.facing / 20), -2, 2);
+  const look = clamp(Math.round((nearestPlayer(e.x).x - e.x) * e.facing / 20), -2, 2);
   R(look + 0, -10, 2, 3, EVIL); R(look + 0, -10, 1, 1, '#ffd0cc');
   // bomb bay + hanging bomb when ready
   RO(-3, -6, 6, 2, METDD);
@@ -132,7 +132,9 @@ function drawTank(e) {
     for (let i = 4 + (G.t >> 1) % 8; i < len; i += 8) { R(37 + i, -30, 6, 4, 'rgba(30,10,10,0.5)'); R(38 + i, -29, 4, 2, on ? '#ff3b30' : '#ffe066'); }
   }
   FLASH = false; ctx.restore();
-  if (mg || G.eb.some(b => b.k === 'mg' && (G.p.x - b.x) * b.vx > 0)) heroHint('DUCK!', false, '#ffe066', e.y - 28);
+  for (const p of missionPlayers()) {
+    if (mg || G.eb.some(b => b.k === 'mg' && (p.x - b.x) * b.vx > 0)) heroHint(p, 'DUCK!', false, '#ffe066', e.y - 28);
+  }
 }
 
 function drawCrab(e) {
@@ -183,7 +185,7 @@ function drawCrab(e) {
   // eyes on stalks, looking at the player, blinking now and then
   RO(-34, -94, 3, 18, STL); RO(-20, -98, 3, 22, STL); R(-34, -86, 3, 1, STD); R(-20, -88, 3, 1, STD);
   const eyeC = ph2 ? '#ff3b30' : '#ffe066', blink = e.t % 180 < 6;
-  const look = clamp(Math.round((G.p.x - e.x) / 60), -3, 0);
+  const look = clamp(Math.round((nearestPlayer(e.x).x - e.x) / 60), -3, 0);
   for (const [ex, ey] of [[-39, -103], [-25, -107]]) {
     RO(ex, ey, 12, 10, blink ? C2 : '#ffffff');
     if (!blink) { R(ex + 1, ey + 1, 10, 8, eyeC); R(ex + 4 + look, ey + 2, 4, 6, OUT); R(ex + 4 + look, ey + 2, 1, 2, '#ffffff'); }
@@ -291,7 +293,7 @@ const RING_R = '#ff3b30', RING_Y = '#ffe066';
 
 // One at a time: gateT = G.t before which no soldier, drone or tank starts a warning (and none while the hero is down)
 let gateT = 0;
-const gateOpen = () => G.t >= gateT && !G.p.dead;
+const gateOpen = () => G.t >= gateT && (!G.p.dead || (G.p2 && !G.p2.dead));
 const gate = n => { gateT = G.t + n; };
 
 // A landing ring: a red / yellow ellipse blinking on the ground at (x, gy), rx wide (= the danger), a '!' above it.
@@ -317,8 +319,7 @@ function hintArrow(x, y, up, col) {
 }
 // What to do, over the hero's head: JUMP! (arrow up) or DUCK! (arrow down). lineY: only when the hero's body
 // crosses that height (a machine gun burst flying over a platform hero's feet needs no hint)
-function heroHint(s, up, col, lineY) {
-  const p = G.p;
+function heroHint(p, s, up, col, lineY) {
   if (!p || p.dead || p.ride) return;
   if (lineY != null && (p.y < lineY - 2 || p.y - 34 > lineY)) return;
   if (Math.floor(G.t / 6) % 3 === 0) return;
@@ -327,9 +328,8 @@ function heroHint(s, up, col, lineY) {
 }
 // A bomb, shell or missile going off at (x, y): it hurts a hero whose body is within d px (the ring is d + 2 wide)
 function impact(x, y, d, size) {
-  const p = G.p;
   boom(x, y - 4, size);
-  if (!p.dead && distToBox(x, y - 4, pbox(p)) < d) hurtPlayer();
+  for (const p of missionPlayers()) if (!p.dead && distToBox(x, y - 4, pbox(p)) < d) hurtPlayer(p);
 }
 // A heart from a robot (the tank and the crab crack open, a rescue heart) pops out and flies to the hero by itself,
 // so it is never left behind a wreck, under the crab or up on a platform. It is an ordinary heart item with
@@ -337,11 +337,15 @@ function impact(x, y, d, size) {
 function throwHeart(x, y) {
   G.items.push({ k: 'heart', x, y, vx: 0, vy: -2.5, onGround: false, t: 0, home: true, dropT: 999 }); // dropT: through platforms
 }
+function heartTarget(x) {
+  if (G.p2 && !G.p.dead && !G.p2.dead && G.p.hearts !== G.p2.hearts) return G.p.hearts < G.p2.hearts ? G.p : G.p2;
+  return nearestPlayer(x);
+}
 function flyHearts() {
-  const p = G.p;
-  if (p.dead) return;
   for (const it of G.items) {
     if (!it.home || it.t < 16) continue;
+    const p = heartTarget(it.x);
+    if (p.dead) continue;
     const dx = p.x - it.x, dy = p.y - 7 - it.y, d = Math.hypot(dx, dy) || 1, v = Math.min(3.2, 0.8 + (it.t - 16) * 0.08);
     it.vx = dx / d * v; it.vy = dy / d * v - 0.2; it.onGround = false; // (the engine adds the 0.2 back)
   }
@@ -350,7 +354,7 @@ function flyHearts() {
 // (once per area; a continue starts afresh)
 let rescueSec = -1;
 function rescueHeart(x, y) {
-  const p = G.p;
+  const p = heartTarget(x);
   if (p.dead || p.hearts !== 1 || rescueSec === G.section) return;
   rescueSec = G.section; throwHeart(x, y);
 }
@@ -365,7 +369,7 @@ function surfaceBelow(x, y) {
 // Enemy behaviour
 // ============================================================
 function updSoldier(e) {
-  const p = G.p, dx = p.x - e.x, adx = Math.abs(dx);
+  const p = nearestPlayer(e.x), dx = p.x - e.x, adx = Math.abs(dx);
   const vis = e.x > G.cam.x + 16 && e.x < G.cam.x + W - 16; // far enough in for its flash to be seen
   e.moving = false;
   if (e.state === 'walk') {
@@ -399,7 +403,7 @@ function updSoldier(e) {
 }
 
 function updDrone(e) {
-  const p = G.p;
+  const p = nearestPlayer(e.x);
   if (e.bomb && (e.bomb.life <= 0 || !e.bomb.hold)) e.bomb = null; // dropped, or gone
   if (e.t % 160 === 1) e.offX = rand(-50, 50);
   if (!e.bomb) { // it hangs still while its bomb's ring blinks
@@ -424,7 +428,7 @@ function shellLanding(x, y, vx, vy, g) {
 }
 
 function updTank(e) {
-  const p = G.p;
+  const p = nearestPlayer(e.x);
   e.y = groundAt(e.x);
   if (e.recoil > 0) e.recoil -= 0.5;
   if (!e.gift && e.hp <= e.max / 2) { // half way: a plate flies off and a heart with it (and another one when it blows up)
@@ -471,8 +475,8 @@ function updTank(e) {
 function crabToIdle(e, ph2) { e.state = 'idle'; e.st = (ph2 ? CRAB_REST2 : CRAB_REST) + (e.mercy ? CRAB_MERCY : 0); e.mercy = false; e.tx = null; }
 
 function updCrab(e) {
-  const p = G.p, L = G.cam.x, ph2 = e.hp < e.max / 2;
-  if (e.state !== 'dying' && !p.dead && p.x > e.x - 112) p.x = e.x - 112; // stay in front of the crab's claws
+  const players = missionPlayers(), p = nearestPlayer(e.x), L = G.cam.x, ph2 = e.hp < e.max / 2;
+  for (const hero of players) if (e.state !== 'dying' && !hero.dead && hero.x > e.x - 112) hero.x = e.x - 112;
   // a piece of armour breaks off at every fifth of its health (4 times): a heart flies out to the hero
   if (e.state !== 'dying' && e.gift < 4 && e.hp <= e.max * (4 - e.gift) / 5) {
     e.gift++;
@@ -483,7 +487,7 @@ function updCrab(e) {
   }
   if (ph2 && e.state !== 'dying' && e.t % 40 === 0) sparks(e.x + rand(-40, 30), e.y + e.oy - rand(40, 70), 6);
   if (ph2 && e.state !== 'dying' && e.t % 12 === 0) G.parts.push({ type: 'smoke', x: e.x + rand(-40, 30), y: e.y + e.oy - 66, vx: rand(-0.3, 0.3), vy: -0.8, life: 50, max: 50, size: 5 });
-  if (e.state !== 'idle' && (p.inv > 0 || p.dead)) e.mercy = true; // this attack hit: a longer rest after it
+  if (e.state !== 'idle' && players.some(hero => hero.inv > 0 || hero.dead && hero.dead < 110)) e.mercy = true;
   switch (e.state) {
     case 'intro':
       e.x -= 0.9; e.walk++;
@@ -676,26 +680,26 @@ EB_TYPES.l1aim = {
 };
 
 // the stomp's shockwave: it waits under the crab (b.wait) until the crab lands, then rolls left; jump it.
-// Over the hero (b.hint): an arrow first (1), JUMP! (2) from JUMP_LEAD frames before the wave is past him, counting
-// with the way he is walking (toward it: sooner)
+// Each hero sees an arrow, then JUMP! as the wave reaches them. Walking toward it brings the warning forward.
 EB_TYPES.l1wave = {
   r: 5, // hurts feet lower than 8 px over the ground (the crest is drawn 16 px tall)
   update(b) {
-    const e = b.e, p = G.p;
+    const e = b.e;
     if (b.wait) { if (!e || e.dead || e.state !== 'stomp') { b.life = 0; return; } b.x = e.x - WAVE_X; b.y = -80; b.life = 400; }
     else {
       b.y = groundAt(b.x + b.vx) - 3;
       if (G.t % 3 === 0) G.parts.push({ type: 'smoke', x: b.x, y: b.y, vx: 0.5, vy: -0.4, life: 20, max: 20, size: 3 });
     }
-    // frames until it is past the hero: the wait for the landing, then the gap closing at the wave's speed plus his
-    const wait = b.wait ? Math.max(0, 60 - e.st) : 0, pv = p.dead ? 0 : clamp(p.vx, -1.7, 1.7);
-    const left = b.x - (p.x - 11) - pv * wait;
-    b.hint = p.dead || left <= 0 ? 0 : wait + left / (WAVE_V + pv) <= JUMP_LEAD ? 2 : 1;
   },
   draw(b) {
-    const p = G.p, x = Math.round(b.x), gy = Math.round(groundAt(b.x));
-    if (b.hint === 2) heroHint('JUMP!', true, G.t % 6 < 3 ? '#ffe066' : '#ffffff');
-    else if (b.hint === 1 && Math.floor(G.t / 8) % 2) hintArrow(Math.round(p.x), Math.round(p.y) - (p.crouch ? 26 : 34) - 9, true, '#ffe066');
+    const x = Math.round(b.x), gy = Math.round(groundAt(b.x));
+    const wait = b.wait && b.e ? Math.max(0, 60 - b.e.st) : 0;
+    for (const p of missionPlayers()) {
+      const pv = clamp(p.vx, -1.7, 1.7), left = b.x - (p.x - 11) - pv * wait;
+      if (p.dead || left <= 0) continue;
+      if (wait + left / (WAVE_V + pv) <= JUMP_LEAD) heroHint(p, 'JUMP!', true, G.t % 6 < 3 ? '#ffe066' : '#ffffff');
+      else if (Math.floor(G.t / 8) % 2) hintArrow(Math.round(p.x), Math.round(p.y) - (p.crouch ? 26 : 34) - 9, true, '#ffe066');
+    }
     if (b.wait) return;
     const k = G.t % 6 < 3;
     ctx.fillStyle = 'rgba(255,214,90,0.3)'; ctx.beginPath(); ctx.ellipse(x, gy, 16, 18, 0, Math.PI, 0); ctx.fill();
@@ -762,7 +766,7 @@ ENEMY_TYPES.crab = {
     addScore(5000, cx, b.y);
     // nothing hurts the hero from here on (same win time), and one falling on the last life comes back and wins
     G.winT = 360;
-    if (G.p.dead && G.lives <= 1) G.lives = 2;
+    if (!G.p2 && G.p.dead && G.lives <= 1) G.lives = 2;
     return 'dying';
   }
 };

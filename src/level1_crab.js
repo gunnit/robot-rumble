@@ -586,7 +586,7 @@ function drawCrab(e) {
     // (it squints along the cannon while it aims, glances up after its missiles and down at the floor in the stomp)
     const bt = e.t % 180, squint = e.state === 'spread' && !ph2 ? 2 : 0;
     const lid = dying ? 0 : bt < 2 ? 4 : bt < 5 ? 8 : bt < 7 ? 4 : squint;
-    const look = clamp(Math.round((G.p.x - e.x) / 60), -3, 0);
+    const look = clamp(Math.round((nearestPlayer(e.x).x - e.x) / 60), -3, 0);
     const up = e.state === 'missile' && e.st > 15 && e.st < 75 ? -1 : e.state === 'stomp' && oy < -8 ? 1 : 0;
     drawEye(e, A, -39, -103 + Math.round(Math.sin(wk * 2) * 0.7), 0, ph2, look, up, lid);
     drawEye(e, A, -25, -107 + Math.round(Math.sin(wk * 2 + 2.2) * 0.7), 1, ph2, look, up, lid);

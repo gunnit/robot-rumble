@@ -32,6 +32,7 @@ function frame(now) {
     booting = false;
     boot.t1 = Math.round(now); window.bootInfo = boot; // dev: when the loading bar started / ended (ms) and its frames
   }
+  if (window.OnlinePlay?.beforeFrame(now)) { last = now; acc = 0; return; }
   acc += Math.min(now - last, 100);
   last = now;
   // An error doesn't stop the game (errorOnce logs it once): a failed update still counts as a step, so the game
@@ -42,6 +43,7 @@ function frame(now) {
     for (const k in pressed) delete pressed[k];
   }
   try { draw(); } catch (err) { errorOnce(err); resetCanvas(); }
+  window.OnlinePlay?.afterFrame(now);
   // Mission 4's painted scenery bakes in idle time on the menus (a few ms per frame), so starting it never pauses
   if ((G.state === 'title' || G.state === 'missions' || G.state === 'select') && typeof L4ART !== 'undefined' && L4ART.left && L4ART.left() > 0) {
     try { L4ART.pump(5); } catch (err) { errorOnce(err); }
