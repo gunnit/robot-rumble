@@ -1562,7 +1562,7 @@ const SPAN = { ceiling: 1, fence: 1, pergola: 1, corn: 1, backrow: 1, wall: 1 };
 // ============================================================
 let builtFor = null, strips = new Map(), fr = rng(1);
 const fx = [];
-let lastPVY = 0, lastGround = true;
+const lastPVY = [0, 0], lastGround = [true, true];
 const waders = new WeakMap();
 const frr = (a, b) => a + fr() * (b - a);
 
@@ -1585,7 +1585,7 @@ L2.worldLoad = function (cp) {
   }
   fx.length = 0;
   fr = rng(0x5eed + Math.round(cp || 0));
-  lastPVY = 0; lastGround = true;
+  lastPVY.fill(0); lastGround.fill(true);
 };
 
 // ============================================================
@@ -1618,12 +1618,13 @@ function wade(o, key, n) {
 }
 
 L2.worldUpdate = function () {
-  const p = G.p, w = weather();
-  if (p && !p.dead) {
+  const w = weather();
+  for (const [i, p] of missionPlayers().entries()) {
+    if (!p || p.dead) continue;
     const inW = p.x > 1982 && p.x < 2158;
-    if (inW && p.onGround && !lastGround && lastPVY > 1.5) { splash(p.x, 10, true); Snd.noise(0.18, 0.08, 1800); }
-    wade(p, p, 0);
-    lastGround = p.onGround; lastPVY = p.vy;
+    if (inW && p.onGround && !lastGround[i] && lastPVY[i] > 1.5) { splash(p.x, 10, true); Snd.noise(0.18, 0.08, 1800); }
+    wade(p, p, i);
+    lastGround[i] = p.onGround; lastPVY[i] = p.vy;
   }
   let n = 1;
   for (const e of G.enemies) if (e.active && !e.dead && e.x > 1960 && e.x < 2180) wade(e, e, n++);

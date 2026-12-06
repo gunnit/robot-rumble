@@ -492,7 +492,7 @@ function cageBack(K) {
   for (let i = 0; i <= n; i++) R(x0 + Math.round((i + 0.5) * K.cw / (n + 1)), top + 4, 1, K.ch - 8, METD);
   ctx.globalAlpha = 1;
 }
-function cageFront(K, o, near, rattle) {
+function cageFront(K, o, near, rattle, p) {
   const x0 = -(K.cw >> 1), x1 = x0 + K.cw, top = -K.ch + rattle, bh = K.ch - 6 - rattle, n = Math.max(2, Math.round(K.cw / 8) - 1);
   // bars: a dark edge and a lit edge, so the animal shows between them
   for (let i = 1; i <= n; i++) { const x = x0 + Math.round(i * K.cw / (n + 1)) - 1; R(x, top + 3, 1, bh, OUT); R(x + 1, top + 3, 1, bh, METL); R(x + 1, top + bh, 1, 3, MET); }
@@ -506,7 +506,7 @@ function cageFront(K, o, near, rattle) {
   for (let r = 0; r < 3; r++) for (let x = x0 - 1 + ((r + 4) & 3); x < x1 + 1; x += 4) R(x, -3 + r, Math.min(2, x1 + 1 - x), 1, '#f1c40f');
   R(x0 - 1, -4, K.cw + 2, 1, '#6a737e');
   // the robot lock-eye on top: blinks, faster with the hero close, and watches him
-  const look = G.p ? clamp(Math.round((G.p.x - o.x) / 40), -1, 1) : 0, rate = near ? 8 : 24, on = Math.floor((o.t + o.id * 7) / rate) % 2 === 0;
+  const look = p ? clamp(Math.round((p.x - o.x) / 40), -1, 1) : 0, rate = near ? 8 : 24, on = Math.floor((o.t + o.id * 7) / rate) % 2 === 0;
   blob([[-4, top - 4, 8, 4], [-3, top - 5, 6, 1]], METD); R(-3, top - 4, 6, 1, METL); R(-4, top - 1, 8, 1, METDD);
   RO(-2, top - 3, 4, 2, '#2a0c0c'); R(-1 + look, top - 3, 2, 2, on ? EVIL : '#7a1f1f'); if (on) R(-1 + look, top - 3, 1, 1, '#ffd0cc');
   R(0, top - 8, 1, 3, METDD); R(0, top - 9, 1, 1, on ? EVIL : '#5a1a1a');
@@ -532,7 +532,7 @@ function beast(K, fr, f, dx, dy, rot, headOnly) {
 }
 
 function drawTied(K, o) {
-  const p = G.p, t = o.t + o.id * 37, near = !!p && !p.dead && Math.abs(p.x - o.x) < 150;
+  const p = nearestPlayer(o.x), t = o.t + o.id * 37, near = !!p && !p.dead && Math.abs(p.x - o.x) < 150;
   let face = -1, fr = 'stand', dx = 0, dy = 0, rattle = 0, peek = near;
   if (near) {
     // excited: watches the hero and hops, the cage rattles when it lands
@@ -551,7 +551,7 @@ function drawTied(K, o) {
   }
   cageBack(K);
   beast(K, fr, face, dx, -4 + dy, 0);
-  cageFront(K, o, near, rattle);
+  cageFront(K, o, near, rattle, p);
   if (peek && face < 0) {
     ctx.save(); ctx.beginPath(); ctx.rect(-(K.cw >> 1) - 8, -K.ch + 3 + rattle, K.cw + 16, K.ch); ctx.clip();
     beast(K, fr, face, dx, -4 + dy, 0, true);
@@ -678,7 +678,9 @@ for (const k of Object.keys(KINDS)) {
 // an animal's item thrown to where the hero will be when it lands (38 frames on), never off screen; a hero further
 // away than that throw reaches (across a locked screen, up on a boulder) gets a higher, longer lob, up to 80 frames
 function toss(it) {
-  const p = G.p, v = p.ride ? p.ride.vx : p.vx, at = T => clamp(p.x + v * T, G.cam.x + 24, G.cam.x + W - 24);
+  let p = nearestPlayer(it.x);
+  if (it.k === 'heart' && G.p2 && !G.p.dead && !G.p2.dead && G.p.hearts !== G.p2.hearts) p = G.p.hearts < G.p2.hearts ? G.p : G.p2;
+  const v = p.ride ? p.ride.vx : p.vx, at = T => clamp(p.x + v * T, G.cam.x + 24, G.cam.x + W - 24);
   const T = clamp(Math.ceil(Math.abs(at(38) - it.x) / 4), 38, 80);
   it.tossed = true; it.vy = -3.4 * T / 38; it.vx = clamp((at(T) - it.x) / T, -4, 4);
 }
@@ -748,6 +750,10 @@ function makeIntro() {
     start() {
       t = 0; skipped = false;
       G.introDoor = 0; G.introKeys = {}; G.p.hidden = true; G.p.facing = 1;
+      if (G.p2) {
+        G.p2.hidden = true; G.p2.x = G.p.x; G.p2.y = G.p.y; G.p2.facing = 1;
+        G.p.nameUntil = G.p2.nameUntil = 0;
+      }
     },
     update() {
       t++;
@@ -757,12 +763,14 @@ function makeIntro() {
         skipped = true; t = IT.go;
         p.hidden = false; G.introDoor = 0;
         if (p.x < 180) { p.x = 190; p.y = groundAt(p.x); }
+        if (G.p2) { G.p2.hidden = false; G.p2.x = p.x - 26; G.p2.y = groundAt(G.p2.x); }
       }
       // sound and story beats
       if (at(14)) chirp(0);
       if (at(32)) chirp(0.05);
       if (at(IT.door)) creak();
       if (at(IT.show)) p.hidden = false;
+      if (G.p2 && at(IT.walk + 16)) G.p2.hidden = false;
       if (at(IT.close + IT.closeLen)) { thud(); dust(120, 176, 3); }
       if (at(IT.eagles + 4)) screech(0);
       if (at(IT.eagles + 22)) screech(0.02);
@@ -782,6 +790,7 @@ function makeIntro() {
       };
       if (t < IT.end) return false;
       p.hidden = false; G.introDoor = 0; G.introKeys = {};
+      if (G.p2) { G.p2.hidden = false; p.nameUntil = G.p2.nameUntil = G.t + 150; }
       return true;
     },
     draw() {
@@ -841,7 +850,7 @@ function makeIntro() {
         const sa = skipped ? 0 : Math.min(1, (t - 134) / 12, (IT.go - t) / 8);
         if (sa > 0) {
           ctx.globalAlpha = sa;
-          text('ENTER: SKIP', W - 8, H - bh + 13, '#9aa3c0', 1, 'right', null);
+          text(G.p2 ? 'INES: ENTER TO SKIP' : 'ENTER: SKIP', W - 8, H - bh + 13, '#9aa3c0', 1, 'right', null);
           ctx.globalAlpha = 1;
         }
       }

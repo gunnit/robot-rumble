@@ -64,7 +64,7 @@
 <canvas id="game" width="480" height="270" aria-label="Robot Rumble game"></canvas>
 <canvas id="online-remote" width="480" height="270" hidden aria-label="Mathias's shared game view"></canvas>
 <button id="online-open" type="button" hidden>2 players online</button>
-<div id="online-loading" role="status" hidden>Joining Ines in the jungle…</div>
+<div id="online-loading" role="status" hidden>Joining Ines…</div>
 <div id="online-bar" hidden>
   <span id="online-identity"></span>
   <span id="online-guide" hidden>Arrows to move · Z jump · X shoot · C grenade</span>
@@ -74,8 +74,8 @@
 <dialog id="online-lobby" aria-labelledby="online-title">
   <header>
     <canvas id="online-art" width="480" height="122" aria-hidden="true"></canvas>
-    <span>MISSION 01 &nbsp;/&nbsp; ONLINE CO-OP</span>
-    <h1 id="online-title">Robot Jungle</h1>
+    <span>MISSIONS 01–02 &nbsp;/&nbsp; ONLINE CO-OP</span>
+    <h1 id="online-title">Robot Rumble</h1>
     <button type="button" id="online-close" aria-label="Back to title">&times;</button>
   </header>
   <div class="room-body">
@@ -763,7 +763,7 @@ function powKind(k = 'human') {
 function loadLevel(cp) {
   G.cam.x = cp;
   G.p = newPlayer(cp === 0 && LV.heroStart != null ? LV.heroStart : cp + 60);
-  G.p2 = CoopGame.active && LV === LEVELS[0] ? newPlayer(G.p.x + 27) : null;
+  G.p2 = CoopGame.active && (LV === LEVELS[0] || LV === LEVELS[1]) ? newPlayer(G.p.x + 27) : null;
   if (G.p2) {
     CoopGame.clearInput();
     G.p.nameUntil = G.p2.nameUntil = G.t + 150;
@@ -1003,7 +1003,7 @@ function updatePlayer(p = G.p, control = ctl, controlTap = ctlTap) {
   }
   p.t++;
   if (p.inv > 0) p.inv--;
-  if (p.ride) { RIDES[p.ride.type].update(p, p.ride); return; }
+  if (p.ride) { RIDES[p.ride.type].update(p, p.ride, control, controlTap); return; }
   const L = control('left'), Rt = control('right'), U = control('up'), D = control('down');
   const mv = L && !Rt ? -1 : Rt && !L ? 1 : 0;
   if (mv) p.facing = mv;
@@ -1173,7 +1173,7 @@ function updateEnemyBullet(b, targets) {
       hurtPlayer(p);
       if (type) { if (type.onHit) type.onHit(b); }
       else if (b.k === 'shell' || b.k === 'bomb' || b.k === 'mdown') boom(b.x, b.y, 0.6);
-      if (b.k !== 'wave' && !(G.p2 && b.k === 'l1wave')) b.life = 0;
+      if (b.k !== 'wave' && !(G.p2 && (b.k === 'l1wave' || b.k === 'mbwave'))) b.life = 0;
     }
   }
   if (b.life > 0 && b.k !== 'wave') {
@@ -1399,7 +1399,8 @@ function updatePlay() {
   if (LV.beforePlayerUpdate) LV.beforePlayerUpdate();
   updatePlayer();
   if (G.p2 && G.state === 'play') {
-    updatePlayer(G.p2, CoopGame.held, CoopGame.tapped);
+    if (!G.intro) updatePlayer(G.p2, CoopGame.held, CoopGame.tapped);
+    else if (!G.p2.hidden) updatePlayer(G.p2);
     CoopGame.finishStep();
   }
   if (G.intro) prevIntroKeys = { ...G.introKeys }; // what the player has seen: a key set after this is a new tap
@@ -1484,8 +1485,8 @@ function update() {
       break;
     case 'win':
       fireworks(22);
-      if (G.endT > 120 && tap('ok')) {
-        if (G.p2) CoopGame.start();
+      if (G.endT > 120 && (G.p2 ? pressed.Enter : tap('ok'))) {
+        if (G.p2) CoopGame.finishMission();
         else if (G.level + 1 < LEVELS.length) startMission(G.level + 1);
         else if (LEVELS.length > 1) { G.state = 'allclear'; G.endT = 0; G.fw = []; G.fade = 1; Snd.win(); say('All missions complete!'); }
         else { G.state = 'title'; G.fade = 1; } // the only mission (so far): play again, as before Mission 2 existed
@@ -1541,7 +1542,7 @@ function paintGlintPieces(e, paint, tint = glintTint(e)) {
 }
 
 function drawPlayer(p = G.p, hero = G.hero) {
-  if (p.ride) { RIDES[p.ride.type].draw(p, p.ride); return; }
+  if (p.ride) { RIDES[p.ride.type].draw(p, p.ride, hero); return; }
   if (p.hidden) return; // out of sight, e.g. still inside the house during Mission 2's intro
   if (p.inv > 0 && !p.dead && Math.floor(p.inv / 3) % 2) return;
   const pose = p.dead ? 'jump' : p.crouch ? 'crouch' : !p.onGround ? 'jump' : p.vx ? 'run' : 'idle';
@@ -1631,7 +1632,7 @@ function drawFx() {
 <script>
 // ---- src/coop-game.js ----
 'use strict';
-// The host runs one copy of Robot Jungle. Guest input uses the same actions as the host's keyboard.
+// Both missions run on the host. Advancing rebuilds the level while keeping the room and both controllers.
 const CoopGame = (() => {
   const bits = { left: 1, right: 2, up: 4, down: 8, jump: 16, fire: 32, bomb: 64 };
   const rescueTicks = 60;
@@ -1656,6 +1657,13 @@ const CoopGame = (() => {
     G.level = 0; LV = LEVELS[0]; G.hero = 0; G.score = 0;
     beginMission(0, false);
   }
+  function hasNextMission() { return G.level === 0 && !!LEVELS[1]; }
+  function finishMission() {
+    if (!hasNextMission()) { start(); return; }
+    // The solo campaign wraps startMission in a briefing. The team goes straight to the house.
+    G.level = 1; LV = LEVELS[1];
+    beginMission(0, true);
+  }
   function stop() {
     if (!active) return;
     clearInput(); active = false; G.p2 = null;
@@ -1664,9 +1672,9 @@ const CoopGame = (() => {
   return {
     get active() { return active; },
     get rescueProgress() { return helping / rescueTicks; },
-    start, stop, clearInput, updateRescue,
+    start, stop, clearInput, updateRescue, hasNextMission, finishMission,
     setInput(heldMask, tapMask) {
-      if (!active || G.state !== 'play') { clearInput(); return; }
+      if (!active || G.state !== 'play' || G.intro) { clearInput(); return; }
       down = heldMask & 127; edges |= tapMask & 127;
     },
     held: action => !!(down & bits[action]),
@@ -9664,9 +9672,8 @@ function pelletDraw(b) {
 }
 // red shell with a brass base, flipping out of the gun when the pump goes back
 const SHELL = pixSprite([[0, 0, 3, 2, 'R'], [0, 0, 3, 1, 'e'], [3, 0, 1, 2, 'P']]);
-function ejectShell() {
-  const p = G.p;
-  if (!p || p.dead || p.ride) return;
+function ejectShell(p) {
+  if ((p !== G.p && p !== G.p2) || p.dead || p.ride) return;
   // it drops out under the receiver and tumbles away from the hero's face (forward when aiming up)
   const up = p.aim === 'up', [x, y] = up ? worldPt(p, 10, -30) : p.aim === 'down' ? worldPt(p, -1, -8) : worldPt(p, 6, -17);
   G.parts.push({ type: 'sprite', s: SHELL, x, y, vx: p.facing * (up ? rand(0.6, 1.2) : -rand(0.9, 1.5)), vy: -(up ? rand(1.5, 2.2) : rand(0.6, 1.1)), g: 0.2, rot: 0, vr: -p.facing * rand(0.25, 0.4), life: 55, max: 55 });
@@ -9698,7 +9705,7 @@ WEAPONS.shotgun = {
     });
     G.shake = Math.max(G.shake, 1.4);
     pumpT = G.t;
-    later(7, ejectShell);
+    later(7, () => ejectShell(p));
     Snd.noise(0.32, 0.27, 1300); Snd.tone('sine', 160, 45, 0.28, 0.25); Snd.tone('square', 110, 55, 0.1, 0.06);
     Snd.noise(0.04, 0.12, 4500, 0.2); Snd.tone('square', 1100, 700, 0.03, 0.05, 0.2);
   },
@@ -10377,26 +10384,27 @@ const plateOn = (n, i) => KEEP.indexOf(i) < n;
 
 // st: { f, sus, wa, fa, gi, recoil, plates, wt, muzzle, cflash, puff, beacon, flagK, fire }
 function compose(st) {
+  // Signal damage on two small lamps, keeping the body in its normal colours.
   const wt = st.wt, y = Math.round(st.sus);
   bc.clearRect(0, 0, CW, CH); fc.clearRect(0, 0, CW, CH);
   // behind the hero: canopy post and roof, seat back, antenna and flag, the turret with its cannon, the beacon
-  put(bc, BACK, 0, y, wt);
-  put(bc, FLAG[st.f > 0 ? 0 : 1][st.flagK & 3], 0, y, wt);
-  put(bc, CANNON, -st.recoil, y, wt);
-  put(bc, TURRET, 0, y, wt);
+  put(bc, BACK, 0, y);
+  put(bc, FLAG[st.f > 0 ? 0 : 1][st.flagK & 3], 0, y);
+  put(bc, CANNON, -st.recoil, y);
+  put(bc, TURRET, 0, y);
   put(bc, BEACON[st.beacon ? 1 : 0], 0, y, wt);
   if (st.beacon && !wt) put(bc, GLOW, 0, y, false);
   if (st.cflash) put(bc, CFLASH, MUZ[0] - st.recoil + 1, MUZ[1] + y, false);
   // in front of the hero: body and plates, wheels, mudguard, steering wheel, exhaust cap, the nose gun
-  put(fc, BODY, 0, y, wt);
-  for (let i = 0; i < 3; i++) { if (plateOn(st.plates, i)) put(fc, PLATES[i], 0, y, wt); else holes(i, y); }
-  put(fc, REAR[Math.floor(mod(st.wa, Math.PI / 3) / (Math.PI / 36)) % 12], REAR_AT[0], REAR_AT[1] + st.wy, wt);
-  put(fc, FRONT[Math.floor(mod(st.fa, Math.PI / 4) / (Math.PI / 24)) % 6], FRONT_AT[0], FRONT_AT[1] + st.wy, wt);
-  put(fc, FENDER, 0, y, wt);
-  if (plateOn(st.plates, 3)) put(fc, PLATES[3], 0, y, wt); else holes(3, y);
-  put(fc, STEER, 0, y, wt);
-  put(fc, CAP[st.puff ? 1 : 0], 0, y, wt);
-  put(fc, MG[st.gi], MG_AT[0], MG_AT[1] + y, wt);
+  put(fc, BODY, 0, y);
+  for (let i = 0; i < 3; i++) { if (plateOn(st.plates, i)) put(fc, PLATES[i], 0, y); else holes(i, y); }
+  put(fc, REAR[Math.floor(mod(st.wa, Math.PI / 3) / (Math.PI / 36)) % 12], REAR_AT[0], REAR_AT[1] + st.wy);
+  put(fc, FRONT[Math.floor(mod(st.fa, Math.PI / 4) / (Math.PI / 24)) % 6], FRONT_AT[0], FRONT_AT[1] + st.wy);
+  put(fc, FENDER, 0, y);
+  if (plateOn(st.plates, 3)) put(fc, PLATES[3], 0, y); else holes(3, y);
+  put(fc, STEER, 0, y);
+  put(fc, CAP[st.puff ? 1 : 0], 0, y);
+  put(fc, MG[st.gi], MG_AT[0], MG_AT[1] + y);
   put(fc, BALL, MG_AT[0], MG_AT[1] + y, wt);
   if (st.muzzle) { const a = st.gi * GSTEP; put(fc, MFLASH[st.gi], MG_AT[0] + Math.cos(a) * (MG_LEN + 1), MG_AT[1] + y - Math.sin(a) * (MG_LEN + 1), false); }
   if (st.fire) put(fc, FLAME[(G.t >> 2) & 1], 6, -27 + y, false);
@@ -10428,18 +10436,18 @@ function line(x, f) {
 const tilt = rot => Math.abs(rot) < 0.045 ? 0 : Math.round(rot / 0.035) * 0.035;
 
 // The hero in the seat, hands on the steering wheel (the hero's own gun is clipped away)
-function seatHero(p, v, sus) {
+function seatHero(p, v, sus, hero) {
   const s = world(v, -7, -13 + sus);
   ctx.save();
   ctx.translate(Math.round(s.x), Math.round(s.y)); ctx.scale(v.f, 1);
   ctx.beginPath(); ctx.rect(-30, -60, 60, 39); ctx.rect(-30, -21, 37, 30); ctx.clip();
-  drawHero(HEROES[G.hero], 0, 0, 1, { pose: 'idle', t: p.t, aim: 'fwd', weapon: 'pistol', muzzle: 0 });
+  drawHero(HEROES[hero], 0, 0, 1, { pose: 'idle', t: p.t, aim: 'fwd', weapon: 'pistol', muzzle: 0 });
   ctx.restore();
 }
 // Boarding: the hero hops from where they stood into the seat (k 0 -> 1)
-function hopHero(p, r, v, k) {
+function hopHero(p, r, v, k, hero) {
   const s = world(v, -7, -13 + r.sus), x0 = p.x + r.hopX, y0 = p.y + r.hopY;
-  drawHero(HEROES[G.hero], x0 + (s.x - x0) * k, y0 + (s.y - y0) * k - Math.sin(k * Math.PI) * 7, p.facing, { pose: 'jump', t: p.t, aim: 'fwd', weapon: p.weapon, muzzle: 0 });
+  drawHero(HEROES[hero], x0 + (s.x - x0) * k, y0 + (s.y - y0) * k - Math.sin(k * Math.PI) * 7, p.facing, { pose: 'jump', t: p.t, aim: 'fwd', weapon: p.weapon, muzzle: 0 });
 }
 
 // Wading through the stream: water over the wheels, ripples
@@ -10572,7 +10580,7 @@ function splash(x, n, dir) {
 // ============================================================
 // Driving (RIDES.tractor.update): ←/→ throttle and brake, Z hop, X nose gun (↑ swings it up), C cannon, ↓+Z out
 // ============================================================
-function rideUpdate(p, r) {
+function rideUpdate(p, r, control = ctl, controlTap = ctlTap) {
   const moving = Math.abs(r.vx) > 0.6;
   tick(r, moving);
   p.crouch = false; p.onPlat = null; p.aim = 'fwd'; p.kb = 0;
@@ -10588,8 +10596,8 @@ function rideUpdate(p, r) {
     }
     return;
   }
-  const L = ctl('left'), Rt = ctl('right'), D = ctl('down');
-  if (D && ctlTap('jump')) { getOut(p, r); return; }
+  const L = control('left'), Rt = control('right'), D = control('down');
+  if (D && controlTap('jump')) { getOut(p, r); return; }
   const mv = L && !Rt ? -1 : Rt && !L ? 1 : 0;
   if (mv && mv !== p.facing) { p.facing = mv; dust(p.x, p.y, 3); }
   // throttle: speed up gently, brake hard against the motion, roll to a stop; a little faster downhill
@@ -10605,7 +10613,7 @@ function rideUpdate(p, r) {
   gl = line(p.x, p.facing);
   // hop (a thump and dust on landing), else stick to the ground
   if (p.onGround) {
-    if (ctlTap('jump')) {
+    if (controlTap('jump')) {
       p.vy = HOP; p.onGround = false; r.susV -= 0.8;
       Snd.tone('square', 110, 280, 0.1, 0.06);
       dust(p.x + REAR_AT[0] * p.facing, gl.y, 3); dust(p.x + FRONT_AT[0] * p.facing, gl.y, 2);
@@ -10624,6 +10632,8 @@ function rideUpdate(p, r) {
       }
     }
   }
+  // A grounded driver can call a rescue by holding Down, just like their teammate on foot.
+  p.crouch = !!G.p2 && D && p.onGround;
   r.air = !p.onGround;
   r.rot += (gl.rot - r.rot) * (p.onGround ? 0.3 : 0.08);
   // wheels roll with the speed; bumps on the track
@@ -10642,9 +10652,9 @@ function rideUpdate(p, r) {
   exhaust(v, r, !!mv, false);
   hurtSmoke(v, r);
   // nose gun: holding ↑ swings it up to 90 degrees, letting go swings it back; X fires along it
-  r.ga = ctl('up') ? Math.min(Math.PI / 2, r.ga + 0.11) : Math.max(0, r.ga - 0.13);
-  if (ctl('fire') && r.cd <= 0) fireGun(p, r, v);
-  if (ctlTap('bomb')) {
+  r.ga = control('up') ? Math.min(Math.PI / 2, r.ga + 0.11) : Math.max(0, r.ga - 0.13);
+  if (control('fire') && r.cd <= 0) fireGun(p, r, v);
+  if (controlTap('bomb')) {
     if (r.shells > 0 && r.ccd <= 0) fireCannon(p, r, v);
     else if (r.shells <= 0) { Snd.tone('square', 220, 160, 0.06, 0.06); G.texts.push({ x: p.x, y: p.y - 70, s: 'NO SHELLS!', t: 50, c: '#ff8a5c' }); }
   }
@@ -10730,7 +10740,8 @@ function park(x, f, r, armed) {
 // ↓ + Z: the hero hops out of the seat and the tractor stays where it stands, armour and shells kept
 function getOut(p, r) {
   const v = viewAt(p.x, p.y, r.rot, p.facing), s = world(v, -7, -13 + Math.round(r.sus));
-  park(p.x, p.facing, r, false);
+  const parked = park(p.x, p.facing, r, false);
+  parked.lastDriver = p;
   exitRide(p, false);
   p.x = s.x; p.y = Math.min(s.y, groundAt(s.x));
   Snd.tone('square', 300, 150, 0.1, 0.06);
@@ -10820,15 +10831,15 @@ function drawWreck(o) {
 // ============================================================
 // Drawing the ride, and the HUD panel
 // ============================================================
-function rideDraw(p, r) {
+function rideDraw(p, r, hero = G.hero) {
   const v = viewAt(p.x, p.y, r.rot, p.facing);
   const idle = Math.abs(r.vx) < 0.2 && !r.air, sus = Math.round(r.sus) + (idle ? (G.t >> 3) & 1 : 0);
   const wt = r.hitT > 4 || (p.inv > 0 && r.hitT <= 0 && p.inv % 10 < 2);
   const st = stateOf(r, p.facing, sus, wt);
   if (r.board > 0) {
     const k = 1 - r.board / BOARD;
-    drawTractor(v, st, () => hopHero(p, r, v, k), k < 0.55, r.armour);
-  } else drawTractor(v, st, p.hidden ? null : () => seatHero(p, v, sus), false, r.armour);
+    drawTractor(v, st, () => hopHero(p, r, v, k, hero), k < 0.55, r.armour);
+  } else drawTractor(v, st, p.hidden ? null : () => seatHero(p, v, sus, hero), false, r.armour);
 }
 function rideHud(r) {
   spr(ICON, 128, 7);
@@ -10860,7 +10871,7 @@ RIDES.tractor = {
 // into it. Also the tractor left behind by ↓ + Z, and the doomed one about to blow up.
 // ============================================================
 function propUpdate(o) {
-  const r = o.r, p = G.p;
+  const r = o.r;
   if (o.parts) { wreckUpdate(o); return; }
   const gl = line(o.x, o.facing);
   o.y = gl.y; r.rot = gl.rot;
@@ -10870,11 +10881,20 @@ function propUpdate(o) {
   if (o.doomed > 0) { doomUpdate(o, v); return; }
   exhaust(v, r, false, true);
   hurtSmoke(v, r);
-  if (!p || p.dead) { o.near = false; return; }
-  const dx = Math.abs(p.x - o.x);
-  if (!o.armed && dx > 26) o.armed = true;   // after getting out: walk away first, then back in
-  o.near = !p.ride && dx < 110;
-  if (o.armed && !p.ride && !p.hidden && dx < 22 && Math.abs(p.y - o.y) < 34) boardIt(p, o);
+  o.near = false;
+  let boarder = null, closest = 22;
+  const lastDriver = o.lastDriver || G.p;
+  for (const p of missionPlayers()) {
+    if (!p || p.dead || p.hidden || p.ride) continue;
+    const dx = Math.abs(p.x - o.x);
+    if (!o.armed && p === lastDriver) {
+      if (dx <= 26) continue;  // the driver who hopped out must take a few steps away before boarding again
+      o.armed = true;
+    }
+    if (dx < 110) o.near = true;
+    if (dx < closest && Math.abs(p.y - o.y) < 34) { boarder = p; closest = dx; }
+  }
+  if (boarder) boardIt(boarder, o);
 }
 function boardIt(p, o) {
   const r = o.r, gl = line(o.x, o.facing), hx = p.x - o.x, hy = p.y - gl.y;
@@ -10896,8 +10916,8 @@ function propDraw(o) {
   const r = o.r, v = viewAt(o.x, o.y, r.rot, o.facing);
   let wt = false;
   if (o.doomed > 0) {
-    // blinking white faster and faster, shaking
-    wt = o.doomed < 16 ? ((G.t >> 1) & 1) === 1 : (G.t >> 2) % 3 === 0;
+    // A slow beacon pulse, rising smoke and a shaking chassis warn both heroes before the wreck bursts.
+    wt = o.doomed % 24 >= 12;
     v.x += Math.round((hsh(G.t) - 0.5) * 3); v.y += Math.round((hsh(G.t + 7) - 0.5) * 2);
   }
   drawTractor(v, stateOf(r, o.facing, Math.round(r.sus) + ((G.t >> 3) & 1), wt), null, false, r.armour);
@@ -11350,7 +11370,8 @@ function drawWolf(e) {
 
 function updWolf(e) {
   if (e.pieces) { updPieces(e); return; }
-  const p = G.p, L = scrL(), dx = p.x - e.x, adx = Math.abs(dx), dir = dx < 0 ? -1 : 1;
+  const p = e.state === 'crouch' && G.p2 && e.prey ? e.prey : nearestPlayer(e.x);
+  const L = scrL(), dx = p.x - e.x, adx = Math.abs(dx), dir = dx < 0 ? -1 : 1;
   const minX = L + 14, maxX = L + W - 14, inside = e.x > minX && e.x < maxX;
   if (e.sq > 0) e.sq--;
   e.st++;
@@ -11376,7 +11397,7 @@ function updWolf(e) {
       break;
     case 'run':
       e.facing = dir; e.spd = Math.min(2.1, e.spd + 0.1); mv = dir * e.spd;
-      if (adx < 72 && e.onGround && inside && !p.dead) { go(e, 'crouch'); e.tx = p.x; SFX.growl(); }
+      if (adx < 72 && e.onGround && inside && !p.dead) { go(e, 'crouch'); e.tx = p.x; if (G.p2) e.prey = p; SFX.growl(); }
       else if (p.dead && adx < 100) { go(e, 'back'); e.len = 60; }
       break;
     case 'crouch': // the telegraph: low, rear wiggling, eyes flaring, growling; the target is where the hero was
@@ -11606,7 +11627,8 @@ function drawEagleDive(e) {
 
 function updEagle(e) {
   if (e.pieces) { updPieces(e); return; }
-  const p = G.p, L = scrL(), minX = L + 34, maxX = L + W - 34;
+  const p = (e.state === 'aim' || e.state === 'carry') && G.p2 && e.prey ? e.prey : nearestPlayer(e.x);
+  const L = scrL(), minX = L + 34, maxX = L + W - 34;
   e.st++;
   if (e.cry > 0) e.cry--;
   if (hitNow(e)) { e.vy -= 0.6; e.cry = 10; }
@@ -11628,6 +11650,7 @@ function updEagle(e) {
       if (--e.cd <= 0 && e.x > minX && e.x < maxX && !p.dead) {
         const egg = e.atk % 3 === 1 || (e.atk % 3 === 2 && rand(0, 1) < 0.3);
         e.atk++;
+        if (G.p2) e.prey = p; // the warning and the dive or egg stay with the same hero
         if (egg) go(e, 'carry'); else { go(e, 'aim'); SFX.screech(); e.cry = 30; }
       }
       break;
@@ -11910,7 +11933,8 @@ function drawHeld(x, y, k) {
 
 function updBear(e) {
   if (e.pieces) { updPieces(e); return; }
-  const p = G.p, L = scrL(), dx = p.x - e.x, adx = Math.abs(dx), dir = dx < 0 ? -1 : 1;
+  const p = e.state === 'lift' && G.p2 && e.prey ? e.prey : nearestPlayer(e.x);
+  const L = scrL(), dx = p.x - e.x, adx = Math.abs(dx), dir = dx < 0 ? -1 : 1;
   const S = e.S, half = 26 * S, minX = L + half + 8, maxX = L + W - half - 8, ph2 = e.hp < e.max / 2;
   const vis = e.x > L - 40 && e.x < L + W + 40;
   e.st++;
@@ -11947,7 +11971,7 @@ function updBear(e) {
         if (k === 'wait') e.cd = 6; // the hero is jumping right over it: rear up once they land
         else if (k === 'rear') { go(e, 'rear'); SFX.roar(false); }
         else if (k === 'paw' && adx < 200) { go(e, 'paw'); e.goal = p.x; SFX.snort(); } // charges at where the hero is now
-        else { go(e, 'lift'); e.held = rand(0, 1) < 0.5 ? 'boulder' : 'log'; }
+        else { go(e, 'lift'); if (G.p2) e.prey = p; e.held = rand(0, 1) < 0.5 ? 'boulder' : 'log'; }
       }
       break;
     }
@@ -11956,9 +11980,10 @@ function updBear(e) {
       break;
     case 'swipe': {
       // only the space right in front of the bear: step back while it rears up!
-      if (e.st >= 3 && e.st <= 8 && !p.dead) {
+      if (e.st >= 3 && e.st <= 8) {
         const bx = e.facing > 0 ? e.x + 4 * S : e.x - 40 * S;
-        if (overlap(pbox(p), { x: bx, y: e.y - 64 * S, w: 36 * S, h: 64 * S })) hurtPlayer();
+        const zone = { x: bx, y: e.y - 64 * S, w: 36 * S, h: 64 * S };
+        for (const hero of missionPlayers()) if (!hero.dead && overlap(pbox(hero), zone)) hurtPlayer(hero);
       }
       if (e.st === 6) { G.shake = Math.max(G.shake, 3); dust(e.x + e.facing * 30 * S, e.y, 6); }
       if (e.st >= 16) go(e, 'recover');
@@ -12970,14 +12995,14 @@ function toIdle(e) {
   go(e, 'idle');
   // a breather between attacks (about 2.4 s, 1.9 s in phase 2: time for a child to read the next telegraph): longer
   // while its wolves run about, and after the hero got hit (a moment to recover)
-  e.rest = Math.round(e.ph2 ? rand(106, 120) : rand(136, 150)) + (wolvesAlive() ? 30 : 0) + (G.p.inv > 0 || G.p.dead ? 45 : 0);
+  const recovering = missionPlayers().some(p => p.inv > 0 || (p.dead && (!G.p2 || p.dead <= 110)));
+  e.rest = Math.round(e.ph2 ? rand(106, 120) : rand(136, 150)) + (wolvesAlive() ? 30 : 0) + (recovering ? 45 : 0);
   // prowl to a new spot, but never walk up to the hero: the swipe is only for heroes who come close themselves
   const L = e.ax;
-  e.tx = Math.min(L + 452, Math.max(L + rand(360, 430), G.p.x + REACH + 8));
+  e.tx = Math.min(L + 452, Math.max(L + rand(360, 430), nearestPlayer(e.x).x + REACH + 8));
 }
 function nextAttack(e) {
-  const p = G.p;
-  if (!p.dead && !p.ride && p.x > e.x - REACH + 4 && e.last !== 'swipe') return 'swipe';
+  if (e.last !== 'swipe' && missionPlayers().some(p => !p.dead && !p.ride && p.x > e.x - REACH + 4)) return 'swipe';
   const seq = e.ph2 ? ['laser', 'roar', 'pound', 'toss', 'pound', 'laser', 'toss', 'pound', 'toss', 'pound'] : ['toss', 'pound'];
   let a = seq[e.atk % seq.length];
   // no laser while wolves run about (ducking under it with a wolf at your heels isn't fair): it waits its turn
@@ -13065,7 +13090,7 @@ function stepIdle(e) {
 }
 
 function stepToss(e) {
-  const st = e.st, p = G.p;
+  const st = e.st, p = nearestPlayer(e.x);
   if (st === 1) { e.n = e.ph2 ? 3 : e.tosses++ < 1 ? 1 : 2; sfx.grunt(); }   // rocks this time
   if (st === 14) {
     // the paw digs a cluster of granite out of the ground; rings mark where each one will land
@@ -13099,15 +13124,15 @@ function stepPound(e) {
 }
 
 function stepSwipe(e, P) {
-  const st = e.st, p = G.p;
+  const st = e.st;
   if (st === 1) sfx.growl();
   if (st === 24) sfx.glint();
   if (st === 45) sfx.whoosh();
-  if (st >= 45 && st <= 52 && !p.dead) {
+  if (st >= 45 && st <= 52) {
     const gy = groundAt(e.x - 120), zone = { x: e.x - REACH, y: gy - 70, w: REACH - WALL + 6, h: 70 };
-    if (overlap(zone, pbox(p))) {
+    for (const p of missionPlayers()) if (!p.dead && overlap(zone, pbox(p))) {
       const inv = p.inv;
-      hurtPlayer();
+      hurtPlayer(p);
       if (p.inv > inv && !p.ride) { p.kb = -5.5; p.vy = -3; }
     }
   }
@@ -13119,7 +13144,7 @@ function stepSwipe(e, P) {
 // LOW: a short pulse of light rolls along the ground (jump it!); "JUMP!" lights up ~22 frames before it reaches the
 // hero, also before it fires when the hero stands close.
 function stepLaser(e, P) {
-  const st = e.st, ln = LANES[e.lane], low = e.lane === 'low', p = G.p;
+  const st = e.st, ln = LANES[e.lane], low = e.lane === 'low', players = missionPlayers();
   if (st === 1) {
     sfx.charge();
     e.beam = { ph: 'aim', y: Math.round(e.y + ln.y), tip: 0, tail: 0, src: 0, cue: 0, t: 0 };
@@ -13148,16 +13173,21 @@ function stepLaser(e, P) {
       if ((st - AIM) % 24 === 12) sfx.hum();
       G.shake = Math.max(G.shake, 1.2);
       const r = low ? { x: bm.tip, y: bm.y - 4, w: bm.tail - bm.tip, h: 8 } : { x: bm.tip, y: bm.y - 3, w: bm.tail - bm.tip, h: 6 };
-      if (!p.dead && overlap(r, pbox(p))) hurtPlayer();
+      for (const p of players) if (!p.dead && overlap(r, pbox(p))) hurtPlayer(p);
       // sparks: LOW scorches the ground under the pulse, HIGH showers a few onto the grass below it
       if (low) for (let i = 0; i < 2; i++) { const x = bm.tip + rand(0, 10); G.parts.push({ type: 'spark', x, y: groundAt(x) - 1, vx: rand(-0.8, 1.6), vy: rand(-2.6, -0.8), g: 0.15, life: rand(10, 18), max: 18, size: 1, c: i ? K3 : '#ffffff' }); }
       else if (st % 2 === 0) { const x = rand(Math.max(bm.tip, G.cam.x), bm.tail - 10); G.parts.push({ type: 'spark', x, y: bm.y + 3, vx: rand(-0.6, 0.6), vy: rand(0.2, 1.2), g: 0.15, life: rand(14, 24), max: 24, size: 1, c: st % 6 < 3 ? K3 : K4 }); }
     }
   }
   // the LOW cue: frames until the pulse's front reaches the hero
-  if (low && !bm.cue && !p.dead) {
-    const arrive = AIM + (src - (p.x + 6)) / PULSE - st;
-    if (arrive <= 22) { bm.cue = st; sfx.ding(); }
+  if (low) {
+    let ding = false;
+    for (const p of players) {
+      const cue = p === G.p2 ? 'cue2' : 'cue';
+      const arrive = AIM + (src - (p.x + 6)) / PULSE - st;
+      if (!bm[cue] && !p.dead && arrive <= 22) { bm[cue] = st; ding = true; }
+    }
+    if (ding) sfx.ding();
   }
 }
 
@@ -13207,7 +13237,7 @@ function stepDying(e, P) {
 }
 
 function updBear(e) {
-  const p = G.p, x0 = e.x;
+  const x0 = e.x;
   e.y = groundAt(e.x);
   e.st++;
   if (e.roarT > 0) e.roarT--;
@@ -13238,7 +13268,7 @@ function updBear(e) {
   if (sp > 2 && Math.floor(g0 * 2) !== Math.floor(e.gait * 2)) { sfx.thud(0.7); G.shake = Math.max(G.shake, 3); dustAt(e.x - 70, 3); dustAt(e.x + 30, 3); }
   P = e.P = rig(e);
   // the hero can't walk into it: a wall in front of the claws (a ride is pushed back by its box)
-  if (e.state !== 'dying' && !p.dead) {
+  for (const p of missionPlayers()) if (e.state !== 'dying' && !p.dead) {
     const pb = pbox(p), lim = e.x - WALL + 6;
     if (pb.x + pb.w > lim) p.x -= pb.x + pb.w - lim;
   }
@@ -13341,8 +13371,7 @@ function arrow(x, y, up, col) {
   }
 }
 // what to do, over the hero's head: DUCK! for HIGH; for LOW an arrow, then JUMP! when the pulse is close
-function drawHint(e, bm) {
-  const p = G.p;
+function drawHint(e, bm, p) {
   if (!p || p.dead || p.ride) return; // a rider can't duck or jump the beam: no instruction to follow
   const x = Math.round(p.x), top = Math.round(p.y) - (p.crouch ? 26 : 34);
   if (e.lane === 'high') {
@@ -13351,7 +13380,7 @@ function drawHint(e, bm) {
     arrow(x, top - 9, false, '#86f3ff');
     return;
   }
-  const cue = bm.cue && (bm.ph === 'aim' || bm.tail > p.x - 6);
+  const cue = (p === G.p2 ? bm.cue2 : bm.cue) && (bm.ph === 'aim' || bm.tail > p.x - 6);
   if (cue) {
     const c = G.t % 6 < 3 ? '#ffe066' : '#ffffff';
     text('JUMP!', x, top - 18, c, 1, 'center'); arrow(x, top - 9, true, c);
@@ -13432,7 +13461,7 @@ EB_TYPES.mbbeam = {
     if (bm.ph === 'aim') drawAim(e, bm);
     else if (e.lane === 'low') drawPulse(e, bm);
     else drawBeam(e, bm);
-    drawHint(e, bm);
+    for (const p of missionPlayers()) drawHint(e, bm, p);
   }
 };
 
@@ -13465,7 +13494,7 @@ ENEMY_TYPES.megabear = {
     // at st 150 sets winT 210: the same win time) and a hero already going down on the last life comes back and wins
     for (const w of G.enemies) if (w !== e && w.active && !w.dead && !w.dying && w.state !== 'dying') damageEnemy(w, 99);
     G.winT = 360;
-    if (G.p.dead && G.lives <= 1) G.lives = 2;
+    if (!G.p2 && G.p.dead && G.lives <= 1) G.lives = 2;
     addScore(10000, cx, b.y);
     say('Mega Bear is going down!', 1.1, 1.05);
     return 'dying';
@@ -16609,7 +16638,7 @@ const SPAN = { ceiling: 1, fence: 1, pergola: 1, corn: 1, backrow: 1, wall: 1 };
 // ============================================================
 let builtFor = null, strips = new Map(), fr = rng(1);
 const fx = [];
-let lastPVY = 0, lastGround = true;
+const lastPVY = [0, 0], lastGround = [true, true];
 const waders = new WeakMap();
 const frr = (a, b) => a + fr() * (b - a);
 
@@ -16632,7 +16661,7 @@ L2.worldLoad = function (cp) {
   }
   fx.length = 0;
   fr = rng(0x5eed + Math.round(cp || 0));
-  lastPVY = 0; lastGround = true;
+  lastPVY.fill(0); lastGround.fill(true);
 };
 
 // ============================================================
@@ -16665,12 +16694,13 @@ function wade(o, key, n) {
 }
 
 L2.worldUpdate = function () {
-  const p = G.p, w = weather();
-  if (p && !p.dead) {
+  const w = weather();
+  for (const [i, p] of missionPlayers().entries()) {
+    if (!p || p.dead) continue;
     const inW = p.x > 1982 && p.x < 2158;
-    if (inW && p.onGround && !lastGround && lastPVY > 1.5) { splash(p.x, 10, true); Snd.noise(0.18, 0.08, 1800); }
-    wade(p, p, 0);
-    lastGround = p.onGround; lastPVY = p.vy;
+    if (inW && p.onGround && !lastGround[i] && lastPVY[i] > 1.5) { splash(p.x, 10, true); Snd.noise(0.18, 0.08, 1800); }
+    wade(p, p, i);
+    lastGround[i] = p.onGround; lastPVY[i] = p.vy;
   }
   let n = 1;
   for (const e of G.enemies) if (e.active && !e.dead && e.x > 1960 && e.x < 2180) wade(e, e, n++);
@@ -17696,7 +17726,7 @@ function cageBack(K) {
   for (let i = 0; i <= n; i++) R(x0 + Math.round((i + 0.5) * K.cw / (n + 1)), top + 4, 1, K.ch - 8, METD);
   ctx.globalAlpha = 1;
 }
-function cageFront(K, o, near, rattle) {
+function cageFront(K, o, near, rattle, p) {
   const x0 = -(K.cw >> 1), x1 = x0 + K.cw, top = -K.ch + rattle, bh = K.ch - 6 - rattle, n = Math.max(2, Math.round(K.cw / 8) - 1);
   // bars: a dark edge and a lit edge, so the animal shows between them
   for (let i = 1; i <= n; i++) { const x = x0 + Math.round(i * K.cw / (n + 1)) - 1; R(x, top + 3, 1, bh, OUT); R(x + 1, top + 3, 1, bh, METL); R(x + 1, top + bh, 1, 3, MET); }
@@ -17710,7 +17740,7 @@ function cageFront(K, o, near, rattle) {
   for (let r = 0; r < 3; r++) for (let x = x0 - 1 + ((r + 4) & 3); x < x1 + 1; x += 4) R(x, -3 + r, Math.min(2, x1 + 1 - x), 1, '#f1c40f');
   R(x0 - 1, -4, K.cw + 2, 1, '#6a737e');
   // the robot lock-eye on top: blinks, faster with the hero close, and watches him
-  const look = G.p ? clamp(Math.round((G.p.x - o.x) / 40), -1, 1) : 0, rate = near ? 8 : 24, on = Math.floor((o.t + o.id * 7) / rate) % 2 === 0;
+  const look = p ? clamp(Math.round((p.x - o.x) / 40), -1, 1) : 0, rate = near ? 8 : 24, on = Math.floor((o.t + o.id * 7) / rate) % 2 === 0;
   blob([[-4, top - 4, 8, 4], [-3, top - 5, 6, 1]], METD); R(-3, top - 4, 6, 1, METL); R(-4, top - 1, 8, 1, METDD);
   RO(-2, top - 3, 4, 2, '#2a0c0c'); R(-1 + look, top - 3, 2, 2, on ? EVIL : '#7a1f1f'); if (on) R(-1 + look, top - 3, 1, 1, '#ffd0cc');
   R(0, top - 8, 1, 3, METDD); R(0, top - 9, 1, 1, on ? EVIL : '#5a1a1a');
@@ -17736,7 +17766,7 @@ function beast(K, fr, f, dx, dy, rot, headOnly) {
 }
 
 function drawTied(K, o) {
-  const p = G.p, t = o.t + o.id * 37, near = !!p && !p.dead && Math.abs(p.x - o.x) < 150;
+  const p = nearestPlayer(o.x), t = o.t + o.id * 37, near = !!p && !p.dead && Math.abs(p.x - o.x) < 150;
   let face = -1, fr = 'stand', dx = 0, dy = 0, rattle = 0, peek = near;
   if (near) {
     // excited: watches the hero and hops, the cage rattles when it lands
@@ -17755,7 +17785,7 @@ function drawTied(K, o) {
   }
   cageBack(K);
   beast(K, fr, face, dx, -4 + dy, 0);
-  cageFront(K, o, near, rattle);
+  cageFront(K, o, near, rattle, p);
   if (peek && face < 0) {
     ctx.save(); ctx.beginPath(); ctx.rect(-(K.cw >> 1) - 8, -K.ch + 3 + rattle, K.cw + 16, K.ch); ctx.clip();
     beast(K, fr, face, dx, -4 + dy, 0, true);
@@ -17882,7 +17912,9 @@ for (const k of Object.keys(KINDS)) {
 // an animal's item thrown to where the hero will be when it lands (38 frames on), never off screen; a hero further
 // away than that throw reaches (across a locked screen, up on a boulder) gets a higher, longer lob, up to 80 frames
 function toss(it) {
-  const p = G.p, v = p.ride ? p.ride.vx : p.vx, at = T => clamp(p.x + v * T, G.cam.x + 24, G.cam.x + W - 24);
+  let p = nearestPlayer(it.x);
+  if (it.k === 'heart' && G.p2 && !G.p.dead && !G.p2.dead && G.p.hearts !== G.p2.hearts) p = G.p.hearts < G.p2.hearts ? G.p : G.p2;
+  const v = p.ride ? p.ride.vx : p.vx, at = T => clamp(p.x + v * T, G.cam.x + 24, G.cam.x + W - 24);
   const T = clamp(Math.ceil(Math.abs(at(38) - it.x) / 4), 38, 80);
   it.tossed = true; it.vy = -3.4 * T / 38; it.vx = clamp((at(T) - it.x) / T, -4, 4);
 }
@@ -17952,6 +17984,10 @@ function makeIntro() {
     start() {
       t = 0; skipped = false;
       G.introDoor = 0; G.introKeys = {}; G.p.hidden = true; G.p.facing = 1;
+      if (G.p2) {
+        G.p2.hidden = true; G.p2.x = G.p.x; G.p2.y = G.p.y; G.p2.facing = 1;
+        G.p.nameUntil = G.p2.nameUntil = 0;
+      }
     },
     update() {
       t++;
@@ -17961,12 +17997,14 @@ function makeIntro() {
         skipped = true; t = IT.go;
         p.hidden = false; G.introDoor = 0;
         if (p.x < 180) { p.x = 190; p.y = groundAt(p.x); }
+        if (G.p2) { G.p2.hidden = false; G.p2.x = p.x - 26; G.p2.y = groundAt(G.p2.x); }
       }
       // sound and story beats
       if (at(14)) chirp(0);
       if (at(32)) chirp(0.05);
       if (at(IT.door)) creak();
       if (at(IT.show)) p.hidden = false;
+      if (G.p2 && at(IT.walk + 16)) G.p2.hidden = false;
       if (at(IT.close + IT.closeLen)) { thud(); dust(120, 176, 3); }
       if (at(IT.eagles + 4)) screech(0);
       if (at(IT.eagles + 22)) screech(0.02);
@@ -17986,6 +18024,7 @@ function makeIntro() {
       };
       if (t < IT.end) return false;
       p.hidden = false; G.introDoor = 0; G.introKeys = {};
+      if (G.p2) { G.p2.hidden = false; p.nameUntil = G.p2.nameUntil = G.t + 150; }
       return true;
     },
     draw() {
@@ -18045,7 +18084,7 @@ function makeIntro() {
         const sa = skipped ? 0 : Math.min(1, (t - 134) / 12, (IT.go - t) / 8);
         if (sa > 0) {
           ctx.globalAlpha = sa;
-          text('ENTER: SKIP', W - 8, H - bh + 13, '#9aa3c0', 1, 'right', null);
+          text(G.p2 ? 'INES: ENTER TO SKIP' : 'ENTER: SKIP', W - 8, H - bh + 13, '#9aa3c0', 1, 'right', null);
           ctx.globalAlpha = 1;
         }
       }
@@ -67124,8 +67163,13 @@ function drawTeamStatus() {
       for (let j = 0; j < 3; j++) drawHeart(x + 27 + j * 10, 19, 1, j < p.hearts);
     }
     if (p.dead && (G.lives > 0 || G.winT)) text('BACK SOON', x + 127, 19, '#ffe066', 1, 'right');
-    if (!p.dead) {
-      text(p.weapon === 'hmg' ? 'HMG ' + p.ammo : 'PISTOL', x + 127, 8, '#ffe066', 1, 'right');
+    if (p.ride?.type === 'tractor') {
+      text('ARMOUR ' + p.ride.armour, x + 127, 8, '#8be0a8', 1, 'right');
+      text('SHELLS ' + p.ride.shells, x + 127, 19, '#ffe066', 1, 'right');
+    } else if (!p.dead) {
+      const weapon = weaponOf(p.weapon);
+      const label = p.weapon === 'hmg' ? 'HMG' : weapon.label;
+      text(label + (weapon.ammo === Infinity ? '' : ' ' + p.ammo), x + 127, 8, '#ffe066', 1, 'right');
       grenadeIcon(x + 93, 19); text('X' + p.bombs, x + 127, 19, '#ffffff', 1, 'right');
     }
   }
@@ -67174,12 +67218,12 @@ function drawHUD() {
 // Name tags on team arrivals use the same colors as the two portraits.
 function drawTeamNames() {
   for (const [i, p] of missionPlayers().entries()) {
-    if (G.t >= p.nameUntil || p.dead || p.y < 64) continue;
+    if (G.intro || G.t >= p.nameUntil || p.dead || p.hidden || p.y < 64) continue;
     const h = HEROES[i], half = h.name.length * 3 + 2;
     const x = clamp(Math.round(p.x), G.cam.x + half + 1, G.cam.x + W - half - 1);
     const buddy = i ? G.p : G.p2;
     const close = i && !buddy.dead && G.t < buddy.nameUntil && Math.abs(p.x - buddy.x) < 38 && Math.abs(p.y - buddy.y) < 18;
-    const y = Math.round(p.y) - (p.crouch ? 36 : 45) - (close ? 13 : 0);
+    const y = Math.round(p.y) - (p.ride ? 88 : p.crouch ? 36 : 45) - (close ? 13 : 0);
     R(x - half, y - 2, half * 2 + 1, 11, 'rgba(17,19,37,0.9)');
     text(h.name, x, y, h.col, 1, 'center', null);
     R(x - 1, y + 9, 3, 1, h.col); R(x, y + 10, 1, 1, h.col);
@@ -67511,7 +67555,10 @@ function drawWin() {
     ctx.save(); ctx.translate(W - 62, 236 - Math.abs(Math.sin(G.endT * 0.12 + 1)) * 14); ctx.scale(2, 2);
     drawHero(HEROES[1], 0, 0, -1, { pose: 'jump', t: G.endT, aim: 'up' });
     ctx.restore();
-    if (G.endT > 120 && blinkOn(25)) text('INES: PRESS ENTER TO PLAY AGAIN', W / 2, 214, '#ffe066', 1, 'center');
+    if (G.endT > 120) {
+      const prompt = CoopGame.hasNextMission() ? 'INES: PRESS ENTER FOR VIGO HILLS' : 'INES: ENTER TO REPLAY BOTH MISSIONS';
+      text(prompt, W / 2, 214, '#ffe066', 1, 'center');
+    }
     return;
   }
   const next = LEVELS[G.level + 1];
@@ -67571,7 +67618,8 @@ function drawPause() {
   if (LV.drawPause) { LV.drawPause(); return; }
   logoText('PAUSED', 64, 4, '#9aa3c0', '#ffffff', '#000000');
   panel(116, 112, 248, 56);
-  const ride = G.p && G.p.ride && RIDES[G.p.ride.type];
+  const mounted = G.p?.ride || G.p2?.ride;
+  const ride = mounted && RIDES[mounted.type];
   const controls = ride?.controls || LV.controls || ['ARROWS: MOVE, AIM UP, CROUCH','Z: JUMP   X: SHOOT   C: GRENADE'];
   text(controls[0], W / 2, 119, '#ffffff', 1, 'center');
   text(controls[1], W / 2, 133, '#ffffff', 1, 'center');
@@ -68225,7 +68273,7 @@ if (typeof lobby?.showModal === 'function') {
   }
   function menu(note, view = 'menu') {
     openButton.hidden = true;
-    message(note || 'Play the first mission together on two computers.');
+    message(note || 'Start in Robot Jungle, then play Vigo Hills together in the same room.');
     show(view);
   }
   function offerRejoin(value, note) {
@@ -68268,13 +68316,37 @@ if (typeof lobby?.showModal === 'function') {
       onFirstFrame: firstGuestPicture
     });
   }
-  // Forward the game's own synthesizer cues. The guest only plays known sounds and music.
+  // Jungle uses named cues. Vigo also builds warnings, animal calls and tractor sounds
+  // from the synth directly. Its music is played locally on both computers.
   for (const name of sounds) {
     const original = Snd[name];
     Snd[name] = function (...args) {
-      if (paired && role === 'host' && soundEvents.length < 16) soundEvents.push(name === 'boom' && args[0] ? 'bigBoom' : name);
+      if (paired && role === 'host' && G.level === 0 && soundEvents.length < 16) soundEvents.push(name === 'boom' && args[0] ? 'bigBoom' : name);
       return original.apply(this, args);
     };
+  }
+  const tone = Snd.tone, noise = Snd.noise;
+  const recordVoice = bus => !bus && paired && role === 'host' && G.level === 1 && soundEvents.length < 32;
+  const round = n => Math.round(n * 1000) / 1000;
+  Snd.tone = function (wave, from, to, duration, volume, delay = 0, bus) {
+    if (recordVoice(bus)) soundEvents.push([wave, ...[from, to, duration, volume, delay].map(round)]);
+    return tone.call(this, wave, from, to, duration, volume, delay, bus);
+  };
+  Snd.noise = function (duration, volume, frequency, delay = 0, bus) {
+    if (recordVoice(bus)) soundEvents.push(['noise', ...[duration, volume, frequency, delay].map(round)]);
+    return noise.call(this, duration, volume, frequency, delay, bus);
+  };
+  function playVoice([wave, ...values]) {
+    if (values.some(n => !Number.isFinite(n))) return;
+    const hz = n => n >= 1 && n <= 24000;
+    const envelope = (d, v, t) => d > 0 && d <= 3 && v > 0 && v <= 1 && t >= 0 && t <= 3;
+    if (wave === 'noise' && values.length === 4) {
+      const [d, v, f, t] = values;
+      if (hz(f) && envelope(d, v, t)) Snd.noise(d, v, f, t);
+    } else if (values.length === 5 && ['sine', 'square', 'triangle', 'sawtooth'].includes(wave)) {
+      const [from, to, d, v, t] = values;
+      if (hz(from) && hz(to) && envelope(d, v, t)) Snd.tone(wave, from, to, d, v, t);
+    }
   }
   const trackNames = new Map(Object.entries(TRACKS).map(([name, track]) => [track, name]));
   function hostAudio(now) {
@@ -68282,7 +68354,11 @@ if (typeof lobby?.showModal === 'function') {
     lastAudio = now;
     const track = G.state !== 'pause' ? trackNames.get(Music.track) || '' : '';
     if (G.state !== lastState || track !== lastTrack || soundEvents.length) {
-      send({ type: 'audio', track, sounds: soundEvents, state: G.state });
+      // The room relay allows 512 bytes per cue packet. Six compact synth voices fit
+      // with the current track and state, even in a busy fight.
+      for (let i = 0; i < Math.max(1, soundEvents.length); i += 6) {
+        send({ type: 'audio', track, sounds: soundEvents.slice(i, i + 6), state: G.state });
+      }
       lastTrack = track; lastState = G.state; soundEvents = [];
     }
   }
@@ -68296,7 +68372,8 @@ if (typeof lobby?.showModal === 'function') {
     if (!track) Music.stop();
     if (!Array.isArray(m.sounds)) return;
     for (const name of m.sounds.slice(0, 16)) {
-      if (name === 'bigBoom') Snd.boom(true);
+      if (Array.isArray(name)) playVoice(name);
+      else if (name === 'bigBoom') Snd.boom(true);
       else if (sounds.includes(name)) Snd[name]();
     }
   }
@@ -68466,7 +68543,7 @@ if (typeof lobby?.showModal === 'function') {
     const room = parseCode(new URLSearchParams(location.hash.slice(1)).get('room') || '');
     if (room) {
       codeInput.value = room;
-      menu('Ines invited you to the jungle. Join when you’re ready to play.', 'invite');
+      menu('Ines invited you to play. Join when you’re ready.', 'invite');
       el('online-join').focus();
     } else if (location.hash === '#online') menu();
   }

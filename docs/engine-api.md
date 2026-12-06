@@ -383,18 +383,18 @@ WEAPONS.shotgun = {
 ```
 
 ### RIDES
-`RIDES[type] = { update(p, ride), box(p, ride), draw(p, ride), hurt(p, ride), hud(ride), help? }`
+`RIDES[type] = { update(p, ride, control, controlTap), box(p, ride), draw(p, ride, hero), hurt(p, ride), hud(ride), help? }`
 
 - `ride` is any object with a `type` (keep armour, ammo, cooldowns on it). `boardRide(p, ride)`
   sets `p.ride` (returns false for an unknown type); `exitRide(p, ejected)` clears it, pops the hero
   out with a hop (`ejected`: higher, 120 frames invulnerable, knocked back) and returns the ride.
 - While `p.ride` is set the engine still counts `p.t`, `p.inv` and runs the camera, but:
   `update` replaces the whole normal player update (move `p.x`/`p.y` yourself, feet on the ground,
-  read `ctl()`/`ctlTap()`, fire into `G.pb`); `box` is the hurtbox for enemies and projectiles
+  read the rider's `control(action)`/`controlTap(action)`, fire into `G.pb`); `box` is the hurtbox for enemies and projectiles
   and the pickup box for items (POWs are still freed by touching `p.x`/`p.y`; the box may be
   off-centre, `'block'` enemies push it out by its edges); `hurt` is called
   instead of losing a heart (after the invulnerability check: set
-  `p.inv` for mercy frames); `draw` replaces the hero (draw the hero in the seat with `drawHero`);
+  `p.inv` for mercy frames); `draw` receives the rider's hero index for drawing the correct kid in the seat;
   `hud(ride)` fills the weapon panel (screen x 126–230, y 4–32) instead of weapon and grenades.
 - `help` (optional): one line with the ride's own keys, shown on the pause screen (green, under the key
   panel) while the hero rides it, e.g. the tractor's `'C: CANNON   DOWN+Z: GET OUT'`. Pixel-font glyphs only,

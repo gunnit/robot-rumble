@@ -784,14 +784,14 @@ function toIdle(e) {
   go(e, 'idle');
   // a breather between attacks (about 2.4 s, 1.9 s in phase 2: time for a child to read the next telegraph): longer
   // while its wolves run about, and after the hero got hit (a moment to recover)
-  e.rest = Math.round(e.ph2 ? rand(106, 120) : rand(136, 150)) + (wolvesAlive() ? 30 : 0) + (G.p.inv > 0 || G.p.dead ? 45 : 0);
+  const recovering = missionPlayers().some(p => p.inv > 0 || (p.dead && (!G.p2 || p.dead <= 110)));
+  e.rest = Math.round(e.ph2 ? rand(106, 120) : rand(136, 150)) + (wolvesAlive() ? 30 : 0) + (recovering ? 45 : 0);
   // prowl to a new spot, but never walk up to the hero: the swipe is only for heroes who come close themselves
   const L = e.ax;
-  e.tx = Math.min(L + 452, Math.max(L + rand(360, 430), G.p.x + REACH + 8));
+  e.tx = Math.min(L + 452, Math.max(L + rand(360, 430), nearestPlayer(e.x).x + REACH + 8));
 }
 function nextAttack(e) {
-  const p = G.p;
-  if (!p.dead && !p.ride && p.x > e.x - REACH + 4 && e.last !== 'swipe') return 'swipe';
+  if (e.last !== 'swipe' && missionPlayers().some(p => !p.dead && !p.ride && p.x > e.x - REACH + 4)) return 'swipe';
   const seq = e.ph2 ? ['laser', 'roar', 'pound', 'toss', 'pound', 'laser', 'toss', 'pound', 'toss', 'pound'] : ['toss', 'pound'];
   let a = seq[e.atk % seq.length];
   // no laser while wolves run about (ducking under it with a wolf at your heels isn't fair): it waits its turn
@@ -879,7 +879,7 @@ function stepIdle(e) {
 }
 
 function stepToss(e) {
-  const st = e.st, p = G.p;
+  const st = e.st, p = nearestPlayer(e.x);
   if (st === 1) { e.n = e.ph2 ? 3 : e.tosses++ < 1 ? 1 : 2; sfx.grunt(); }   // rocks this time
   if (st === 14) {
     // the paw digs a cluster of granite out of the ground; rings mark where each one will land
@@ -913,15 +913,15 @@ function stepPound(e) {
 }
 
 function stepSwipe(e, P) {
-  const st = e.st, p = G.p;
+  const st = e.st;
   if (st === 1) sfx.growl();
   if (st === 24) sfx.glint();
   if (st === 45) sfx.whoosh();
-  if (st >= 45 && st <= 52 && !p.dead) {
+  if (st >= 45 && st <= 52) {
     const gy = groundAt(e.x - 120), zone = { x: e.x - REACH, y: gy - 70, w: REACH - WALL + 6, h: 70 };
-    if (overlap(zone, pbox(p))) {
+    for (const p of missionPlayers()) if (!p.dead && overlap(zone, pbox(p))) {
       const inv = p.inv;
-      hurtPlayer();
+      hurtPlayer(p);
       if (p.inv > inv && !p.ride) { p.kb = -5.5; p.vy = -3; }
     }
   }
@@ -933,7 +933,7 @@ function stepSwipe(e, P) {
 // LOW: a short pulse of light rolls along the ground (jump it!); "JUMP!" lights up ~22 frames before it reaches the
 // hero, also before it fires when the hero stands close.
 function stepLaser(e, P) {
-  const st = e.st, ln = LANES[e.lane], low = e.lane === 'low', p = G.p;
+  const st = e.st, ln = LANES[e.lane], low = e.lane === 'low', players = missionPlayers();
   if (st === 1) {
     sfx.charge();
     e.beam = { ph: 'aim', y: Math.round(e.y + ln.y), tip: 0, tail: 0, src: 0, cue: 0, t: 0 };
@@ -962,16 +962,21 @@ function stepLaser(e, P) {
       if ((st - AIM) % 24 === 12) sfx.hum();
       G.shake = Math.max(G.shake, 1.2);
       const r = low ? { x: bm.tip, y: bm.y - 4, w: bm.tail - bm.tip, h: 8 } : { x: bm.tip, y: bm.y - 3, w: bm.tail - bm.tip, h: 6 };
-      if (!p.dead && overlap(r, pbox(p))) hurtPlayer();
+      for (const p of players) if (!p.dead && overlap(r, pbox(p))) hurtPlayer(p);
       // sparks: LOW scorches the ground under the pulse, HIGH showers a few onto the grass below it
       if (low) for (let i = 0; i < 2; i++) { const x = bm.tip + rand(0, 10); G.parts.push({ type: 'spark', x, y: groundAt(x) - 1, vx: rand(-0.8, 1.6), vy: rand(-2.6, -0.8), g: 0.15, life: rand(10, 18), max: 18, size: 1, c: i ? K3 : '#ffffff' }); }
       else if (st % 2 === 0) { const x = rand(Math.max(bm.tip, G.cam.x), bm.tail - 10); G.parts.push({ type: 'spark', x, y: bm.y + 3, vx: rand(-0.6, 0.6), vy: rand(0.2, 1.2), g: 0.15, life: rand(14, 24), max: 24, size: 1, c: st % 6 < 3 ? K3 : K4 }); }
     }
   }
   // the LOW cue: frames until the pulse's front reaches the hero
-  if (low && !bm.cue && !p.dead) {
-    const arrive = AIM + (src - (p.x + 6)) / PULSE - st;
-    if (arrive <= 22) { bm.cue = st; sfx.ding(); }
+  if (low) {
+    let ding = false;
+    for (const p of players) {
+      const cue = p === G.p2 ? 'cue2' : 'cue';
+      const arrive = AIM + (src - (p.x + 6)) / PULSE - st;
+      if (!bm[cue] && !p.dead && arrive <= 22) { bm[cue] = st; ding = true; }
+    }
+    if (ding) sfx.ding();
   }
 }
 
@@ -1021,7 +1026,7 @@ function stepDying(e, P) {
 }
 
 function updBear(e) {
-  const p = G.p, x0 = e.x;
+  const x0 = e.x;
   e.y = groundAt(e.x);
   e.st++;
   if (e.roarT > 0) e.roarT--;
@@ -1052,7 +1057,7 @@ function updBear(e) {
   if (sp > 2 && Math.floor(g0 * 2) !== Math.floor(e.gait * 2)) { sfx.thud(0.7); G.shake = Math.max(G.shake, 3); dustAt(e.x - 70, 3); dustAt(e.x + 30, 3); }
   P = e.P = rig(e);
   // the hero can't walk into it: a wall in front of the claws (a ride is pushed back by its box)
-  if (e.state !== 'dying' && !p.dead) {
+  for (const p of missionPlayers()) if (e.state !== 'dying' && !p.dead) {
     const pb = pbox(p), lim = e.x - WALL + 6;
     if (pb.x + pb.w > lim) p.x -= pb.x + pb.w - lim;
   }
@@ -1155,8 +1160,7 @@ function arrow(x, y, up, col) {
   }
 }
 // what to do, over the hero's head: DUCK! for HIGH; for LOW an arrow, then JUMP! when the pulse is close
-function drawHint(e, bm) {
-  const p = G.p;
+function drawHint(e, bm, p) {
   if (!p || p.dead || p.ride) return; // a rider can't duck or jump the beam: no instruction to follow
   const x = Math.round(p.x), top = Math.round(p.y) - (p.crouch ? 26 : 34);
   if (e.lane === 'high') {
@@ -1165,7 +1169,7 @@ function drawHint(e, bm) {
     arrow(x, top - 9, false, '#86f3ff');
     return;
   }
-  const cue = bm.cue && (bm.ph === 'aim' || bm.tail > p.x - 6);
+  const cue = (p === G.p2 ? bm.cue2 : bm.cue) && (bm.ph === 'aim' || bm.tail > p.x - 6);
   if (cue) {
     const c = G.t % 6 < 3 ? '#ffe066' : '#ffffff';
     text('JUMP!', x, top - 18, c, 1, 'center'); arrow(x, top - 9, true, c);
@@ -1246,7 +1250,7 @@ EB_TYPES.mbbeam = {
     if (bm.ph === 'aim') drawAim(e, bm);
     else if (e.lane === 'low') drawPulse(e, bm);
     else drawBeam(e, bm);
-    drawHint(e, bm);
+    for (const p of missionPlayers()) drawHint(e, bm, p);
   }
 };
 
@@ -1279,7 +1283,7 @@ ENEMY_TYPES.megabear = {
     // at st 150 sets winT 210: the same win time) and a hero already going down on the last life comes back and wins
     for (const w of G.enemies) if (w !== e && w.active && !w.dead && !w.dying && w.state !== 'dying') damageEnemy(w, 99);
     G.winT = 360;
-    if (G.p.dead && G.lives <= 1) G.lives = 2;
+    if (!G.p2 && G.p.dead && G.lives <= 1) G.lives = 2;
     addScore(10000, cx, b.y);
     say('Mega Bear is going down!', 1.1, 1.05);
     return 'dying';

@@ -117,7 +117,7 @@ if (typeof lobby?.showModal === 'function') {
   }
   function menu(note, view = 'menu') {
     openButton.hidden = true;
-    message(note || 'Play the first mission together on two computers.');
+    message(note || 'Start in Robot Jungle, then play Vigo Hills together in the same room.');
     show(view);
   }
   function offerRejoin(value, note) {
@@ -160,13 +160,37 @@ if (typeof lobby?.showModal === 'function') {
       onFirstFrame: firstGuestPicture
     });
   }
-  // Forward the game's own synthesizer cues. The guest only plays known sounds and music.
+  // Jungle uses named cues. Vigo also builds warnings, animal calls and tractor sounds
+  // from the synth directly. Its music is played locally on both computers.
   for (const name of sounds) {
     const original = Snd[name];
     Snd[name] = function (...args) {
-      if (paired && role === 'host' && soundEvents.length < 16) soundEvents.push(name === 'boom' && args[0] ? 'bigBoom' : name);
+      if (paired && role === 'host' && G.level === 0 && soundEvents.length < 16) soundEvents.push(name === 'boom' && args[0] ? 'bigBoom' : name);
       return original.apply(this, args);
     };
+  }
+  const tone = Snd.tone, noise = Snd.noise;
+  const recordVoice = bus => !bus && paired && role === 'host' && G.level === 1 && soundEvents.length < 32;
+  const round = n => Math.round(n * 1000) / 1000;
+  Snd.tone = function (wave, from, to, duration, volume, delay = 0, bus) {
+    if (recordVoice(bus)) soundEvents.push([wave, ...[from, to, duration, volume, delay].map(round)]);
+    return tone.call(this, wave, from, to, duration, volume, delay, bus);
+  };
+  Snd.noise = function (duration, volume, frequency, delay = 0, bus) {
+    if (recordVoice(bus)) soundEvents.push(['noise', ...[duration, volume, frequency, delay].map(round)]);
+    return noise.call(this, duration, volume, frequency, delay, bus);
+  };
+  function playVoice([wave, ...values]) {
+    if (values.some(n => !Number.isFinite(n))) return;
+    const hz = n => n >= 1 && n <= 24000;
+    const envelope = (d, v, t) => d > 0 && d <= 3 && v > 0 && v <= 1 && t >= 0 && t <= 3;
+    if (wave === 'noise' && values.length === 4) {
+      const [d, v, f, t] = values;
+      if (hz(f) && envelope(d, v, t)) Snd.noise(d, v, f, t);
+    } else if (values.length === 5 && ['sine', 'square', 'triangle', 'sawtooth'].includes(wave)) {
+      const [from, to, d, v, t] = values;
+      if (hz(from) && hz(to) && envelope(d, v, t)) Snd.tone(wave, from, to, d, v, t);
+    }
   }
   const trackNames = new Map(Object.entries(TRACKS).map(([name, track]) => [track, name]));
   function hostAudio(now) {
@@ -174,7 +198,11 @@ if (typeof lobby?.showModal === 'function') {
     lastAudio = now;
     const track = G.state !== 'pause' ? trackNames.get(Music.track) || '' : '';
     if (G.state !== lastState || track !== lastTrack || soundEvents.length) {
-      send({ type: 'audio', track, sounds: soundEvents, state: G.state });
+      // The room relay allows 512 bytes per cue packet. Six compact synth voices fit
+      // with the current track and state, even in a busy fight.
+      for (let i = 0; i < Math.max(1, soundEvents.length); i += 6) {
+        send({ type: 'audio', track, sounds: soundEvents.slice(i, i + 6), state: G.state });
+      }
       lastTrack = track; lastState = G.state; soundEvents = [];
     }
   }
@@ -188,7 +216,8 @@ if (typeof lobby?.showModal === 'function') {
     if (!track) Music.stop();
     if (!Array.isArray(m.sounds)) return;
     for (const name of m.sounds.slice(0, 16)) {
-      if (name === 'bigBoom') Snd.boom(true);
+      if (Array.isArray(name)) playVoice(name);
+      else if (name === 'bigBoom') Snd.boom(true);
       else if (sounds.includes(name)) Snd[name]();
     }
   }
@@ -358,7 +387,7 @@ if (typeof lobby?.showModal === 'function') {
     const room = parseCode(new URLSearchParams(location.hash.slice(1)).get('room') || '');
     if (room) {
       codeInput.value = room;
-      menu('Ines invited you to the jungle. Join when you’re ready to play.', 'invite');
+      menu('Ines invited you to play. Join when you’re ready.', 'invite');
       el('online-join').focus();
     } else if (location.hash === '#online') menu();
   }

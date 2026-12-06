@@ -94,7 +94,7 @@ function powKind(k = 'human') {
 function loadLevel(cp) {
   G.cam.x = cp;
   G.p = newPlayer(cp === 0 && LV.heroStart != null ? LV.heroStart : cp + 60);
-  G.p2 = CoopGame.active && LV === LEVELS[0] ? newPlayer(G.p.x + 27) : null;
+  G.p2 = CoopGame.active && (LV === LEVELS[0] || LV === LEVELS[1]) ? newPlayer(G.p.x + 27) : null;
   if (G.p2) {
     CoopGame.clearInput();
     G.p.nameUntil = G.p2.nameUntil = G.t + 150;
@@ -334,7 +334,7 @@ function updatePlayer(p = G.p, control = ctl, controlTap = ctlTap) {
   }
   p.t++;
   if (p.inv > 0) p.inv--;
-  if (p.ride) { RIDES[p.ride.type].update(p, p.ride); return; }
+  if (p.ride) { RIDES[p.ride.type].update(p, p.ride, control, controlTap); return; }
   const L = control('left'), Rt = control('right'), U = control('up'), D = control('down');
   const mv = L && !Rt ? -1 : Rt && !L ? 1 : 0;
   if (mv) p.facing = mv;
@@ -504,7 +504,7 @@ function updateEnemyBullet(b, targets) {
       hurtPlayer(p);
       if (type) { if (type.onHit) type.onHit(b); }
       else if (b.k === 'shell' || b.k === 'bomb' || b.k === 'mdown') boom(b.x, b.y, 0.6);
-      if (b.k !== 'wave' && !(G.p2 && b.k === 'l1wave')) b.life = 0;
+      if (b.k !== 'wave' && !(G.p2 && (b.k === 'l1wave' || b.k === 'mbwave'))) b.life = 0;
     }
   }
   if (b.life > 0 && b.k !== 'wave') {
@@ -730,7 +730,8 @@ function updatePlay() {
   if (LV.beforePlayerUpdate) LV.beforePlayerUpdate();
   updatePlayer();
   if (G.p2 && G.state === 'play') {
-    updatePlayer(G.p2, CoopGame.held, CoopGame.tapped);
+    if (!G.intro) updatePlayer(G.p2, CoopGame.held, CoopGame.tapped);
+    else if (!G.p2.hidden) updatePlayer(G.p2);
     CoopGame.finishStep();
   }
   if (G.intro) prevIntroKeys = { ...G.introKeys }; // what the player has seen: a key set after this is a new tap
@@ -815,8 +816,8 @@ function update() {
       break;
     case 'win':
       fireworks(22);
-      if (G.endT > 120 && tap('ok')) {
-        if (G.p2) CoopGame.start();
+      if (G.endT > 120 && (G.p2 ? pressed.Enter : tap('ok'))) {
+        if (G.p2) CoopGame.finishMission();
         else if (G.level + 1 < LEVELS.length) startMission(G.level + 1);
         else if (LEVELS.length > 1) { G.state = 'allclear'; G.endT = 0; G.fw = []; G.fade = 1; Snd.win(); say('All missions complete!'); }
         else { G.state = 'title'; G.fade = 1; } // the only mission (so far): play again, as before Mission 2 existed
@@ -872,7 +873,7 @@ function paintGlintPieces(e, paint, tint = glintTint(e)) {
 }
 
 function drawPlayer(p = G.p, hero = G.hero) {
-  if (p.ride) { RIDES[p.ride.type].draw(p, p.ride); return; }
+  if (p.ride) { RIDES[p.ride.type].draw(p, p.ride, hero); return; }
   if (p.hidden) return; // out of sight, e.g. still inside the house during Mission 2's intro
   if (p.inv > 0 && !p.dead && Math.floor(p.inv / 3) % 2) return;
   const pose = p.dead ? 'jump' : p.crouch ? 'crouch' : !p.onGround ? 'jump' : p.vx ? 'run' : 'idle';

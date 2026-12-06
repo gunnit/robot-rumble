@@ -316,26 +316,27 @@ const plateOn = (n, i) => KEEP.indexOf(i) < n;
 
 // st: { f, sus, wa, fa, gi, recoil, plates, wt, muzzle, cflash, puff, beacon, flagK, fire }
 function compose(st) {
+  // Signal damage on two small lamps, keeping the body in its normal colours.
   const wt = st.wt, y = Math.round(st.sus);
   bc.clearRect(0, 0, CW, CH); fc.clearRect(0, 0, CW, CH);
   // behind the hero: canopy post and roof, seat back, antenna and flag, the turret with its cannon, the beacon
-  put(bc, BACK, 0, y, wt);
-  put(bc, FLAG[st.f > 0 ? 0 : 1][st.flagK & 3], 0, y, wt);
-  put(bc, CANNON, -st.recoil, y, wt);
-  put(bc, TURRET, 0, y, wt);
+  put(bc, BACK, 0, y);
+  put(bc, FLAG[st.f > 0 ? 0 : 1][st.flagK & 3], 0, y);
+  put(bc, CANNON, -st.recoil, y);
+  put(bc, TURRET, 0, y);
   put(bc, BEACON[st.beacon ? 1 : 0], 0, y, wt);
   if (st.beacon && !wt) put(bc, GLOW, 0, y, false);
   if (st.cflash) put(bc, CFLASH, MUZ[0] - st.recoil + 1, MUZ[1] + y, false);
   // in front of the hero: body and plates, wheels, mudguard, steering wheel, exhaust cap, the nose gun
-  put(fc, BODY, 0, y, wt);
-  for (let i = 0; i < 3; i++) { if (plateOn(st.plates, i)) put(fc, PLATES[i], 0, y, wt); else holes(i, y); }
-  put(fc, REAR[Math.floor(mod(st.wa, Math.PI / 3) / (Math.PI / 36)) % 12], REAR_AT[0], REAR_AT[1] + st.wy, wt);
-  put(fc, FRONT[Math.floor(mod(st.fa, Math.PI / 4) / (Math.PI / 24)) % 6], FRONT_AT[0], FRONT_AT[1] + st.wy, wt);
-  put(fc, FENDER, 0, y, wt);
-  if (plateOn(st.plates, 3)) put(fc, PLATES[3], 0, y, wt); else holes(3, y);
-  put(fc, STEER, 0, y, wt);
-  put(fc, CAP[st.puff ? 1 : 0], 0, y, wt);
-  put(fc, MG[st.gi], MG_AT[0], MG_AT[1] + y, wt);
+  put(fc, BODY, 0, y);
+  for (let i = 0; i < 3; i++) { if (plateOn(st.plates, i)) put(fc, PLATES[i], 0, y); else holes(i, y); }
+  put(fc, REAR[Math.floor(mod(st.wa, Math.PI / 3) / (Math.PI / 36)) % 12], REAR_AT[0], REAR_AT[1] + st.wy);
+  put(fc, FRONT[Math.floor(mod(st.fa, Math.PI / 4) / (Math.PI / 24)) % 6], FRONT_AT[0], FRONT_AT[1] + st.wy);
+  put(fc, FENDER, 0, y);
+  if (plateOn(st.plates, 3)) put(fc, PLATES[3], 0, y); else holes(3, y);
+  put(fc, STEER, 0, y);
+  put(fc, CAP[st.puff ? 1 : 0], 0, y);
+  put(fc, MG[st.gi], MG_AT[0], MG_AT[1] + y);
   put(fc, BALL, MG_AT[0], MG_AT[1] + y, wt);
   if (st.muzzle) { const a = st.gi * GSTEP; put(fc, MFLASH[st.gi], MG_AT[0] + Math.cos(a) * (MG_LEN + 1), MG_AT[1] + y - Math.sin(a) * (MG_LEN + 1), false); }
   if (st.fire) put(fc, FLAME[(G.t >> 2) & 1], 6, -27 + y, false);
@@ -367,18 +368,18 @@ function line(x, f) {
 const tilt = rot => Math.abs(rot) < 0.045 ? 0 : Math.round(rot / 0.035) * 0.035;
 
 // The hero in the seat, hands on the steering wheel (the hero's own gun is clipped away)
-function seatHero(p, v, sus) {
+function seatHero(p, v, sus, hero) {
   const s = world(v, -7, -13 + sus);
   ctx.save();
   ctx.translate(Math.round(s.x), Math.round(s.y)); ctx.scale(v.f, 1);
   ctx.beginPath(); ctx.rect(-30, -60, 60, 39); ctx.rect(-30, -21, 37, 30); ctx.clip();
-  drawHero(HEROES[G.hero], 0, 0, 1, { pose: 'idle', t: p.t, aim: 'fwd', weapon: 'pistol', muzzle: 0 });
+  drawHero(HEROES[hero], 0, 0, 1, { pose: 'idle', t: p.t, aim: 'fwd', weapon: 'pistol', muzzle: 0 });
   ctx.restore();
 }
 // Boarding: the hero hops from where they stood into the seat (k 0 -> 1)
-function hopHero(p, r, v, k) {
+function hopHero(p, r, v, k, hero) {
   const s = world(v, -7, -13 + r.sus), x0 = p.x + r.hopX, y0 = p.y + r.hopY;
-  drawHero(HEROES[G.hero], x0 + (s.x - x0) * k, y0 + (s.y - y0) * k - Math.sin(k * Math.PI) * 7, p.facing, { pose: 'jump', t: p.t, aim: 'fwd', weapon: p.weapon, muzzle: 0 });
+  drawHero(HEROES[hero], x0 + (s.x - x0) * k, y0 + (s.y - y0) * k - Math.sin(k * Math.PI) * 7, p.facing, { pose: 'jump', t: p.t, aim: 'fwd', weapon: p.weapon, muzzle: 0 });
 }
 
 // Wading through the stream: water over the wheels, ripples
@@ -511,7 +512,7 @@ function splash(x, n, dir) {
 // ============================================================
 // Driving (RIDES.tractor.update): ←/→ throttle and brake, Z hop, X nose gun (↑ swings it up), C cannon, ↓+Z out
 // ============================================================
-function rideUpdate(p, r) {
+function rideUpdate(p, r, control = ctl, controlTap = ctlTap) {
   const moving = Math.abs(r.vx) > 0.6;
   tick(r, moving);
   p.crouch = false; p.onPlat = null; p.aim = 'fwd'; p.kb = 0;
@@ -527,8 +528,8 @@ function rideUpdate(p, r) {
     }
     return;
   }
-  const L = ctl('left'), Rt = ctl('right'), D = ctl('down');
-  if (D && ctlTap('jump')) { getOut(p, r); return; }
+  const L = control('left'), Rt = control('right'), D = control('down');
+  if (D && controlTap('jump')) { getOut(p, r); return; }
   const mv = L && !Rt ? -1 : Rt && !L ? 1 : 0;
   if (mv && mv !== p.facing) { p.facing = mv; dust(p.x, p.y, 3); }
   // throttle: speed up gently, brake hard against the motion, roll to a stop; a little faster downhill
@@ -544,7 +545,7 @@ function rideUpdate(p, r) {
   gl = line(p.x, p.facing);
   // hop (a thump and dust on landing), else stick to the ground
   if (p.onGround) {
-    if (ctlTap('jump')) {
+    if (controlTap('jump')) {
       p.vy = HOP; p.onGround = false; r.susV -= 0.8;
       Snd.tone('square', 110, 280, 0.1, 0.06);
       dust(p.x + REAR_AT[0] * p.facing, gl.y, 3); dust(p.x + FRONT_AT[0] * p.facing, gl.y, 2);
@@ -563,6 +564,8 @@ function rideUpdate(p, r) {
       }
     }
   }
+  // A grounded driver can call a rescue by holding Down, just like their teammate on foot.
+  p.crouch = !!G.p2 && D && p.onGround;
   r.air = !p.onGround;
   r.rot += (gl.rot - r.rot) * (p.onGround ? 0.3 : 0.08);
   // wheels roll with the speed; bumps on the track
@@ -581,9 +584,9 @@ function rideUpdate(p, r) {
   exhaust(v, r, !!mv, false);
   hurtSmoke(v, r);
   // nose gun: holding ↑ swings it up to 90 degrees, letting go swings it back; X fires along it
-  r.ga = ctl('up') ? Math.min(Math.PI / 2, r.ga + 0.11) : Math.max(0, r.ga - 0.13);
-  if (ctl('fire') && r.cd <= 0) fireGun(p, r, v);
-  if (ctlTap('bomb')) {
+  r.ga = control('up') ? Math.min(Math.PI / 2, r.ga + 0.11) : Math.max(0, r.ga - 0.13);
+  if (control('fire') && r.cd <= 0) fireGun(p, r, v);
+  if (controlTap('bomb')) {
     if (r.shells > 0 && r.ccd <= 0) fireCannon(p, r, v);
     else if (r.shells <= 0) { Snd.tone('square', 220, 160, 0.06, 0.06); G.texts.push({ x: p.x, y: p.y - 70, s: 'NO SHELLS!', t: 50, c: '#ff8a5c' }); }
   }
@@ -669,7 +672,8 @@ function park(x, f, r, armed) {
 // ↓ + Z: the hero hops out of the seat and the tractor stays where it stands, armour and shells kept
 function getOut(p, r) {
   const v = viewAt(p.x, p.y, r.rot, p.facing), s = world(v, -7, -13 + Math.round(r.sus));
-  park(p.x, p.facing, r, false);
+  const parked = park(p.x, p.facing, r, false);
+  parked.lastDriver = p;
   exitRide(p, false);
   p.x = s.x; p.y = Math.min(s.y, groundAt(s.x));
   Snd.tone('square', 300, 150, 0.1, 0.06);
@@ -759,15 +763,15 @@ function drawWreck(o) {
 // ============================================================
 // Drawing the ride, and the HUD panel
 // ============================================================
-function rideDraw(p, r) {
+function rideDraw(p, r, hero = G.hero) {
   const v = viewAt(p.x, p.y, r.rot, p.facing);
   const idle = Math.abs(r.vx) < 0.2 && !r.air, sus = Math.round(r.sus) + (idle ? (G.t >> 3) & 1 : 0);
   const wt = r.hitT > 4 || (p.inv > 0 && r.hitT <= 0 && p.inv % 10 < 2);
   const st = stateOf(r, p.facing, sus, wt);
   if (r.board > 0) {
     const k = 1 - r.board / BOARD;
-    drawTractor(v, st, () => hopHero(p, r, v, k), k < 0.55, r.armour);
-  } else drawTractor(v, st, p.hidden ? null : () => seatHero(p, v, sus), false, r.armour);
+    drawTractor(v, st, () => hopHero(p, r, v, k, hero), k < 0.55, r.armour);
+  } else drawTractor(v, st, p.hidden ? null : () => seatHero(p, v, sus, hero), false, r.armour);
 }
 function rideHud(r) {
   spr(ICON, 128, 7);
@@ -799,7 +803,7 @@ RIDES.tractor = {
 // into it. Also the tractor left behind by ↓ + Z, and the doomed one about to blow up.
 // ============================================================
 function propUpdate(o) {
-  const r = o.r, p = G.p;
+  const r = o.r;
   if (o.parts) { wreckUpdate(o); return; }
   const gl = line(o.x, o.facing);
   o.y = gl.y; r.rot = gl.rot;
@@ -809,11 +813,20 @@ function propUpdate(o) {
   if (o.doomed > 0) { doomUpdate(o, v); return; }
   exhaust(v, r, false, true);
   hurtSmoke(v, r);
-  if (!p || p.dead) { o.near = false; return; }
-  const dx = Math.abs(p.x - o.x);
-  if (!o.armed && dx > 26) o.armed = true;   // after getting out: walk away first, then back in
-  o.near = !p.ride && dx < 110;
-  if (o.armed && !p.ride && !p.hidden && dx < 22 && Math.abs(p.y - o.y) < 34) boardIt(p, o);
+  o.near = false;
+  let boarder = null, closest = 22;
+  const lastDriver = o.lastDriver || G.p;
+  for (const p of missionPlayers()) {
+    if (!p || p.dead || p.hidden || p.ride) continue;
+    const dx = Math.abs(p.x - o.x);
+    if (!o.armed && p === lastDriver) {
+      if (dx <= 26) continue;  // the driver who hopped out must take a few steps away before boarding again
+      o.armed = true;
+    }
+    if (dx < 110) o.near = true;
+    if (dx < closest && Math.abs(p.y - o.y) < 34) { boarder = p; closest = dx; }
+  }
+  if (boarder) boardIt(boarder, o);
 }
 function boardIt(p, o) {
   const r = o.r, gl = line(o.x, o.facing), hx = p.x - o.x, hy = p.y - gl.y;
@@ -835,8 +848,8 @@ function propDraw(o) {
   const r = o.r, v = viewAt(o.x, o.y, r.rot, o.facing);
   let wt = false;
   if (o.doomed > 0) {
-    // blinking white faster and faster, shaking
-    wt = o.doomed < 16 ? ((G.t >> 1) & 1) === 1 : (G.t >> 2) % 3 === 0;
+    // A slow beacon pulse, rising smoke and a shaking chassis warn both heroes before the wreck bursts.
+    wt = o.doomed % 24 >= 12;
     v.x += Math.round((hsh(G.t) - 0.5) * 3); v.y += Math.round((hsh(G.t + 7) - 0.5) * 2);
   }
   drawTractor(v, stateOf(r, o.facing, Math.round(r.sus) + ((G.t >> 3) & 1), wt), null, false, r.armour);

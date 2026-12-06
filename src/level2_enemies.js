@@ -427,7 +427,8 @@ function drawWolf(e) {
 
 function updWolf(e) {
   if (e.pieces) { updPieces(e); return; }
-  const p = G.p, L = scrL(), dx = p.x - e.x, adx = Math.abs(dx), dir = dx < 0 ? -1 : 1;
+  const p = e.state === 'crouch' && G.p2 && e.prey ? e.prey : nearestPlayer(e.x);
+  const L = scrL(), dx = p.x - e.x, adx = Math.abs(dx), dir = dx < 0 ? -1 : 1;
   const minX = L + 14, maxX = L + W - 14, inside = e.x > minX && e.x < maxX;
   if (e.sq > 0) e.sq--;
   e.st++;
@@ -453,7 +454,7 @@ function updWolf(e) {
       break;
     case 'run':
       e.facing = dir; e.spd = Math.min(2.1, e.spd + 0.1); mv = dir * e.spd;
-      if (adx < 72 && e.onGround && inside && !p.dead) { go(e, 'crouch'); e.tx = p.x; SFX.growl(); }
+      if (adx < 72 && e.onGround && inside && !p.dead) { go(e, 'crouch'); e.tx = p.x; if (G.p2) e.prey = p; SFX.growl(); }
       else if (p.dead && adx < 100) { go(e, 'back'); e.len = 60; }
       break;
     case 'crouch': // the telegraph: low, rear wiggling, eyes flaring, growling; the target is where the hero was
@@ -683,7 +684,8 @@ function drawEagleDive(e) {
 
 function updEagle(e) {
   if (e.pieces) { updPieces(e); return; }
-  const p = G.p, L = scrL(), minX = L + 34, maxX = L + W - 34;
+  const p = (e.state === 'aim' || e.state === 'carry') && G.p2 && e.prey ? e.prey : nearestPlayer(e.x);
+  const L = scrL(), minX = L + 34, maxX = L + W - 34;
   e.st++;
   if (e.cry > 0) e.cry--;
   if (hitNow(e)) { e.vy -= 0.6; e.cry = 10; }
@@ -705,6 +707,7 @@ function updEagle(e) {
       if (--e.cd <= 0 && e.x > minX && e.x < maxX && !p.dead) {
         const egg = e.atk % 3 === 1 || (e.atk % 3 === 2 && rand(0, 1) < 0.3);
         e.atk++;
+        if (G.p2) e.prey = p; // the warning and the dive or egg stay with the same hero
         if (egg) go(e, 'carry'); else { go(e, 'aim'); SFX.screech(); e.cry = 30; }
       }
       break;
@@ -987,7 +990,8 @@ function drawHeld(x, y, k) {
 
 function updBear(e) {
   if (e.pieces) { updPieces(e); return; }
-  const p = G.p, L = scrL(), dx = p.x - e.x, adx = Math.abs(dx), dir = dx < 0 ? -1 : 1;
+  const p = e.state === 'lift' && G.p2 && e.prey ? e.prey : nearestPlayer(e.x);
+  const L = scrL(), dx = p.x - e.x, adx = Math.abs(dx), dir = dx < 0 ? -1 : 1;
   const S = e.S, half = 26 * S, minX = L + half + 8, maxX = L + W - half - 8, ph2 = e.hp < e.max / 2;
   const vis = e.x > L - 40 && e.x < L + W + 40;
   e.st++;
@@ -1024,7 +1028,7 @@ function updBear(e) {
         if (k === 'wait') e.cd = 6; // the hero is jumping right over it: rear up once they land
         else if (k === 'rear') { go(e, 'rear'); SFX.roar(false); }
         else if (k === 'paw' && adx < 200) { go(e, 'paw'); e.goal = p.x; SFX.snort(); } // charges at where the hero is now
-        else { go(e, 'lift'); e.held = rand(0, 1) < 0.5 ? 'boulder' : 'log'; }
+        else { go(e, 'lift'); if (G.p2) e.prey = p; e.held = rand(0, 1) < 0.5 ? 'boulder' : 'log'; }
       }
       break;
     }
@@ -1033,9 +1037,10 @@ function updBear(e) {
       break;
     case 'swipe': {
       // only the space right in front of the bear: step back while it rears up!
-      if (e.st >= 3 && e.st <= 8 && !p.dead) {
+      if (e.st >= 3 && e.st <= 8) {
         const bx = e.facing > 0 ? e.x + 4 * S : e.x - 40 * S;
-        if (overlap(pbox(p), { x: bx, y: e.y - 64 * S, w: 36 * S, h: 64 * S })) hurtPlayer();
+        const zone = { x: bx, y: e.y - 64 * S, w: 36 * S, h: 64 * S };
+        for (const hero of missionPlayers()) if (!hero.dead && overlap(pbox(hero), zone)) hurtPlayer(hero);
       }
       if (e.st === 6) { G.shake = Math.max(G.shake, 3); dust(e.x + e.facing * 30 * S, e.y, 6); }
       if (e.st >= 16) go(e, 'recover');

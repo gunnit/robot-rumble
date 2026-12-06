@@ -24,11 +24,13 @@ A side-scrolling run-and-gun HTML5 canvas game (480x270) a parent is making for 
 
 Engine API for mission authors: `docs/engine-api.md`.
 
-Robot Jungle supports online two-computer co-op from **2 players online** on the title screen.
-Ines hosts the simulation and Mathias joins by invite or room code. Co-op gameplay lives in `src/coop-game.js`
-and the Mission 1/engine hooks. Room controls and the guest picture live in `src/online-room.js` and
-`src/online-picture.js`. The two-seat WebSocket relay in `online/` runs separately from GitHub Pages.
-Run `node tools/coop/rescue-test.mjs` for both heroes' hold-Down rescue when shared revives run out.
+Robot Jungle and Vigo Hills support two-computer co-op from **2 players online** on the title screen.
+Ines hosts and Mathias joins by invite or code. Ines presses Enter after Mission 1 to take both heroes
+and their team score into Mission 2 in the same room. Either hero can drive the farm tractor.
+Co-op gameplay lives in `src/coop-game.js`, the engine and the two missions. Room controls and the guest
+picture live in `src/online-room.js` and `src/online-picture.js`. The two-seat WebSocket relay in
+`online/` runs separately from GitHub Pages. Run `node tools/coop/campaign-test.mjs` for the campaign,
+`node tools/coop/vigo-combat-test.mjs` for Vigo combat and `node tools/coop/rescue-test.mjs` for revives.
 Local setup, direct and relay controls, and the two-player pilot are in `tools/coop/notes.md`.
 
 Story across missions (THE OGGLE CASE FILE): `src/story.js` (briefings, a clue per boss, the Case File, the bridge

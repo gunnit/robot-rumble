@@ -71,8 +71,13 @@ function drawTeamStatus() {
       for (let j = 0; j < 3; j++) drawHeart(x + 27 + j * 10, 19, 1, j < p.hearts);
     }
     if (p.dead && (G.lives > 0 || G.winT)) text('BACK SOON', x + 127, 19, '#ffe066', 1, 'right');
-    if (!p.dead) {
-      text(p.weapon === 'hmg' ? 'HMG ' + p.ammo : 'PISTOL', x + 127, 8, '#ffe066', 1, 'right');
+    if (p.ride?.type === 'tractor') {
+      text('ARMOUR ' + p.ride.armour, x + 127, 8, '#8be0a8', 1, 'right');
+      text('SHELLS ' + p.ride.shells, x + 127, 19, '#ffe066', 1, 'right');
+    } else if (!p.dead) {
+      const weapon = weaponOf(p.weapon);
+      const label = p.weapon === 'hmg' ? 'HMG' : weapon.label;
+      text(label + (weapon.ammo === Infinity ? '' : ' ' + p.ammo), x + 127, 8, '#ffe066', 1, 'right');
       grenadeIcon(x + 93, 19); text('X' + p.bombs, x + 127, 19, '#ffffff', 1, 'right');
     }
   }
@@ -121,12 +126,12 @@ function drawHUD() {
 // Name tags on team arrivals use the same colors as the two portraits.
 function drawTeamNames() {
   for (const [i, p] of missionPlayers().entries()) {
-    if (G.t >= p.nameUntil || p.dead || p.y < 64) continue;
+    if (G.intro || G.t >= p.nameUntil || p.dead || p.hidden || p.y < 64) continue;
     const h = HEROES[i], half = h.name.length * 3 + 2;
     const x = clamp(Math.round(p.x), G.cam.x + half + 1, G.cam.x + W - half - 1);
     const buddy = i ? G.p : G.p2;
     const close = i && !buddy.dead && G.t < buddy.nameUntil && Math.abs(p.x - buddy.x) < 38 && Math.abs(p.y - buddy.y) < 18;
-    const y = Math.round(p.y) - (p.crouch ? 36 : 45) - (close ? 13 : 0);
+    const y = Math.round(p.y) - (p.ride ? 88 : p.crouch ? 36 : 45) - (close ? 13 : 0);
     R(x - half, y - 2, half * 2 + 1, 11, 'rgba(17,19,37,0.9)');
     text(h.name, x, y, h.col, 1, 'center', null);
     R(x - 1, y + 9, 3, 1, h.col); R(x, y + 10, 1, 1, h.col);
@@ -458,7 +463,10 @@ function drawWin() {
     ctx.save(); ctx.translate(W - 62, 236 - Math.abs(Math.sin(G.endT * 0.12 + 1)) * 14); ctx.scale(2, 2);
     drawHero(HEROES[1], 0, 0, -1, { pose: 'jump', t: G.endT, aim: 'up' });
     ctx.restore();
-    if (G.endT > 120 && blinkOn(25)) text('INES: PRESS ENTER TO PLAY AGAIN', W / 2, 214, '#ffe066', 1, 'center');
+    if (G.endT > 120) {
+      const prompt = CoopGame.hasNextMission() ? 'INES: PRESS ENTER FOR VIGO HILLS' : 'INES: ENTER TO REPLAY BOTH MISSIONS';
+      text(prompt, W / 2, 214, '#ffe066', 1, 'center');
+    }
     return;
   }
   const next = LEVELS[G.level + 1];
@@ -518,7 +526,8 @@ function drawPause() {
   if (LV.drawPause) { LV.drawPause(); return; }
   logoText('PAUSED', 64, 4, '#9aa3c0', '#ffffff', '#000000');
   panel(116, 112, 248, 56);
-  const ride = G.p && G.p.ride && RIDES[G.p.ride.type];
+  const mounted = G.p?.ride || G.p2?.ride;
+  const ride = mounted && RIDES[mounted.type];
   const controls = ride?.controls || LV.controls || ['ARROWS: MOVE, AIM UP, CROUCH','Z: JUMP   X: SHOOT   C: GRENADE'];
   text(controls[0], W / 2, 119, '#ffffff', 1, 'center');
   text(controls[1], W / 2, 133, '#ffffff', 1, 'center');

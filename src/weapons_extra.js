@@ -252,9 +252,8 @@ function pelletDraw(b) {
 }
 // red shell with a brass base, flipping out of the gun when the pump goes back
 const SHELL = pixSprite([[0, 0, 3, 2, 'R'], [0, 0, 3, 1, 'e'], [3, 0, 1, 2, 'P']]);
-function ejectShell() {
-  const p = G.p;
-  if (!p || p.dead || p.ride) return;
+function ejectShell(p) {
+  if ((p !== G.p && p !== G.p2) || p.dead || p.ride) return;
   // it drops out under the receiver and tumbles away from the hero's face (forward when aiming up)
   const up = p.aim === 'up', [x, y] = up ? worldPt(p, 10, -30) : p.aim === 'down' ? worldPt(p, -1, -8) : worldPt(p, 6, -17);
   G.parts.push({ type: 'sprite', s: SHELL, x, y, vx: p.facing * (up ? rand(0.6, 1.2) : -rand(0.9, 1.5)), vy: -(up ? rand(1.5, 2.2) : rand(0.6, 1.1)), g: 0.2, rot: 0, vr: -p.facing * rand(0.25, 0.4), life: 55, max: 55 });
@@ -286,7 +285,7 @@ WEAPONS.shotgun = {
     });
     G.shake = Math.max(G.shake, 1.4);
     pumpT = G.t;
-    later(7, ejectShell);
+    later(7, () => ejectShell(p));
     Snd.noise(0.32, 0.27, 1300); Snd.tone('sine', 160, 45, 0.28, 0.25); Snd.tone('square', 110, 55, 0.1, 0.06);
     Snd.noise(0.04, 0.12, 4500, 0.2); Snd.tone('square', 1100, 700, 0.03, 0.05, 0.2);
   },
