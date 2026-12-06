@@ -28,7 +28,8 @@ Robot Jungle supports online two-computer co-op from **2 players online** on the
 Ines hosts the simulation and Mathias joins by invite or room code. Co-op gameplay lives in `src/coop-game.js`
 and the Mission 1/engine hooks. Room controls and the guest picture live in `src/online-room.js` and
 `src/online-picture.js`. The two-seat WebSocket relay in `online/` runs separately from GitHub Pages.
-Local setup, deployment and the two-player harness check are in `tools/coop/notes.md`.
+Run `node tools/coop/rescue-test.mjs` for both heroes' hold-Down rescue when shared revives run out.
+Local setup, direct and relay controls, and the two-player pilot are in `tools/coop/notes.md`.
 
 Story across missions (THE OGGLE CASE FILE): `src/story.js` (briefings, a clue per boss, the Case File, the bridge
 card after Mission 7, the ending after Mission 8 and CASE CLOSED once all eight clues are found; the two last

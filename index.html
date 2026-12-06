@@ -12,33 +12,51 @@
   [hidden] { display: none !important; }
   #game-stage { position: relative; }
   #online-remote { position: absolute; inset: 0; width: 100%; height: 100%; }
-  #online-open, #online-leave, #online-lobby { font-family: system-ui, sans-serif; color: #fff3da; }
-  #online-open, #online-leave { position: absolute; right: 2%; font-weight: 750; cursor: pointer; border: 1px solid #d5ab52; background: #222230; border-radius: 4px; padding: .45em .75em; font-size: clamp(11px, min(1.55vw, 2.75vh), 20px); }
-  #online-open { top: 3%; color: #ffe193; box-shadow: 0 2px 0 #805022; }
-  #online-leave { bottom: 1%; font-size: clamp(10px, min(1.1vw, 2vh), 14px); opacity: .25; }
-  #online-leave:hover, #online-leave:focus-visible { opacity: 1; }
-  #online-lobby { color-scheme: dark; box-sizing: border-box; width: min(390px, calc(100vw - 24px)); max-height: calc(100dvh - 20px); padding: 20px 24px 24px; border: 2px solid #676179; border-top: 5px solid #ffb346; border-radius: 7px; background: #19192b; box-shadow: 0 8px 0 #080812; }
-  #online-lobby::backdrop { background: rgba(8,9,24,.82); }
-  #online-lobby header, #online-lobby .crew, #online-lobby .crew > div, #online-lobby .join-row { display: flex; align-items: center; }
-  #online-lobby header { justify-content: space-between; gap: 8px; color: #ffc574; font: bold 11px/1.4 ui-monospace, monospace; letter-spacing: .08em; }
-  #online-lobby h1 { margin: 3px 0 13px; font-size: 32px; line-height: 1.1; }
-  #online-lobby .crew { gap: 15px; padding: 8px 0; border-block: 1px solid #474354; }
-  #online-lobby .crew > div { gap: 6px; flex: 1; }
-  #online-lobby .crew canvas { width: 36px; height: auto; background: transparent; }
-  #online-lobby small { display: block; color: #c4bdce; font-size: 11px; }
-  #online-lobby p { font-size: 14px; line-height: 1.4; color: #e4dfea; }
-  #online-lobby label, #online-lobby .code-label { display: block; margin: 15px 0 5px; font-weight: 650; font-size: 13px; }
-  #online-lobby button, #online-lobby input { font: 600 14px/1.3 system-ui, sans-serif; border-radius: 4px; }
-  #online-lobby button { cursor: pointer; padding: 9px 12px; color: #fff2d6; border: 1px solid #9a8160; background: #423547; }
-  #online-lobby button:disabled { opacity: .55; cursor: wait; }
-  #online-lobby .primary { width: 100%; background: #ffc36a; border-color: #ffd789; color: #352215; }
-  #online-lobby #online-close { padding: 0 8px; font-size: 23px; line-height: 1.2; color: #c9c1cf; border-color: transparent; background: transparent; }
-  #online-lobby .join-row { gap: 8px; }
-  #online-lobby input { box-sizing: border-box; min-width: 0; width: 0; flex: 1; padding: 9px 8px; border: 1px solid #696477; background: #10101e; color: white; }
-  #online-join-code { text-transform: uppercase; }
-  #online-lobby #online-code { display: block; font: bold 27px/1.25 ui-monospace, monospace; color: #9ce4b5; letter-spacing: .12em; }
-  button:focus-visible, input:focus-visible { outline: 3px solid #95dfff; outline-offset: 2px; }
-  @media (max-height: 430px) { #online-lobby { padding: 9px 16px 13px; } #online-lobby .crew { padding: 2px 0; } #online-lobby h1 { font-size: 25px; margin-bottom: 6px; } }
+  #online-open, #online-bar, #online-loading, #online-lobby { font-family: system-ui, sans-serif; color: #fff5e3; }
+  #online-open, #online-leave { cursor: pointer; font: inherit; }
+  #online-open { position: absolute; top: 3%; right: 2%; padding: .5em .9em; border: 1px solid #ffc95e; border-bottom-width: 3px; border-radius: 4px; background: #312a25; color: #ffdd90; font: 800 clamp(11px, min(1.55vw, 2.75vh), 20px)/1.2 system-ui, sans-serif; }
+  #online-bar { position: absolute; inset: auto 1.3% 1.5%; display: flex; align-items: center; gap: .55em; pointer-events: none; font-size: clamp(10px, min(1.18vw, 2.1vh), 15px); }
+  #online-bar > * { box-sizing: border-box; border-radius: 3px; background: #141622ed; padding: .27em .58em; }
+  #online-identity { color: #efc8ff; border-left: 3px solid currentColor; line-height: 1.25; font-weight: 750; }
+  #online-identity.guest { color: #a4f6c4; }
+  #online-guide { color: #f0eddd; line-height: 1.3; }
+  #online-leave { margin-left: auto; pointer-events: auto; border: 1px solid #b2ac9e; color: #ece9e1; line-height: 1.2; }
+  #online-loading { position: absolute; inset: 36% 0 auto; margin: auto; width: max-content; padding: .8em 1.2em; background: #16231fee; border: 1px solid #8cc49a; border-radius: 4px; font-weight: 700; }
+  #online-lobby { --gold: #ffd17a; --muted: #c3ccbf; --line: #495449; color-scheme: dark; box-sizing: border-box; width: min(440px, calc(100vw - 24px)); max-height: calc(100dvh - 20px); overflow: auto; padding: 0; border: 1px solid #74836e; border-radius: 9px; background: #19201e; box-shadow: 0 6px 0 #070d0b, 0 18px 56px #0008; }
+  #online-lobby::backdrop { background: rgba(5,10,14,.82); }
+  #online-lobby header { position: relative; isolation: isolate; display: flex; flex-direction: column; justify-content: flex-end; gap: 5px; box-sizing: border-box; height: 116px; padding: 17px 22px; border-bottom: 3px solid #e8ad58; background: #324c39; overflow: hidden; }
+  #online-lobby header::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, #0d1a17f5, #12201cc9 36%, transparent 85%), linear-gradient(0deg,#111b1699,transparent 58%); }
+  #online-art { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; background: transparent; }
+  #online-lobby header span { color: #ffe6af; font: bold 11px/1.3 ui-monospace, monospace; letter-spacing: .1em; }
+  #online-lobby h1 { margin: 0; color: #fff8df; letter-spacing: -.035em; font-size: 35px; line-height: 1.05; text-shadow: 0 2px #17231a; }
+  #online-lobby .room-body { padding: 16px 21px 20px; }
+  #online-lobby .crew { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  #online-lobby .crew > div { display: flex; align-items: center; gap: 8px; padding: 6px 9px; border: 1px solid #514656; border-left: 3px solid #ca94d9; border-radius: 4px; background: #2a252e; }
+  #online-lobby .crew > div + div { border-color: #3a5443; border-left-color: #83d9a1; background: #202e26; }
+  #online-lobby .crew canvas { width: 28px; height: 34px; background: transparent; object-fit: contain; }
+  #online-lobby .crew b { font-size: 15px; }
+  #online-lobby small { display: block; color: #d3d5ca; font-size: 11px; }
+  #online-lobby p { margin: 15px 0; color: #e8ecdf; font-size: 14px; line-height: 1.4; }
+  #online-lobby[data-busy="true"] #online-status::before { content: '⌛ '; }
+  #online-lobby button, #online-lobby input { font: 650 14px/1.3 system-ui, sans-serif; border-radius: 4px; }
+  #online-lobby button { cursor: pointer; padding: 10px 12px; color: #f0f3e8; border: 1px solid #67816e; background: #304337; }
+  #online-lobby button:hover, #online-leave:hover, #online-open:hover { filter: brightness(1.13); }
+  #online-lobby button:disabled { opacity: .58; cursor: wait; }
+  #online-lobby .primary, #online-lobby[data-view="invite"] #online-join { width: 100%; background: var(--gold); border: 1px solid #ffdb90; border-bottom: 3px solid #c78d42; color: #332513; font-weight: 800; }
+  #online-lobby #online-close { position: absolute; top: 9px; right: 9px; display: grid; place-items: center; width: 32px; height: 32px; padding: 0 0 2px; font-size: 22px; line-height: 1; background: #14201deb; border: 1px solid #acc1a7; }
+  #online-lobby .join-row, #online-lobby .code-row { display: flex; gap: 8px; align-items: center; }
+  #online-lobby label, #online-lobby .code-label { display: block; margin: 14px 0 6px; color: var(--muted); font-size: 13px; font-weight: 650; }
+  #online-lobby input { box-sizing: border-box; min-width: 0; padding: 10px 12px; color: #fff; background: #101713; border: 1px solid #657661; }
+  #online-join-code { flex: 1; width: 0; text-transform: uppercase; }
+  #online-lobby[data-view="invite"] #online-create, #online-lobby[data-view="invite"] #online-form label, #online-lobby[data-view="invite"] #online-join-code { display: none; }
+  #online-lobby #online-code { color: #b6f3c1; font: 750 clamp(22px,6.6vw,32px)/1.12 ui-monospace, monospace; letter-spacing: .06em; user-select: all; }
+  #online-lobby .code-row { justify-content: space-between; margin-bottom: 14px; }
+  #online-lobby #online-copy-code, #online-lobby #online-change { padding: 6px 9px; font-size: 12px; }
+  #online-change { display: block; margin: 10px auto 0; }
+  #online-invite { width: 100%; margin-top: 9px; }
+  button:focus-visible, input:focus-visible { outline: 3px solid #98d7ff; outline-offset: 2px; }
+  @media (max-width: 560px) { #online-guide { display: none; } }
+  @media (max-height: 455px) { #online-lobby header { height: 70px; padding: 9px 16px; } #online-lobby h1 { font-size: 27px; } #online-lobby .room-body { padding: 10px 15px; } #online-lobby p { margin: 8px 0; } }
 </style>
 </head>
 <body>
@@ -46,28 +64,44 @@
 <canvas id="game" width="480" height="270" aria-label="Robot Rumble game"></canvas>
 <canvas id="online-remote" width="480" height="270" hidden aria-label="Mathias's shared game view"></canvas>
 <button id="online-open" type="button" hidden>2 players online</button>
-<button id="online-leave" type="button" hidden>Leave room</button>
+<div id="online-loading" role="status" hidden>Joining Ines in the jungle…</div>
+<div id="online-bar" hidden>
+  <span id="online-identity"></span>
+  <span id="online-guide" hidden>Arrows to move · Z jump · X shoot · C grenade</span>
+  <button id="online-leave" type="button" hidden>Leave room</button>
+</div>
 </div>
 <dialog id="online-lobby" aria-labelledby="online-title">
-  <header><span>MISSION 01 &nbsp;/&nbsp; ONLINE CO-OP</span><button type="button" id="online-close" aria-label="Back to title">&times;</button></header>
-  <h1 id="online-title">Robot Jungle</h1>
-  <div class="crew">
-    <div><canvas id="ines-portrait" width="32" height="42" aria-hidden="true"></canvas><span><b>Ines</b><small>Room host</small></span></div>
-    <div><canvas id="mathias-portrait" width="32" height="42" aria-hidden="true"></canvas><span><b>Mathias</b><small>Second computer</small></span></div>
+  <header>
+    <canvas id="online-art" width="480" height="122" aria-hidden="true"></canvas>
+    <span>MISSION 01 &nbsp;/&nbsp; ONLINE CO-OP</span>
+    <h1 id="online-title">Robot Jungle</h1>
+    <button type="button" id="online-close" aria-label="Back to title">&times;</button>
+  </header>
+  <div class="room-body">
+    <div class="crew">
+      <div><canvas id="ines-portrait" width="32" height="42" aria-hidden="true"></canvas><span><b>Ines</b><small id="online-ines-role">Room host</small></span></div>
+      <div><canvas id="mathias-portrait" width="32" height="42" aria-hidden="true"></canvas><span><b>Mathias</b><small id="online-mathias-role">Joining player</small></span></div>
+    </div>
+    <p id="online-status" role="status" aria-live="polite"></p>
+    <section id="online-choices">
+      <button id="online-create" type="button" class="primary">Create room as Ines</button>
+      <form id="online-form">
+        <label for="online-join-code">Join an existing room</label>
+        <div class="join-row"><input id="online-join-code" maxlength="24" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="Room code" required><button id="online-join" type="submit">Join as Mathias</button></div>
+      </form>
+    </section>
+    <section id="online-wait" hidden>
+      <span class="code-label">Room code</span>
+      <div class="code-row"><strong id="online-code"></strong><button type="button" id="online-copy-code">Copy code</button></div>
+      <button type="button" id="online-copy" class="primary">Copy invite link</button>
+      <input id="online-invite" aria-label="Invite link" readonly hidden>
+    </section>
+    <section id="online-return" hidden>
+      <button type="button" id="online-rejoin" class="primary">Rejoin as Mathias</button>
+      <button type="button" id="online-change">Use another room</button>
+    </section>
   </div>
-  <p id="online-status" role="status" aria-live="polite"></p>
-  <section id="online-choices">
-    <button id="online-create" type="button" class="primary">Create room as Ines</button>
-    <form id="online-form">
-      <label for="online-join-code">Have a room code?</label>
-      <div class="join-row"><input id="online-join-code" maxlength="8" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="Room code" required><button id="online-join" type="submit">Join as Mathias</button></div>
-    </form>
-  </section>
-  <section id="online-wait" hidden>
-    <span class="code-label">Room code</span><strong id="online-code"></strong>
-    <label for="online-invite">Invite link</label>
-    <div class="join-row"><input id="online-invite" readonly><button type="button" id="online-copy">Copy link</button></div>
-  </section>
 </dialog>
 <!-- BUILT by build.py from src/manifest.json: edit the src/ files and rebuild, not this file -->
 <script>
@@ -730,6 +764,10 @@ function loadLevel(cp) {
   G.cam.x = cp;
   G.p = newPlayer(cp === 0 && LV.heroStart != null ? LV.heroStart : cp + 60);
   G.p2 = CoopGame.active && LV === LEVELS[0] ? newPlayer(G.p.x + 27) : null;
+  if (G.p2) {
+    CoopGame.clearInput();
+    G.p.nameUntil = G.p2.nameUntil = G.t + 150;
+  }
   G.enemies = LV.spawns.filter(s => s.x >= cp + 40).map(s => makeEnemy(s)).filter(e => !e.dead);
   G.pows = LV.pows.map((o, i) => ({ id: i, x: o.x, y: groundAt(o.x), item: o.item, kind: powKind(o.kind), state: 'tied', t: 0 })).filter(o => o.x >= cp);
   G.props = LV.props.filter(o => o.x >= cp).map(makeProp).filter(Boolean);
@@ -894,14 +932,19 @@ function hurtPlayer(p = G.p) {
   }
 }
 
+function revivePlayer(old, x, hearts = 3) {
+  const p = newPlayer(clamp(x, G.cam.x + 40, G.cam.x + W - 60));
+  p.y = -20; p.onGround = false; p.inv = 180; p.hearts = hearts; p.bombs = Math.max(10, old.bombs);
+  if (G.p2) p.nameUntil = G.t + 150;
+  if (old === G.p2) G.p2 = p; else G.p = p;
+}
+
 function playerRespawn(old = G.p) {
   // In co-op the counter is shared spare revives. A teammate can finish the mission on the last heart.
   const canRevive = G.p2 ? G.lives > 0 || G.winT > 0 : G.lives > 1;
   if (!G.p2 || (canRevive && G.winT === 0)) G.lives--;
   if (canRevive) {
-    const p = newPlayer(clamp(old.x, G.cam.x + 40, G.cam.x + W - 60));
-    p.y = -20; p.onGround = false; p.inv = 180; p.bombs = Math.max(10, old.bombs);
-    if (old === G.p2) G.p2 = p; else G.p = p;
+    revivePlayer(old, old.x);
   } else if (!G.p2 || (G.p.dead > 110 && G.p2.dead > 110)) {
     G.state = 'over'; G.overT = 600;
     saveBest();
@@ -1375,6 +1418,7 @@ function updatePlay() {
   updateProps();
   updatePows();
   updateItems();
+  if (G.p2) CoopGame.updateRescue();
   updateFx();
   if (G.banner && --G.banner.t <= 0) G.banner = null;
   if (G.big && --G.big.t <= 0) G.big = null;
@@ -1590,8 +1634,23 @@ function drawFx() {
 // The host runs one copy of Robot Jungle. Guest input uses the same actions as the host's keyboard.
 const CoopGame = (() => {
   const bits = { left: 1, right: 2, up: 4, down: 8, jump: 16, fire: 32, bomb: 64 };
-  let active = false, down = 0, edges = 0;
-  function clearInput() { down = 0; edges = 0; }
+  const rescueTicks = 60;
+  let active = false, down = 0, edges = 0, helping = 0;
+  function clearInput() { down = 0; edges = 0; helping = 0; }
+  function updateRescue() {
+    const fallen = G.p.dead ? G.p : G.p2;
+    const buddy = fallen === G.p ? G.p2 : G.p;
+    // The camera scrolls one way. A teammate can call for a pickup from anywhere on screen.
+    if (G.state !== 'play' || G.winT || G.lives || !fallen.dead || buddy.dead || !buddy.crouch || !buddy.onGround) {
+      helping = 0;
+      return;
+    }
+    if (++helping < rescueTicks) return;
+    helping = 0;
+    revivePlayer(fallen, buddy.x - buddy.facing * 22, 2);
+    G.texts.push({ x: buddy.x, y: buddy.y - 56, s: 'TEAM SAVE!', t: 72, c: '#8be0a8' });
+    Snd.pickup();
+  }
   function start() {
     clearInput(); active = true;
     G.level = 0; LV = LEVELS[0]; G.hero = 0; G.score = 0;
@@ -1604,7 +1663,8 @@ const CoopGame = (() => {
   }
   return {
     get active() { return active; },
-    start, stop, clearInput,
+    get rescueProgress() { return helping / rescueTicks; },
+    start, stop, clearInput, updateRescue,
     setInput(heldMask, tapMask) {
       if (!active || G.state !== 'play') { clearInput(); return; }
       down = heldMask & 127; edges |= tapMask & 127;
@@ -67051,15 +67111,26 @@ function drawTeamStatus() {
     RO(x + 4, 8, 18, 20, h.outD);
     ctx.save(); ctx.beginPath(); ctx.rect(x + 4, 8, 18, 20); ctx.clip(); spr(h.head, x + 6, 11); ctx.restore();
     text(h.name, x + 27, 8, h.col);
-    for (let j = 0; j < 3; j++) drawHeart(x + 27 + j * 10, 19, 1, j < p.hearts);
-    if (p.dead) text('DOWN', x + 127, 19, '#ff8a9a', 1, 'right');
-    else {
+    const buddy = i ? G.p : G.p2;
+    if (p.dead && G.lives === 0 && !buddy.dead && !G.winT) {
+      text('HELP!', x + 127, 8, '#ffe066', 1, 'right');
+      const progress = CoopGame.rescueProgress;
+      if (progress > 0) {
+        text('CALLING', x + 27, 19, '#8be0a8');
+        R(x + 74, 19, 52, 6, '#2a2a3a');
+        R(x + 75, 20, Math.round(50 * progress), 4, '#8be0a8');
+      } else text(HEROES[1 - i].name + ' HOLD DOWN', x + 27, 19, '#ffe066');
+    } else {
+      for (let j = 0; j < 3; j++) drawHeart(x + 27 + j * 10, 19, 1, j < p.hearts);
+    }
+    if (p.dead && (G.lives > 0 || G.winT)) text('BACK SOON', x + 127, 19, '#ffe066', 1, 'right');
+    if (!p.dead) {
       text(p.weapon === 'hmg' ? 'HMG ' + p.ammo : 'PISTOL', x + 127, 8, '#ffe066', 1, 'right');
       grenadeIcon(x + 93, 19); text('X' + p.bombs, x + 127, 19, '#ffffff', 1, 'right');
     }
   }
   panel(276, 4, 96, 28);
-  text('TEAM REVIVES', 324, 8, '#9aa3c0', 1, 'center');
+  text('AUTO REVIVES', 324, 8, '#9aa3c0', 1, 'center');
   text(String(G.lives), 324, 19, '#8be0a8', 1, 'center');
 }
 
@@ -67100,6 +67171,21 @@ function drawHUD() {
   }
 }
 
+// Name tags on team arrivals use the same colors as the two portraits.
+function drawTeamNames() {
+  for (const [i, p] of missionPlayers().entries()) {
+    if (G.t >= p.nameUntil || p.dead || p.y < 64) continue;
+    const h = HEROES[i], half = h.name.length * 3 + 2;
+    const x = clamp(Math.round(p.x), G.cam.x + half + 1, G.cam.x + W - half - 1);
+    const buddy = i ? G.p : G.p2;
+    const close = i && !buddy.dead && G.t < buddy.nameUntil && Math.abs(p.x - buddy.x) < 38 && Math.abs(p.y - buddy.y) < 18;
+    const y = Math.round(p.y) - (p.crouch ? 36 : 45) - (close ? 13 : 0);
+    R(x - half, y - 2, half * 2 + 1, 11, 'rgba(17,19,37,0.9)');
+    text(h.name, x, y, h.col, 1, 'center', null);
+    R(x - 1, y + 9, 3, 1, h.col); R(x, y + 10, 1, 1, h.col);
+  }
+}
+
 // One game frame: level backdrop (screen space), world (translated by -cx), front layers, HUD
 function drawPlay() {
   if (LV.drawScene && LV.drawScene()) return;
@@ -67124,7 +67210,7 @@ function drawPlay() {
   for (const it of G.items) drawItem(it);
   for (const e of G.enemies) if (e.active) drawEnemy(e);
   drawPlayer();
-  if (G.p2) drawPlayer(G.p2, 1);
+  if (G.p2) { drawPlayer(G.p2, 1); drawTeamNames(); }
   drawGrenades();
   for (const b of G.pb) drawPB(b);
   for (const b of G.eb) drawEB(b);
@@ -67383,7 +67469,7 @@ function drawOver() {
   logoText('GAME OVER', 52, 4, '#c0392b', '#ff6b6b', '#200000');
   if (G.p2) {
     text('BACK TO THE CHECKPOINT?', W / 2, 121, '#ffffff', 2, 'center');
-    text('HOST: PRESS ENTER TO RETRY TOGETHER', W / 2, 173, '#ffe066', 1, 'center');
+    text('INES: PRESS ENTER TO RETRY TOGETHER', W / 2, 173, '#ffe066', 1, 'center');
     return;
   }
   text('CONTINUE?', W / 2, 112, '#ffffff', 2, 'center');
@@ -67425,7 +67511,7 @@ function drawWin() {
     ctx.save(); ctx.translate(W - 62, 236 - Math.abs(Math.sin(G.endT * 0.12 + 1)) * 14); ctx.scale(2, 2);
     drawHero(HEROES[1], 0, 0, -1, { pose: 'jump', t: G.endT, aim: 'up' });
     ctx.restore();
-    if (G.endT > 120 && blinkOn(25)) text('HOST: ENTER TO PLAY AGAIN', W / 2, 214, '#ffe066', 1, 'center');
+    if (G.endT > 120 && blinkOn(25)) text('INES: PRESS ENTER TO PLAY AGAIN', W / 2, 214, '#ffe066', 1, 'center');
     return;
   }
   const next = LEVELS[G.level + 1];
@@ -67489,11 +67575,12 @@ function drawPause() {
   const controls = ride?.controls || LV.controls || ['ARROWS: MOVE, AIM UP, CROUCH','Z: JUMP   X: SHOOT   C: GRENADE'];
   text(controls[0], W / 2, 119, '#ffffff', 1, 'center');
   text(controls[1], W / 2, 133, '#ffffff', 1, 'center');
-  const quit = G.p2 ? 'HOST: P TO RESUME' : 'Q: QUIT TO TITLE';
-  text('M: MUSIC ' + (Music.on ? 'ON' : 'OFF') + '   ' + quit, W / 2, 150, '#9aa3c0', 1, 'center');
+  const music = 'M: MUSIC ' + (Music.on ? 'ON' : 'OFF');
+  text(G.p2 ? 'HOLD DOWN TO HELP A FALLEN FRIEND' : music + '   Q: QUIT TO TITLE', W / 2, 150, '#9aa3c0', 1, 'center');
   if (ride && ride.help && !ride.controls) text(ride.help, W / 2, 174, '#8be0a8', 1, 'center');
   else if (LV.pauseHint) text(LV.pauseHint, W / 2, 174, '#cbe7e3', 1, 'center');
-  if (blinkOn(25)) text('PRESS P OR ENTER TO KEEP PLAYING', W / 2, 190, '#ffe066', 1, 'center');
+  if (G.p2) text('EITHER PLAYER: P OR ENTER TO RESUME', W / 2, 190, '#ffe066', 1, 'center');
+  else if (blinkOn(25)) text('PRESS P OR ENTER TO KEEP PLAYING', W / 2, 190, '#ffe066', 1, 'center');
 }
 
 function draw() {
@@ -67881,14 +67968,32 @@ const STORY = (() => {
 'use strict';
 // A direct video track gives the second computer the host's exact pixel scene.
 // While it connects (or if a router blocks it), small pictures travel through the room.
-function roomPicture(send, remoteCanvas, isHost) {
+function roomPicture(send, remoteCanvas, isHost, options = {}) {
   const view = remoteCanvas.getContext('2d');
   const video = document.createElement('video');
   video.muted = true;
   video.playsInline = true;
   let pc, stream, closed = false, direct = false, candidates = [];
   let encoding = false, unacked = 0, lastPicture = -Infinity, lastVideo = -1, lastGood = 0;
-  let sequence = 0, painted = 0;
+  let sequence = 0, painted = 0, firstFrame = true, controls;
+  function paint(source) {
+    view.drawImage(source, 0, 0, W, H);
+    if (firstFrame) {
+      firstFrame = false;
+      options.onFirstFrame?.();
+    }
+  }
+  function bindControls(channel) {
+    if (closed || channel.label !== 'robot-input' || controls) { channel.close(); return; }
+    controls = channel;
+    channel.onclose = () => { if (controls === channel) controls = null; };
+    if (isHost) channel.onmessage = event => {
+      if (closed || typeof event.data !== 'string' || event.data.length > 200) return;
+      let input;
+      try { input = JSON.parse(event.data); } catch { return; }
+      if (input?.type === 'input') options.onInput(input);
+    };
+  }
   function directView(on) {
     if (direct === on) return;
     direct = on;
@@ -67898,9 +68003,18 @@ function roomPicture(send, remoteCanvas, isHost) {
     if (!window.RTCPeerConnection || (isHost && !cvs.captureStream)) return;
     try {
       pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+      if (options.directInput) {
+        if (isHost) {
+          try { bindControls(pc.createDataChannel('robot-input', { ordered: true })); }
+          catch { /* WebSocket controls remain available. */ }
+        } else pc.ondatachannel = e => bindControls(e.channel);
+      }
       pc.onicecandidate = e => { if (!closed && e.candidate) send({ type: 'signal', signal: { candidate: e.candidate.toJSON() } }); };
       pc.ontrack = e => {
         if (closed) return;
+        if ('jitterBufferTarget' in e.receiver) {
+          try { e.receiver.jitterBufferTarget = 0; } catch { /* Browser-specific playout bounds. */ }
+        }
         video.srcObject = new MediaStream([e.track]);
         video.play().catch(() => {});
       };
@@ -67936,7 +68050,7 @@ function roomPicture(send, remoteCanvas, isHost) {
     if (!isHost) {
       const current = video.getVideoPlaybackQuality?.().totalVideoFrames || video.currentTime;
       if (video.readyState >= 2 && video.videoWidth && lastVideo !== current && !video.srcObject?.getVideoTracks()[0]?.muted) {
-        view.drawImage(video, 0, 0, W, H);
+        paint(video);
         lastVideo = current;
         lastGood = now;
         directView(true);
@@ -67962,7 +68076,7 @@ function roomPicture(send, remoteCanvas, isHost) {
         await bmp.decode();
       }
       if (!closed && !direct && id > painted) {
-        view.drawImage(bmp, 0, 0, W, H);
+        paint(bmp);
         painted = id;
       }
     } catch { /* A newer frame will replace this one. */ }
@@ -67975,6 +68089,10 @@ function roomPicture(send, remoteCanvas, isHost) {
   setup();
   return {
     frame, receive, signal,
+    sendInput(input) {
+      if (controls?.readyState !== 'open' || controls.bufferedAmount > 8192) return;
+      try { controls.send(JSON.stringify(input)); } catch { /* The same input also goes to the relay. */ }
+    },
     ack() { unacked = Math.max(0, unacked - 1); },
     useVideo(on) { direct = on; },
     close() {
@@ -67997,20 +68115,50 @@ if (typeof lobby?.showModal === 'function') {
   const remote = el('online-remote'), status = el('online-status');
   const choices = el('online-choices'), waiting = el('online-wait');
   const codeInput = el('online-join-code'), invite = el('online-invite');
+  const bar = el('online-bar'), identity = el('online-identity'), guide = el('online-guide'), loading = el('online-loading');
+  const rejoin = el('online-rejoin'), changeRoom = el('online-change');
   const local = ['127.0.0.1', 'localhost'].includes(location.hostname);
   const endpoint = local ? 'ws://' + location.hostname + ':8124/v1' : 'wss://robot-rumble-rooms.onrender.com/v1';
   const actions = ['left', 'right', 'up', 'down', 'jump', 'fire', 'bomb'];
   const guestKeys = new Set();
   const sounds = ['shoot','hmg','laser','jump','hit','clank','boom','cannon','throw','hurt','die','pickup','freed','slash','win'];
   let role = '', code = '', connected = false, paired = false, ws, picture;
-  let attempt = 0, retry, deadline, lastHeld = 0, lastInput = 0, lastGuestInput = 0, guestMusic = true;
-  let soundEvents = [], lastAudio = 0, lastTrack;
-  function show() { if (!lobby.open) lobby.showModal(); }
+  let attempt = 0, retry, deadline, wakeHint, lastHeld = 0, lastInput = 0, lastGuestInput = 0;
+  let retryCode = '', guideUntil = 0, bannerPainted = false;
+  let soundEvents = [], lastAudio = 0, lastTrack, lastState, guestState = '';
+  let inputEpoch = 0, sentSeq = 0, appliedSeq = 0;
+  const pendingInputs = new Map();
+  function show(view) {
+    lobby.dataset.view = view;
+    choices.hidden = view === 'wait' || view === 'rejoin';
+    waiting.hidden = view !== 'wait';
+    el('online-return').hidden = view !== 'rejoin';
+    codeInput.required = view === 'menu';
+    el('online-ines-role').textContent = view === 'wait' ? 'Your hero' : 'Room host';
+    el('online-mathias-role').textContent = view === 'wait' ? 'Waiting to join' : view === 'menu' ? 'Joining player' : 'Your hero';
+    el('online-close').setAttribute('aria-label', view === 'wait' ? 'Close room' : 'Back to title');
+    if (!lobby.open) lobby.showModal();
+  }
   function message(s) { status.textContent = s; }
   function busy(value) {
+    lobby.dataset.busy = String(value);
     el('online-create').disabled = value;
     el('online-join').disabled = value;
     codeInput.disabled = value;
+    rejoin.disabled = changeRoom.disabled = value;
+    if (!value) clearTimeout(wakeHint);
+  }
+  function formatCode(value) { return value.slice(0, 4) + '–' + value.slice(4); }
+  function parseCode(raw) {
+    const value = raw.toUpperCase().replace(/[\s\u002d\u2010-\u2015]+/g, '');
+    return /^[A-HJ-NP-Z2-9]{8}$/.test(value) ? value : '';
+  }
+  function rememberInvite(value) {
+    history.replaceState(null, '', location.pathname + location.search + '#room=' + value);
+  }
+  function firstGuestPicture() {
+    loading.hidden = true;
+    guideUntil = performance.now() + 7000;
   }
   function resetKeys() {
     guestKeys.clear(); lastHeld = 0;
@@ -68024,11 +68172,40 @@ if (typeof lobby?.showModal === 'function') {
     ws.send(data instanceof Blob ? data : JSON.stringify(data));
     return true;
   }
+  function sendInput(held, tap) {
+    const input = { type: 'input', held, tap };
+    if (inputEpoch) {
+      input.epoch = inputEpoch;
+      input.seq = ++sentSeq;
+      picture?.sendInput(input);
+    }
+    send(input);
+  }
+  function receiveInput(input) {
+    if (!paired || role !== 'host' || !Number.isInteger(input.held) || !Number.isInteger(input.tap)) return;
+    if (!inputEpoch) {
+      lastGuestInput = performance.now();
+      CoopGame.setInput(input.held, input.tap);
+      return;
+    }
+    if (input.epoch !== inputEpoch || !Number.isSafeInteger(input.seq) ||
+        input.seq <= appliedSeq || input.seq > appliedSeq + 128) return;
+    // The first direct packet can overtake a jump sent just before the channel opened.
+    // Wait for that missing edge on the ordered relay, then apply both in sequence.
+    pendingInputs.set(input.seq, input);
+    while (pendingInputs.has(appliedSeq + 1)) {
+      const next = pendingInputs.get(++appliedSeq);
+      pendingInputs.delete(appliedSeq);
+      lastGuestInput = performance.now();
+      CoopGame.setInput(next.held, next.tap);
+    }
+  }
   function stopPicture() {
     if (picture) picture.close();
     picture = null; paired = false;
-    remote.hidden = true; leaveButton.hidden = true;
-    resetKeys(); soundEvents = []; lastTrack = undefined;
+    remote.hidden = bar.hidden = leaveButton.hidden = loading.hidden = true;
+    resetKeys(); soundEvents = []; lastTrack = lastState = undefined; guestState = '';
+    inputEpoch = sentSeq = appliedSeq = 0; pendingInputs.clear();
   }
   function leave() {
     attempt++; clearTimeout(retry); clearTimeout(deadline);
@@ -68036,40 +68213,60 @@ if (typeof lobby?.showModal === 'function') {
     stopPicture();
     if (role === 'guest') Music.stop();
     CoopGame.stop();
-    connected = false; role = ''; code = '';
+    connected = false; role = ''; code = ''; retryCode = '';
     if (lobby.open) lobby.close();
-    busy(false); choices.hidden = false; waiting.hidden = true;
-    el('online-create').hidden = false;
-    invite.value = ''; el('online-code').textContent = ''; el('online-copy').textContent = 'Copy link';
+    busy(false);
+    invite.hidden = true; invite.value = '';
+    el('online-code').textContent = '';
+    el('online-copy').textContent = 'Copy invite link';
+    el('online-copy-code').textContent = 'Copy code';
     if (location.hash.startsWith('#room=')) history.replaceState(null, '', location.pathname + location.search);
     if (document.activeElement?.blur) document.activeElement.blur();
   }
-  function menu(note) {
-    openButton.hidden = true; choices.hidden = false; waiting.hidden = true;
-    message(note || 'Create a room, or enter the code from the other computer.');
-    show();
+  function menu(note, view = 'menu') {
+    openButton.hidden = true;
+    message(note || 'Play the first mission together on two computers.');
+    show(view);
+  }
+  function offerRejoin(value, note) {
+    leave();
+    retryCode = value; codeInput.value = value;
+    rememberInvite(value);
+    menu(note, 'rejoin'); rejoin.focus();
   }
   function hostWait(note) {
-    choices.hidden = true; waiting.hidden = false;
-    el('online-code').textContent = code;
+    busy(false);
+    el('online-code').textContent = formatCode(code);
     const link = new URL(location.href);
     link.hash = 'room=' + code;
     invite.value = link.href;
-    message(note); show();
+    message(note); show('wait');
+    el('online-copy').focus();
   }
-  function enter() {
+  function enter(epoch) {
+    inputEpoch = Number.isSafeInteger(epoch) && epoch > 0 ? epoch : 0;
+    sentSeq = appliedSeq = 0; pendingInputs.clear();
     paired = true; busy(false);
     if (lobby.open) lobby.close();
-    openButton.hidden = true; leaveButton.hidden = false;
+    openButton.hidden = true; bar.hidden = leaveButton.hidden = false;
     resetKeys();
+    const guest = role === 'guest';
+    identity.textContent = guest ? 'You are Mathias' : 'You are Ines';
+    identity.classList.toggle('guest', guest);
+    guideUntil = performance.now() + 7000; guide.hidden = false;
     if (role === 'host' && !CoopGame.active) CoopGame.start();
-    if (role === 'guest') {
+    if (guest) {
+      rememberInvite(code); loading.hidden = false;
       remote.getContext('2d').clearRect(0, 0, W, H);
       remote.hidden = false;
     }
     message('Both players connected.');
     document.activeElement?.blur?.();
-    picture = roomPicture(send, remote, role === 'host');
+    picture = roomPicture(send, remote, role === 'host', {
+      directInput: !!inputEpoch,
+      onInput: receiveInput,
+      onFirstFrame: firstGuestPicture
+    });
   }
   // Forward the game's own synthesizer cues. The guest only plays known sounds and music.
   for (const name of sounds) {
@@ -68081,15 +68278,19 @@ if (typeof lobby?.showModal === 'function') {
   }
   const trackNames = new Map(Object.entries(TRACKS).map(([name, track]) => [track, name]));
   function hostAudio(now) {
-    if (now - lastAudio < 75) return;
+    if (G.state === lastState && now - lastAudio < 75) return;
     lastAudio = now;
-    const track = Music.on && G.state !== 'pause' ? trackNames.get(Music.track) || '' : '';
-    if (track !== lastTrack || soundEvents.length) {
-      send({ type: 'audio', track, sounds: soundEvents });
-      lastTrack = track; soundEvents = [];
+    const track = G.state !== 'pause' ? trackNames.get(Music.track) || '' : '';
+    if (G.state !== lastState || track !== lastTrack || soundEvents.length) {
+      send({ type: 'audio', track, sounds: soundEvents, state: G.state });
+      lastTrack = track; lastState = G.state; soundEvents = [];
     }
   }
   function playAudio(m) {
+    if (m.state !== guestState && ['play', 'pause', 'win', 'over'].includes(m.state)) {
+      guestState = m.state;
+      if (guestState !== 'play') { guestKeys.clear(); lastHeld = 0; sendInput(0, 0); }
+    }
     const track = typeof m.track === 'string' && Object.hasOwn(TRACKS, m.track) ? m.track : '';
     if (track && Music.track !== TRACKS[track]) Music.play(track);
     if (!track) Music.stop();
@@ -68103,17 +68304,15 @@ if (typeof lobby?.showModal === 'function') {
     switch (m.type) {
       case 'created':
         connected = true; code = m.code;
-        hostWait('Waiting for Mathias. Open this invite link on the second computer, or enter the room code there.');
+        hostWait('Open the invite link on the second computer, or join there with this room code.');
         break;
       case 'joined':
       case 'partner':
-        connected = true; if (!paired) enter();
+        connected = true; if (!paired) enter(m.epoch);
         break;
-      case 'input':
-        if (paired && role === 'host') {
-          lastGuestInput = performance.now();
-          CoopGame.setInput(m.held, m.tap);
-        }
+      case 'input': receiveInput(m); break;
+      case 'resume':
+        if (role === 'host' && G.state === 'pause') { G.state = 'play'; resetKeys(); }
         break;
       case 'pause':
         if (role === 'host' && (G.state === 'play' || G.state === 'pause')) {
@@ -68126,30 +68325,39 @@ if (typeof lobby?.showModal === 'function') {
       case 'audio': if (role === 'guest') playAudio(m); break;
       case 'left':
         stopPicture();
-        hostWait('Mathias disconnected. The mission is waiting. Rejoin using the same link or code to resume.');
+        hostWait('Mathias disconnected. Your mission is waiting here. Use the same invite to play on.');
         break;
       case 'ended':
         leave(); menu('Ines closed the room. You can start or join another one.'); break;
       case 'error': {
         const reason = { full: 'Both places in this room are taken.', missing: 'Room not found. Check the code and make sure Ines still has the room open.', busy: 'The room service is busy. Please try again.' }[m.reason];
-        leave(); menu(reason || 'Unable to open the room. Please try again.'); break;
+        if (retryCode && m.reason === 'full') offerRejoin(retryCode, 'The previous connection is still closing or another player has joined. Try again in a moment.');
+        else { leave(); menu(reason || 'Unable to open the room. Please try again.'); }
+        break;
       }
     }
   }
   function connect(as, roomCode) {
     if (role) return;
     if (!window.WebSocket) { message('Online rooms need a browser with WebSocket support.'); return; }
-    Snd.init(); role = as; busy(true);
-    message('Connecting to the room service. The first room can take about a minute to wake up.');
+    Snd.init(); role = as; code = roomCode || ''; busy(true);
+    message(as === 'host' ? 'Opening your room…' : 'Looking for Ines’s room…');
+    wakeHint = setTimeout(() => message('Waking up the room service. This can take about a minute.'), 5500);
     const id = ++attempt, started = Date.now();
-    const failed = () => { leave(); menu('Could not reach the room service. Check your connection and try again.'); };
+    const failed = () => {
+      const note = 'Could not reach the room service. Check your connection and try again.';
+      if (as === 'guest') offerRejoin(roomCode, note);
+      else { leave(); menu(note); }
+    };
     deadline = setTimeout(() => { if (id === attempt && !connected) failed(); }, 115000);
     function dial() {
       if (attempt !== id) return;
       let socket;
       try { socket = new WebSocket(endpoint); } catch { failed(); return; }
       ws = socket;
-      socket.onopen = () => send(as === 'host' ? { type: 'create' } : { type: 'join', code: roomCode });
+      socket.onopen = () => {
+        if (attempt === id && ws === socket) send(as === 'host' ? { type: 'create', inputV: 1 } : { type: 'join', code: roomCode, inputV: 1 });
+      };
       socket.onmessage = e => {
         if (attempt !== id || ws !== socket) return;
         if (typeof e.data === 'string') {
@@ -68158,11 +68366,11 @@ if (typeof lobby?.showModal === 'function') {
         if (connected) clearTimeout(deadline);
       };
       socket.onclose = () => {
-        if (attempt !== id) return;
+        if (attempt !== id || ws !== socket) return;
         if (!connected && Date.now() - started < 108000) { retry = setTimeout(dial, 2800); return; }
         if (!connected) { failed(); return; }
-        const wasGuest = role === 'guest';
-        leave(); menu(wasGuest ? 'Connection lost. Enter the same room code to rejoin if Ines is still there.' : 'Connection lost. Create a new room to play together again.');
+        if (role === 'guest') offerRejoin(roomCode, 'You lost the connection. Rejoin Ines to pick up where you left off.');
+        else { leave(); menu('Connection lost. Create a new room to play together again.'); }
       };
     }
     dial();
@@ -68171,34 +68379,46 @@ if (typeof lobby?.showModal === 'function') {
     return actions.reduce((mask, action, i) => KEYMAP[action].some(k => guestKeys.has(k)) ? mask | (1 << i) : mask, 0);
   }
   window.OnlinePlay = {
+    get guestState() { return guestState; },
     key(e, down) {
       if (lobby.open || e.target?.tagName === 'BUTTON') return true;
       if (!paired || role !== 'guest') return false;
       if (down && !e.repeat && KEYMAP.pause.includes(e.code)) send({ type: 'pause' });
-      if (down && !e.repeat && KEYMAP.mute.includes(e.code)) guestMusic = !guestMusic;
+      if (down && !e.repeat && e.code === 'Enter' && guestState === 'pause') send({ type: 'resume' });
+      if (down && !e.repeat && KEYMAP.mute.includes(e.code)) Music.on = !Music.on;
       if (actions.some(a => KEYMAP[a].includes(e.code))) {
         e.preventDefault();
+        if (guestState && guestState !== 'play') return true;
         if (down) guestKeys.add(e.code); else guestKeys.delete(e.code);
         const mask = bits();
-        if (mask !== lastHeld) { send({ type: 'input', held: mask, tap: mask & ~lastHeld }); lastHeld = mask; }
+        if (mask !== lastHeld) { sendInput(mask, mask & ~lastHeld); lastHeld = mask; }
       }
       return true;
     },
     blur() {
       if (!role) return false;
       resetKeys();
-      if (role === 'guest' && paired) send({ type: 'input', held: 0, tap: 0 });
+      if (role === 'guest' && paired) sendInput(0, 0);
       return true;
     },
     beforeFrame(now) {
       openButton.hidden = G.state !== 'title' || lobby.open || !!role;
-      if (lobby.open) return true;
+      if (lobby.open) {
+        if (!bannerPainted) {
+          const art = el('online-art').getContext('2d');
+          art.save(); art.translate(0, -72); L1ART.jungle.bg(art, 348); art.restore();
+          bannerPainted = true;
+          if (G.state === 'title') draw();
+        }
+        return true;
+      }
+      if (paired) guide.hidden = now > guideUntil;
       if (paired && role === 'host' && now - lastGuestInput > 2000) CoopGame.clearInput();
       if (role !== 'guest' || !paired) return false;
       picture?.frame(now);
-      if (guestMusic) Music.update();
+      Music.update();
       // Refresh held keys across pause/resume and keep a quiet room alive.
-      if (now - lastInput > 500) { send({ type: 'input', held: lastHeld, tap: 0 }); lastInput = now; }
+      if (now - lastInput > 500) { sendInput(lastHeld, 0); lastInput = now; }
       return true;
     },
     afterFrame(now) { if (paired && role === 'host') { picture?.frame(now); hostAudio(now); } }
@@ -68216,24 +68436,42 @@ if (typeof lobby?.showModal === 'function') {
   el('online-close').onclick = leave;
   lobby.addEventListener('cancel', e => { e.preventDefault(); leave(); });
   el('online-create').onclick = () => connect('host');
+  rejoin.onclick = () => connect('guest', retryCode);
+  changeRoom.onclick = () => { leave(); codeInput.value = ''; menu(); codeInput.focus(); };
   el('online-form').onsubmit = e => {
     e.preventDefault();
-    const value = codeInput.value.trim().toUpperCase();
-    if (!/^[A-HJ-NP-Z2-9]{8}$/.test(value)) { message('Enter the eight letters and numbers from Ines’s room.'); codeInput.focus(); return; }
+    const value = parseCode(codeInput.value);
+    if (!value) { message('Use the eight letters and numbers from Ines’s room code.'); codeInput.focus(); return; }
     connect('guest', value);
   };
-  el('online-copy').onclick = async () => {
-    try { await navigator.clipboard.writeText(invite.value); el('online-copy').textContent = 'Copied!'; }
-    catch { invite.focus(); invite.select(); message('The invite link is selected. Copy it and open it on the second computer.'); }
-  };
+  async function copyRoom(link) {
+    const value = link ? invite.value : code;
+    const button = el(link ? 'online-copy' : 'online-copy-code');
+    try { await navigator.clipboard.writeText(value); button.textContent = link ? 'Link copied!' : 'Code copied!'; }
+    catch {
+      if (link) { invite.hidden = false; invite.focus(); invite.select(); }
+      else {
+        const range = document.createRange();
+        range.selectNodeContents(el('online-code'));
+        const selection = getSelection(); selection.removeAllRanges(); selection.addRange(range);
+      }
+      message('Selected. Press Ctrl+C or Command+C to copy.');
+    }
+  }
+  el('online-copy').onclick = () => copyRoom(true);
+  el('online-copy-code').onclick = () => copyRoom(false);
   addEventListener('pagehide', () => { if (ws) ws.close(); });
-  const room = new URLSearchParams(location.hash.slice(1)).get('room');
-  if (room && /^[A-HJ-NP-Z2-9]{8}$/i.test(room)) {
-    codeInput.value = room.toUpperCase();
-    el('online-create').hidden = true;
-    menu('Ines invited you to Robot Jungle. Join as Mathias when you’re ready.');
-    el('online-join').focus();
-  } else if (location.hash === '#online') menu();
+  function openFromAddress() {
+    if (role) return;
+    const room = parseCode(new URLSearchParams(location.hash.slice(1)).get('room') || '');
+    if (room) {
+      codeInput.value = room;
+      menu('Ines invited you to the jungle. Join when you’re ready to play.', 'invite');
+      el('online-join').focus();
+    } else if (location.hash === '#online') menu();
+  }
+  addEventListener('hashchange', openFromAddress);
+  openFromAddress();
 }
 }
 </script>

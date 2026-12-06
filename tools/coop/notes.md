@@ -2,9 +2,9 @@ STATUS — Online Robot Jungle runs on GitHub Pages with a separate Render room 
 
 ## Room and mission
 
-The public entry is https://gunnit.github.io/robot-rumble/#online. The host runs the game at its normal tick rate. The guest sends held actions and new presses. A direct WebRTC canvas track carries the picture when available. While it connects, or when the network blocks it, the same secure WebSocket room forwards compressed frames with a small acknowledgement window. Both browsers synthesize the music and game sounds locally.
+The public entry is https://gunnit.github.io/robot-rumble/#online. The host runs the game at its normal tick rate. Each input carries a sequence number for the current pairing and travels over the relay and a direct WebRTC data channel when available. The host applies each press once, in order. With older clients or relays, controls use the WebSocket alone. A direct WebRTC canvas track carries the picture. While it connects, or when the network blocks it, the room forwards compressed frames with a small acknowledgement window. Both browsers synthesize the music and game sounds locally.
 
-Rooms live in memory with one host and one guest. A guest departure freezes the host simulation until someone rejoins the same code. Closing the host ends the room. A service restart also ends its rooms. The host tab must stay open in the foreground during play.
+Rooms live in memory with one host and one guest. A guest departure freezes the host simulation until someone rejoins the same code. A guest who loses their connection gets a rejoin button. Refreshing a joined guest tab keeps its invite. Codes can be typed or pasted with a space or dash between the two groups. Closing the host ends the room. A service restart also ends its rooms. The host tab must stay open in the foreground during play.
 
 ## Local checks
 
@@ -18,6 +18,8 @@ node tools/harness/harness.mjs sim --level 1 --seed 1
 ```
 
 The co-op pilot should reach the shared win, free seven prisoners and report zero errors. The solo seed-1 reference takes 8,957 frames, with a score of 15,050.
+
+Run `node tools/coop/rescue-test.mjs` to check both heroes' rescue calls, release and pause interruptions, offscreen and checkpoint returns. After the three automatic revives are spent, the surviving hero can hold Down on the ground for 60 consecutive updates. The recalled teammate drops alongside them with two hearts and three seconds of protection. If both go down, the checkpoint retry takes over.
 
 ## Room service
 

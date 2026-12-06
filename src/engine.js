@@ -95,6 +95,10 @@ function loadLevel(cp) {
   G.cam.x = cp;
   G.p = newPlayer(cp === 0 && LV.heroStart != null ? LV.heroStart : cp + 60);
   G.p2 = CoopGame.active && LV === LEVELS[0] ? newPlayer(G.p.x + 27) : null;
+  if (G.p2) {
+    CoopGame.clearInput();
+    G.p.nameUntil = G.p2.nameUntil = G.t + 150;
+  }
   G.enemies = LV.spawns.filter(s => s.x >= cp + 40).map(s => makeEnemy(s)).filter(e => !e.dead);
   G.pows = LV.pows.map((o, i) => ({ id: i, x: o.x, y: groundAt(o.x), item: o.item, kind: powKind(o.kind), state: 'tied', t: 0 })).filter(o => o.x >= cp);
   G.props = LV.props.filter(o => o.x >= cp).map(makeProp).filter(Boolean);
@@ -259,14 +263,19 @@ function hurtPlayer(p = G.p) {
   }
 }
 
+function revivePlayer(old, x, hearts = 3) {
+  const p = newPlayer(clamp(x, G.cam.x + 40, G.cam.x + W - 60));
+  p.y = -20; p.onGround = false; p.inv = 180; p.hearts = hearts; p.bombs = Math.max(10, old.bombs);
+  if (G.p2) p.nameUntil = G.t + 150;
+  if (old === G.p2) G.p2 = p; else G.p = p;
+}
+
 function playerRespawn(old = G.p) {
   // In co-op the counter is shared spare revives. A teammate can finish the mission on the last heart.
   const canRevive = G.p2 ? G.lives > 0 || G.winT > 0 : G.lives > 1;
   if (!G.p2 || (canRevive && G.winT === 0)) G.lives--;
   if (canRevive) {
-    const p = newPlayer(clamp(old.x, G.cam.x + 40, G.cam.x + W - 60));
-    p.y = -20; p.onGround = false; p.inv = 180; p.bombs = Math.max(10, old.bombs);
-    if (old === G.p2) G.p2 = p; else G.p = p;
+    revivePlayer(old, old.x);
   } else if (!G.p2 || (G.p.dead > 110 && G.p2.dead > 110)) {
     G.state = 'over'; G.overT = 600;
     saveBest();
@@ -740,6 +749,7 @@ function updatePlay() {
   updateProps();
   updatePows();
   updateItems();
+  if (G.p2) CoopGame.updateRescue();
   updateFx();
   if (G.banner && --G.banner.t <= 0) G.banner = null;
   if (G.big && --G.big.t <= 0) G.big = null;

@@ -1,14 +1,32 @@
 'use strict';
 // A direct video track gives the second computer the host's exact pixel scene.
 // While it connects (or if a router blocks it), small pictures travel through the room.
-function roomPicture(send, remoteCanvas, isHost) {
+function roomPicture(send, remoteCanvas, isHost, options = {}) {
   const view = remoteCanvas.getContext('2d');
   const video = document.createElement('video');
   video.muted = true;
   video.playsInline = true;
   let pc, stream, closed = false, direct = false, candidates = [];
   let encoding = false, unacked = 0, lastPicture = -Infinity, lastVideo = -1, lastGood = 0;
-  let sequence = 0, painted = 0;
+  let sequence = 0, painted = 0, firstFrame = true, controls;
+  function paint(source) {
+    view.drawImage(source, 0, 0, W, H);
+    if (firstFrame) {
+      firstFrame = false;
+      options.onFirstFrame?.();
+    }
+  }
+  function bindControls(channel) {
+    if (closed || channel.label !== 'robot-input' || controls) { channel.close(); return; }
+    controls = channel;
+    channel.onclose = () => { if (controls === channel) controls = null; };
+    if (isHost) channel.onmessage = event => {
+      if (closed || typeof event.data !== 'string' || event.data.length > 200) return;
+      let input;
+      try { input = JSON.parse(event.data); } catch { return; }
+      if (input?.type === 'input') options.onInput(input);
+    };
+  }
   function directView(on) {
     if (direct === on) return;
     direct = on;
@@ -18,9 +36,18 @@ function roomPicture(send, remoteCanvas, isHost) {
     if (!window.RTCPeerConnection || (isHost && !cvs.captureStream)) return;
     try {
       pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+      if (options.directInput) {
+        if (isHost) {
+          try { bindControls(pc.createDataChannel('robot-input', { ordered: true })); }
+          catch { /* WebSocket controls remain available. */ }
+        } else pc.ondatachannel = e => bindControls(e.channel);
+      }
       pc.onicecandidate = e => { if (!closed && e.candidate) send({ type: 'signal', signal: { candidate: e.candidate.toJSON() } }); };
       pc.ontrack = e => {
         if (closed) return;
+        if ('jitterBufferTarget' in e.receiver) {
+          try { e.receiver.jitterBufferTarget = 0; } catch { /* Browser-specific playout bounds. */ }
+        }
         video.srcObject = new MediaStream([e.track]);
         video.play().catch(() => {});
       };
@@ -56,7 +83,7 @@ function roomPicture(send, remoteCanvas, isHost) {
     if (!isHost) {
       const current = video.getVideoPlaybackQuality?.().totalVideoFrames || video.currentTime;
       if (video.readyState >= 2 && video.videoWidth && lastVideo !== current && !video.srcObject?.getVideoTracks()[0]?.muted) {
-        view.drawImage(video, 0, 0, W, H);
+        paint(video);
         lastVideo = current;
         lastGood = now;
         directView(true);
@@ -82,7 +109,7 @@ function roomPicture(send, remoteCanvas, isHost) {
         await bmp.decode();
       }
       if (!closed && !direct && id > painted) {
-        view.drawImage(bmp, 0, 0, W, H);
+        paint(bmp);
         painted = id;
       }
     } catch { /* A newer frame will replace this one. */ }
@@ -95,6 +122,10 @@ function roomPicture(send, remoteCanvas, isHost) {
   setup();
   return {
     frame, receive, signal,
+    sendInput(input) {
+      if (controls?.readyState !== 'open' || controls.bufferedAmount > 8192) return;
+      try { controls.send(JSON.stringify(input)); } catch { /* The same input also goes to the relay. */ }
+    },
     ack() { unacked = Math.max(0, unacked - 1); },
     useVideo(on) { direct = on; },
     close() {

@@ -12,33 +12,51 @@
   [hidden] { display: none !important; }
   #game-stage { position: relative; }
   #online-remote { position: absolute; inset: 0; width: 100%; height: 100%; }
-  #online-open, #online-leave, #online-lobby { font-family: system-ui, sans-serif; color: #fff3da; }
-  #online-open, #online-leave { position: absolute; right: 2%; font-weight: 750; cursor: pointer; border: 1px solid #d5ab52; background: #222230; border-radius: 4px; padding: .45em .75em; font-size: clamp(11px, min(1.55vw, 2.75vh), 20px); }
-  #online-open { top: 3%; color: #ffe193; box-shadow: 0 2px 0 #805022; }
-  #online-leave { bottom: 1%; font-size: clamp(10px, min(1.1vw, 2vh), 14px); opacity: .25; }
-  #online-leave:hover, #online-leave:focus-visible { opacity: 1; }
-  #online-lobby { color-scheme: dark; box-sizing: border-box; width: min(390px, calc(100vw - 24px)); max-height: calc(100dvh - 20px); padding: 20px 24px 24px; border: 2px solid #676179; border-top: 5px solid #ffb346; border-radius: 7px; background: #19192b; box-shadow: 0 8px 0 #080812; }
-  #online-lobby::backdrop { background: rgba(8,9,24,.82); }
-  #online-lobby header, #online-lobby .crew, #online-lobby .crew > div, #online-lobby .join-row { display: flex; align-items: center; }
-  #online-lobby header { justify-content: space-between; gap: 8px; color: #ffc574; font: bold 11px/1.4 ui-monospace, monospace; letter-spacing: .08em; }
-  #online-lobby h1 { margin: 3px 0 13px; font-size: 32px; line-height: 1.1; }
-  #online-lobby .crew { gap: 15px; padding: 8px 0; border-block: 1px solid #474354; }
-  #online-lobby .crew > div { gap: 6px; flex: 1; }
-  #online-lobby .crew canvas { width: 36px; height: auto; background: transparent; }
-  #online-lobby small { display: block; color: #c4bdce; font-size: 11px; }
-  #online-lobby p { font-size: 14px; line-height: 1.4; color: #e4dfea; }
-  #online-lobby label, #online-lobby .code-label { display: block; margin: 15px 0 5px; font-weight: 650; font-size: 13px; }
-  #online-lobby button, #online-lobby input { font: 600 14px/1.3 system-ui, sans-serif; border-radius: 4px; }
-  #online-lobby button { cursor: pointer; padding: 9px 12px; color: #fff2d6; border: 1px solid #9a8160; background: #423547; }
-  #online-lobby button:disabled { opacity: .55; cursor: wait; }
-  #online-lobby .primary { width: 100%; background: #ffc36a; border-color: #ffd789; color: #352215; }
-  #online-lobby #online-close { padding: 0 8px; font-size: 23px; line-height: 1.2; color: #c9c1cf; border-color: transparent; background: transparent; }
-  #online-lobby .join-row { gap: 8px; }
-  #online-lobby input { box-sizing: border-box; min-width: 0; width: 0; flex: 1; padding: 9px 8px; border: 1px solid #696477; background: #10101e; color: white; }
-  #online-join-code { text-transform: uppercase; }
-  #online-lobby #online-code { display: block; font: bold 27px/1.25 ui-monospace, monospace; color: #9ce4b5; letter-spacing: .12em; }
-  button:focus-visible, input:focus-visible { outline: 3px solid #95dfff; outline-offset: 2px; }
-  @media (max-height: 430px) { #online-lobby { padding: 9px 16px 13px; } #online-lobby .crew { padding: 2px 0; } #online-lobby h1 { font-size: 25px; margin-bottom: 6px; } }
+  #online-open, #online-bar, #online-loading, #online-lobby { font-family: system-ui, sans-serif; color: #fff5e3; }
+  #online-open, #online-leave { cursor: pointer; font: inherit; }
+  #online-open { position: absolute; top: 3%; right: 2%; padding: .5em .9em; border: 1px solid #ffc95e; border-bottom-width: 3px; border-radius: 4px; background: #312a25; color: #ffdd90; font: 800 clamp(11px, min(1.55vw, 2.75vh), 20px)/1.2 system-ui, sans-serif; }
+  #online-bar { position: absolute; inset: auto 1.3% 1.5%; display: flex; align-items: center; gap: .55em; pointer-events: none; font-size: clamp(10px, min(1.18vw, 2.1vh), 15px); }
+  #online-bar > * { box-sizing: border-box; border-radius: 3px; background: #141622ed; padding: .27em .58em; }
+  #online-identity { color: #efc8ff; border-left: 3px solid currentColor; line-height: 1.25; font-weight: 750; }
+  #online-identity.guest { color: #a4f6c4; }
+  #online-guide { color: #f0eddd; line-height: 1.3; }
+  #online-leave { margin-left: auto; pointer-events: auto; border: 1px solid #b2ac9e; color: #ece9e1; line-height: 1.2; }
+  #online-loading { position: absolute; inset: 36% 0 auto; margin: auto; width: max-content; padding: .8em 1.2em; background: #16231fee; border: 1px solid #8cc49a; border-radius: 4px; font-weight: 700; }
+  #online-lobby { --gold: #ffd17a; --muted: #c3ccbf; --line: #495449; color-scheme: dark; box-sizing: border-box; width: min(440px, calc(100vw - 24px)); max-height: calc(100dvh - 20px); overflow: auto; padding: 0; border: 1px solid #74836e; border-radius: 9px; background: #19201e; box-shadow: 0 6px 0 #070d0b, 0 18px 56px #0008; }
+  #online-lobby::backdrop { background: rgba(5,10,14,.82); }
+  #online-lobby header { position: relative; isolation: isolate; display: flex; flex-direction: column; justify-content: flex-end; gap: 5px; box-sizing: border-box; height: 116px; padding: 17px 22px; border-bottom: 3px solid #e8ad58; background: #324c39; overflow: hidden; }
+  #online-lobby header::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, #0d1a17f5, #12201cc9 36%, transparent 85%), linear-gradient(0deg,#111b1699,transparent 58%); }
+  #online-art { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; background: transparent; }
+  #online-lobby header span { color: #ffe6af; font: bold 11px/1.3 ui-monospace, monospace; letter-spacing: .1em; }
+  #online-lobby h1 { margin: 0; color: #fff8df; letter-spacing: -.035em; font-size: 35px; line-height: 1.05; text-shadow: 0 2px #17231a; }
+  #online-lobby .room-body { padding: 16px 21px 20px; }
+  #online-lobby .crew { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  #online-lobby .crew > div { display: flex; align-items: center; gap: 8px; padding: 6px 9px; border: 1px solid #514656; border-left: 3px solid #ca94d9; border-radius: 4px; background: #2a252e; }
+  #online-lobby .crew > div + div { border-color: #3a5443; border-left-color: #83d9a1; background: #202e26; }
+  #online-lobby .crew canvas { width: 28px; height: 34px; background: transparent; object-fit: contain; }
+  #online-lobby .crew b { font-size: 15px; }
+  #online-lobby small { display: block; color: #d3d5ca; font-size: 11px; }
+  #online-lobby p { margin: 15px 0; color: #e8ecdf; font-size: 14px; line-height: 1.4; }
+  #online-lobby[data-busy="true"] #online-status::before { content: '⌛ '; }
+  #online-lobby button, #online-lobby input { font: 650 14px/1.3 system-ui, sans-serif; border-radius: 4px; }
+  #online-lobby button { cursor: pointer; padding: 10px 12px; color: #f0f3e8; border: 1px solid #67816e; background: #304337; }
+  #online-lobby button:hover, #online-leave:hover, #online-open:hover { filter: brightness(1.13); }
+  #online-lobby button:disabled { opacity: .58; cursor: wait; }
+  #online-lobby .primary, #online-lobby[data-view="invite"] #online-join { width: 100%; background: var(--gold); border: 1px solid #ffdb90; border-bottom: 3px solid #c78d42; color: #332513; font-weight: 800; }
+  #online-lobby #online-close { position: absolute; top: 9px; right: 9px; display: grid; place-items: center; width: 32px; height: 32px; padding: 0 0 2px; font-size: 22px; line-height: 1; background: #14201deb; border: 1px solid #acc1a7; }
+  #online-lobby .join-row, #online-lobby .code-row { display: flex; gap: 8px; align-items: center; }
+  #online-lobby label, #online-lobby .code-label { display: block; margin: 14px 0 6px; color: var(--muted); font-size: 13px; font-weight: 650; }
+  #online-lobby input { box-sizing: border-box; min-width: 0; padding: 10px 12px; color: #fff; background: #101713; border: 1px solid #657661; }
+  #online-join-code { flex: 1; width: 0; text-transform: uppercase; }
+  #online-lobby[data-view="invite"] #online-create, #online-lobby[data-view="invite"] #online-form label, #online-lobby[data-view="invite"] #online-join-code { display: none; }
+  #online-lobby #online-code { color: #b6f3c1; font: 750 clamp(22px,6.6vw,32px)/1.12 ui-monospace, monospace; letter-spacing: .06em; user-select: all; }
+  #online-lobby .code-row { justify-content: space-between; margin-bottom: 14px; }
+  #online-lobby #online-copy-code, #online-lobby #online-change { padding: 6px 9px; font-size: 12px; }
+  #online-change { display: block; margin: 10px auto 0; }
+  #online-invite { width: 100%; margin-top: 9px; }
+  button:focus-visible, input:focus-visible { outline: 3px solid #98d7ff; outline-offset: 2px; }
+  @media (max-width: 560px) { #online-guide { display: none; } }
+  @media (max-height: 455px) { #online-lobby header { height: 70px; padding: 9px 16px; } #online-lobby h1 { font-size: 27px; } #online-lobby .room-body { padding: 10px 15px; } #online-lobby p { margin: 8px 0; } }
 </style>
 </head>
 <body>
@@ -46,28 +64,44 @@
 <canvas id="game" width="480" height="270" aria-label="Robot Rumble game"></canvas>
 <canvas id="online-remote" width="480" height="270" hidden aria-label="Mathias's shared game view"></canvas>
 <button id="online-open" type="button" hidden>2 players online</button>
-<button id="online-leave" type="button" hidden>Leave room</button>
+<div id="online-loading" role="status" hidden>Joining Ines in the jungle…</div>
+<div id="online-bar" hidden>
+  <span id="online-identity"></span>
+  <span id="online-guide" hidden>Arrows to move · Z jump · X shoot · C grenade</span>
+  <button id="online-leave" type="button" hidden>Leave room</button>
+</div>
 </div>
 <dialog id="online-lobby" aria-labelledby="online-title">
-  <header><span>MISSION 01 &nbsp;/&nbsp; ONLINE CO-OP</span><button type="button" id="online-close" aria-label="Back to title">&times;</button></header>
-  <h1 id="online-title">Robot Jungle</h1>
-  <div class="crew">
-    <div><canvas id="ines-portrait" width="32" height="42" aria-hidden="true"></canvas><span><b>Ines</b><small>Room host</small></span></div>
-    <div><canvas id="mathias-portrait" width="32" height="42" aria-hidden="true"></canvas><span><b>Mathias</b><small>Second computer</small></span></div>
+  <header>
+    <canvas id="online-art" width="480" height="122" aria-hidden="true"></canvas>
+    <span>MISSION 01 &nbsp;/&nbsp; ONLINE CO-OP</span>
+    <h1 id="online-title">Robot Jungle</h1>
+    <button type="button" id="online-close" aria-label="Back to title">&times;</button>
+  </header>
+  <div class="room-body">
+    <div class="crew">
+      <div><canvas id="ines-portrait" width="32" height="42" aria-hidden="true"></canvas><span><b>Ines</b><small id="online-ines-role">Room host</small></span></div>
+      <div><canvas id="mathias-portrait" width="32" height="42" aria-hidden="true"></canvas><span><b>Mathias</b><small id="online-mathias-role">Joining player</small></span></div>
+    </div>
+    <p id="online-status" role="status" aria-live="polite"></p>
+    <section id="online-choices">
+      <button id="online-create" type="button" class="primary">Create room as Ines</button>
+      <form id="online-form">
+        <label for="online-join-code">Join an existing room</label>
+        <div class="join-row"><input id="online-join-code" maxlength="24" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="Room code" required><button id="online-join" type="submit">Join as Mathias</button></div>
+      </form>
+    </section>
+    <section id="online-wait" hidden>
+      <span class="code-label">Room code</span>
+      <div class="code-row"><strong id="online-code"></strong><button type="button" id="online-copy-code">Copy code</button></div>
+      <button type="button" id="online-copy" class="primary">Copy invite link</button>
+      <input id="online-invite" aria-label="Invite link" readonly hidden>
+    </section>
+    <section id="online-return" hidden>
+      <button type="button" id="online-rejoin" class="primary">Rejoin as Mathias</button>
+      <button type="button" id="online-change">Use another room</button>
+    </section>
   </div>
-  <p id="online-status" role="status" aria-live="polite"></p>
-  <section id="online-choices">
-    <button id="online-create" type="button" class="primary">Create room as Ines</button>
-    <form id="online-form">
-      <label for="online-join-code">Have a room code?</label>
-      <div class="join-row"><input id="online-join-code" maxlength="8" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="Room code" required><button id="online-join" type="submit">Join as Mathias</button></div>
-    </form>
-  </section>
-  <section id="online-wait" hidden>
-    <span class="code-label">Room code</span><strong id="online-code"></strong>
-    <label for="online-invite">Invite link</label>
-    <div class="join-row"><input id="online-invite" readonly><button type="button" id="online-copy">Copy link</button></div>
-  </section>
 </dialog>
 <!-- src loader: build.py replaces this script with the inlined src files -->
 <script>
