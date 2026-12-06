@@ -1,0 +1,7 @@
+{
+  "name": "robot-rumble-rooms",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": { "start": "node server.mjs" },
+  "dependencies": { "ws": "8.23.1" }
+}
