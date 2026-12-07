@@ -39,7 +39,7 @@ pictures are Mission 8's, `src/level8_story.js`); notes and its test in `tools/a
 (`node tools/audit/story-test.mjs`). The ending card leads into the derby. Its finish photo is a souvenir
 outside the original eight-clue collection. Every mission needs a `BRIEF` entry. The derby draws its
 souvenir with the level's `drawWinExtras` hook. Run `node tools/m9/derby-test.mjs` for the mounted
-and on-foot chase, steam vents, moving parade float, three camera shots and checkpoint rewards.
+and on-foot chase, missed pennants at the dock, the ticket roll, photo cues and checkpoint rewards.
 The seven-section course and reference playthroughs are in `tools/m9/notes.md`.
 
 Winter Toy Works is a stand-alone adventure after the derby (no clue). Its briefing is three keys on the level

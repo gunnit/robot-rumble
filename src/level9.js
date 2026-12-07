@@ -18,6 +18,9 @@ const Derby = (() => {
   const s={};
   function ringBridge(i) {
     s.open[i]=true; s.rang[i]=G.time;
+    if(!s.paidBells.has(i)) {
+      s.paidBells.add(i);addScore(200,GATES[i],groundAt(GATES[i])-34);
+    }
     G.goT=0;
   }
   function remember(e) { s.progress[e.type]=Math.max(1,e.hp-1); }
@@ -138,6 +141,10 @@ const Derby = (() => {
       if(babyX()+6<TAPE) A.line(x+3,y-17,x+107,y-17,2,A.red);
       else { A.line(x+3,y-17,x+39,y-4,2,A.red); A.line(x+73,y-5,x+107,y-17,2,A.red); }
     }
+    if(cx+W>=PHOTO+30 && cx<=PHOTO+174) {
+      const rings=s.hatch?3:3-(s.progress.photoFinish||3);
+      A.dryingLine(PHOTO,rings);
+    }
     if(near(s.cart)) {
       if(s.caught && G.p.ride && Math.abs(G.p.x-s.cart)<100)
         A.line(s.cart-15,railY(s.cart)-11,G.p.x+30,G.p.y-18,2,A.cream);
@@ -190,7 +197,9 @@ const Derby = (() => {
     }
   }
   function load(cp) {
-    if(!G.continues || !s.progress) { s.progress={}; s.rosettes=new Set(); s.broken=new Set(); s.cleanCatch=false; }
+    if(!G.continues || !s.progress) {
+      s.progress={};s.rosettes=new Set();s.broken=new Set();s.paidBells=new Set();s.cleanCatch=false;
+    }
     s.open=SWITCH.map(at=>at<cp); s.angle=s.open.map(Number); s.punched=cp>PUNCH;
     s.rang=SWITCH.map(()=>-1000);
     G.enemies=G.enemies.filter(e=>e.type!=='derbyBarrier'||!s.broken.has(e.x));
@@ -271,6 +280,9 @@ const Derby = (() => {
     if(DerbyParade.count()===3) {
       R(33,24,76,11,A.ink);text('GRAND MARSHAL',71,26,A.brass,1,'center',null);
     }
+    if(s.cleanCatch) {
+      R(38,37,66,11,A.teal);text('CLEAN CATCH',71,39,A.cream,1,'center',null);
+    }
     M8.tops(36,77,1,{pose:'happy',t:16});
     drawHero(HEROES[G.hero],76,76,1,{pose:'idle',t:8,aim:'fwd'});
     M8.hatchling(97,76,1,{pose:'hop',v:2,t:18});
@@ -327,7 +339,8 @@ const Derby = (() => {
     drawWinExtras() {
       if(G.endT>92) {
         finishPhoto(352,126,0.82);
-        text('ROSETTES '+s.rosettes.size+'/3   PENNANTS '+DerbyParade.count()+'/3',W/2,198,A.cream,1,'center');
+        const catchName=s.cleanCatch?'CLEAN CATCH':'NET SAVE';
+        text(catchName+'   PENNANTS '+DerbyParade.count()+'/3   ROSETTES '+s.rosettes.size+'/3',W/2,198,A.cream,1,'center');
       }
     },
     drawPlat(pl) {

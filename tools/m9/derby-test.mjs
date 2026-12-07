@@ -32,6 +32,12 @@ for(const at of [400,1830]){
   const bell=arena(at,'derbyBell');
   settle(bell.x-70);G.p.facing=1;until(()=>bell.dead,100,['fire']);
   assert.equal(G.p.hearts,3);
+  const firstScore=G.score;
+  G.checkpoint=at;game.get('continueGame')();
+  until(()=>G.enemies.some(e=>e.type==='derbyBell'),160);
+  const resetBell=G.enemies.find(e=>e.type==='derbyBell');
+  settle(resetBell.x-70);G.p.facing=1;until(()=>resetBell.dead,100,['fire']);
+  assert.equal(G.score,firstScore,'reopening a bridge cannot pay twice');
 }
 // Both machines telegraph a fixed location. Start moving a quarter second after the cue.
 for(const [at,type] of [[3300,'ticketPunch'],[photo,'photoFinish']]){
@@ -46,17 +52,29 @@ for(const [at,type] of [[3300,'ticketPunch'],[photo,'photoFinish']]){
   until(()=>G.enemies.some(o=>o.type===type),120);
   const again=G.enemies.find(o=>o.type===type);
   assert.equal(again.hp,again.max-1,'a continue preserves the ring');
-  until(()=>again.phase==='aim',140);settle(again.mark);
-  if(type==='photoFinish') {
-    assert.equal(again.shot,'double');
-    until(()=>again.phase==='open',140);assert.equal(G.p.hearts,3,'the gap between both exposures is safe');
-    until(()=>again.phase==='aim',340);settle(again.frames[0].x);
-  }
-  until(()=>again.phase==='open',140);assert.equal(G.p.hearts,2,'staying in the marked area costs one heart');
   if(type==='ticketPunch') {
+    until(()=>again.phase==='feed',150);
+    settle(again.x+100*again.rollDir);
+    until(()=>again.phase==='open',230);
+    assert.equal(G.p.hearts,2,'a rolling ticket catches a stationary hero once');
+    until(()=>again.phase==='feed',350);settle(again.x+100*again.rollDir);
+    until(()=>again.phase==='roll'&&Math.abs(G.p.x-again.spool.x)<40,160);
+    jump();step(18);releaseJump();until(()=>again.phase==='open',40);
+    assert.equal(G.p.hearts,2,'a jump clears the ticket roll');
+    until(()=>again.phase==='feed',350);settle(again.x+110*again.rollDir);
+    G.p.facing=-again.rollDir;until(()=>again.phase==='roll',100);
+    const roll=again.spool;until(()=>roll.dead,75,['fire']);
+    assert.ok(Math.abs(roll.x-G.p.x)>10,'two shots tear up the approaching reel');
+    until(()=>again.phase==='open',5);
     damage(again,1);game.get('continueGame')();
     assert.ok(G.locks.find(l=>l.at===at).done,'a stamped ticket stays valid after a continue');
   } else {
+    until(()=>again.phase==='aim',140);assert.equal(again.shot,'double');
+    assert.ok(Math.abs(G.p.x-again.mark)>30,'the second shot gives the player a new position to find');
+    until(()=>Math.abs(G.p.x-again.mark)<4,65,[G.p.x<again.mark?'right':'left']);
+    until(()=>again.phase==='open',140);assert.equal(G.p.hearts,3,'walking to the star clears both exposures');
+    until(()=>again.phase==='aim',340);settle(again.frames[0].x);
+    until(()=>again.phase==='open',140);assert.equal(G.p.hearts,2,'standing inside the outer frame costs one heart');
     damage(again,1);G.checkpoint=at;game.get('continueGame')();
     until(()=>G.enemies.some(e=>e.type===type),120);
     const last=G.enemies.find(e=>e.type===type);
@@ -67,6 +85,18 @@ for(const [at,type] of [[3300,'ticketPunch'],[photo,'photoFinish']]){
     until(()=>last.phase==='aim',330);settle(last.mark);
     until(()=>last.phase==='open',140);assert.equal(G.p.hearts,2,'standing inside the low frame takes a hit');
   }
+}
+// A loose print should say JUMP when a short press will work from the player's actual distance.
+for(const distance of [54,128,220]) {
+  const e=arena(photo,'photoFinish');
+  until(()=>e.phase==='aim',140);step(40,['left']);until(()=>e.phase==='open',140);
+  settle(e.x-distance);
+  damage(e,1);
+  assert.equal(game.get('DerbyMachines').hint(e),'PRINT COMING');
+  until(()=>e.wave?.cued,180);
+  assert.equal(game.get('DerbyMachines').hint(e),'JUMP!');
+  jump();step(1);releaseJump();until(()=>e.wave.passed,45);
+  assert.equal(G.p.hearts,3,'a short jump on the print cue clears it at distance '+distance);
 }
 // On foot, miss every chance to catch up. The net holds until the player reaches it.
 const nearNet=5220+tunnel.length;
@@ -140,6 +170,17 @@ for(const hero of [0,1]) {
   const score=state.score;state.checkpoint=6620;replay.get('continueGame')();
   assert.equal(boat.count(),3);assert.equal(state.score,score);
   assert.deepEqual(replay.errors,[]);
+}
+
+// Walk past the first two balloons until backtracking is impossible. The dock
+// catches them on the breeze, in reach of three jumps from the bank.
+game.start(9,6585,1);
+until(()=>G.p.x>=7348,1200,['right','fire']);step(180);
+assert.equal(parade.count(),0);
+for(const [i,x] of [7348,7391,7431].entries()) {
+  until(()=>G.p.x>=x-3,100,['right']);step(6);
+  jump();step(26);releaseJump();step(36);
+  assert.ok(parade.count()>=i+1,'returning pennant reachable at the dock '+(i+1));
 }
 
 // Holding Right after the shutter opens must let the baby lead through the ribbon.

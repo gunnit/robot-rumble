@@ -52,6 +52,50 @@ const DerbyArt = (() => {
     const spread=2+Math.abs(Math.sin(t/12))*4;
     for(const dir of [-1,1]) { disk(x+13+dir*3,y-9+dir*spread,5,ink); disk(x+13+dir*3,y-9+dir*spread,3,brass); }
   }
+  function photograph(x,y,shot) {
+    ctx.save();ctx.translate(Math.round(x),Math.round(y));
+    RO(-13,-12,26,24,cream);R(-10,-9,20,15,'#46888c');
+    shape([[-10,4],[-4,-3],[0,2],[5,-5],[10,2],[10,6],[-10,6]],'#32636c');
+    if(shot==='low') {
+      ctx.save();ctx.scale(0.35,0.35);M8.hatchling(0,14,1,{v:2,pose:'hop',t:4});ctx.restore();
+    } else for(const px of shot==='double'?[-5,5]:[0]) {
+      ctx.save();ctx.translate(px,5);ctx.scale(0.38,0.38);
+      drawHero(HEROES[G.hero],0,0,1,{pose:'idle',aim:'fwd',t:0});ctx.restore();
+    }
+    R(-7,8,7,1,wood);R(2,8,4,1,wood);ctx.restore();
+  }
+  function dryingLine(at,count) {
+    const y=86;
+    for(const x of [at+33,at+170]) {
+      RO(x,y-8,5,groundAt(x)-y+8,wood);R(x+1,y-6,1,30,brass);
+    }
+    line(at+35,y,at+100,y+5,2,ink);line(at+100,y+5,at+172,y,2,ink);
+    for(let i=0;i<3;i++) {
+      const x=at+61+i*40,cy=y+(i===1?4:2);
+      if(i<count) {
+        ctx.save();ctx.translate(x,cy);ctx.rotate(Math.sin(G.t/30+i)*0.065);
+        photograph(0,13,['portrait','double','low'][i]);ctx.restore();
+      }
+      RO(x-2,cy-2,4,7,brass);
+    }
+  }
+  function bellDoor(x,y,e) {
+    if(e.phase==='open') {
+      disk(x,y-16,5,brass);disk(x,y-16,2,ink);
+      bell(x,y,e.t/6);
+      for(const d of [-1,1]) line(x+d*16,y-10,x+d*20,y-14,2,cream);
+    } else {
+      RO(x-12,y-11,24,18,'#36515a');R(x-9,y-9,18,2,'#90b8a7');
+      for(let i=0;i<3;i++) R(x-7+i*6,y-2,3,2,brass);
+    }
+  }
+  function ticketRoll(x,y,dir,turn) {
+    ctx.save();ctx.translate(Math.round(x),Math.round(y));ctx.scale(dir,1);
+    shape([[-25,7],[-13,3],[-5,4],[-5,10],[-15,9],[-26,13]],ink);
+    line(-24,10,-7,6,3,cream);disk(0,0,14,ink);disk(0,0,12,red);disk(0,0,9,cream);
+    ctx.rotate(turn);line(-7,-3,6,4,2,wood);disk(0,0,4,brass);disk(0,0,2,ink);
+    ctx.restore();
+  }
   function camera(e) {
     const x=e.x, y=e.y, active=e.phase==='open', bob=e.phase==='walk'? Math.sin(e.t/5)*3 : 0;
     ctx.save();ctx.translate(x,y);
@@ -78,21 +122,45 @@ const DerbyArt = (() => {
         line(dx,-76,dx-side*4,-61,3,'#477478');
       }
     }
+    // The operator leans out of the dark cloth to wind the next exposure.
+    const head=e.phase==='reset'?2:0;
+    shape([[3,-92],[8,-103],[23,-105],[29,-98],[40,-87],[21,-91]],'#433653');
+    R(10,-100+head,14,9,'#a5cf95');R(7,-96+head,9,5,'#c7e4a6');
+    R(13,-98+head,3,3,ink);R(13,-98+head,1,1,cream);
+    line(7,-102,23,-104,3,red);
+    const extend=e.phase==='aim'?Math.min(11,e.clock/5):e.phase==='strike'?11:2;
+    for(let i=0;i<extend;i+=3) R(-44-i,-76,3,15,i%2?ink:'#5c777c');
+    RO(-46-extend,-78,5,19,brass);
+    R(-12,-47,24,4,ink);R(-10,-47,20,1,cream);
     ctx.restore();
-    line(x,y-43,x,y-28,3,ink); bell(x,y-22,active?e.t/6:0);
+    line(x,y-43,x,y-28,3,ink);bellDoor(x,y-22,e);
   }
   function punch(e) {
-    const x=e.x, y=e.y, lift=e.phase==='open'?0:e.phase==='strike'?Math.max(0,46-e.clock*9):46;
-    RO(x+20,y-98,12,98,wood); RO(x-33,y-98,65,9,brass);
-    RO(x-12,y-90,12,80-lift,'#93b7ab'); RO(x-32,y-17-lift,53,15,red);
-    // The ticket left under the press has a square punched out when the jaw comes down.
-    const punched=e.phase==='open'||e.phase==='reset'||(e.phase==='strike'&&e.clock>=6);
-    const paperY=y-5;
-    RO(x-37,paperY,51,6,cream);
-    for(let i=0;i<5;i++) R(x-33+i*9,paperY+1,1,3,wood);
-    if(punched) {R(x-8,paperY,6,5,ink);R(x-20,paperY-3,4,3,cream);}
-    for(let j=0;j<5;j++)line(x-27+j*9,y-5-lift,x-20+j*9,y-15-lift,4,brass);
-    key(x+29,y-80,e.t); bell(x+18,y-25,e.phase==='open'?e.t/6:0);
+    const x=e.x,y=e.y,jaw=x-48,bed=groundAt(jaw);
+    const lift=e.phase==='strike'?Math.max(0,40-e.clock*7):
+      e.phase==='open'&&e.shot==='stamp'?Math.min(40,e.clock*3):40;
+    // Wheels and a counterweight carry the overhanging die clear of the player.
+    for(const dx of [-13,25]) wheel(x+dx,y-6,8,e.x/7);
+    RO(x-23,y-21,58,12,teal);R(x-17,y-18,44,2,mint);
+    RO(x+14,y-90,12,71,'#446676');R(x+18,y-87,3,59,'#9cc8b6');
+    line(x+15,y-59,jaw+7,y-87,8,ink);line(x+15,y-59,jaw+7,y-87,4,teal);
+    RO(jaw-16,y-95,89,9,teal);R(jaw-13,y-94,82,2,mint);
+    RO(jaw-6,y-85,12,Math.max(4,bed-lift-19-(y-85)),'#a4b8aa');
+    RO(jaw-27,bed-lift-15,54,13,red);
+    for(let j=0;j<5;j++)line(jaw-23+j*9,bed-lift-5,jaw-17+j*9,bed-lift-13,3,brass);
+    RO(jaw-34,bed-4,66,5,cream);
+    for(let j=0;j<7;j++)R(jaw-29+j*9,bed-3,1,2,wood);
+    // Two numbered validations hang from the inspector's peaked cap.
+    RO(x-12,y-86,43,35,teal);R(x-9,y-82,37,8,'#193946');
+    for(const dx of [-4,16]) R(x+dx,y-80,5,e.phase==='strike'?1:4,cream);
+    shape([[x-17,y-88],[x-8,y-99],[x+19,y-102],[x+30,y-91],[x+33,y-87]],ink);
+    line(x-16,y-88,x+29,y-89,3,brass);disk(x+7,y-96,3,brass);
+    for(let i=0;i<2;i++){
+      const tx=x-9+i*19;RO(tx,y-69,17,14,cream);
+      if(i<e.max-e.hp) disk(tx+8,y-62,4,ink);
+      else text(String(i+1),tx+8,y-66,wood,1,'center',null);
+    }
+    key(x+27,y-70,e.t);bellDoor(x+18,y-25,e);
   }
   function flags(x,y,w) {
     for(let i=0;i<12;i++){
@@ -147,5 +215,5 @@ const DerbyArt = (() => {
     }
     flags(x-61,y-107,113);sign(x,y-76,'LAGOON');
   }
-  return {line,shape,disk,wheel,egg,cart,bell,key,camera,punch,flags,sign,finish,finishGate,eggCam,pass,ink,wood,brass,cream,red,teal,mint};
+  return {line,shape,disk,wheel,egg,cart,bell,key,camera,punch,photograph,dryingLine,ticketRoll,flags,sign,finish,finishGate,eggCam,pass,ink,wood,brass,cream,red,teal,mint};
 })();

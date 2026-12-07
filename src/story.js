@@ -142,9 +142,9 @@ const STORY = (() => {
     const title = L.title || '', big = title.length * 12 <= W - tx - 10;
     text(title, tx, 54, '#ffffff', big ? 2 : 1, 'left');
     if (derby) {
-      text('RACE GUIDE', tx, 88, DIM, 1, 'left', null);
-      text('X  RING THE TRACK BELLS', tx, 103, PAPER, 1, 'left');
-      text('C  CHARGE ON TOPS', tx, 119, GOLD, 1, 'left');
+      text('X  RING THE TRACK BELLS', tx, 88, PAPER, 1, 'left', null);
+      text('C  CHARGE ON TOPS TO CATCH THE EGG', tx, 103, GOLD, 1, 'left');
+      text('Z  JUMP FOR THREE PARADE PENNANTS', tx, 119, PAPER, 1, 'left');
     } else if (extra) {
       const g = L.briefGuide || [];
       if (g[0]) text(g[0], tx, 88, DIM, 1, 'left', null);

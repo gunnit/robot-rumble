@@ -13,12 +13,22 @@ const DerbyParade = (() => {
 
   function load(cp) {
     if (!G.continues) pennants = new Set();
+    for(const b of balloons) {b.trackX=b.x;b.drifting=false;}
     deck.x = clamp(cp - 24, launch, dock);
     deck.y = groundAt(deck.x + deck.w/2) - 33;
     wheel = 0;
   }
   function move() {
     const p = G.p;
+    // The following breeze brings missed balloons to the dock. A child who looks back
+    // after the camera has passed one can still jump for the same flag, once.
+    if(!p.dead && p.x>=dock-65 && p.x<=dock+182) {
+      balloons.forEach((b,i)=>{
+        if(pennants.has(i))return;
+        if(b.x<G.cam.x+26)b.drifting=true;
+        if(b.drifting)b.trackX=Math.min(dock+81+i*40,b.trackX+3.4);
+      });
+    }
     if (p.dead || p.x < launch - 40 || deck.x >= dock) return;
     const aboard = p.onPlat === deck;
     // The pilot waits if we trail behind. A passenger may let go of Right and enjoy the ride.
@@ -32,18 +42,18 @@ const DerbyParade = (() => {
     if (aboard) { p.x += dx; p.y += deck.y - oldY; }
   }
   function flagY(b,i) {
-    return groundAt(b.x) - b.height + Math.sin(G.time/24+i)*3;
+    return groundAt(b.trackX) - b.height + Math.sin(G.time/24+i)*3;
   }
   function collect() {
     const p = G.p;
-    if (p.dead || p.onGround || p.x < launch || p.x > dock+130) return;
+    if (p.dead || p.onGround || p.x < launch || p.x > dock+182) return;
     balloons.forEach((b,i)=>{
-      if (pennants.has(i) || Math.abs(p.x-b.x)>16 || Math.abs((p.y-16)-flagY(b,i))>14) return;
+      if (pennants.has(i) || Math.abs(p.x-b.trackX)>16 || Math.abs((p.y-16)-flagY(b,i))>14) return;
       pennants.add(i);
       DerbyMachines.chime(i);
-      sparks(b.x,flagY(b,i),7,A.cream);
-      addScore(pennants.size===3?450:150,b.x,flagY(b,i)-22);
-      G.texts.push({x:b.x,y:flagY(b,i)-9,s:pennants.size===3?'GRAND MARSHAL!':'PENNANT '+pennants.size+'/3',t:76,c:A.cream});
+      sparks(b.trackX,flagY(b,i),7,A.cream);
+      addScore(pennants.size===3?450:150,b.trackX,flagY(b,i)-22);
+      G.texts.push({x:b.trackX,y:flagY(b,i)-9,s:pennants.size===3?'GRAND MARSHAL!':'PENNANT '+pennants.size+'/3',t:76,c:A.cream});
     });
   }
   function pennant(x,y,color) {
@@ -54,14 +64,14 @@ const DerbyParade = (() => {
   }
   function drawBalloons(cx) {
     balloons.forEach((b,i)=>{
-      if (pennants.has(i) || b.x<cx-32 || b.x>cx+W+30) return;
+      if (pennants.has(i) || b.trackX<cx-32 || b.trackX>cx+W+30) return;
       const y=flagY(b,i), sway=Math.sin(G.time/28+i)*3;
-      const x=b.x+sway;
-      A.line(x,y-21,b.x,y-3,1,A.ink);
+      const x=b.trackX+sway;
+      A.line(x,y-21,b.trackX,y-3,1,A.ink);
       A.shape([[x-8,y-33],[x-4,y-39],[x+4,y-39],[x+8,y-34],[x+8,y-29],[x,y-19],[x-7,y-28]],A.ink);
       A.shape([[x-6,y-33],[x-3,y-37],[x+3,y-37],[x+6,y-33],[x+6,y-29],[x,y-22],[x-5,y-29]],b.color);
       R(x-4,y-34,2,5,A.cream);
-      pennant(b.x-6,y,b.color);
+      pennant(b.trackX-6,y,b.color);
     });
   }
   function drawFloat() {
@@ -97,15 +107,17 @@ const DerbyParade = (() => {
     ctx.restore();
   }
   function draw(cx) {
-    if(cx+W<launch-160 || cx>dock+145) return;
+    if(cx+W<launch-160 || cx>dock+182) return;
     if(deck.x<cx+W+65 && deck.x+145>cx) drawFloat();
     drawBalloons(cx);
   }
   function hint() {
-    if(G.p.x<launch-46 || G.p.x>dock+105) return '';
+    if(G.p.x<launch-46 || G.p.x>dock+182) return '';
     if(pennants.size===3) return 'ALL THREE FLAGS ABOARD!';
     const p=G.p, overDeck=p.x>=deck.x-12 && p.x<=deck.x+deck.w+12 && p.y<=deck.y+2;
-    return p.onPlat===deck || overDeck?'Z: JUMP FOR THE PENNANTS':'Z: HOP ON THE PARADE FLOAT';
+    const count=pennants.size+'/3';
+    if(balloons.some((b,i)=>b.drifting&&!pennants.has(i))) return count+'  MISSED FLAGS FLOAT TO THE DOCK!';
+    return p.onPlat===deck || overDeck?count+'  LET GO OF RIGHT. Z: JUMP FOR FLAGS':count+'  Z: HOP ON THE PARADE FLOAT';
   }
   return {deck,load,move,collect,draw,hint,count:()=>pennants.size};
 })();
