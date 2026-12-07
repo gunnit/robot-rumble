@@ -64510,16 +64510,16 @@ const Derby = (() => {
     ctx.save();ctx.translate(x,y);ctx.rotate(-0.035);ctx.scale(scale,scale);
     RO(1,2,142,105,A.ink);R(0,0,142,105,'#fff3d4');R(5,5,132,79,'#75bdbb');
     R(5,62,132,22,'#adc878');A.flags(5,8,131);
-    if(DerbyParade.count()===3) {
-      R(33,24,76,11,A.ink);text('GRAND MARSHAL',71,26,A.brass,1,'center',null);
-    }
-    if(s.cleanCatch) {
-      R(38,37,66,11,A.teal);text('CLEAN CATCH',71,39,A.cream,1,'center',null);
-    }
     M8.tops(36,77,1,{pose:'happy',t:16});
     drawHero(HEROES[G.hero],76,76,1,{pose:'idle',t:8,aim:'fwd'});
     M8.hatchling(97,76,1,{pose:'hop',v:2,t:18});
     M8.captain(120,76,-1,{pose:'walk',t:4});
+    if(DerbyParade.count()===3) {
+      R(31,13,80,11,A.ink);text('GRAND MARSHAL',71,15,A.brass,1,'center',null);
+    }
+    if(s.cleanCatch) {
+      R(35,25,72,11,A.teal);text('CLEAN CATCH',71,27,A.cream,1,'center',null);
+    }
     text(s.rosettes.size===3?'GOLD DERBY FINISH!':'WINNER BY A NOSE!',71,90,A.wood,1,'center',null);ctx.restore();
   }
   const intro={
@@ -64573,7 +64573,9 @@ const Derby = (() => {
       if(G.endT>92) {
         finishPhoto(352,126,0.82);
         const catchName=s.cleanCatch?'CLEAN CATCH':'NET SAVE';
-        text(catchName+'   PENNANTS '+DerbyParade.count()+'/3   ROSETTES '+s.rosettes.size+'/3',W/2,198,A.cream,1,'center');
+        R(140,193,200,18,'rgba(12,18,29,0.88)');
+        text(catchName+'   PENNANTS '+DerbyParade.count()+'/3',W/2,193,A.cream,1,'center');
+        text('ROSETTES '+s.rosettes.size+'/3',W/2,203,A.cream,1,'center');
       }
     },
     drawPlat(pl) {
