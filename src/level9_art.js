@@ -23,18 +23,22 @@ const DerbyArt = (() => {
     }
     disk(x, y, 2, brass);
   }
-  function egg(x, y, cracked) {
-    ctx.save(); ctx.translate(Math.round(x), Math.round(y));
+  function egg(x, y, cracked, tilt = 0, peek = false) {
+    ctx.save(); ctx.translate(Math.round(x), Math.round(y)); if (tilt) ctx.rotate(tilt);
     shape([[-12,0],[-15,-7],[-13,-17],[-7,-28],[-2,-31],[5,-29],[12,-19],[16,-8],[13,0]], ink);
     shape([[-10,-2],[-12,-8],[-10,-17],[-4,-27],[1,-28],[6,-24],[12,-13],[12,-4]], '#a2cf9a');
     shape([[-8,-5],[-10,-10],[-7,-18],[-2,-26],[2,-25],[8,-15],[8,-6]], '#f6e8aa');
     for (const [a,b] of [[-5,-16],[2,-10],[3,-22]]) R(a,b,3,3,teal);
     if (cracked) { line(-8,-16,-2,-12,2,ink); line(-2,-12,1,-17,2,ink); line(1,-17,6,-13,2,ink); }
+    if (peek) { R(-5,-15,3,3,ink); R(1,-16,3,3,ink); R(-4,-15,1,1,cream); R(2,-16,1,1,cream); }
     ctx.restore();
   }
-  function cart(x, y, spin, hatch = 0) {
+  function cart(x, y, spin, hatch = 0, stir = 0) {
     wheel(x-15,y-4,6,spin); wheel(x+15,y-4,6,spin);
-    if (hatch < 75) egg(x, y-18-(hatch ? Math.abs(Math.sin(hatch/5))*3 : 0), hatch > 20);
+    // stir 0..1: now and then the egg rocks in its cup and hops; near the end a crack opens and two eyes look out
+    const fit = stir > 0 && !hatch && G.t % 150 < 24 + stir * 30, k = fit ? Math.sin(G.t / 3) : 0;
+    if (hatch < 75) egg(x, y-18-(hatch ? Math.abs(Math.sin(hatch/5))*3 : Math.abs(k)*stir*3), hatch > 20 || stir >= 0.6,
+      k*stir*0.2, stir >= 1 && G.t % 300 < 150);
     else shape([[x-12,y-22],[x-14,y-34],[x-8,y-30],[x-4,y-35],[x,y-29],[x+5,y-34],[x+10,y-29],[x+14,y-34],[x+12,y-22]], cream);
     shape([[x-26,y-25],[x+26,y-25],[x+20,y-9],[x-18,y-9]], ink);
     shape([[x-23,y-23],[x+22,y-23],[x+18,y-12],[x-16,y-12]], red);
@@ -215,5 +219,28 @@ const DerbyArt = (() => {
     }
     flags(x-61,y-107,113);sign(x,y-76,'LAGOON');
   }
-  return {line,shape,disk,wheel,egg,cart,bell,key,camera,punch,photograph,dryingLine,ticketRoll,flags,sign,finish,finishGate,eggCam,pass,ink,wood,brass,cream,red,teal,mint};
+  function portal(x,lintel,ground,dir) {
+    // The mountain closes over the track where the rails go underground, so the cave reads as a tunnel and not a
+    // window cut into the sky. dir 1: the outdoors is on the left (the way in); -1: on the right (the way out).
+    const P=pts=>pts.map(([dx,y])=>[x+dx*dir,y]);
+    shape(P([[-170,ground+14],[-132,ground-42],[-108,122],[-84,62],[-74,-12],[132,-12],[128,6],[92,16],[62,30],
+      [42,lintel-12],[30,lintel-2],[12,lintel+4],[-8,lintel+4],[-26,lintel-1],[-40,lintel+12],[-46,ground+14]]),'#3b3140');
+    for(const [dx,y,r] of [[-40,30,16],[8,18,13],[60,0,15],[-56,96,11],[-20,lintel-30,12],[24,lintel-40,10],[-90,190,12]]) {
+      const cx0=x+dx*dir;
+      shape([[cx0-r,y+r*0.4],[cx0-r*0.6,y-r*0.5],[cx0+r*0.3,y-r*0.7],[cx0+r,y],[cx0+r*0.5,y+r*0.6]],'#46394c');
+      line(cx0-r*0.6,y-r*0.5,cx0+r*0.3,y-r*0.7,1,'#6a5468');
+    }
+    // the lava-lit face on the outdoor side
+    shape(P([[-170,ground+14],[-132,ground-42],[-108,122],[-84,62],[-74,-12],[-58,-12],[-68,62],[-92,124],
+      [-116,ground-40],[-150,ground+14]]),'#8a5648');
+    for(const [dx,y,w] of [[-96,96,26],[-80,40,22],[-118,170,30],[-30,22,40],[30,4,44]])
+      line(x+dx*dir,y,x+(dx+w)*dir,y+5,2,'#57465a');
+    // the arch's stones over the rails
+    for(let k=0;k<7;k++) {
+      const dx=-36+k*12, ky=lintel+5-Math.round(Math.abs(dx-3)*0.16);
+      const kx=Math.round(x+dx*dir)-4;
+      R(kx,ky-8,9,9,'#5a4655');R(kx+1,ky-8,7,2,'#8f7576');R(kx,ky,9,1,'#241d2b');
+    }
+  }
+  return {line,shape,disk,wheel,egg,cart,bell,key,camera,punch,photograph,dryingLine,ticketRoll,flags,sign,finish,finishGate,eggCam,pass,portal,ink,wood,brass,cream,red,teal,mint};
 })();

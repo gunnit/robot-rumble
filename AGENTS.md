@@ -40,6 +40,7 @@ pictures are Mission 8's, `src/level8_story.js`); notes and its test in `tools/a
 outside the original eight-clue collection. Every mission needs a `BRIEF` entry. The derby draws its
 souvenir with the level's `drawWinExtras` hook. Run `node tools/m9/derby-test.mjs` for the mounted
 and on-foot chase, missed pennants at the dock, the ticket roll, photo cues and checkpoint rewards.
+TOPS joins at Fern Fork before the second bell. The cart chase starts later at the inside lane.
 The seven-section course and reference playthroughs are in `tools/m9/notes.md`.
 
 Winter Toy Works is a stand-alone adventure after the derby (no clue). Its briefing is three keys on the level
