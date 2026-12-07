@@ -19,8 +19,8 @@ SOUND PASS [Nov 14, after the user offered Higgsfield]: DONE. 17 sampled sounds 
 in tools/m4polish/sfx/: prompts.tsv, raw/ (downloads), cut.sh (trim + loudnorm + mono MP3 56k/32k; ambience = 11 s
 crossfaded loop) -> cut/, embed.py -> src/level4_sounds.js (base64; L4SND.play(name,{vol,rate,fb}) with the old synth
 as fallback until decoded; L4SND.tick() keeps the ambience under coral/octoboss music; wraps Music.play/stop).
-Hooked in level4_player/enemies/boss/intro/level4.js; main.js warms the decode on non-play screens. listen.html =
-self-contained audition page. Checks: all unchanged (nododge [1,3,2,4] 153.4 s; M1-3 identical; loop/flow/API ok);
+Hooked in level4_player/enemies/boss/intro/level4.js; main.js warms the decode on non-play screens.
+[Listen to the 17 sounds](../../docs/playtests/level4/coral-kingdom-sounds.html). Checks: all unchanged (nododge [1,3,2,4] 153.4 s; M1-3 identical; loop/flow/API ok);
 browser: 17/17 decode, ambience only in Mission 4. index.html 2.54 MB (42 files). Sounds not heard by Claude.
 STATUS: [Nov 14 ~18:00] DONE. index.html built (41 files, 2.26 MB) and tested. Final checks: test.mjs 12/12 (src and
 built); dodging bot wins swimming 160.8 s / sub 108.3 s, no continues; never-dodging [1,3,2,4] 153.4 s, 1 life,

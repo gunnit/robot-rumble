@@ -15,3 +15,4 @@ The kids share a camera, checkpoint and three automatic revives. Once those run 
 - **Controls:** shown on the title screen
 - **Build:** edit `src/`, then `python3 build.py` to rebuild `index.html`
 - **For coding agents (Codex, Claude Code):** read [AGENTS.md](AGENTS.md) first
+- [Playtest reports, artwork and sound samples](docs/playtests/README.md)
