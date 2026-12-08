@@ -977,7 +977,21 @@ section('Area 3: drummers, spinning tops, the train and the paper plane');
   ok(end > 0 && G.p.x > 7650 && G.props.some(o => o.k === 'trainend'), `full steam: the line ends at x ${Math.round(G.p.x)} after ${(end / 60).toFixed(1)} s, the hero gets out by himself`);
   const onRail = LEVEL.pows.map((o, i) => [o.x, i]).filter(q => q[0] > 5800 && q[0] < 7600);         // G.freed: the pets freed, by their place in the list
   ok(onRail.length === 2 && onRail.every(q => G.freed.has(q[1])), 'the two pets along the rail are freed by riding past them');
-
+  // the train's locked fight, as the mission has it. The cork gun fires forward only and the train cannot turn, so the
+  // robot the tip says to shoot first must not wait behind the train: he walks in in front of it, and a child who
+  // stays in the train and only shoots beats him there
+  g('devStart')({ level: 10, x: 5700, hero: 0, god: false }); step(2);
+  until(() => G.p.ride && G.p.ride.type === 'toytrain', 200, ['right']);
+  const L3 = G.locks.find(l => !l.boss && l.at > 6000);
+  until(() => L3.active, 900, ['right', 'fire']);
+  let tk3 = null, wound3 = 0, behind3 = 0, f3t = 0;
+  for (; f3t < 1500 && G.p.ride && !L3.done; f3t++) {
+    step(1, ['fire']);
+    tk3 = tk3 || G.enemies.find(q => q.type === 'tinker' && q.lock === L3);
+    if (tk3 && !tk3.dead && G.enemies.includes(tk3)) { wound3 = Math.max(wound3, tk3.done); if (tk3.x < G.p.x && tk3.state !== 'leave') behind3++; }
+  }
+  ok(tk3 && tk3.dead && tk3.state !== 'leave' && !behind3 && L3.done && !!G.p.ride && hearts() === 3,
+    `the train's locked fight: the Tinker walks in in front of the train; a child who stays in it and only shoots beats him and the fight is over after ${(f3t / 60).toFixed(1)} s (${!tk3 ? 'no Tinker came' : behind3 ? 'he was behind the train, where the cork gun cannot reach, for ' + behind3 + ' frames' : tk3.dead && tk3.state !== 'leave' ? 'he wound up ' + wound3 : 'he was not beaten'})`);
   // the paper plane: boards from the shelf, glides, Up keeps it up, a hit crumples it without a heart lost
   p = stage(6900, { noProps: false }); G.enemies.length = 0;
   const shelf = LEVEL.plats.find(q => q.t === 'shelf');
