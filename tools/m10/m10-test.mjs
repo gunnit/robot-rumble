@@ -1516,9 +1516,59 @@ section('The Jack-in-the-Box King');
   ok(heartsDown().length === 1, 'ten seconds on, still on the last heart: the next WIND UP drops one again');
   // a hero who stands right beside the King (the landing has just hit him): the heart falls where he is, not behind him
   G.items.length = 0; step(600); G.p.hearts = 1; G.p.inv = 9999;
-  begin(K, 'bigRest'); G.items.length = 0; G.eb = G.eb.filter(q => q.k !== 'kinggift'); hero(K.x + 18); G.p.inv = 9999; until(() => K.state === 'wind', 100); step(2);
+  begin(K, 'bigRest'); K.hy = 0; G.items.length = 0; G.eb = G.eb.filter(q => q.k !== 'kinggift'); hero(K.x + 18); G.p.inv = 9999; until(() => K.state === 'wind', 100); step(2);
   const offH = heartsDown()[0] ? Math.abs(heartsDown()[0].x - G.p.x) : 99; step(60);
   ok(offH < 6 && hearts() === 2, `a hero 18 px from the King at the WIND UP: the heart falls on him (${Math.round(offH)} px off) and he has two again without a step`);
+
+  // The mercy heart does not wait for the WIND UP. His rounds land more than one hit between two WIND UPs now (BOING
+  // then BIG BOING; in the finale BOING, SWING, BIG BOING and his toys), so a hero whom an attack leaves on his last
+  // heart finds the heart as soon as that attack is over: where a BOING or a BIG BOING has landed, when a SWING has
+  // swept, when the glove is back in its hatch, when the box is up again after POP!. Ten seconds apart at least.
+  // mercy(over): play until over() is true and 3 frames more; was a heart on the floor (or already taken) by then?
+  const mercy = over => {
+    let low = hearts(), got = false;
+    const see = () => { low = Math.min(low, hearts()); if (heartsDown().length || hearts() > low) got = true; };
+    for (let f = 0; f < 500 && !over(); f++) { step(1); see(); }
+    for (let f = 0; f < 3; f++) { step(1); see(); }
+    return { low, got };
+  };
+  const two = () => { G.items.length = 0; G.p.hearts = 2; G.p.inv = 0; };
+  { K = sprung({ act: 2, at: 'hopWait', d: 60 }); two();
+    let m = mercy(() => K.state === 'bigWait');
+    const back = until(() => hearts() === 2, 60), bigIn = K.state === 'bigWait' ? KG.BIG_WAIT - K.st + KG.BIG_T : 0;
+    ok(m.low === 1 && m.got && back >= 0 && back < bigIn, `a BOING that leaves the hero on his last heart: the heart falls where he stands as it lands, and he has two again ${bigIn - back} frames before the BIG BOING lands`);
+    // the BIG BOING and the WIND UP of that round are less than ten seconds later: no second heart
+    G.items.length = 0; G.p.hearts = 1; G.p.inv = 9999; until(() => K.state === 'wind', 300); step(3);
+    ok(K.state === 'wind' && hearts() === 1 && !heartsDown().length, 'and neither the BIG BOING nor the WIND UP that follow, less than ten seconds later, drop a second one');
+    K = sprung({ act: 2, at: 'hopWait', d: 60 }); G.items.length = 0;
+    m = mercy(() => K.state === 'bigWait');
+    ok(m.low === 2 && !m.got, 'a BOING that leaves him with two hearts: no heart');
+    K = sprung({ act: 2, at: 'bigWait', d: 60 }); two(); G.eb = G.eb.filter(q => q.k !== 'kinggift');
+    m = mercy(() => K.state === 'bigRest');
+    ok(m.low === 1 && m.got, 'a BIG BOING that leaves him on his last heart: the heart falls as it lands');
+    K = sprung({ act: 3, at: 'swingWarn', d: 60 }); two();
+    m = mercy(() => K.state === 'swingRest');
+    ok(m.low === 1 && m.got, 'a SWING that leaves him on his last heart: the heart falls when the mitt has swept');
+    K = fight(); glove(110); two();
+    m = mercy(() => K.state === 'idle');
+    const gh = heartsDown()[0];
+    ok(m.low === 1 && m.got && (!gh || Math.abs(gh.x - K.x) <= Math.abs(G.p.x - K.x) + 1), `the GLOVE leaves him on his last heart: a heart falls in front of the box when the glove is back${gh ? ' (' + Math.round(Math.abs(gh.x - K.x)) + ' px from its middle, the hero ' + Math.round(Math.abs(G.p.x - K.x)) + ')' : ''}`);
+    K = fight({ wait: 5 }); K.force = 'pop'; two(); until(() => K.state === 'popDown', 60);
+    m = mercy(() => K.state === 'idle');
+    const ph = heartsDown()[0], pb = until(() => hearts() === 2, 60);
+    ok(m.low === 1 && m.got && pb >= 0, `POP! leaves him on his last heart: a heart falls beside the box when it is up again${ph ? ' (' + Math.round(Math.abs(ph.x - K.x)) + ' px from its middle, the hero ' + Math.round(Math.abs(G.p.x - K.x)) + ')' : ''}, and he has two again without a step`);
+    // BIG BOING is over when its ripples have run out: one that reaches a hero further away only when the WIND UP
+    // has begun still counts (the heart falls while he winds up, not only at its first frame)
+    K = sprung({ act: 2, at: 'bigWait', d: 60 }); until(() => K.state === 'bigHop', 100); hero(K.tx - 150); two();
+    const rip = until(() => hearts() === 1, 200), inWind = K.state === 'wind' && K.st > 1; step(3);
+    ok(rip >= 0 && inWind && heartsDown().length === 1, `a ripple that reaches a hero 150 px away after the WIND UP has begun (frame ${K.st - 3} of it) and leaves him on his last heart: the heart falls then`);
+    // THE GRAND FINALE begins with a heart, as ACT 2 does (the one out of the broken box): whatever hearts he has
+    K = sprung({ act: 2, at: 'bigRest' }); K.hp = Math.round(K.max * 0.3); G.p.inv = 9999; G.eb = G.eb.filter(q => q.k !== 'kinggift');
+    until(() => K.state === 'finale', 100); step(2);
+    const fh = heartsDown(), f0 = fh[0];
+    ok(K.state === 'finale' && hearts() === 3 && fh.length === 1 && (f0.x - K.x) * (G.p.x - K.x) > 0 && Math.abs(f0.x - K.x) <= Math.abs(G.p.x - K.x), `THE GRAND FINALE begins with a heart between the King and the hero, whatever hearts he has (here three)${f0 ? ': ' + Math.round(Math.abs(f0.x - K.x)) + ' px from the King, the hero ' + Math.round(Math.abs(G.p.x - K.x)) : ''}`);
+    until(() => K.state !== 'finale', 200); step(200);
+    ok(heartsDown().length <= 1 && K.fin, 'and only that one: the finale begins once'); }
 
   // ---- THE THREE ACTS ----
   // ACT 2 (on his spring): BOING, BIG BOING, WIND UP. ACT 3, the grand finale (the last third of his health): BOING,

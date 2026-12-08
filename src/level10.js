@@ -174,8 +174,9 @@ L10.onRun = x => inM10() && x > S0 && x < S1;
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Hearts (the rule of Mission 8): a toy robot beaten while the hero is on the last heart leaves one, at most one every
-// PITY frames of play. Whoever plays well never sees it. The King gives one the same way when he winds up, with a
-// shorter wait (gap: his landings come every five seconds, and nobody shoots a robot down for a heart meanwhile).
+// PITY frames of play. Whoever plays well never sees it. The King gives one the same way when one of his attacks
+// is over and while he winds up (mercy in level10_boss.js), with a shorter wait (gap: his landings come every few
+// seconds, and nobody shoots a robot down for a heart meanwhile).
 // ---------------------------------------------------------------------------------------------------------------------
 L10.robotDown = function (e, cx, cy, gap = PITY) {
   const p = G.p;

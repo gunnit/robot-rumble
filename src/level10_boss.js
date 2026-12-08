@@ -37,15 +37,19 @@ var L10 = L10 || {};
 //                hero who walks into it), or be further away than the dashed line on the floor. The hard landing
 //                shakes a present off the belt: a coin in the first, a heart in every second one.
 //     WIND UP    his spring has run down: he turns round to wind the big key in his back for 150 frames. Every shot
-//                counts double. A hero on his last heart finds a heart beside him (at most one every 10 seconds).
-//   ACT 3: THE GRAND FINALE (the last third; it begins when the attack he is at is over). His round: BOING, SWING,
-//   BIG BOING, a short WIND UP (100 frames). After a BOING and a BIG BOING one of his last toys drops from above
-//   onto a ring (60 frames, never on the hero) while fewer than two of his drummers are about; shot in the air it
-//   bonks him too.
+//                counts double.
+//   ACT 3: THE GRAND FINALE (the last third; it begins when the attack he is at is over, with a heart between him
+//   and the hero, as ACT 2 begins with the one out of the box). His round: BOING, SWING, BIG BOING, a short WIND UP
+//   (100 frames). After a BOING and a BIG BOING one of his last toys drops from above onto a ring (60 frames, never
+//   on the hero) while fewer than two of his drummers are about; shot in the air it bonks him too.
 //     SWING      he rises on his spring and leans back with yellow eyes; a dashed line at head height shows how far
 //                his mitt will reach (60 frames). Then the mitt sweeps across in front of him (150 px in 16 frames).
 //                A ducking hero is never hit: duck (DUCK! shows over the hero for the last 36 frames of the warning),
 //                or be out of reach, or behind him: he does not turn once he has leaned back.
+//   MERCY (all three acts): a hero on his last heart finds a heart beside the King, at most one every 10 seconds:
+//   as soon as the attack that left him there is over (the glove is back, the box is up again after POP!, a BOING or
+//   a BIG BOING has landed, the mitt has swept) and all through WIND UP. His rounds can land two or three hits
+//   between two WIND UPs, so the heart does not wait for the next one. Whoever dodges never sees it. (function mercy)
 //   Beaten: he winds down and falls asleep, his drummers topple; the pets hop round him (PROP kingwreck).
 //
 // ENEMY_TYPES.jackking  the King (boss). ENEMY_TYPES.jackcrank: the crank, a target of its own that passes every hit
@@ -275,6 +279,27 @@ function gloveCue(e) {
   if (d >= end && !(away < 0 && d + away * t < end)) return false;                     // beyond its reach, and not walking into it
   return e.gcue = t <= KG.CUE;
 }
+// On his spring he moves a standing hero off his foot (phase2), FOOT px from his middle: to which side?
+const FOOT = 22;
+function footSide(e, p) {
+  const cam = G.cam.x, d = p.x - e.x;
+  return e.x - cam < 52 ? 1 : cam + W - e.x < 52 ? -1 : d > 0 || (d === 0 && e.facing > 0) ? 1 : -1;
+}
+// MERCY: a hero on his last heart finds a heart, at most one every 10 seconds. It falls out of the King's pocket
+// between the two of them, where a hero who does not move will stand: on his spring 40 px from his middle at most,
+// on a hero who stands closer, beside his foot where his landing has just hit one; in his box just in front of the
+// crank (keepOff moves a hero there). Called when an attack is over (the glove is back, the box is up after POP!,
+// a BOING or BIG BOING has landed, the mitt has swept) and all through WIND UP (BIG BOING's ripples are still
+// running when it begins).
+function mercy(e) {
+  const p = G.p, cam = G.cam.x;
+  if (!L10.robotDown || !p) return;
+  const R = e.ph === 1 ? KG.CRANK + 24 : 40;
+  let d = clamp(p.x - e.x, -R, R);
+  if (e.ph === 1) { if (inFront(e, p) > 0) d = e.facing * R; }
+  else if (Math.abs(d) < FOOT) d = FOOT * footSide(e, p);
+  L10.robotDown(e, clamp(e.x + d, cam + 16, cam + W - 16), FLOOR - 50, 600);
+}
 // The crank sticks out of the front of the box. The hero cannot stand in it: his shots would start behind it.
 function keepOff(e) {
   const p = G.p;
@@ -343,7 +368,7 @@ function phase1(e) {
     } else if (e.gh > 0) e.gh--;
     else {
       e.gx = Math.max(0, e.gx - KG.GLOVE_REACH / KG.GLOVE_BACK);
-      if (e.gx <= 0) { e.mood = 'idle'; go(e, 'idle'); }
+      if (e.gx <= 0) { e.mood = 'idle'; go(e, 'idle'); mercy(e); }
     }
   } else if (e.state === 'dizzy') {
     e.flop = Math.min(1, e.flop + 1 / KG.FLOP);
@@ -378,7 +403,7 @@ function phase1(e) {
     if (e.st >= KG.POP_UP) { e.sink = 0; e.facing = p.x < e.x ? -1 : 1; e.lid = 1; e.mood = 'laugh'; B.laugh(); go(e, 'popOut'); }
   } else if (e.state === 'popOut') {
     riseTo(e, 1);
-    if (e.st >= 26) { e.inv = false; e.away = false; e.wait = 60; go(e, 'idle'); }
+    if (e.st >= 26) { e.inv = false; e.away = false; e.wait = 60; go(e, 'idle'); mercy(e); }
   } else if (e.state === 'break') {
     // the box falls apart: three cracks, then its boards fly and he is left on his spring
     e.flop = Math.max(0, e.flop - 1 / 12); riseTo(e, 1);
@@ -402,14 +427,13 @@ function advance(e) {
   if (!e.fin && e.hp <= e.max * KG.ACT3) {
     e.fin = true; e.rn = -1; go(e, 'finale'); e.mood = 'laugh'; B.laugh(); B.ding();
     speak(e, 'THE GRAND FINALE!', 90); say('The grand finale!', 1.5, 1.15);
+    // the last act begins with a heart, as ACT 2 does (the one out of the broken box): between the King and the hero
+    if (p) dropItem('heart', clamp(e.x + clamp(p.x - e.x, -40, 40), cam + 16, cam + W - 16), FLOOR - 50, 0);
     return;
   }
   const R2 = KG.ROUND[actOf(e)], s = R2[e.rn = (e.rn + 1) % R2.length];
   if (s !== 'wind') { go(e, s === 'big' ? 'bigWait' : s === 'swing' ? 'swingWarn' : 'hopWait'); return; }
   go(e, 'wind'); e.mood = 'back';
-  // a hero on his last heart: one falls out of the King's pocket between the two of them, 40 px from the King
-  // at most (on a hero who stands closer), at most one every 10 seconds
-  if (L10.robotDown && p) L10.robotDown(e, clamp(e.x + clamp(p.x - e.x, -40, 40), cam + 16, cam + W - 16), FLOOR - 50, 600);
   if (L10.tip && L10.tip('key', 'HE IS WINDING UP: SHOOT THE KEY!', 200)) e.arrow = 150;
 }
 // BIG BOING's ripples: { x, x0: where it starts, dir, t: frames it has run (0 or less: the floor still bulges at x0),
@@ -481,10 +505,9 @@ function phase2(e) {
   // On the floor he gently moves the hero off his foot: nobody stands inside the King. But nobody is walled in by
   // him either: a hero who is walking (Left or Right held) walks through, and beside a wall the King moves him out
   // to the open side, so the way out of a BOING ring between the King and a wall is always open.
-  if (heroUp() && !p.ride && !(e.hy > 0) && Math.abs(p.x - e.x) < 22 && p.y > FLOOR - 40 && !ctl('left') && !ctl('right')) {
-    const d = p.x - e.x;
-    const side = e.x - cam < 52 ? 1 : cam + W - e.x < 52 ? -1 : d > 0 || (d === 0 && e.facing > 0) ? 1 : -1;
-    p.x = clamp(p.x + side * (d * side >= 0 ? Math.min(2.5, 22 - Math.abs(d)) : 2.5), cam + 8, cam + W - 8);
+  if (heroUp() && !p.ride && !(e.hy > 0) && Math.abs(p.x - e.x) < FOOT && p.y > FLOOR - 40 && !ctl('left') && !ctl('right')) {
+    const d = p.x - e.x, side = footSide(e, p);
+    p.x = clamp(p.x + side * (d * side >= 0 ? Math.min(2.5, FOOT - Math.abs(d)) : 2.5), cam + 8, cam + W - 8);
   }
   ripples(e);
   const st = e.state, leans = st === 'swingWarn' || st === 'swing' || st === 'swingRest';
@@ -522,7 +545,7 @@ function act23(e) {
       e.hy = 0; e.x = e.tx;
       B.thud(); G.shake = Math.max(G.shake, 2); dust(e.x - 14, FLOOR, 4, -1); dust(e.x + 14, FLOOR, 4, 1);
       if (heroUp() && Math.abs(p.x - e.x) < KG.LAND && p.y > FLOOR - 36) hurtPlayer();
-      dropToy(e);
+      mercy(e); dropToy(e);
       advance(e);
     }
   } else if (e.state === 'bigWait') {
@@ -545,7 +568,7 @@ function act23(e) {
       for (const d of [-1, 1]) { dust(e.x + d * 14, FLOOR, 5, d); dust(e.x + d * 26, FLOOR, 3, d); }
       if (heroUp() && Math.abs(p.x - e.x) < KG.LAND && p.y > FLOOR - 36) hurtPlayer();
       e.rips = [-1, 1].map(dir => ({ x: e.x + dir * KG.RIP_START, x0: e.x + dir * KG.RIP_START, dir, t: -KG.RIP_DELAY }));
-      shakeGift(e); dropToy(e);
+      mercy(e); shakeGift(e); dropToy(e);
       go(e, 'bigRest'); e.mood = 'idle';
     }
   } else if (e.state === 'bigRest') {
@@ -566,7 +589,7 @@ function act23(e) {
     e.mx = KG.SWING_NEAR + (KG.SWING_REACH - KG.SWING_NEAR) * Math.min(1, e.st / KG.SWING_T); e.sl += (59 - e.sl) * 0.5;
     // whoever the mitt passes this frame, unless he ducks (or has jumped right over it)
     if (heroUp() && onFloor(p, 40) && !L10.ducking(p)) { const d = inFront(e, p); if (d > was - KG.SWING_HALF && d <= e.mx + KG.SWING_HALF) hurtPlayer(); }
-    if (e.st >= KG.SWING_T) go(e, 'swingRest');
+    if (e.st >= KG.SWING_T) { go(e, 'swingRest'); mercy(e); }
   } else if (e.state === 'swingRest') {
     e.mx += (52 - e.mx) * 0.14; e.sl += (30 - e.sl) * 0.2;
     if (e.st === 14) e.mood = 'idle';
@@ -574,6 +597,7 @@ function act23(e) {
   } else if (e.state === 'wind') {
     e.sl += (24 + Math.sin(e.st / 6) * 2 - e.sl) * 0.25;
     if (e.st % 18 === 0) { B.click(); word(e.x + rand(-10, 10), FLOOR - 74, 'CLICK', '#cfd6ea', 26); }
+    mercy(e);
     if (e.st >= (e.fin ? KG.WIND3 : KG.WIND)) { e.mood = 'idle'; advance(e); }
   }
 }
