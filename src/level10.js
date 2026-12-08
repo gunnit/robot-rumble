@@ -228,6 +228,21 @@ function showTip(s, t) {
   ST.tip.x = cam + ST.tip.sx;
   G.texts.push(ST.tip);
 }
+// A tip can be read whatever is behind it. The engine paints it yellow with a shadow to the lower right only, which is
+// lost on a Bobble's yellow gondola and key (on the climb to the sled a Bobble hovers right in this line), on the
+// King's crown when he hops through it, and weak on snow. So the overlay paints it once more on a dark plate, like the
+// panels at the top of the screen, with a black edge round every letter (as the engine gives its big letters). The
+// plate fades in and out with the tip (8 frames).
+const TIP_PLATE = 0.7;
+L10.paintTip = function (cx) {
+  const t = ST.tip;
+  if (!t || t.t <= 0 || !G.texts.includes(t)) return;
+  const x = t.x - cx, y = t.y, w = t.s.length * 6 - 1, k = clamp(Math.min(t.t0 - t.t, t.t) / 8, 0, 1);
+  ctx.fillStyle = 'rgba(12,10,32,' + (TIP_PLATE * k).toFixed(2) + ')';
+  ctx.fillRect(Math.round(x - w / 2) - 4, Math.round(y) - 3, w + 8, 13);
+  for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) text(t.s, x + dx, y + dy, '#000000', 1, 'center', null);
+  text(t.s, x, y, t.c, 1, 'center', null);
+};
 function tip(id, s, t = 170) {
   if (ST.said[id]) return false;
   ST.said[id] = true;

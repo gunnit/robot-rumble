@@ -1111,6 +1111,37 @@ section('The tips: every yellow line can be read');
   g('dbg').god = false;
   ok(seenAt >= 0 && G.p.x > G.cam.x + W - 12 && warnAt - seenAt >= READ, `the lock's Bobble over a hero at the edge it comes in by: on the screen ${warnAt - seenAt} frames before its first ring (${READ} at least)`);
   ok(lookAt >= 0 && lookAt - seenAt <= 2 && ringTipAt >= 0 && ringTipAt - warnAt <= 2, `LOOK UP! shows as it comes in (${lookAt - seenAt} frames), WALK OUT OF THE RING! with the ring (${ringTipAt - warnAt} frames)`);
+
+  // A tip can be read whatever is behind it. On the climb to the sled the ground rises and a Bobble hovers right in
+  // the tip's line: yellow letters on its yellow gondola and key (seen in the live game, 2026-12-05). So a tip
+  // stands on a dark plate: in its box (the letters and 2 px round them) no pixel but the letters' own is brighter
+  // than 40 %, and none beside a letter's pixel brighter than 30 % (pixels of the picture, read from the canvas).
+  // bright(): [part of the letters' pixels found, bright pixels beside them, the letters' box, bright pixels in it].
+  const GLYPHS = g('GLYPHS');
+  const bright = () => {
+    const t = G.texts.filter(q => q.c === '#ffe066' && Math.round(q.y) === 84 && q.t > 2).pop();
+    if (!t) return [0, -1, null];
+    g('draw')();
+    const im = game.canvas.getContext('2d').getImageData(0, 0, W, 270).data, s = t.s.toUpperCase(), w = s.length * 6 - 1;
+    const x0 = Math.round(t.x - w / 2) - Math.round(G.cam.x), y0 = Math.round(t.y), lit = new Set();
+    for (let i = 0; i < s.length; i++) (GLYPHS[s[i]] || '').split(' ').forEach((row, gy) => { for (let gx = 0; gx < 5; gx++) if (row[gx] === '1') lit.add((x0 + i * 6 + gx) + ',' + (y0 + gy)); });
+    const lum = (x, y) => { const o = (y * W + x) * 4; return (0.299 * im[o] + 0.587 * im[o + 1] + 0.114 * im[o + 2]) / 255; };
+    let yellow = 0, bad = 0, glare = 0;
+    for (const k of lit) {
+      const [x, y] = k.split(',').map(Number);
+      if (lum(x, y) > 0.6) yellow++;
+      for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) if (!lit.has((x + dx) + ',' + (y + dy)) && lum(x + dx, y + dy) > 0.3) bad++;
+    }
+    for (let y = y0 - 2; y < y0 + 9; y++) for (let x = x0 - 2; x < x0 + w + 2; x++) if (!lit.has(x + ',' + y) && lum(x, y) > 0.4) glare++;
+    return [yellow / lit.size, bad, { x: x0, y: y0, w, h: 7 }, glare];
+  };
+  { stage(1900); const b = put('bobble', 1900, { cd: 9999 }), words = 'LOOK UP!  UP + X SHOOTS THE BLIMP';
+    step(250);                                                   // the picture is dark while the area's name fades in
+    L10.tip('t-read', words, 300); until(() => tipNow() === words, 400); step(12);                 // the plate fades in with the tip (8 frames)
+    const [found, bad, r, glare] = bright(), bx = g('ebox')(b), sx = bx.x - Math.round(G.cam.x);
+    const behind = !!r && sx < r.x + r.w && sx + bx.w > r.x && bx.y < r.y + r.h && bx.y + bx.h > r.y;
+    ok(tipNow() === words && behind && found > 0.95, `on the climb to the sled a Bobble hovers in the tip's line (its box ${Math.round(bx.y)} to ${Math.round(bx.y + bx.h)}, the tip at ${r ? r.y : '?'} to ${r ? r.y + 7 : '?'}; ${Math.round(found * 100)} % of the letters' pixels found)`);
+    ok(bad === 0 && glare === 0, `and the tip can still be read, over the blimp and over the snowy mountain: it stands on a dark plate (${glare} bright pixels in its box, ${bad} of them beside a letter's)`); }
 }
 
 // =====================================================================================================================
