@@ -459,6 +459,18 @@ section('Poppet, the surprise box: a glove punches out (step back, then shoot)')
     p = stage(400); e = put('poppet', 460);
     until(() => e.state === 'open', 300); step(24, ['jump']); step(40);
     ok(hearts() === 3, 'Poppet: a jump as the glove springs clears it');
+    // Its glove is the King's glove in small, and follows the same rule: it hurts on its way out only, and only a
+    // hero with his feet on the floor. So the shortest hop clears it too, and so does a hop that began a little
+    // early; whoever comes down onto the glove while it is held out or snaps back is not hurt.
+    { const res = {};
+      for (const hold of [1, 6, 24]) { res[hold] = [];
+        for (let early = 0; early <= 20; early += 2) { p = stage(400); e = put('poppet', 460); until(() => e.state === 'warn', 100); step(POP.WARN - early); step(hold, ['jump']); step(70); if (hearts() === 3) res[hold].push(early); } }
+      const run = a => a.length && a[0] === 0 ? a.filter((x, i) => x === i * 2).pop() : -1;
+      ok(run(res[1]) >= 8 && run(res[6]) >= 16 && run(res[24]) >= 20, `Poppet: a hop clears the glove when it begins as the box springs open or up to ${run(res[1])} frames before (the shortest tap), ${run(res[6])} (a short press), ${run(res[24])} (held)`);
+      p = stage(400); e = put('poppet', 460); until(() => e.state === 'open', 300); G.p.inv = 9999; step(POP.OUT + 2); G.p.inv = 0; step(60);
+      ok(hearts() === 3 && e.state === 'open', 'Poppet: the glove held out, or snapping back, hurts nobody');
+      p = stage(400); e = put('poppet', 460); until(() => e.state === 'open', 300); step(POP.OUT + 1);
+      ok(hearts() === 2, 'Poppet: on its way out it punches a hero who stands on the floor'); }
     // open, it can be shot: step back, turn, three shots
     p = stage(400); e = put('poppet', 460);
     until(() => e.state === 'warn', 100); step(34, ['left']); step(1, ['right']);
@@ -1375,6 +1387,17 @@ section('The Jack-in-the-Box King');
   K = fight({ wait: 5 });
   const act1 = order(K, 900);
   ok(act1.startsWith('toss glove pop toss'), `ACT 1, as played: ${act1}`);
+  // A child who is good at the crank jams his tune after every attack. He still meets the GLOVE: after hiding (POP!
+  // always follows dizzy) the King goes on with his round where he was, he does not start it again at TOY TOSS.
+  { K = fight({ wait: 5 }); const seq = []; let was = K.state;
+    for (let f = 0; f < 4000 && seq.length < 6; f++) {
+      G.p.inv = 9999; step(1);
+      if (K.state === was) continue;
+      if (STEP[K.state]) seq.push(STEP[K.state]);
+      if (K.state === 'idle' && seq.length && seq[seq.length - 1] !== 'pop' && was !== 'recover') K.jam = KG.JAM;      // his attack is over: jammed
+      was = K.state;
+    }
+    ok(seq.join(' ') === 'toss pop glove pop toss pop', `ACT 1 for a child who jams him after every attack: ${seq.join(' ')} (POP! after each dizzy, the GLOVE and TOY TOSS in turn)`); }
 
   // ACT 1 ends when a third of his health is gone: the box breaks. He is safe meanwhile, a heart drops, drummers in
   // the air are dropped (and do not count as knocked back).

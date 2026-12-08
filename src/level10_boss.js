@@ -61,7 +61,7 @@ const FLOOR = 232;
 const KG = {
   HP: 320, X: 372,                       // his health; where the box stops, from the screen's left edge
   ACT2: 2 / 3, ACT3: 1 / 3,              // the part of his health at which the box breaks (ACT 2) and the finale begins
-  // what he does in each act, in order (in his box he starts again at TOY TOSS after he has been dizzy)
+  // what he does in each act, in order (in his box POP! always follows dizzy, then the round goes on where it was)
   ROUND: { 1: ['toss', 'glove', 'pop'], 2: ['boing', 'big', 'wind'], 3: ['boing', 'swing', 'big', 'wind'] },
   IDLE: 84,                              // frames between attacks in the box
   TOSS_WARN: 50, TOSS_T: 70, TOSS_G: 0.12, KIDS: 3,
@@ -178,7 +178,9 @@ function jammed(e) {
 function nextAttack(e) {
   if (!heroUp()) { e.st = 0; return; }
   const R1 = KG.ROUND[1], want = e.force || R1[e.n++ % R1.length];
-  if (e.force) e.n = e.force === 'pop' ? 0 : 1;          // after hiding he starts his round again; a throw he owed is its first step
+  // POP! after being dizzy: his round goes on where it was (a child who jams him after every attack still meets the
+  // GLOVE), only the POP! that was its next step is done with. A throw he owed is the round's first step.
+  if (e.force === 'pop') { if (R1[e.n % R1.length] === 'pop') e.n++; } else if (e.force) e.n = 1;
   e.force = null;
   e.away = false;
   if (want === 'toss' && tossPlan(e)) { go(e, 'tossWarn'); e.mood = 'toss'; SFX.tick(0); }

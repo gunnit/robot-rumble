@@ -293,12 +293,13 @@ ENEMY_TYPES.nesty = {
 // POPPET, the surprise box (the King's little cousin). It sits on the path like a parcel: shut, shots bounce off it.
 // A hero closer than POP.NEAR makes it rattle: the lid lifts and yellow eyes peek for POP.WARN frames ('!'). Then it
 // springs open and a boxing glove punches along the floor towards him, POP.REACH px, and snaps back. Open (POP.OPEN
-// frames) it can be shot; then it shuts again. Only the glove hurts: step back out of reach, or jump it (it is low).
+// frames) it can be shot; then it shuts again. Only the glove hurts, on its way out, and only a hero with his feet on
+// the floor (under POP.H px: the King's GLOVE follows the same rule): step back out of reach, or hop over it.
 // Shots that bounce off the shut box knock on it: POP.KNOCKS of them wake it just the same. So a child who stands
 // back and only shoots is not stuck in front of a box that never opens (nor is the test bot, which stands and fires
 // at whatever its shots reach): from there the glove reaches nobody and the open box can be beaten.
 // ---------------------------------------------------------------------------------------------------------------------
-const POP = { HP: 3, NEAR: 70, KNOCKS: 3, TALL: 30, WARN: 44, REACH: 56, OUT: 8, HOLD: 12, BACK: 14, OPEN: 110, CD: 80, GY: 9 };
+const POP = { HP: 3, NEAR: 70, KNOCKS: 3, TALL: 30, WARN: 44, REACH: 56, OUT: 8, HOLD: 12, BACK: 14, OPEN: 110, CD: 80, GY: 9, H: 6 };
 L10.POP = POP;
 // how far the glove is out, st frames after the box sprang open
 const popExt = st => st < POP.OUT ? POP.REACH * st / POP.OUT : st < POP.OUT + POP.HOLD ? POP.REACH : Math.max(0, POP.REACH * (1 - (st - POP.OUT - POP.HOLD) / POP.BACK));
@@ -327,7 +328,11 @@ ENEMY_TYPES.poppet = {
       if (e.st % 8 === 0) SFX.drum(e.st % 16 === 0);
       if (e.st >= POP.WARN) { if (Math.abs(dx) > 1) e.facing = dx < 0 ? -1 : 1; go(e, 'open'); SFX.pop(); Snd.tone('sawtooth', 200, 700, 0.12, 0.05); }
     } else {
-      if (popExt(e.st) > 6 && heroUp() && overlap(pbox(p), popFist(e))) hurtPlayer(p);
+      // the King's rule in small: the glove hurts on its way out only, and only a hero with his feet on the floor
+      if (e.st <= POP.OUT && popExt(e.st) > 6 && heroUp() && p.y > groundAt(p.x) - POP.H) {
+        const f = popFist(e), b = pbox(p);
+        if (b.x < f.x + f.w && b.x + b.w > f.x) hurtPlayer(p);
+      }
       if (e.st >= POP.OPEN) { go(e, 'shut'); e.cd = POP.CD; }
     }
   },
