@@ -97,6 +97,7 @@
   "level10_kit.js",
   "level10.js",
   "level10_enemies.js",
+  "level10_more.js",
   "level10_rides.js",
   "level10_boss.js",
   "level10_music.js",

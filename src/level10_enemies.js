@@ -106,7 +106,10 @@ function scrap(e, cx, cy, b, pts, cols) {
   debris(cx, cy, 5, cols[0]); debris(cx, cy, 3, cols[1]); sparks(cx, cy, 5, '#e8b830');
   addScore(pts, cx, b.y);
   down(e, cx, cy);
+  if (L10.wound) L10.wound(e);                  // a Tinker on the screen: it leaves a pile he can wind up (level10_more.js)
 }
+// the same helpers for the second cast (level10_more.js)
+L10.bot = { go, heroUp, down, onScreen, noStand, walk, stunned, stars, bang, scrap };
 
 // ---------------------------------------------------------------------------------------------------------------------
 ENEMY_TYPES.ticktock = {

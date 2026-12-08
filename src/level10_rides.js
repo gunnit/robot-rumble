@@ -27,7 +27,7 @@ const Math = globalThis.Math;
 const S = M10.spr, blit = M8.px.blit;
 const { S0, S1, K, RAIL0, RAIL1 } = L10;
 const FLOOR = GROUND, TILT = Math.atan(K);
-const TOYS = { ticktock: 1, flurry: 1, tindrummer: 1, whirly: 1, bobble: 1 };
+const TOYS = { ticktock: 1, flurry: 1, tindrummer: 1, whirly: 1, bobble: 1, skid: 1, nesty: 1, sirsnap: 1, poppet: 1, tinker: 1 };
 const puff = (x, y, n) => L10.snowPuff(x, y, n);
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -48,8 +48,13 @@ L10.level.spawns.push(
   { t: 'skitock', x: 4380 }, { t: 'snowman10', x: 4740 }
 );
 L10.level.spawns.sort((a, b) => a.x - b.x);
+// Two Skids come from BEHIND (ENEMY_TYPES.sledskid, level10_more.js): he comes out of the avalanche's snow when the
+// sled passes x0 and starts his slide when it has passed x1. Both places are chosen so that he passes the sled where
+// there is neither a gate to duck nor a rock to jump, at any speed the sled can have (m10-test.mjs holds that).
+const SKIDS = [{ x0: 2480, x1: 2680 }, { x0: 3270, x1: 3470 }];
+const SKID_GAP = 150;                   // he does not come while the avalanche is closer to the sled than this
 
-const RUN = { started: false, done: false, av: { x: 0, pause: 0 }, obs: [], picks: [], sledX: 0, sledV: 0, whee: 0 };
+const RUN = { started: false, done: false, av: { x: 0, pause: 0 }, obs: [], picks: [], skids: [], sledX: 0, sledV: 0, whee: 0 };
 const riding = () => { const p = G.p; return p && !p.dead && p.ride && p.ride.type === 'sled' ? p.ride : null; };
 
 function board(p) {
@@ -84,6 +89,7 @@ L10.run = {
   load(cp) {
     RUN.started = false; RUN.done = cp > S1 - 480; RUN.av.x = S0 - 400; RUN.av.pause = 0; RUN.whee = 0;
     RUN.obs = OBS.map(o => ({ ...o, done: false })); RUN.picks = PICKS.map(o => ({ ...o, got: false }));
+    RUN.skids = SKIDS.map(o => ({ ...o, done: o.x0 < cp }));
     RUN.sledX = RUN.done ? S1 + 34 : S0 - 30; RUN.sledV = 0;
     if (RUN.done) RUN.av.x = S1 - 150;
   },
@@ -115,6 +121,16 @@ L10.run = {
       puff(p.x - 10, p.y - 12, 18);
       G.texts.push({ x: p.x, y: p.y - 44, s: 'WHOOSH!', t: 60, c: '#ffffff' });
       Snd.noise(0.5, 0.14, 500);
+    }
+    // a Skid from behind: he comes when the sled passes his place, unless the avalanche is at the sled's heels (then
+    // he waits a little, and is left out if it stays there)
+    for (const s of RUN.skids) {
+      if (s.done || p.x < s.x0) continue;
+      if (p.x > s.x0 + 140) { s.done = true; continue; }
+      if (p.x - av.x < SKID_GAP || p.inv > 0) continue;
+      s.done = true;
+      const e = makeEnemy({ t: 'sledskid', x: G.cam.x + 40, runAt: s.x1 }, null);
+      if (!e.dead) { e.active = true; G.enemies.push(e); L10.tip('sledskid', 'A SKID FROM BEHIND: JUMP AND LET HIM PASS!', 200); }
     }
     // rocks, gates, ramps
     for (const o of RUN.obs) {
@@ -206,7 +222,7 @@ RIDES.sled = {
     r.duck = ctl('down') && onG && !jump;
     if (jump && onG) { r.vy = 4.6; r.jy = 0.01; Snd.jump(); }
     if (r.jy > 0) {
-      if (!ctl('jump') && r.vy > 2.4 && RUN.whee <= 0) r.vy = 2.4;
+      if (!ctl('jump') && r.vy > 2.4 && RUN.whee <= 0) r.vy = 2.4;       // a tap is a short hop (not off a ramp, not with a Skid sliding up: RUN.whee)
       r.jy += r.vy; r.vy -= 0.22;
       if (r.jy <= 0) { r.jy = 0; r.vy = 0; puff(p.x, p.y, 6); }
     }

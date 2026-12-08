@@ -180,6 +180,176 @@ S.snowman = memo(() => sprite(36, 46, 18, 42, b => {
 }, FL));
 S.snowball = memo(() => sprite(12, 12, 6, 6, b => ball(b, 0, 0, 4.5)));
 
+// --------------------------------------------------------------------------------------------- the second cast (five more)
+// Painted for the second proposal (proposals/level10-more/): every one faces LEFT with its origin between its feet.
+function eyes2(b, x, y, warn) {                         // the lamp eyes, one pixel smaller (small faces)
+  const c = warn ? YEL : CYAN;
+  rect(b, x, y, 2, 2, c); rect(b, x + 3, y, 2, 2, c); put(b, x + 1, y, 0xffffff); put(b, x + 4, y, 0xffffff);
+}
+// SKID, the wind-up penguin. pose 0 = waddling, 1 = warning (flippers up, yellow eyes), 2 = sliding on its belly,
+// 3 = lying there after the slide (its eyes are blue again: yellow is only for what is about to hurt)
+S.skid = keyed('skid', pose => sprite(52, 42, 26, 36, b => {
+  if (pose >= 2) {
+    lit(b, PAL.BLUE, 5, m => { oval(b, 2, -8, 13, 7, m); oval(b, -12, -10, 6, 6, m); });
+    lit(b, PAL.CREAM, 2, m => oval(b, 1, -3, 11, 3, m));
+    oval(b, -14, -8, 4, 3.6, PAL.CREAM[4]);
+    eyes(b, -18, -13, pose === 2);
+    poly(b, [[-17, -7], [-24, -5], [-17, -3]], PAL.GOLD[3]); line(b, -17, -5, -22, -5, PAL.GOLD[1]);
+    rect(b, 13, -12, 6, 2, PAL.GOLD[3]); rect(b, 14, -7, 6, 2, PAL.GOLD[2]);
+    capsule(b, -2, -13, 7, -17, 2, 1.5, PAL.BLUE[1]);
+    rect(b, -10, -16, 4, 2, PAL.RED[3]); rect(b, -7, -18, 8, 2, PAL.RED[3]); rect(b, 0, -20, 5, 2, PAL.RED[4]);
+    rect(b, 6, -18, 2, 4, PAL.GOLD[3]); rect(b, 4, -20, 6, 2, PAL.GOLD[4]); put(b, 4, -20, PAL.GOLD[5]);
+  } else {
+    const warn = pose === 1;
+    rect(b, -8, -2, 7, 2, PAL.GOLD[3]); rect(b, 1, -2, 7, 2, PAL.GOLD[3]); put(b, -8, -2, PAL.GOLD[5]); put(b, 1, -2, PAL.GOLD[5]);
+    lit(b, PAL.BLUE, 5, m => { oval(b, 0, -13, 9, 11.5, m); oval(b, -1, -25, 7, 6, m); });
+    lit(b, PAL.CREAM, 3, m => oval(b, -2, -11, 5.5, 8.5, m));
+    oval(b, -3, -24, 4.6, 4, PAL.CREAM[4]);
+    eyes(b, -7, -27, warn);
+    poly(b, [[-8, -23], [-14, -21], [-8, -19]], PAL.GOLD[3]); line(b, -8, -21, -12, -21, PAL.GOLD[1]);
+    rect(b, -8, -19, 15, 2, PAL.RED[3]); rect(b, -8, -19, 15, 1, PAL.RED[4]); rect(b, 5, -18, 2, 7, PAL.RED[2]);
+    if (warn) { capsule(b, -8, -16, -14, -25, 2, 1.5, PAL.BLUE[2]); capsule(b, 7, -16, 13, -25, 2, 1.5, PAL.BLUE[1]); }
+    else { capsule(b, -8, -16, -11, -8, 2, 1.5, PAL.BLUE[2]); capsule(b, 7, -16, 10, -8, 2, 1.5, PAL.BLUE[1]); }
+    key(b, 8, -12);
+  }
+}, FL));
+
+// NESTY, the nesting doll: three dolls, one inside the other. size 0 big (red), 1 middle (teal), 2 baby (gold).
+// part 0 = the whole doll, 1 = its bottom half standing open, 2 = its top half (origin: the middle of its rim)
+const NEST = [[11, 34, 'RED'], [8.5, 26, 'TEAL'], [6.5, 19, 'GOLD']];
+S.nest = keyed('nest', (size, part, warn) => {
+  const [R, H, C] = NEST[size], col = PAL[C], by = -H * 0.36, bry = H * 0.36, hy = -H * 0.76, hr = R * 0.68, hry = H * 0.24;
+  const seam = Math.round(H * 0.47), halfAt = y => R * Math.sqrt(Math.max(0, 1 - ((y - by) / bry) ** 2));
+  const body = (x, y) => (x / R) ** 2 + ((y - by) / bry) ** 2 <= 1 || (y > -4 && y <= 0 && Math.abs(x) <= R * 0.74);
+  const head = (x, y) => (x / hr) ** 2 + ((y - hy) / hry) ** 2 <= 1;
+  const face = (b, dy) => {
+    oval(b, -1, hy + dy + 0.5, hr * 0.74, hry * 0.72, PAL.CREAM[4]);
+    if (size === 2) eyes2(b, -4, Math.round(hy + dy) - 1, warn); else eyes(b, size ? -5 : -6, Math.round(hy + dy) - 2, warn);
+    rect(b, -3, Math.round(hy + dy) + (size === 2 ? 2 : 3), size === 2 ? 3 : 4, 1, PAL.RED[1]);
+    if (size < 2) { put(b, -6 + size, Math.round(hy + dy) + 2, PAL.RED[4]); put(b, 3 - size, Math.round(hy + dy) + 2, PAL.RED[4]); }
+  };
+  const apron = (b, y0) => {
+    lit(b, PAL.CREAM, 2, m => shape(b, -R, y0, R, 0, (x, y) => ((x + 1) / (R * 0.56)) ** 2 + ((y - by - 1) / (bry * 0.62)) ** 2 <= 1 && y >= y0, () => m));
+    const fy = Math.round(by + 3);
+    if (fy > y0 + 1) { rect(b, -2, fy - 1, 3, 3, PAL.RED[3]); put(b, -1, fy, PAL.GOLD[4]); put(b, -3, fy, PAL.TEAL[3]); put(b, 1, fy, PAL.TEAL[3]); }
+  };
+  if (part === 2) return sprite(40, 40, 20, 34, b => {
+    lit(b, col, 5, m => shape(b, -R - 1, -(H - seam) - 3, R + 1, 0, (x, y) => y <= 0 && (body(x, y - seam) || head(x, y - seam)), () => m));
+    face(b, seam);
+    const w = Math.round(halfAt(-seam));
+    rect(b, -w, -1, w * 2, 1, PAL.GOLD[3]);
+  }, FL);
+  return sprite(40, 50, 20, 44, b => {
+    if (part === 1) {
+      lit(b, col, 5, m => shape(b, -R - 1, -seam, R + 1, 0, (x, y) => y >= -seam && body(x, y), () => m));
+      apron(b, -seam + 2);
+      const w = Math.round(halfAt(-seam));
+      oval(b, 0, -seam + 1, w - 1, 2, col[0]); rect(b, -w, -seam, w * 2, 1, PAL.GOLD[3]);
+    } else {
+      lit(b, col, 5, m => shape(b, -R - 1, -H - 3, R + 1, 0, (x, y) => body(x, y) || head(x, y), () => m));
+      face(b, 0); apron(b, -H);
+      const w = Math.round(halfAt(-seam));
+      rect(b, -w, -seam, w * 2, 1, PAL.GOLD[3]);
+      key(b, Math.round(R) - 3, Math.round(by) + 2);
+    }
+  }, FL);
+});
+
+// SIR SNAP, the nutcracker guard. pose 0 = marching, 1 = his jaw wide open (the warning, and the shot)
+S.snap = keyed('snap', pose => sprite(48, 66, 24, 60, b => {
+  const open = pose === 1;
+  rect(b, -6, -4, 5, 4, OUTI); rect(b, 1, -4, 5, 4, OUTI); rect(b, -7, -1, 2, 1, OUTI); put(b, -5, -4, PAL.TIN[2]); put(b, 2, -4, PAL.TIN[2]);
+  rect(b, -5, -14, 4, 10, PAL.CREAM[4]); rect(b, 1, -14, 4, 10, PAL.CREAM[4]); rect(b, -2, -14, 1, 10, PAL.CREAM[2]); rect(b, 4, -14, 1, 10, PAL.CREAM[2]);
+  capsule(b, 7, -26, 8, -17, 1.6, 1.6, PAL.RED[1]);
+  lit(b, PAL.RED, 3, m => rect(b, -6, -28, 12, 14, m));
+  rect(b, -6, -17, 12, 2, OUTI); rect(b, -1, -17, 2, 2, PAL.GOLD[4]);
+  for (const y of [-26, -23, -20]) rect(b, -1, y, 2, 1, PAL.GOLD[4]);
+  line(b, -6, -28, 5, -18, PAL.CREAM[4]);
+  rect(b, -8, -29, 4, 2, PAL.GOLD[3]); rect(b, 4, -29, 4, 2, PAL.GOLD[3]); put(b, -8, -29, PAL.GOLD[5]);
+  capsule(b, -7, -26, -8, -18, 1.6, 1.6, PAL.RED[2]); rect(b, -10, -18, 3, 3, PAL.CREAM[4]);
+  if (open) {
+    lit(b, PAL.CREAM, 2, m => rect(b, -6, -41, 12, 7, m));
+    rect(b, -7, -34, 11, 6, PAL.RED[0]); for (let i = 0; i < 5; i++) rect(b, -6 + i * 2, -34, 1, 2, 0xffffff);
+    lit(b, PAL.CREAM, 2, m => rect(b, -7, -28, 11, 4, m)); for (let i = 0; i < 5; i++) rect(b, -6 + i * 2, -29, 1, 1, 0xffffff);
+    rect(b, -6, -25, 9, 2, SN[4]);
+    eyes(b, -6, -40, true); rect(b, -8, -36, 7, 1, OUTI); put(b, -9, -35, OUTI);
+    capsule(b, 6, -37, 13, -42, 1.5, 1.5, PAL.WOOD[4]);
+  } else {
+    lit(b, PAL.CREAM, 2, m => rect(b, -6, -39, 12, 11, m));
+    rect(b, -6, -32, 9, 2, 0xffffff); for (let i = 0; i < 4; i++) put(b, -5 + i * 2, -31, PAL.TIN[1]);
+    rect(b, -6, -30, 9, 2, SN[4]); rect(b, -5, -28, 7, 1, SN[3]);
+    eyes(b, -6, -38, false); rect(b, -8, -34, 7, 1, OUTI); put(b, -9, -33, OUTI); put(b, 2, -34, PAL.RED[4]);
+    capsule(b, 6, -36, 12, -24, 1.5, 1.5, PAL.WOOD[4]);
+  }
+  const hy = open ? -2 : 0;
+  lit(b, PAL.BLUE, 3, m => rect(b, -6, -50 + hy, 12, 10, m));
+  rect(b, -7, -41 + hy, 14, 2, PAL.GOLD[3]); rect(b, -7, -41 + hy, 14, 1, PAL.GOLD[4]);
+  rect(b, -2, -47 + hy, 3, 3, PAL.GOLD[4]); put(b, -1, -46 + hy, PAL.RED[3]);
+  rect(b, -1, -55 + hy, 2, 5, PAL.RED[3]); put(b, -1, -55 + hy, PAL.RED[5]);
+  key(b, 6, -20);
+}, FL));
+S.nut = memo(() => sprite(16, 14, 8, 7, b => { lit(b, PAL.WOOD, 3, m => oval(b, 0, 0, 5, 4, m)); line(b, -4, 0, 4, 0, PAL.WOOD[1]); put(b, -2, -2, PAL.WOOD[5]); put(b, -1, -2, PAL.WOOD[5]); }));
+
+// POPPET, the surprise box (the King's little cousin). pose 0 = shut, 1 = rattling (the warning), 2 = sprung open
+S.poppet = keyed('poppet', pose => sprite(56, 60, 28, 54, b => {
+  lit(b, PAL.PURP, 3, m => rect(b, -9, -17, 18, 17, m));
+  for (const [cx, cy] of [[-4, -9], [4, -9]]) poly(b, [[cx, cy - 5], [cx + 4, cy], [cx, cy + 5], [cx - 4, cy]], PAL.GOLD[3]);
+  put(b, -4, -9, PAL.RED[3]); put(b, 4, -9, PAL.TEAL[3]);
+  rect(b, -9, -17, 18, 1, PAL.GOLD[4]); rect(b, -9, -1, 18, 1, PAL.PURP[0]);
+  rect(b, -13, -9, 4, 2, PAL.TIN[3]); rect(b, -14, -13, 2, 5, PAL.TIN[4]); oval(b, -13, -14, 1.7, 1.7, PAL.RED[3]); put(b, -14, -15, 0xffffff);
+  if (pose === 0) { rect(b, -10, -20, 20, 3, PAL.PURP[4]); rect(b, -10, -18, 20, 1, PAL.GOLD[3]); }
+  else if (pose === 1) {
+    poly(b, [[-9, -24], [8, -20], [8, -17], [-9, -17]], PAL.PURP[0]);
+    poly(b, [[-11, -28], [10, -23], [10, -20], [-11, -25]], PAL.PURP[4]); line(b, -11, -25, 10, -20, PAL.GOLD[3]);
+    eyes(b, -7, -22, true);
+  } else {
+    rect(b, 9, -36, 3, 19, PAL.PURP[4]); rect(b, 9, -36, 1, 19, PAL.GOLD[3]); rect(b, -9, -18, 18, 1, PAL.PURP[0]);
+    for (let i = 0; i < 4; i++) line(b, i % 2 ? -3 : 3, -18 - i * 3, i % 2 ? 3 : -3, -21 - i * 3, i % 2 ? PAL.TIN[4] : PAL.TIN[2]);
+    for (let i = 0; i < 6; i++) poly(b, [[-6 + i * 2, -31], [-5 + i * 2, -28], [-4 + i * 2, -31]], i % 2 ? PAL.GOLD[3] : PAL.RED[3]);
+    lit(b, PAL.CREAM, 3, m => oval(b, 0, -37, 6, 5.5, m));
+    eyes(b, -5, -40, true); rect(b, -4, -35, 7, 1, PAL.RED[1]); put(b, -4, -36, PAL.RED[1]); put(b, 2, -36, PAL.RED[1]); oval(b, -1, -37, 1.4, 1.4, PAL.RED[3]);
+    poly(b, [[-6, -40], [-12, -49], [-1, -43]], PAL.RED[3]); poly(b, [[6, -40], [11, -50], [1, -43]], PAL.TEAL[3]);
+    oval(b, -12, -50, 1.6, 1.6, PAL.GOLD[4]); oval(b, 11, -51, 1.6, 1.6, PAL.GOLD[4]);
+  }
+}, FL));
+// a boxing glove on its spring: the fist to the LEFT, origin at the cuff's middle. big = the King's
+S.glove = keyed('glove', big => sprite(40, 32, 22, 16, b => {
+  const k = big ? 1.5 : 1;
+  lit(b, PAL.RED, 4, m => { oval(b, -7 * k, 0, 7 * k, 6 * k, m); rect(b, -6 * k, -5 * k, 6 * k, 10 * k, m); oval(b, -5 * k, 5 * k, 3.4 * k, 2.6 * k, m); });
+  rect(b, 0, -5 * k, 3 * k, 10 * k, PAL.CREAM[4]); rect(b, 0, -5 * k, 3 * k, 1, 0xffffff); rect(b, 0, 5 * k - 1, 3 * k, 1, PAL.CREAM[2]);
+  put(b, -10 * k, -3 * k, 0xffffff); put(b, -9 * k, -4 * k, 0xffffff);
+}, FL));
+
+// TINKER, the little mechanic with the big key. pose 0 = running, the key over his shoulder; 1 = winding
+S.tinker = keyed('tinker', pose => sprite(48, 48, 24, 42, b => {
+  rect(b, -4, -2, 3, 2, OUTI); rect(b, 1, -2 - (pose ? 0 : 1), 3, 2, OUTI);
+  if (pose === 0) {
+    capsule(b, -6, -8, 10, -28, 1.6, 1.6, PAL.GOLD[3]);
+    oval(b, 12, -31, 5, 5, PAL.GOLD[3]); oval(b, 12, -31, 2.2, 2.2, PAL.GOLD[0]); put(b, 10, -34, PAL.GOLD[5]); put(b, 9, -33, PAL.GOLD[5]);
+    rect(b, -10, -7, 4, 2, PAL.GOLD[3]); rect(b, -10, -4, 2, 2, PAL.GOLD[2]); rect(b, -7, -4, 2, 2, PAL.GOLD[2]);
+  }
+  lit(b, PAL.BLUE, 3, m => rect(b, -5, -11, 10, 9, m));
+  rect(b, -3, -11, 2, 3, PAL.TIN[4]); rect(b, 1, -11, 2, 3, PAL.TIN[4]); put(b, -2, -7, PAL.GOLD[4]); put(b, 2, -7, PAL.GOLD[4]);
+  lit(b, PAL.TIN, 3, m => oval(b, 0, -16, 6, 5, m));
+  eyes(b, -5, -18, false); rect(b, -3, -13, 5, 1, PAL.TIN[1]);
+  lit(b, PAL.RED, 2, m => rect(b, -6, -23, 11, 3, m)); rect(b, -9, -21, 4, 1, PAL.RED[1]); put(b, 0, -24, PAL.RED[4]);
+  if (pose === 0) capsule(b, -5, -9, -7, -8, 1.5, 1.5, PAL.TIN[3]);
+  else {
+    rect(b, -13, -22, 2, 20, PAL.GOLD[3]); rect(b, -13, -22, 1, 20, PAL.GOLD[4]);
+    oval(b, -12, -26, 5, 5, PAL.GOLD[3]); oval(b, -12, -26, 2.2, 2.2, PAL.GOLD[0]); put(b, -14, -29, PAL.GOLD[5]);
+    capsule(b, -5, -9, -10, -22, 1.5, 1.5, PAL.TIN[3]); capsule(b, -4, -10, -9, -27, 1.5, 1.5, PAL.TIN[4]);
+  }
+  rect(b, 5, -8, 3, 1, PAL.GOLD[3]); rect(b, 7, -10, 1, 5, PAL.GOLD[4]);
+}, FL));
+// a toy robot that has wound down: the pile TINKER winds up again
+S.pile = memo(() => sprite(44, 26, 22, 20, b => {
+  lit(b, PAL.RED, 2, m => rect(b, -11, -7, 12, 7, m)); rect(b, -9, -5, 5, 4, PAL.CREAM[3]);
+  lit(b, PAL.CREAM, 2, m => rect(b, 3, -9, 10, 8, m)); rect(b, 4, -7, 3, 2, OUTI); rect(b, 9, -7, 3, 2, OUTI); rect(b, 5, -3, 6, 1, PAL.RED[1]);
+  for (let i = 0; i < 4; i++) line(b, -15 + i * 2, -1 - (i % 2) * 4, -13 + i * 2, -1 - ((i + 1) % 2) * 4, PAL.TIN[i % 2 ? 4 : 2]);
+  oval(b, 15, -3, 3.5, 3.5, PAL.GOLD[3]); oval(b, 15, -3, 1.3, 1.3, PAL.GOLD[0]);
+  rect(b, -3, -12, 2, 5, PAL.TIN[3]); rect(b, -4, -14, 4, 3, PAL.RED[2]);
+}));
+
 // ------------------------------------------------------------------------------------------------------- the rescues
 // a pet in a wrapped present: kind 0 puppy, 1 kitten, 2 bunny. open = the lid off and nobody home
 const FURS = [PAL.FUR, PAL.TIN, PAL.CREAM], WRAP = [PAL.RED, PAL.BLUE, PAL.PURP];

@@ -65,6 +65,7 @@ const B = {
   down(k) { Snd.tone('triangle', 520 - k * 50, 420 - k * 50, 0.3, 0.05); }
 };
 const speak = (e, s, t = 80) => { e.say = { s, t }; };
+const FALLS = { tindrummer: 1, nesty: 1, skid: 1 };         // the toys that topple when he is beaten
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Where his parts are. Everything below is in his own frame, as the kit paints him (facing left): the crank and the
@@ -450,7 +451,7 @@ ENEMY_TYPES.jackking = {
     const p = G.p;
     e.state = 'down'; e.st = 0; e.hitT = 0; e.mood = 'sad'; e.inv = false; e.say = null;
     G.eb = G.eb.filter(x => x.k !== 'tossdrum');
-    for (const w of G.enemies) if (w !== e && w.active && !w.dead && !w.dying && w.type === 'tindrummer') damageEnemy(w, 99);
+    for (const w of G.enemies) if (w !== e && w.active && !w.dead && !w.dying && FALLS[w.type]) damageEnemy(w, 99);
     G.winT = 360;
     if (p && p.dead && G.lives <= 1) G.lives = 2;
     addScore(10000, cx, Math.max(60, b.y));

@@ -52,28 +52,38 @@ const WORKS = {
     { x: 6880, y: 192, w: 40, t: 'T' }, { x: 6930, y: 152, w: 40, t: 'O' }, { x: 6980, y: 112, w: 150, t: 'shelf' }
   ],
   spawns: [
-    // AREA 1: one new robot at a time: a Tick-Tock, two on the first ice, a Flurry; the lock's last wave is the first
-    // Bobble, alone. After the lock: Tick-Tocks on the long ice with a Flurry behind them, and one of each of the
-    // three on the climb (a Bobble wakes 500 px ahead and floats to the hero: this one meets him past the ice)
-    { t: 'ticktock', x: 470 }, { t: 'ticktock', x: 700, cd: 30 }, { t: 'ticktock', x: 760, cd: 80 }, { t: 'flurry', x: 940 },
-    { t: 'ticktock', x: 1430 }, { t: 'ticktock', x: 1520, cd: 70 }, { t: 'flurry', x: 1640 },
+    // AREA 1: one new robot at a time: a Tick-Tock, on the first ice a Tick-Tock and the first Skid (a Skid keeps to
+    // his place on the ice), a Flurry; the lock's last wave is the first Bobble, alone, and a Tinker runs in behind the
+    // hero. After the lock: a Poppet sits just behind the heart parcel, alone (beyond the locked screen: a Poppet
+    // awake at a locked screen's edge is a box that cannot open or be beaten while the fight lasts), two Skids on the
+    // long ice, the first Nesty and a Flurry behind them (they sleep until the hero has passed the Poppet), and one of
+    // each of the first three on the climb (a Bobble wakes 500 px ahead and floats to the hero)
+    { t: 'ticktock', x: 470 }, { t: 'ticktock', x: 700, cd: 30 }, { t: 'skid', x: 765, cd: 60 }, { t: 'flurry', x: 940 },
+    { t: 'poppet', x: 1335 }, { t: 'skid', x: 1500, cd: 30 }, { t: 'skid', x: 1555, cd: 110 }, { t: 'nesty', x: 1620 }, { t: 'flurry', x: 1660 },
     { t: 'flurry', x: 1830, cd: 60 }, { t: 'ticktock', x: 1900 }, { t: 'bobble', x: 1960, cd: 90 },
-    // AREA 3: a row of drummers, the first Whirly, then both; after the train's buffer the last walk to the hall, where
-    // everything met so far comes once more. No Bobble wakes while the hero can be on the train (x 8040 at least: the
-    // cork gun cannot aim up), and none is in this area's lock
-    ...drum3(5640), { t: 'whirly', x: 5990 }, ...drum3(6130),
-    ...drum3(7300), { t: 'whirly', x: 7460 }, ...drum3(7880), { t: 'ticktock', x: 8010, cd: 60 }, { t: 'bobble', x: 8060, cd: 80 }, { t: 'whirly', x: 8120 }
+    // AREA 3: inside the door a Poppet in front of the coin parcel, then the first Sir Snap, alone (DUCK), before the
+    // train. Along the rail a Whirly and two rows of drummers. After the train's buffer the last walk to the hall: Sir
+    // Snap again, a row of drummers with a Tinker behind them, a Bobble, a Poppet, a Nesty, a Whirly. No Bobble wakes
+    // while the hero can be on the train (x 8040 at least: the cork gun cannot aim up), and neither Sir Snap nor a
+    // Poppet stands along the rail (nobody ducks or steps back on a train). The Poppet is off the screen once the hero
+    // sits in the train (x 5539 at most): a shut box behind a train that cannot turn is a robot nobody can beat (the
+    // test bot waits for ever in front of one). It rattles when the hero is 65 px past the arch, in the room's door,
+    // and Sir Snap spits only at a hero who has passed it (190 px)
+    { t: 'poppet', x: 5535 }, { t: 'sirsnap', x: 5700, cd: 20 }, { t: 'whirly', x: 5990 }, ...drum3(6130),
+    ...drum3(7300), { t: 'whirly', x: 7460 },
+    { t: 'sirsnap', x: 7850 }, ...drum3(7990, { cd: 60 }), { t: 'bobble', x: 8060, cd: 80 }, { t: 'tinker', x: 8100 },
+    { t: 'poppet', x: 8170 }, { t: 'nesty', x: 8250 }, { t: 'whirly', x: 8330 }
   ],
   locks: [
     { at: LOCK1, waves: [
-      { t: 'ticktock', side: 1, d: 20 }, { t: 'ticktock', side: 1, d: 70, cd: 50 }, { t: 'flurry', side: 1, d: 190 },
+      { t: 'ticktock', side: 1, d: 20 }, { t: 'tinker', side: -1, d: 60 }, { t: 'ticktock', side: 1, d: 70, cd: 50 }, { t: 'flurry', side: 1, d: 190 },
       { t: 'ticktock', side: -1, d: 300 }, { t: 'flurry', side: -1, d: 430 }, { t: 'ticktock', side: 1, d: 520 },
       { t: 'bobble', side: 1, d: 700, cd: 30 }
     ] },
     { at: LOCK3, waves: [
-      { t: 'whirly', side: 1, d: 20 }, { t: 'tindrummer', side: 1, d: 120, i: 0 }, { t: 'tindrummer', side: 1, d: 136, i: 1 }, { t: 'tindrummer', side: 1, d: 152, i: 2 },
-      { t: 'whirly', side: -1, d: 330 },
-      { t: 'tindrummer', side: -1, d: 500, i: 0 }, { t: 'tindrummer', side: -1, d: 516, i: 1 }, { t: 'tindrummer', side: -1, d: 532, i: 2 }
+      { t: 'whirly', side: 1, d: 20 }, { t: 'tinker', side: -1, d: 90 },
+      { t: 'tindrummer', side: 1, d: 120, i: 0 }, { t: 'tindrummer', side: 1, d: 136, i: 1 }, { t: 'tindrummer', side: 1, d: 152, i: 2 },
+      { t: 'whirly', side: -1, d: 330 }, { t: 'nesty', side: 1, d: 500 }
     ] },
     { at: BOSS_AT, boss: true, waves: [{ t: 'jackking', side: 1, d: 60 }] }
   ],
@@ -86,7 +96,7 @@ const WORKS = {
   props: [
     { k: 'giftbox10', x: 180, item: 'coin' }, { k: 'giftbox10', x: 560, item: 'heart' }, { k: 'giftbox10', x: 1300, item: 'heart' },
     { k: 'giftbox10', x: 1600, item: 'coin' }, { k: 'giftbox10', x: 2050, item: 'heart' },
-    { k: 'giftbox10', x: 5330, item: 'heart' }, { k: 'giftbox10', x: 5530, item: 'coin' }, { k: 'toytrain', x: RAIL0 },
+    { k: 'giftbox10', x: 5330, item: 'heart' }, { k: 'giftbox10', x: 5575, item: 'coin' }, { k: 'toytrain', x: RAIL0 },
     { k: 'giftbox10', x: 6300, item: 'heart' }, { k: 'planeperch', x: 7096, y: 112 }, { k: 'giftbox10', x: 7780, item: 'heart' },
     { k: 'giftbox10', x: 8050, item: 'B' }, { k: 'giftbox10', x: 8330, item: 'heart' }
   ],
@@ -235,11 +245,16 @@ function tips() {
   const seen = t => G.enemies.some(e => e.type === t && e.active && !e.dead && e.x > cam + 8 && e.x < cam + W - 8);
   const bobble = f => G.enemies.some(e => e.type === 'bobble' && e.active && !e.dead && f(e));
   if (due('ring') && bobble(e => e.state === 'warn')) tip('ring', 'WALK OUT OF THE RING!');      // the one that cannot wait
+  else if (due('snap') && seen('sirsnap')) tip('snap', 'SIR SNAP SPITS WALNUTS: DUCK!');                // his walnut is soon on its way
   else if (due('ice') && !p.ride && L10.iceAt(p.x + 40)) tip('ice', 'ICE IS SLIPPERY!');
+  else if (due('skid') && seen('skid')) tip('skid', 'SKID SLIDES ON HIS BELLY: JUMP!');
+  else if (due('poppet') && seen('poppet')) tip('poppet', 'A BOX WITH A CRANK: STEP BACK, THEN SHOOT!');
+  else if (due('tinker') && seen('tinker')) tip('tinker', 'TINKER WINDS THEM UP AGAIN: SHOOT HIM FIRST!');
+  else if (due('nesty') && seen('nesty')) tip('nesty', 'NESTY: A DOLL IN A DOLL IN A DOLL!');
   else if (due('ski') && seen('skitock')) tip('ski', 'SHOOT THE SKIER!');
   else if (due('ball') && seen('flurry')) tip('ball', 'SHOOT THE SNOWBALLS!');
   else if (due('blimp') && bobble(e => e.on > 0 && e.state !== 'home')) tip('blimp', 'LOOK UP!  UP + X SHOOTS THE BLIMP');
-  else if (due('drum') && seen('tindrummer')) tip('drum', 'DRUM ROLL: JUMP THE ROW!');
+  else if (due('drum') && !p.ride && seen('tindrummer')) tip('drum', 'DRUM ROLL: JUMP THE ROW!');       // on foot: the toy train cannot jump
   else if (due('top') && seen('whirly')) tip('top', 'JUMP OVER THE SPINNING TOP!');
   else if (due('train') && !p.ride && p.x > RAIL0 - 150 && p.x < RAIL0) tip('train', 'RIDE THE TOY TRAIN!');
   else if (due('plane') && !p.ride && p.x > 6760 && p.x < 6860) tip('plane', 'CLIMB THE BLOCKS: A PAPER PLANE!');
