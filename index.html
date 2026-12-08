@@ -65227,13 +65227,17 @@ const WORKS = {
   ],
   spawns: [
     // AREA 1: one new robot at a time: a Tick-Tock, on the first ice a Tick-Tock and the first Skid (a Skid keeps to
-    // his place on the ice), a Flurry; the lock's last wave is the first Bobble, alone, and a Tinker runs in behind the
-    // hero. After the lock: a Poppet sits just behind the heart parcel, alone (beyond the locked screen: a Poppet
-    // awake at a locked screen's edge is a box that cannot open or be beaten while the fight lasts), two Skids on the
-    // long ice, the first Nesty and a Flurry behind them (they sleep until the hero has passed the Poppet), and one of
-    // each of the first three on the climb (a Bobble wakes 500 px ahead and floats to the hero)
+    // his place on the ice), a Flurry; the lock opens with one Tick-Tock and the first Tinker, who runs in behind the
+    // hero (nobody else for three seconds: what he does is seen by itself; the second Tick-Tock that came here made
+    // way for the two robots he winds up); its last wave is the first Bobble, alone. After the lock: a Poppet sits
+    // just behind the heart parcel, alone (beyond the locked screen: a Poppet awake at a locked screen's edge is a box
+    // that cannot open or be beaten while the fight lasts), two Skids on the
+    // long ice and a Flurry behind them (they sleep until the hero has passed the Poppet). The first Nesty stands on
+    // the climb's first step: she is off the screen until the hero is at the Skids, and waddles down to him when they
+    // have slid (at the ice's end she walked into their slides: one heart more for a hero who never dodges). Then
+    // one of each of the first three on the climb (a Bobble wakes 500 px ahead and floats to the hero)
     { t: 'ticktock', x: 470 }, { t: 'ticktock', x: 700, cd: 30 }, { t: 'skid', x: 765, cd: 60 }, { t: 'flurry', x: 940 },
-    { t: 'poppet', x: 1335 }, { t: 'skid', x: 1500, cd: 30 }, { t: 'skid', x: 1555, cd: 110 }, { t: 'nesty', x: 1620 }, { t: 'flurry', x: 1660 },
+    { t: 'poppet', x: 1335 }, { t: 'skid', x: 1500, cd: 30 }, { t: 'skid', x: 1555, cd: 110 }, { t: 'flurry', x: 1660 }, { t: 'nesty', x: 1760 },
     { t: 'flurry', x: 1830, cd: 60 }, { t: 'ticktock', x: 1900 }, { t: 'bobble', x: 1960, cd: 90 },
     // AREA 3: inside the door a Poppet in front of the coin parcel, then the first Sir Snap, alone (DUCK), before the
     // train. Along the rail a Whirly and two rows of drummers. After the train's buffer the last walk to the hall: Sir
@@ -65250,7 +65254,7 @@ const WORKS = {
   ],
   locks: [
     { at: LOCK1, waves: [
-      { t: 'ticktock', side: 1, d: 20 }, { t: 'tinker', side: -1, d: 60 }, { t: 'ticktock', side: 1, d: 70, cd: 50 }, { t: 'flurry', side: 1, d: 190 },
+      { t: 'ticktock', side: 1, d: 20 }, { t: 'tinker', side: -1, d: 60 }, { t: 'flurry', side: 1, d: 190 },
       { t: 'ticktock', side: -1, d: 300 }, { t: 'flurry', side: -1, d: 430 }, { t: 'ticktock', side: 1, d: 520 },
       { t: 'bobble', side: 1, d: 700, cd: 30 }
     ] },

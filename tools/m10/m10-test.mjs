@@ -833,6 +833,35 @@ section('Where the new robots stand, and their tips');
   for (let f = 0; f < 420; f++) { step(1); for (const q of G.enemies) if (q !== vp2 && q.active && !q.dead && q.type !== 'bobble') crowd = Math.min(crowd, Math.abs(q.x - vp2.x)); }
   g('dbg').god = false;
   ok(vp2 && Math.abs(vp2.x - 1335) < 1 && crowd >= 100, `the village's Poppet is met alone: in the 7 s a hero stands in front of it no other robot comes within ${Math.round(crowd)} px of it (100 at least)`);
+  // one new robot at a time: the village's locked fight opens with one Tick-Tock and the first Tinker, and nobody
+  // else until the Flurry comes, so what he does (he winds the beaten Tick-Tock up again) is seen by itself
+  g('devStart')({ level: 10, x: 960, hero: 0, god: true }); step(2);
+  const L1 = G.locks.find(l => l.at === 800);
+  until(() => L1.active, 300, ['right']);
+  let most = 0, kindsSeen = new Set(), tinkT = -1;
+  for (let f = 0; f < 185 && L1.active; f++) {
+    step(1);
+    const mine = G.enemies.filter(q => q.lock === L1 && !q.dead);
+    most = Math.max(most, mine.length); for (const q of mine) kindsSeen.add(q.type);
+    if (tinkT < 0 && mine.some(q => q.type === 'tinker')) tinkT = f;
+  }
+  g('dbg').god = false;
+  ok(L1.active && most === 2 && [...kindsSeen].sort().join() === 'ticktock,tinker' && tinkT >= 0, `the village's locked fight opens with one Tick-Tock and the Tinker (he comes after ${tinkT} frames): for its first three seconds no more than ${most} robots are in it (${[...kindsSeen].join(', ')})`);
+  // one new robot at a time: the first Nesty is still asleep (off the screen) when the first Skid of the long ice
+  // warns, so she waddles down to the hero after the Skids, not into their slides
+  p = stage(1262, { keep: true }); for (const l of G.locks) l.done = true; g('dbg').god = true;
+  const nest1 = G.enemies.find(q => q.type === 'nesty'), iceSkids = G.enemies.filter(q => q.type === 'skid' && q.x > 1300);
+  const metSkid = until(() => iceSkids.some(q => q.state === 'warn'), 900, ['right']);
+  const asleep = nest1 && !nest1.active, heroAt = Math.round(G.p.x);
+  g('dbg').god = false;
+  ok(metSkid >= 0 && iceSkids.length === 2 && asleep, `the first Nesty (x ${nest1 && Math.round(nest1.x)}) is still asleep when the first Skid of the long ice warns (hero at x ${heroAt}): she comes after the Skids, not into their slides`);
+  // and from the flat a level shot reaches her on the climb's first step: a child who stands at the end of the ice
+  // and only shoots beats all three dolls before one of them is at him
+  p = stage(1600, { keep: true }); for (const l of G.locks) l.done = true;
+  G.enemies = G.enemies.filter(q => q.type === 'nesty' && q.x < 2000); hero(1600);
+  const dollsLeft = () => G.enemies.filter(q => q.type === 'nesty' && !q.dead).length;
+  const beat3 = until(() => !dollsLeft(), 400, ['fire']);
+  ok(beat3 > 0 && hearts() === 3, `the first Nesty on the climb: a hero who stands on the flat (x 1600) and only shoots beats all three dolls in ${beat3} frames without losing a heart` + (beat3 < 0 ? ` (${dollsLeft()} left after 400 frames)` : ''));
   // Sir Snap does not spit across the whole screen
   p = stage(400); e = put('sirsnap', 640, { cd: 0 });
   step(200);
