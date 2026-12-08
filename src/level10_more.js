@@ -169,6 +169,7 @@ ENEMY_TYPES.sledskid = {
 const SNAP = { WARN: 44, RANGE: 190, H: 30, V: 1.7, R: 4, LIFE: 230, CD: 120 };
 L10.SNAP = SNAP;
 const ducking = p => !!p && !p.dead && !p.ride && p.crouch && p.onGround;
+L10.ducking = ducking;
 ENEMY_TYPES.sirsnap = {
   hp: 5, melee: true, contact: 'none', activateMargin: 20,
   make(e, s) { e.cd = s.cd ?? 30; e.home = 'march'; go(e, 'march'); },

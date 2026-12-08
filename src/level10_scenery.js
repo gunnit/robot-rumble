@@ -467,6 +467,7 @@ L10.drawOverlay = function (cx) {
   if (cx < ROOM_X - W * 0.5) snow(80, L10.run && L10.run.active() ? 1.6 : 0.3);
   else if (cx < HALL_X - 100) for (let i = 0; i < 24; i++) { const t = G.t + i * 97, x = (hsh(i * 3.7) * W + t * 0.05) % W, y = 40 + hsh(i * 9.1) * 170 + Math.sin(t * 0.02 + i) * 6; ctx.fillStyle = 'rgba(255,236,180,0.45)'; ctx.fillRect(Math.round(x), Math.round(y), 1, 1); }
   if (L10.run) L10.run.drawOverlay(cx);
+  if (L10.kingHud) L10.kingHud();
 };
 
 // ---------------------------------------------------------------------------------------------------------------------

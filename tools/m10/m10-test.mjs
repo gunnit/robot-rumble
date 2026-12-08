@@ -1129,6 +1129,73 @@ section('The Jack-in-the-Box King');
     hero(K.x - (o.d ?? 150)); G.p.hearts = 3; G.p.inv = 0;
     return K;
   }
+  // His show has three acts. ROUND: what he does in each, in order; STEP: the first state of each attack.
+  const ROUND = KG.ROUND, STEP = { tossWarn: 'toss', gloveWarn: 'glove', popDown: 'pop', hopWait: 'boing', bigWait: 'big', swingWarn: 'swing', wind: 'wind' };
+  const PART = { ...STEP, hop: 'boing', bigHop: 'big', bigRest: 'big', swing: 'swing', swingRest: 'swing' };       // the attack each state on the spring belongs to
+  // he is, from now, in state s of his round on the spring
+  function begin(K, s) { K.state = s; K.st = 0; K.rn = ROUND[L10.kingAct(K)].indexOf(PART[s]); }
+  // the King on his spring, o.x px from the screen's left edge, the hero o.d px to his left: act 2, or act 3 (o.act)
+  function sprung(o = {}) {
+    const K = fight();
+    G.enemies.forEach(q => { if (q.type === 'jackcrank') q.dead = true; });
+    K.ph = 2; K.sl = 30; K.hy = 0; K.inv = false; K.sink = 0; K.flop = 0; K.fin = o.act === 3; K.hp = Math.round(K.max * (o.act === 3 ? 0.3 : 0.6));
+    K.x = G.cam.x + (o.x ?? 300); K.facing = -1; G.items.length = 0;
+    begin(K, o.at || 'wind');
+    hero(K.x - (o.d ?? 100)); G.p.hearts = 3; G.p.inv = 0;
+    return K;
+  }
+  // the attacks he begins in the next n frames, in order (nothing hurts the hero meanwhile)
+  function order(K, n) {
+    const seq = []; let was = K.state;
+    for (let f = 0; f < n; f++) { G.p.inv = 9999; step(1); if (K.state !== was) { if (STEP[K.state]) seq.push(STEP[K.state]); was = K.state; } }
+    return seq.join(' ');
+  }
+  // When may a jump begin, counted in frames from the moment JUMP! shows, so that it clears? clears(d, n, hold) plays
+  // one case (d px away, the jump begins n frames after the cue and is held hold frames). For a jump held 24 frames,
+  // 6 frames and 1 frame: [first, last] of the run of frames that clear at EVERY distance of DS (-1: none).
+  function jumpWindows(DS, clears) {
+    const out = {};
+    for (const hold of [24, 6, 1]) {
+      let lo = 0, hi = 30;
+      for (const d of DS) {
+        const good = []; for (let n = 0; n <= 30; n++) good.push(clears(d, n, hold));
+        let best = [0, -1], a = -1;
+        for (let n = 0; n <= 31; n++) { if (n <= 30 && good[n]) { if (a < 0) a = n; } else if (a >= 0) { if (n - 1 - a > best[1] - best[0]) best = [a, n - 1]; a = -1; } }
+        lo = Math.max(lo, best[0]); hi = Math.min(hi, best[1]);
+      }
+      out[hold] = hi >= lo ? [lo, hi] : [-1, -1];
+    }
+    return out;
+  }
+  // The same question for a child who moves. start(d) begins the attack with the hero d px away and returns the King;
+  // over(K) says when it is past. away, to: the keys that walk away from the danger and towards it. Each case: how he
+  // moves before JUMP! shows / from then until he jumps / from the jump on, the frames after JUMP! shows at which he
+  // presses, and for how many frames he holds. WALKS: he stands, walks on, stops, steps back when JUMP! shows, or
+  // presses a direction with the jump; these must clear. INTO: he turns round, or starts to walk into the danger when
+  // JUMP! shows; he changes the time he has by himself, no warning can know it, so these are counted and printed.
+  // Returns the cases that cost a heart, by hold: { 1: [...], 3: [...], 6: [...], 14: [...], n: cases per hold }.
+  // A hero over whom JUMP! never shows does not jump: he must not be hit at all.
+  const WALKS = (a, t) => [['', '', ''], ['', '', a], ['', '', t], ['', a, a], [a, a, a], [a, a, ''], [a, '', ''], [t, t, t], [t, t, ''], [t, '', '']];
+  const INTO = (a, t) => [['', t, t], [t, a, a], [a, t, t], [t, t, a], [a, a, t]];
+  function moved(start, over, DS, away, to, HOW = WALKS(away, to)) {
+    const out = { 1: [], 3: [], 6: [], 14: [], n: 0 };
+    const name = k => k === away ? 'away' : k === to ? 'towards' : 'still';
+    for (const hold of [1, 3, 6, 14]) for (const d of DS) for (const [before, between, after] of HOW) for (const n of [12, 16, 20, 24]) {
+      const K = start(d); let cueAt = -1;
+      for (let f = 0; f < 400 && !over(K); f++) {
+        if (cueAt < 0 && K.cue === 'JUMP!') cueAt = f;
+        const since = cueAt < 0 ? -1 : f - cueAt, jumping = since >= n && since < n + hold;
+        const walk = since < 0 ? before : since < n ? between : after;
+        step(1, [...(walk ? [walk] : []), ...(jumping ? ['jump'] : [])]);
+      }
+      if (hold === 1) out.n++;
+      if (hearts() !== 3) out[hold].push(`${d} px, ${name(before)}/${name(between)}/${name(after)}, ${n} frames after JUMP!`);
+    }
+    return out;
+  }
+  const taps = f => `     (shorter presses: 3 frames caught in ${f[3].length} of ${f.n} cases, the shortest tap of one frame in ${f[1].length}${f[3].length ? '; as ' + f[3].slice(0, 3).join(' | ') : ''})`;
+  const turns = f => `     (a child who turns round, or starts to walk into it when JUMP! shows: caught in ${f[6].length + f[14].length} of ${2 * f.n} cases${f[6].length + f[14].length ? '; as ' + [...f[6], ...f[14]].slice(0, 3).join(' | ') : ''})`;
+  const draws = () => { try { g('draw')(); return true; } catch (err) { console.log(String(err && err.stack || err).split('\n').slice(0, 3).join(' | ')); return false; } };
   let K = fight();
   ok(K && K.x - G.cam.x === KG.X && G.p.x < K.x - 40, 'the box slides in and pushes the hero in front of it; the fight starts with the crank facing him');
   ok(G.texts.some(t => /CRANK/.test(t.s)) && K.arrow > 0, 'the fight opens with the tip and an arrow on the crank');
@@ -1153,6 +1220,8 @@ section('The Jack-in-the-Box King');
   ok(diz >= KG.DIZZY - 40, `he stays dizzy ${diz + 14} frames`);
   until(() => K.state === 'popDown', 200);
   ok(K.state === 'popDown', 'after being dizzy he always hides in his box first');
+  const after = order(K, 640);
+  ok(after.startsWith('toss glove'), `and then he starts his round again (${after})`);
 
   // POP!: the shadow follows, stops, then KG.POP_WARN frames of warning. Standing still is hit; walking away is not.
   K = fight({ wait: 5 }); K.force = 'pop';
@@ -1209,15 +1278,87 @@ section('The Jack-in-the-Box King');
   // a drummer in the air can be shot down
   K = fight({ wait: 5 });
   until(() => G.eb.some(b => b.k === 'tossdrum'), 300);
-  const b = G.eb.find(q => q.k === 'tossdrum'); G.pb.push({ x: b.x - 6, y: b.y, vx: 6, vy: 0, dmg: 1, life: 10 }); step(2);
+  const b = G.eb.find(q => q.k === 'tossdrum'), jam0 = K.jam, hp0 = K.hp; said.delete('BONK!');
+  G.pb.push({ x: b.x - 6, y: b.y, vx: 6, vy: 0, dmg: 1, life: 10 }); step(2);
   ok(!G.eb.includes(b) || b.life <= 0, 'a drummer in the air can be shot down');
+  // KNOCK BACK: shot in the air it flies back at him: BONK, three more on the JAM gauge (as three shots on the crank)
+  const bonk = until(() => said.has('BONK!'), 60);
+  ok(bonk > 4 && bonk <= 30 && K.jam === jam0 + KG.BONK && hp0 - K.hp === KG.BONK && said.has('+' + KG.BONK + ' JAM'), `KNOCK BACK: the drummer flies back at him and bonks him ${bonk} frames later: +${K.jam - jam0} on the JAM gauge, ${hp0 - K.hp} health`);
+  step(45); said.delete('BONK!'); until(() => G.enemies.some(e => e.kid), 200); step(30);            // (the word BONK! has left the screen)
+  ok(G.enemies.some(e => e.kid) && !said.has('BONK!') && K.jam === jam0 + KG.BONK, 'the drummer that lands does not bonk him');
+  K = fight({ wait: 5 }); until(() => G.eb.some(q => q.k === 'tossdrum'), 300); said.delete('BONK!');
+  { const q = G.eb.find(q => q.k === 'tossdrum'), j = K.jam; q.x = G.p.x; q.y = G.p.y - 16; q.vx = 0; q.vy = 0; step(3); until(() => !G.eb.some(x => x.k === 'tossdrum'), 200); step(30);
+    ok(hearts() === 2 && !said.has('BONK!') && K.jam === j, 'a drummer that hits the hero does not bonk the King'); }
+  // a full gauge from a bonk makes him dizzy like any other
+  K = fight({ wait: 5 }); until(() => G.eb.some(q => q.k === 'tossdrum'), 300); K.jam = KG.JAM - KG.BONK;
+  { const q = G.eb.find(q => q.k === 'tossdrum'); G.pb.push({ x: q.x - 6, y: q.y, vx: 6, vy: 0, dmg: 1, life: 10 }); }
+  ok(until(() => K.state === 'dizzy', 60) > 0, 'a bonk that fills the JAM gauge makes him dizzy');
 
-  // the box breaks at half his health: he is safe meanwhile, a heart drops, drummers in the air are dropped
-  K = fight(); G.eb.push({ k: 'tossdrum', x: K.x - 100, y: 100, vx: 0, vy: 0, g: 0.1, life: 200, tx: K.x - 100, sq: 'z', t: 0 });
-  K.hp = K.max / 2 + 1; K.viaCrank = true; dmg(K, 2); K.viaCrank = false; step(2);
-  ok(K.state === 'break' && K.inv && !G.eb.some(q => q.k === 'tossdrum'), 'half his health: the box cracks, he cannot be hurt, drummers in the air are gone');
+  // GLOVE (act 1): a hatch opens low on the box, then a boxing glove on a spring punches along the floor and snaps
+  // back. It hurts on its way out only, and only whoever has his feet on the floor: jump it, or stand beyond its reach.
+  K = fight();
+  const reach = KG.HALF + KG.GLOVE_REACH;                        // how far from his middle the glove's cuff gets
+  // he begins a GLOVE with the hero d px in front of his middle
+  function glove(d) { until(() => K.state === 'idle', 400); hero(K.x - d); G.p.hearts = 3; G.p.inv = 0; G.p.kb = 0; K.jam = 0; K.n = 1; K.wait = 1; K.st = 0; until(() => K.state === 'gloveWarn', 10); }
+  const punched = () => { until(() => K.state === 'idle', 200); step(1); };
+  glove(150);
+  ok(K.state === 'gloveWarn' && ROUND[1].join(' ') === 'toss glove pop', 'his round in the box: TOY TOSS, GLOVE, POP!');
+  let early = false; const gw = until(() => { if (K.state === 'glove') return true; early = early || !!L10.kingFist(K); return false; }, 200);
+  ok(gw >= 50 && !early && hearts() === 3 && draws(), `GLOVE: ${gw} frames of warning before the glove moves`);
+  ok(g('ebox')(crank()).y < FLOOR, 'GLOVE: the crank can be shot while he warns');
+  step(4); ok(!!L10.kingFist(K) && draws(), 'GLOVE: the fist is out');
+  punched();
+  ok(hearts() === 2, 'GLOVE: a hero who stands still within its reach loses one heart');
+  ok(said.has('THE GLOVE: JUMP!'), 'GLOVE: the tip says what to do');
+  glove(reach - 10); punched();
+  ok(hearts() === 2, `GLOVE: it reaches ${reach - 10} px from his middle`);
+  let cued = false; glove(reach + 20); until(() => { cued = cued || !!K.cue; return K.state === 'idle'; }, 200);
+  ok(hearts() === 3 && !cued, `GLOVE: ${reach + 20} px away is beyond its reach (and no JUMP! shows there)`);
+  // JUMP! shows over the hero half a second before the fist reaches him. From then on a jump clears it: a held jump
+  // at once, a short press a tenth of a second later, the shortest tap (one frame) a quarter of a second later, and
+  // each of them until just before the fist is there.
+  { const DS = [78, 110, 150, 184], lead = DS.map(d => { glove(d); until(() => K.cue === 'JUMP!', 200); return until(() => hearts() < 3, 200); });
+    ok(Math.min(...lead) >= 28 && Math.max(...lead) <= 34, `GLOVE: JUMP! shows ${lead.join(', ')} frames before the fist arrives (${DS.join(', ')} px away)`);
+    const w = jumpWindows(DS, (d, n, hold) => { glove(d); until(() => K.cue === 'JUMP!', 200); step(n); step(hold, ['jump']); punched(); return hearts() === 3; });
+    ok(w[24][0] <= 0 && w[6][0] <= 6 && w[1][0] <= 16 && Math.min(w[24][1], w[6][1], w[1][1]) >= 25, `GLOVE: a jump clears it when it begins ${w[24].join(' to ')} frames after JUMP! shows (held), ${w[6].join(' to ')} (a short press), ${w[1].join(' to ')} (the shortest tap), at every distance`); }
+  // What a child really does when JUMP! shows: he may be walking, start to walk or stop, as it shows or as he jumps.
+  { const fails = moved(d => { glove(d); return K; }, K => K.state === 'idle', [80, 110, 150, 180], 'left', 'right');
+    ok(!fails[6].length && !fails[14].length, 'GLOVE: whether he stands, walks on, stops, steps back or presses a direction with the jump: a jump pressed for 6 frames or more, 12 to 24 frames after JUMP! shows, clears it ' + [...fails[6], ...fails[14]].slice(0, 6).join(' | '));
+    console.log(taps(fails));
+    console.log(turns(moved(d => { glove(d); return K; }, K => K.state === 'idle', [80, 110, 150, 180], 'left', 'right', INTO('left', 'right')))); }
+  // a child who walks into the fist meets it sooner, so JUMP! shows sooner for him: he has the same half second
+  // (290 px: he is still beyond its reach when JUMP! must show)
+  { const DS = [150, 180, 200, 230, 290], lead = DS.map(d => { glove(d); let c = -1, f = 0; for (; f < 300 && hearts() === 3 && K.state !== 'idle'; f++) { if (c < 0 && K.cue === 'JUMP!') c = f; step(1, ['right']); } return hearts() < 3 && c >= 0 ? f - c : -1; });
+    ok(Math.min(...lead) >= 28 && Math.max(...lead) <= 34, `GLOVE: over a hero who walks towards it JUMP! shows ${lead.join(', ')} frames before the fist is at him (${DS.join(', ')} px away when the hatch opens)`); }
+  // once JUMP! shows it stays until the fist is past: it does not blink for a child who stops, starts and turns
+  { glove(170); let ons = 0, was = false; G.p.inv = 9999;
+    for (let f = 0; f < 300 && K.state !== 'idle'; f++) { const c = K.cue === 'JUMP!'; if (c && !was) ons++; was = c; step(1, f % 12 < 4 ? ['left'] : f % 12 < 8 ? [] : ['right']); }
+    ok(ons === 1, `GLOVE: JUMP! comes on once and stays until the fist is past, whatever the hero does meanwhile (it came on ${ons} times)`);
+    glove(230); ons = 0; was = false; G.p.inv = 9999;
+    for (let f = 0; f < 300 && K.state !== 'idle'; f++) { const c = K.cue === 'JUMP!'; if (c && !was) ons++; was = c; step(1, ons ? [] : ['right']); }
+    ok(ons === 1, `GLOVE: it stays over a hero who walks towards the fist and stops when JUMP! shows (it came on ${ons} times)`); }
+  // the tune jams while he warns: no punch
+  glove(150); K.jam = KG.JAM - 1; until(() => K.state === 'dizzy', 70, ['fire']); step(70);
+  ok(K.state === 'dizzy' && hearts() === 3 && !L10.kingFist(K), 'GLOVE: jam his tune while he warns and the glove stays in');
+  // his whole round in the box, as it is played
+  K = fight({ wait: 5 });
+  const act1 = order(K, 900);
+  ok(act1.startsWith('toss glove pop toss'), `ACT 1, as played: ${act1}`);
+
+  // ACT 1 ends when a third of his health is gone: the box breaks. He is safe meanwhile, a heart drops, drummers in
+  // the air are dropped (and do not count as knocked back).
+  const third = Math.floor(K.max * KG.ACT2);                     // the most health he has without his box
+  K = fight();
+  ok(L10.kingAct(K) === 1 && draws(), 'the fight begins in ACT 1 (the first lamp under his name)');
+  K.hp = third + 2; K.viaCrank = true; dmg(K, 1); K.viaCrank = false; step(2);
+  ok(K.state === 'idle' && K.ph === 1, `with ${third + 1} of ${K.max} health he is still in his box`);
+  K = fight({ wait: 5 }); until(() => G.eb.some(q => q.k === 'tossdrum'), 300); said.delete('BONK!');
+  K.hp = third + 2; K.viaCrank = true; dmg(K, 2); K.viaCrank = false; step(2);
+  ok(K.state === 'break' && K.inv && !G.eb.some(q => q.k === 'tossdrum'), `two thirds of his health (${third}): the box cracks, he cannot be hurt, drummers in the air are gone`);
+  ok(L10.kingAct(K) === 1, 'while the box cracks the lamps still show ACT 1');
   until(() => K.ph === 2 && !K.inv, 200);
   ok(K.ph === 2 && G.items.some(i => i.k === 'heart') && !crank(), 'the box falls apart: a heart drops out, the crank is gone, he stands on his spring');
+  ok(L10.kingAct(K) === 2 && !said.has('BONK!') && draws(), 'ACT 2 (the second lamp); the dropped drummers did not bonk him');
 
   // BOING: the ring is where the hero stands when he squats; standing still is hit; walking away is not
   until(() => K.state === 'hop', 200); const ring = K.tx, hx = G.p.x;
@@ -1225,15 +1366,15 @@ section('The Jack-in-the-Box King');
   until(() => K.state !== 'hop', 100); step(3);
   ok(hearts() === 2, 'BOING: a hero who stands in the ring loses one heart');
   G.p.inv = 0; G.p.hearts = 3; hero(G.p.x);
-  until(() => K.state === 'hopWait' && K.st === 2, 600); const away = K.tx > G.cam.x + 240 ? 'left' : 'right';
+  begin(K, 'hopWait'); step(2); const away = K.tx > G.cam.x + 240 ? 'left' : 'right';
   until(() => K.state !== 'hopWait' && K.state !== 'hop', 300, [away]); step(3);
   ok(hearts() === 3, 'BOING: walking out of the ring avoids it (44 frames of squat, 46 in the air)');
-  hero(K.x + 4); step(30);
+  begin(K, 'wind'); hero(K.x + 4); step(30);
   ok(hearts() === 3 && Math.abs(G.p.x - K.x) >= 20, 'touching him on the floor does not hurt; he moves the hero off his foot');
   // BOING at a wall: a hero between the King and the wall is not walled in. While the King squats he can walk out past
   // the King's foot (he does not have to wait for the take-off), also when he only starts half a second into the squat.
   for (const side of [-1, 1]) for (const late of [0, 30]) {
-    K = fight(); K.ph = 2; K.sl = 30; K.hy = 0; K.inv = false; K.hopN = 0; K.sink = 0; K.flop = 0;
+    K = fight(); K.ph = 2; K.sl = 30; K.hy = 0; K.inv = false; K.rn = 0; K.sink = 0; K.flop = 0;
     G.enemies.forEach(q => { if (q.type === 'jackcrank') q.dead = true; });
     K.x = G.cam.x + (side < 0 ? 30 : 450); hero(G.cam.x + (side < 0 ? 8 : 472)); G.p.hearts = 3; G.p.inv = 0;
     K.state = 'hopWait'; K.st = 0;
@@ -1246,7 +1387,7 @@ section('The Jack-in-the-Box King');
   }
   // and the wall is no trap for whoever lets go of the key: after a walk of a third of a second into the King's foot
   // he is already on the open side
-  K = fight(); K.ph = 2; K.sl = 30; K.hy = 0; K.inv = false; K.hopN = 0; K.sink = 0; K.flop = 0;
+  K = fight(); K.ph = 2; K.sl = 30; K.hy = 0; K.inv = false; K.rn = 0; K.sink = 0; K.flop = 0;
   G.enemies.forEach(q => { if (q.type === 'jackcrank') q.dead = true; });
   K.x = G.cam.x + 30; hero(G.cam.x + 8); G.p.inv = 0; K.state = 'hopWait'; K.st = 0;
   step(22, ['right']); step(10);
@@ -1256,11 +1397,12 @@ section('The Jack-in-the-Box King');
   until(() => K.state !== 'wind', 400); until(() => K.state === 'wind', 900); hp = K.hp; dmg(K, 4);      // a WIND UP from its first frame
   ok(hp - K.hp === 8 && K.mood === 'back' && said.has('HE IS WINDING UP: SHOOT THE KEY!'), 'WIND UP: he turns his back, every hit counts double, the tip said so the first time');
   const wind = until(() => K.state !== 'wind', 400);
-  ok(wind >= KG.WIND - 30, `WIND UP lasts ${wind} frames`);
+  ok(wind >= KG.WIND - 2, `WIND UP lasts ${wind} frames`);
 
   // WIND UP with the hero on his last heart: a heart falls out beside the King, on the hero's side, at most one every
   // ten seconds. With two hearts there is none. (Whoever walks out of the rings never sees it.)
-  const toWind = () => { K.hopN = KG.HOPS - 1; K.state = 'hopWait'; K.st = 0; until(() => K.state === 'wind', 200, [G.p.x > G.cam.x + 240 ? 'left' : 'right']); step(2); };   // he walks out of the ring
+  // a BIG BOING has just landed beside the hero (its present, and whatever lay about, is not counted)
+  const toWind = () => { begin(K, 'bigRest'); G.items.length = 0; G.eb = G.eb.filter(q => q.k !== 'kinggift'); until(() => K.state === 'wind', 200); step(2); };
   const heartsDown = () => G.items.filter(i => i.k === 'heart');
   for (const h of [2, 1]) {
     K = fight(); K.ph = 2; K.sl = 30; K.hy = 0; K.inv = false; K.sink = 0; K.flop = 0; K.hp = K.max / 2;
@@ -1277,9 +1419,135 @@ section('The Jack-in-the-Box King');
   ok(heartsDown().length === 1, 'ten seconds on, still on the last heart: the next WIND UP drops one again');
   // a hero who stands right beside the King (the landing has just hit him): the heart falls where he is, not behind him
   G.items.length = 0; step(600); G.p.hearts = 1; G.p.inv = 9999;
-  K.hopN = KG.HOPS - 1; K.state = 'hopWait'; K.st = 0; until(() => K.state === 'hop', 100); hero(K.tx + 18); G.p.inv = 9999; until(() => K.state === 'wind', 100); step(2);
+  begin(K, 'bigRest'); G.items.length = 0; G.eb = G.eb.filter(q => q.k !== 'kinggift'); hero(K.x + 18); G.p.inv = 9999; until(() => K.state === 'wind', 100); step(2);
   const offH = heartsDown()[0] ? Math.abs(heartsDown()[0].x - G.p.x) : 99; step(60);
   ok(offH < 6 && hearts() === 2, `a hero 18 px from the King at the WIND UP: the heart falls on him (${Math.round(offH)} px off) and he has two again without a step`);
+
+  // ---- THE THREE ACTS ----
+  // ACT 2 (on his spring): BOING, BIG BOING, WIND UP. ACT 3, the grand finale (the last third of his health): BOING,
+  // SWING, BIG BOING, a short WIND UP. The finale begins when the attack he is at is over.
+  ok(ROUND[2].join(' ') === 'boing big wind' && ROUND[3].join(' ') === 'boing swing big wind', 'his rounds on the spring: BOING, BIG BOING, WIND UP; in the finale BOING, SWING, BIG BOING, WIND UP');
+  K = sprung({ act: 2, at: 'hopWait' });
+  ok(Math.abs(KG.ACT2 - 2 / 3) < 0.01 && Math.abs(KG.ACT3 - 1 / 3) < 0.01 && KG.BONK === 3, `his three acts are thirds of his health: the box breaks at ${Math.floor(K.max * 2 / 3)} of ${K.max}, the finale begins at ${Math.floor(K.max / 3)}; a bonk is worth 3`);
+  const act2 = order(K, 900);
+  ok(act2.startsWith('big wind boing big wind boing') && L10.kingAct(K) === 2, `ACT 2, as played: boing ${act2}`);
+  const last = Math.floor(K.max * KG.ACT3);                        // the most health he has in the finale
+  K = sprung({ act: 2, at: 'hopWait' }); K.hp = last + 1; order(K, 100);
+  ok(L10.kingAct(K) === 2 && K.state === 'bigWait', `with ${last + 1} of ${K.max} health he goes on with ACT 2`);
+  K = sprung({ act: 2, at: 'hopWait' }); K.hp = last; said.delete('THE GRAND FINALE!'); G.p.inv = 9999;
+  until(() => K.state === 'finale', 120);
+  ok(K.state === 'finale' && L10.kingAct(K) === 3 && draws(), `a third of his health left (${last}): when his BOING is over the finale begins (the third lamp)`);
+  ok(!!K.say && K.say.s === 'THE GRAND FINALE!' && K.say.t > 60, 'he announces it: THE GRAND FINALE!');
+  const act3 = order(K, 1000);
+  ok(act3.startsWith('boing swing big wind boing swing big wind'), `ACT 3, as played: ${act3}`);
+  // WIND UP is shorter in the finale; the squat before a BOING keeps its full length to the end
+  K = sprung({ act: 3, at: 'wind' }); G.p.inv = 9999; step(1);
+  const wind3 = until(() => K.state !== 'wind', 400);
+  ok(wind3 >= KG.WIND3 - 2 && wind3 <= KG.WIND3 + 2 && KG.WIND3 >= 90 && KG.WIND3 < KG.WIND, `the finale's WIND UP lasts ${wind3 + 1} frames (${KG.WIND} before)`);
+  K = sprung({ act: 3, at: 'hopWait' }); K.hp = 5; G.p.inv = 9999;
+  const squat3 = until(() => K.state === 'hop', 200);
+  ok(squat3 >= KG.HOP_WAIT - 1, `nearly beaten, he still squats ${squat3} frames before a BOING (the warnings keep their full length)`);
+
+  // BIG BOING: a longer squat, a higher hop, and where he lands the floor ripples away both ways. Walk out of the
+  // ring, then jump the ripple or be further away than it runs. The landing shakes a present off the belt.
+  K = sprung({ act: 2, at: 'bigWait', d: 100 }); step(2); const bigAt = G.p.x;
+  const bigSquat = until(() => K.state === 'bigHop', 200) + 2;
+  ok(bigSquat >= 60 && bigSquat > KG.HOP_WAIT && Math.abs(K.tx - bigAt) < 3 && said.has('BIG BOING!') && draws(), `BIG BOING: he squats ${bigSquat} frames (a BOING: ${KG.HOP_WAIT}); the ring is where the hero stood`);
+  step(20); ok(draws(), 'BIG BOING: in the air');
+  const bigAir = 20 + until(() => K.state !== 'bigHop', 200); step(1);
+  ok(bigAir > KG.HOP_T && hearts() === 2, `BIG BOING: ${bigAir} frames in the air (a BOING: ${KG.HOP_T}); a hero who stands in the ring loses one heart`);
+  until(() => K.state === 'wind' && !L10.kingRipples(K).length, 300);
+  ok(hearts() === 2 && said.has('BIG BOING: JUMP THE RIPPLE!'), 'whoever the landing has hit is not hit again by the ripple; the tip says what to do');
+  // a BIG BOING has just landed in the middle of the hall; the hero stands d px to its left (side -1) or right
+  function landed(d, side = -1, act = 2) {
+    const K = sprung({ act, at: 'bigHop', x: 240 }); K.x0 = K.x; K.tx = K.x; K.st = KG.BIG_T - 1; G.p.inv = 9999; step(1);
+    hero(K.x + side * d); G.p.hearts = 3; G.p.inv = 0;
+    return K;
+  }
+  const rippled = K => until(() => K.state !== 'bigRest' && !L10.kingRipples(K).length, 400);
+  K = landed(120); G.p.inv = 9999;
+  const rip0 = until(() => L10.kingRipples(K).length > 0, 100); let ripFar = 0, ripN = 0;
+  ok(draws(), 'BIG BOING: the ripples run');
+  until(() => { const r = L10.kingRipples(K); ripN = Math.max(ripN, r.length); for (const x of r) ripFar = Math.max(ripFar, Math.abs(x - K.x)); return !r.length; }, 300);
+  ok(rip0 >= 28 && ripN === 2 && ripFar >= 150 && ripFar <= 190, `BIG BOING: ${rip0} frames after the landing two ripples start, one each way, and run ${Math.round(ripFar)} px`);
+  ok(K.state === 'wind', 'BIG BOING: then he winds up');
+  for (const side of [-1, 1]) { K = landed(70, side); rippled(K); ok(hearts() === 2, `BIG BOING: a hero who stands 70 px to the ${side < 0 ? 'left' : 'right'} of the landing loses one heart to the ripple`); }
+  { K = landed(KG.RIP_RUN + 16); let cued = false; until(() => { cued = cued || !!K.cue; return K.state !== 'bigRest' && !L10.kingRipples(K).length; }, 400);
+    ok(hearts() === 3 && !cued, `BIG BOING: ${KG.RIP_RUN + 16} px away is further than the ripple runs (and no JUMP! shows there)`); }
+  { const DS = [30, 44, 70, 110, 160], lead = DS.map(d => { const K = landed(d); until(() => K.cue === 'JUMP!', 200); return until(() => hearts() < 3, 200); });
+    ok(Math.min(...lead) >= 28 && Math.max(...lead) <= 34, `BIG BOING: JUMP! shows ${lead.join(', ')} frames before the ripple arrives (${DS.join(', ')} px from the landing)`);
+    const w = jumpWindows(DS, (d, n, hold) => { const K = landed(d); until(() => K.cue === 'JUMP!', 200); step(n); step(hold, ['jump']); rippled(K); return hearts() === 3; });
+    ok(w[24][0] <= 0 && w[6][0] <= 6 && w[1][0] <= 16 && Math.min(w[24][1], w[6][1], w[1][1]) >= 25, `BIG BOING: a jump clears the ripple when it begins ${w[24].join(' to ')} frames after JUMP! shows (held), ${w[6].join(' to ')} (a short press), ${w[1].join(' to ')} (the shortest tap), at every distance`); }
+  // What a child really does when JUMP! shows (see the GLOVE); away = away from the King's landing, to = towards it.
+  { const st = d => landed(d), ov = K => K.state !== 'bigRest' && !L10.kingRipples(K).length;
+    const fails = moved(st, ov, [30, 60, 100, 150], 'left', 'right');
+    ok(!fails[6].length && !fails[14].length, 'BIG BOING: whether he stands, walks on, stops, steps back or presses a direction with the jump: a jump pressed for 6 frames or more, 12 to 24 frames after JUMP! shows, clears the ripple ' + [...fails[6], ...fails[14]].slice(0, 6).join(' | '));
+    console.log(taps(fails));
+    console.log(turns(moved(st, ov, [30, 60, 100, 150], 'left', 'right', INTO('left', 'right'))));
+    const DS = [100, 150, 200, 220], lead = DS.map(d => { const K = landed(d); let c = -1, f = 0; for (; f < 300 && hearts() === 3 && !ov(K); f++) { if (c < 0 && K.cue === 'JUMP!') c = f; step(1, ['right']); } return hearts() < 3 && c >= 0 ? f - c : -1; });
+    ok(Math.min(...lead) >= 28 && Math.max(...lead) <= 34, `BIG BOING: over a hero who walks towards the ripple JUMP! shows ${lead.join(', ')} frames before it is at him (${DS.join(', ')} px from the landing when the King lands)`);
+    { const K = landed(140); let ons = 0, was = false; G.p.inv = 9999;
+      for (let f = 0; f < 300 && !ov(K); f++) { const c = K.cue === 'JUMP!'; if (c && !was) ons++; was = c; step(1, f % 12 < 4 ? ['left'] : f % 12 < 8 ? [] : ['right']); }
+      ok(ons === 1, `BIG BOING: JUMP! comes on once and stays until the ripple is past, whatever the hero does meanwhile (it came on ${ons} times)`); }
+    const out = [40, 60, 80, 100, 120].map(d => { const K = landed(d); until(() => K.state !== 'bigRest' && !L10.kingRipples(K).length, 400, ['left']); return hearts() === 3; });
+    ok(out[3] && out[4], `BIG BOING: walking away without a jump gets a hero out of its reach from 100 px beside the landing (40, 60, 80, 100, 120 px: ${out.map(x => x ? 'safe' : 'caught').join(', ')})`); }
+  // the present off the belt: a coin in the first, a heart in every second one; it lands beside the hero, not on the King
+  { K = landed(100); G.p.inv = 9999; const gift = G.eb.find(q => q.k === 'kinggift');
+    ok(!!gift && Math.abs(gift.x - K.x) >= 60 && gift.x > G.cam.x + 16 && gift.x < G.cam.x + 464 && draws(), `BIG BOING: a present falls off the belt ${gift ? Math.round(Math.abs(gift.x - K.x)) : '?'} px from the King`);
+    const fallT = until(() => G.items.length > 0, 200), first = G.items.map(i => i.k).join();
+    G.items.length = 0; K.state = 'bigHop'; K.x0 = K.x; K.tx = K.x; K.st = KG.BIG_T - 1; step(1); until(() => G.items.length > 0, 200);
+    ok(fallT >= 30 && first === 'coin' && G.items.map(i => i.k).join() === 'heart', `the present opens on the floor ${fallT} frames later: a coin in the first, a heart in the second`); }
+
+  // SWING (the finale): he leans back on his spring, then sweeps his mitt across at head height, out to where the
+  // dashed line ends. Duck, or be out of reach; a ducking hero is never hit. He does not turn once he has leaned back.
+  const swing = d => sprung({ act: 3, at: 'swingWarn', d, x: 300 });
+  const swung = K => { until(() => K.state !== 'swingWarn' && K.state !== 'swing', 300); step(1); };
+  K = swing(80);
+  let mitt0 = false; const sw = until(() => { if (K.state === 'swing') return true; mitt0 = mitt0 || !!L10.kingMitt(K); return false; }, 200);
+  ok(sw >= 56 && !mitt0 && K.facing === -1 && said.has('SWING!') && draws(), `SWING: ${sw} frames of warning, turned to the hero, before the mitt moves`);
+  step(6); ok(!!L10.kingMitt(K) && draws(), 'SWING: the mitt sweeps');
+  swung(K);
+  ok(hearts() === 2 && said.has('SWING: DUCK!'), 'SWING: a hero who stands within reach loses one heart; the tip says what to do');
+  { const DS = [24, 40, 80, 120, KG.SWING_REACH], stood = [], ducked = [], lead = [];
+    for (const d of DS) {
+      K = swing(d); until(() => K.cue === 'DUCK!', 200); lead.push(until(() => hearts() < 3, 200)); swung(K); stood.push(hearts());
+      K = swing(d); until(() => K.cue === 'DUCK!', 200); step(24); until(() => K.state !== 'swingWarn' && K.state !== 'swing', 300, ['down']); step(1); ducked.push(hearts());
+    }
+    ok(stood.every(h => h === 2) && Math.min(...lead) >= 30, `SWING: standing ${DS.join(', ')} px in front of him is hit; DUCK! shows ${lead.join(', ')} frames before the mitt is there`);
+    ok(ducked.every(h => h === 3), `SWING: ducking 24 frames after DUCK! shows is safe at every one of those distances (${ducked.join(', ')} hearts)`); }
+  // a child who walks into the sweep from beyond its reach: DUCK! shows for him too, half a second ahead at least
+  { const DS = [200, 240, 270], lead = DS.map(d => { const K = swing(d); let c = -1, f = 0; for (; f < 300 && hearts() === 3 && (K.state === 'swingWarn' || K.state === 'swing'); f++) { if (c < 0 && K.cue === 'DUCK!') c = f; step(1, ['right']); } return hearts() < 3 ? (c >= 0 ? f - c : 0) : 99; });
+    ok(Math.min(...lead) >= 28, `SWING: over a hero who walks into the sweep from ${DS.join(', ')} px away DUCK! shows ${lead.map(x => x === 99 ? 'never (not hit)' : x).join(', ')} frames before the mitt is at him`); }
+  { K = swing(KG.SWING_REACH + 24); let cued = false; until(() => { cued = cued || !!K.cue; return K.state !== 'swingWarn' && K.state !== 'swing'; }, 300); step(1);
+    ok(hearts() === 3 && !cued, `SWING: ${KG.SWING_REACH + 24} px away is out of reach (and no DUCK! shows there)`); }
+  K = swing(30); until(() => K.state !== 'swingWarn' && K.state !== 'swing', 300, ['right']); step(1);
+  ok(hearts() === 3 && K.facing === -1 && G.p.x > K.x, `SWING: walking past him while he leans back is a way out too: he does not turn (the hero ends ${Math.round(G.p.x - K.x)} px behind him)`);
+  K = swing(80); G.p.inv = 9999; until(() => K.state === 'swingRest', 200);
+  { const box = g('ebox')(K); ok(box.x < K.x - 80 && box.x + box.w >= K.x + 24 && draws(), `SWING: he can be shot where he leans (from his foot to ${Math.round(K.x - box.x)} px in front of it)`); }
+  until(() => K.state === 'bigWait', 200); ok(K.state === 'bigWait', 'SWING: after a short rest comes the BIG BOING');
+
+  // the finale's toys: after a BOING and a BIG BOING a tin drummer drops from above onto a ring, never on the hero,
+  // while fewer than two of his drummers are about. Shot in the air it bonks him too (he has no JAM gauge left).
+  const drops = () => G.eb.filter(q => q.k === 'tossdrum');
+  K = sprung({ act: 3, at: 'hopWait', d: 100 }); G.p.inv = 9999;
+  until(() => K.state === 'swingWarn', 200);
+  { const dr = drops()[0];
+    ok(drops().length === 1 && Math.abs(dr.tx - G.p.x) >= 30 && Math.abs(dr.tx - K.x) >= 40 && dr.tx > G.cam.x + 16 && dr.tx < G.cam.x + 464, `the finale: a toy drops when his BOING has landed, its ring ${dr ? Math.round(Math.abs(dr.tx - G.p.x)) : '?'} px from the hero and ${dr ? Math.round(Math.abs(dr.tx - K.x)) : '?'} px from the King`);
+    const fall = until(() => G.enemies.some(e => e.kid), 200);
+    ok(fall >= 50 && G.enemies.filter(e => e.kid).length === 1, `it is ${fall} more frames in the air (a ring on the floor all the while), then it is a tin drummer like the others`); }
+  put('tindrummer', G.p.x - 60, { cd: 9999, sq: 'x1' }).kid = true;
+  begin(K, 'hopWait'); until(() => K.state === 'swingWarn', 200);
+  ok(drops().length === 0, 'with two of his drummers about nothing drops');
+  K = sprung({ act: 3, at: 'bigHop', x: 240, d: 100 }); K.x0 = K.x; K.tx = K.x; K.st = KG.BIG_T - 1; G.p.inv = 9999; step(1);
+  ok(drops().length === 1, 'a toy drops after a BIG BOING too');
+  K = sprung({ act: 3, at: 'hopWait', d: 100 }); G.p.inv = 9999; until(() => K.state === 'swingWarn', 200);
+  { const dr = drops()[0], h0 = K.hp; until(() => dr.y > 60, 60); step(45); said.delete('BONK!'); 
+    K = sprung({ act: 3, at: 'hopWait', d: 100 }); G.p.inv = 9999; until(() => K.state === 'swingWarn', 200); }
+  { const dr = drops()[0], h0 = K.hp; until(() => dr.y > 60, 60); G.pb.push({ x: dr.x - 6, y: dr.y, vx: 6, vy: 0, dmg: 1, life: 10 });
+    const t = until(() => said.has('BONK!'), 60);
+    ok(t > 0 && h0 - K.hp === KG.BONK && draws(), `KNOCK BACK in the finale: shot in the air the toy bonks him ${t} frames later for ${h0 - K.hp} health`); }
+  K = sprung({ act: 2, at: 'hopWait', d: 100 }); G.p.inv = 9999; until(() => K.state === 'bigWait', 200);
+  ok(drops().length === 0, 'in ACT 2 nothing drops');
 
   // beaten: by a grenade, in the air, with the hero falling on his last life
   K = fight(); K.hp = 20; K.ph = 2; K.sl = 30; K.inv = false; K.state = 'hopWait'; K.st = 0; G.enemies.forEach(e => { if (e.type === 'jackcrank') e.dead = true; });
@@ -1313,7 +1581,7 @@ section('The Jack-in-the-Box King');
   until(() => king(), 900, ['right']);
   ok(king() && king().hp === kept, `after a continue he has the health he had (${kept} of ${king() && king().max})`);
   until(() => king().state !== 'intro', 700); step(3);
-  ok(king().state === 'break' || king().ph === 2, 'and with less than half of it left he comes without his box');
+  ok(king().state === 'break' || king().ph === 2, 'and with less than two thirds of it left he comes without his box');
 }
 
 // =====================================================================================================================
