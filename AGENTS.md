@@ -20,7 +20,7 @@ A side-scrolling run-and-gun HTML5 canvas game (480x270) a parent is making for 
 | 7 | THE LAST LIGHTHOUSE | `src/level7*.js` |
 | 8 | DINOSAUR VALLEY | `src/level8*.js`, design `docs/superpowers/specs/2026-11-27-mission8-dinosaur-valley-design.md`, notes `tools/m8/` |
 | 9 | GREAT EGGCUP DERBY | `src/level9*.js`, storyboard `proposals/level9/`, notes and checks `tools/m9/` |
-| 10 | WINTER TOY WORKS | `src/level10*.js`, proposal `proposals/level10/`, design `docs/superpowers/specs/2026-12-05-mission10-winter-toy-works-design.md`, notes and checks `tools/m10/` |
+| 10 | WINTER TOY WORKS | `src/level10*.js`, proposals `proposals/level10/` and `proposals/level10-more/`, design `docs/superpowers/specs/2026-12-05-mission10-winter-toy-works-design.md`, notes and checks `tools/m10/` |
 
 Engine API for mission authors: `docs/engine-api.md`.
 
@@ -47,7 +47,8 @@ Winter Toy Works is a stand-alone adventure after the derby (no clue). Its brief
 (`briefFrom`, `briefNote`, `briefGuide`), which `src/story.js` reads for any mission after the derby. Run
 `node tools/m10/m10-test.mjs` for what a child meets (every toy robot's warning and ways out, the sled run and its
 avalanche, the toy train, the paper plane, the Jack-in-the-Box King's fight) and `node tools/m10/browser-check.mjs`
-for the built file in Chromium with sound. One run of the harness bot says little in this mission: judge a change on
+for the built file in Chromium with sound. The second cast (Skid, Sir Snap, Nesty, Poppet, Tinker) is in
+`src/level10_more.js`; the King plays three acts (`KG.ROUND` in `src/level10_boss.js`). One run of the harness bot says little in this mission: judge a change on
 `node tools/m10/phases.mjs 4` (every start phase of the bot with four seeds, eight minutes). Numbers: `tools/m10/notes.md`.
 
 For Coral Kingdom, run `node tools/mission4/test.mjs` for the swim controls, net and shipwreck.
