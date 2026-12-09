@@ -1,14 +1,14 @@
 # Mission 10: WINTER TOY WORKS, notes
 
-STATUS: [2026-12-08] On `main` and LIVE: the mission as it was built on 2026-12-05 in two steps (PR 5, merge commit
-`7a79f3e`; the variety step with the Bobble, PR 6, merge commit `4976bc1`). BUILT AND NOT LIVE: a third step on
-branch `m10-more` (PR 7), after the owner's "we need more enemies for mission 10 also the boss dinamics need to be
-better" and their pick "Build all of it as painted" (the proposal: `proposals/level10-more/`). It adds five toy
-robots and gives the King three acts. It waits for the owner's word: a merge into `main` goes live. This file
-describes the branch. What the step is, what was decided along the way and what was measured: "More robots and the
-King in three acts", below. The sections dated 2026-12-05 are the record of the first two steps and of the live
-build. Waits on, as before: a play test by the children (nobody has played any of it with hands) and somebody
-listening to the five tunes.
+STATUS: [2026-12-09] On `main` and LIVE, in three steps: the mission as it was built on 2026-12-05 (PR 5, merge
+commit `7a79f3e`), the variety step with the Bobble (PR 6, merge commit `4976bc1`), and a third step merged on
+2026-12-09 (PR 7, branch `m10-more`; the owner chose "Merge pull request 7 into main now" on a card). The third step
+came after the owner's "we need more enemies for mission 10 also the boss dinamics need to be better" and their pick
+"Build all of it as painted" (the proposal: `proposals/level10-more/`): it adds five toy robots and gives the King
+three acts. What the step is, what was decided along the way and what was measured: "More robots and the King in
+three acts", below. The sections dated 2026-12-05 are the record of the first two steps. Waits on, as before: a
+play test by the children (nobody has played any of it with hands, and nobody but its builder has read the third
+step's code) and somebody listening to the five tunes.
 
 Design: `docs/superpowers/specs/2026-12-05-mission10-winter-toy-works-design.md`. Build plan:
 `docs/superpowers/plans/2026-12-05-mission10-winter-toy-works.md`.
@@ -332,12 +332,13 @@ What the step adds (rules: "The rules a child meets"; places: "The mission in on
 
 ### What was measured
 
-`phases.mjs`, 168 runs each (every start phase of the bot with seeds 1 to 4). `main` was played again the same hour
-(`e90cc39`): it reads what it read on 2026-12-05 to the digit.
+`phases.mjs`, 168 runs each (every start phase of the bot with seeds 1 to 4). In this section `main` is `main` before
+the step (`e90cc39`, the live game until 2026-12-09). It was played again the same hour: it reads what it read on
+2026-12-05 to the digit.
 
 | 168 runs | Time, median (range) | Hits, median (range) | Hits by area, mean | Lives lost: none / one / two / three (mean) | With a continue |
 |---|---|---|---|---|---|
-| `main` (`e90cc39`, live) | 140.4 s (120.7 to 173.8) | 11 (8 to 18) | 1.3, 3.4, 4.1, 2.8 = 11.6 | 10 / 81 / 75 / 2 (1.41) | 2 |
+| `main` before the step (`e90cc39`) | 140.4 s (120.7 to 173.8) | 11 (8 to 18) | 1.3, 3.4, 4.1, 2.8 = 11.6 | 10 / 81 / 75 / 2 (1.41) | 2 |
 | `m10-more` (`66f8f87`) | 133.4 s (127.4 to 167) | 10 (7 to 19) | 1.5, 3.5, 2.4, 3.1 = 10.5 | 13 / 111 / 40 / 4 (1.21) | 4 |
 
 All 336 runs won, none with an error or a warning. 141 of the 168 runs on `main` and 102 on the branch take 10 to 14
@@ -445,7 +446,7 @@ The King:
   3, `WARN` 50, `LOOK` 110) and its three places in `src/level10.js`.
 
 - Nobody has heard the tunes; nobody has played it with hands. Both wait for the children.
-- The bot's time (133 s with the third step; 140 s live; 134 s before the variety step) is under Mission 2's 150 s.
+- The bot's time (133 s with the third step; 140 s before it; 134 s before the variety step) is under Mission 2's 150 s.
   If the children run through it too fast, the cheapest dials are the King's health (`KG.HP`, 320), his round in
   each act (`KG.ROUND`) and the two locks' waves in `src/level10.js` (the train's lock has one row of drummers where
   it had two).
