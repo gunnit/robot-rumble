@@ -1,8 +1,10 @@
 # Mission 10, second proposal: frames (more toy robots, the King in three acts)
 
-STATUS: [2026-12-08] proposal shown to the owner, who asked for "more enemies for mission 10" and better "boss
-dynamics". NOTHING IS BUILT: no file under `src/` changed, `index.html` is untouched. Waiting for the picks in
-`proposal.md` and "build it".
+STATUS: [2026-12-08] BUILT on branch `m10-more` (PR 7), NOT LIVE: the owner had asked for "more enemies for mission
+10" and better "boss dynamics", saw the two sheets and picked "Build all of it as painted". The build, what was
+decided along the way, what was measured and where it differs from this proposal: `tools/m10/notes.md`, "More robots
+and the King in three acts". It waits for the owner's word to merge. Everything below is the proposal as it was
+shown (when nothing was built); the kit here only paints mock frames and is not part of the game.
 
 `kit.js` holds the five new robots' sprites (SKID, NESTY, SIR SNAP, POPPET, TINKER), a mock enemy type that only
 paints, and seven scenes; `cast.js`, `village.js`, `sled.js`, `playroom.js`, `king1.js`, `king2.js`, `king3.js`
