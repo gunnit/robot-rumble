@@ -104,6 +104,7 @@
   "level10_scenery.js",
   "screens.js",
   "story.js",
+  "campaign.js",
   "online-picture.js",
   "online-room.js",
   "main.js"

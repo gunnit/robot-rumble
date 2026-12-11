@@ -8,6 +8,7 @@
   const step = (n, key) => { for (let i = 0; i < n; i++) { if (key && i === 0) pressed[key] = true; update(); for (const k in pressed) delete pressed[k]; } };
   const last = LEVELS.length - 1;
   if (typeof STORY !== 'undefined') STORY.enabled = false; // this checks the engine flow; tools/audit/story-test.mjs checks the story
+  if (typeof CAMPAIGN !== 'undefined') CAMPAIGN.enabled = false; // the old title screen; tools/campaign/campaign-test.mjs checks the campaign
   ok(LEVELS.map(l=>l.title).join('|') === 'ROBOT JUNGLE|VIGO HILLS|VOLCANO ISLAND|CORAL KINGDOM|ALIEN MOTHERSHIP|CLOCKFANG CAVERN|THE LAST LIGHTHOUSE|DINOSAUR VALLEY|GREAT EGGCUP DERBY|WINTER TOY WORKS', 'missions loaded: ' + LEVELS.map(l => l.title).join(', '));
   // title -> missions -> select -> play
   G.state = 'title'; step(1, 'Enter'); ok(G.state === 'missions', 'title -> missions (' + G.state + ')');
