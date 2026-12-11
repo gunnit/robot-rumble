@@ -9,7 +9,7 @@
   const last = LEVELS.length - 1;
   if (typeof STORY !== 'undefined') STORY.enabled = false; // this checks the engine flow; tools/audit/story-test.mjs checks the story
   if (typeof CAMPAIGN !== 'undefined') CAMPAIGN.enabled = false; // the old title screen; tools/campaign/campaign-test.mjs checks the campaign
-  ok(LEVELS.map(l=>l.title).join('|') === 'ROBOT JUNGLE|VIGO HILLS|VOLCANO ISLAND|CORAL KINGDOM|ALIEN MOTHERSHIP|CLOCKFANG CAVERN|THE LAST LIGHTHOUSE|DINOSAUR VALLEY|GREAT EGGCUP DERBY|WINTER TOY WORKS', 'missions loaded: ' + LEVELS.map(l => l.title).join(', '));
+  ok(LEVELS.map(l=>l.title).join('|') === 'ROBOT JUNGLE|VIGO HILLS|VOLCANO ISLAND|CORAL KINGDOM|ALIEN MOTHERSHIP|CLOCKFANG CAVERN|THE LAST LIGHTHOUSE|DINOSAUR VALLEY|GREAT EGGCUP DERBY|WINTER TOY WORKS|PREHISTORIC SEAS', 'missions loaded: ' + LEVELS.map(l => l.title).join(', '));
   // title -> missions -> select -> play
   G.state = 'title'; step(1, 'Enter'); ok(G.state === 'missions', 'title -> missions (' + G.state + ')');
   step(1, 'ArrowRight'); ok(G.level === 1, 'right selects mission 2 (' + G.level + ')');
@@ -106,6 +106,15 @@
   ok(LV === LEVELS[9] && G.cam.x === 2000 && G.section === 1 && !G.p.ride && !L10.run.state.started && !L10.run.state.done, 'continue at the sled run: on the hilltop, the run not begun (cam ' + G.cam.x + ')');
   G.checkpoint = 5300; G.state = 'over'; G.overT = 500; step(1, 'Enter');
   ok(G.cam.x === 5300 && G.section === 2 && !G.p.ride && L10.run.state.done && Math.abs(G.p.y - 232) < 1, 'continue in the Toy Works: the sled run is over, the hero stands on the floor (y ' + G.p.y + ')');
+  // Winter Toy Works -> Prehistoric Seas, and its checkpoints: the jetty (she is put on Paddles), the cave, the lagoon
+  toWin(); step(130); step(1, 'Enter');
+  ok(G.state === 'play' && G.level === 10 && LV === LEVELS[10] && G.hero === 1 && G.score === carriedScore && G.lives === 3 && !G.p.ride, 'the Toy Works leads to Prehistoric Seas with the same hero and score, on foot');
+  G.checkpoint = L11.SEA0; G.state = 'over'; G.overT = 500; step(1, 'Enter'); step(40);
+  ok(G.cam.x >= L11.SEA0 && G.section === 1 && G.p.ride?.type === 'paddles11', 'continue at the sea: the hero is on Paddles (' + (G.p.ride && G.p.ride.type) + ')');
+  G.checkpoint = L11.CAVE0; G.state = 'over'; G.overT = 500; step(1, 'Enter'); step(40);
+  ok(G.section === 2 && !G.p.ride && G.p.onGround && L11.sea.state.landed, 'continue in the cave: on foot on the rock, Paddles gone home');
+  G.checkpoint = L11.LAGOON; G.state = 'over'; G.overT = 500; step(1, 'Enter'); step(40);
+  ok(G.section === 3 && !G.p.ride && G.p.onGround, 'continue at the lagoon: on foot');
   // last mission -> all clear -> title
   toWin(); step(130); step(1, 'Enter'); ok(G.state === 'allclear', 'last win -> ALL MISSIONS COMPLETE (' + G.state + ')');
   step(10, 'Enter'); ok(G.state === 'allclear', 'all clear waits before Enter works');

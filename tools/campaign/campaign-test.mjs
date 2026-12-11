@@ -60,7 +60,9 @@ ok(save().level===9&&save().cp===0,'saved at Mission 10');
 e.step(60);e.shot(out+'8-chapter2-1.png');key('enter');e.step(100);e.shot(out+'9-chapter2-2.png');key('enter');e.step(30);e.shot(out+'10-chapter2-3.png');ok(C.tale(),'Chapter 2 waits on its last line');
 key('enter');ok(!C.tale()&&S.briefing(),'Enter: the briefing');key('enter');
 // the last mission's win: TO BE CONTINUED, then CONTINUE waits for a new mission
-G.level=N-1;toWinScreen();ok(save().level===N,'the last win saves past the end');
+toWinScreen();ok(save().level===10&&save().cp===0,'the Toy Works win saves Mission 11 as next');
+key('enter');ok(G.state==='play'&&G.level===10&&S.briefing()&&S.briefing().i===10&&!C.tale(),'then the Mission 11 briefing (no chapter card)');key('enter');
+ok(N===11&&G.level===N-1,'Mission 11 is the last mission');toWinScreen();ok(save().level===N,'the last win saves past the end');
 key('enter');ok(G.state==='allclear','ALL MISSIONS COMPLETE');e.step(130);e.shot(out+'11-to-be-continued.png');
 key('enter');e.step(2);ok(G.state==='title'&&C.menu().pick===0,'title: nothing to continue yet');e.shot(out+'12-title-all-done.png');
 g('LEVELS').push(g('LEVELS[0]'));C.reload();e.step(1);ok(C.menu().pick===1,'a new mission added: CONTINUE comes back for it');g('LEVELS').pop();C.reload();

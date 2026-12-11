@@ -68405,6 +68405,1834 @@ L10.card = function (x, y, w, h) {
 }
 </script>
 <script>
+// ---- src/level11_kit.js ----
+'use strict';
+// =====================================================================================================================
+// Mission 11 (PREHISTORIC SEAS) kit: the palette, the paint helpers and every sprite of the cast. Loaded first of the
+// Mission 11 files. It paints with Mission 8's pixel kit (M8.px: integer pixel buffers, lit, outlined, baked once).
+// Nothing here is baked at load: every sprite is made when it is first asked for (M11.spr.x(...)).
+//
+// Exports (global M11; everything else is private to the block):
+//   M11.PAL                       colour ramps (dark -> light, ints)
+//   M11.ramp, M11.lit, M11.sprite, M11.layer      as Mission 10's kit (M10.*)
+//   M11.spr                       the cast. Every sea robot is painted facing LEFT, its origin at its middle (fish)
+//                                 or between its feet (crab, clam); the friends face RIGHT
+//   M11.put(s, x, y, f)           draw a cast sprite facing f (-1 = left, as painted; 1 = right)
+// No Math.random anywhere: noise tables, hsh and G.t only, so the seeded runs of other missions never move.
+// =====================================================================================================================
+var M11 = {};
+{
+const Math = globalThis.Math;
+const { NONE, buf, put, rect, shape, oval, poly, line, capsule, tube, bez, outline, form, mk, blitF } = M8.px;
+const I = M8.I, P = M8.P, nz = M8.nz, OUTI = M8.OUTI;
+const B4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+const bay = (x, y) => (B4[((y & 3) << 2) | (x & 3)] + 0.5) / 16;
+function ramp(cols, v, x, y, wd = 1) {
+  const f = clamp(v, 0, 1) * (cols.length - 1), i = Math.floor(f), k = (f - i - (0.5 - wd / 2)) / wd;
+  return cols[Math.min(cols.length - 1, i + (k > bay(x | 0, y | 0) ? 1 : 0))];
+}
+const MK = 0x010203;
+function lit(b, cols, depth, paint, o) { paint(MK); form(b, MK, cols, Object.assign({ depth }, o || {})); }
+function sprite(w, h, ox, oy, paint, o = {}) { const b = buf(w, h, ox, oy); paint(b); if (!o.noOut) outline(b); return mk(b, !!o.flash); }
+const layer = (w, h, paint) => { const b = buf(w, h, 0, 0); paint(b); const c = M8.px.bake(b); return { img: c, white: null, w, h, ox: 0, oy: 0 }; };
+const FL = { flash: true };
+
+const PAL = M11.PAL = {
+  GUN: P('#161c28', '#262e40', '#3c465c', '#5c687e', '#8a96ac', '#c4ceda'),
+  RED: P('#4c101c', '#801a26', '#b82a34', '#e24a40', '#f8846a'),
+  SEA: P('#06223c', '#0a3354', '#0f4a6e', '#16668a', '#2286a2', '#3aa8b8', '#6ccac8'),
+  PLES: P('#0e3a3c', '#1a5a54', '#2a7c68', '#46a07c', '#78c494', '#b8e8b8'),
+  CREAM: P('#8a6a50', '#c09a70', '#e4c898', '#f8e4bc', '#fff6de'),
+  ORANGE: P('#5a1e08', '#8c3410', '#c0541c', '#e8782c', '#ffa04c', '#ffd08a'),
+  BRONZE: P('#3a2410', '#5c3a18', '#86561e', '#b07a2c', '#d8a444', '#f4d07a'),
+  TEAL: P('#0a2e3a', '#124c58', '#1c747c', '#30a09c', '#66ccba', '#b8f0dc'),
+  SHELL: P('#5a2a2a', '#8a4436', '#b86a4a', '#dc9666', '#f4c48e', '#fff0d0'),
+  CLAM: P('#2a1a3a', '#44305a', '#64507c', '#8a78a0', '#b8a8c8', '#e4dcee'),
+  SAND: P('#6a3a1c', '#94562a', '#bc7a3a', '#d8a050', '#ecc072', '#f8dca0'),
+  TURTLE: P('#1a3a24', '#28583a', '#3c7c4c', '#5aa064', '#86c482'),
+  ICHTHY: P('#1a2a4a', '#2a4470', '#3e6494', '#5c88b8', '#8ab4d8', '#c4e0f0')
+};
+const YEL = I('#ffe063'), REDL = I('#ff5a3a');
+// a robot's lamp eye: red while it looks about, yellow when it is about to attack
+function lamp(b, x, y, warn) { rect(b, x, y, 3, 3, warn ? YEL : REDL); put(b, x, y, 0xffffff); put(b, x + 2, y + 2, warn ? I('#a86a00') : I('#7a1010')); }
+const S = M11.spr = {};
+const cache = {};
+const keyed = (name, f) => (...a) => { const k = name + ':' + a.join(','); return cache[k] || (cache[k] = f(...a)); };
+const { GUN, RED, PLES, CREAM, ORANGE, BRONZE, TEAL, SHELL, CLAM } = PAL;
+
+// ------------------------------------------------------------------------------------------------------ the sea robots
+// CLAWBOT: a robot crab. warn: both claws up and yellow eyes; snap: the claws thrown forward; step 0/1: its legs
+S.clawbot = keyed('claw', (warn, snap, step) => sprite(64, 44, 32, 32, b => {
+  for (const s of [-1, 1]) for (let k = 0; k < 3; k++) {
+    const x0 = s * (6 + k * 4), lift = (k + step) % 2 ? 1 : 0;
+    line(b, x0, -6, x0 + s * 6, -2 - lift, GUN[2]); line(b, x0 + s * 6, -2 - lift, x0 + s * 8, 0, GUN[2]);
+  }
+  lit(b, ORANGE, 4, m => { oval(b, 0, -9, 14, 7, m); });
+  for (let i = 0; i < 4; i++) rect(b, -9 + i * 5, -13, 3, 2, ORANGE[5]);
+  rect(b, -12, -7, 24, 2, GUN[3]); for (let x = -10; x < 12; x += 4) put(b, x, -6, OUTI);
+  for (const s of [-1, 1]) {
+    const lead = s < 0, ax = s * 12, ay = -10;
+    const hx = snap && lead ? -26 : s * 18, hy = warn ? -24 : snap && lead ? -10 : -8;
+    capsule(b, ax, ay, hx, hy, 2, 2, GUN[3]);
+    const open = warn ? 12 : 7;
+    lit(b, ORANGE, 3, m => { oval(b, hx + s * 2, hy - 3, 5, 4, m); poly(b, [[hx + s * 3, hy - 6], [hx + s * 10, hy - open], [hx + s * 6, hy - 3]], m); poly(b, [[hx + s * 3, hy], [hx + s * 9, hy + (warn ? -1 : 1)], [hx + s * 5, hy - 2]], m); });
+  }
+  for (const x of [-5, 3]) { rect(b, x, -21, 1, 6, GUN[3]); lamp(b, x - 1, -24, warn); }
+}, FL));
+// ROLLY: a robot ammonite. Its origin is its middle; the level turns it as it rolls
+S.rolly = keyed('rolly', warn => sprite(40, 40, 20, 20, b => {
+  lit(b, SHELL, 4, m => oval(b, 0, 0, 13, 13, m));
+  for (let a = 0; a < 15; a += 0.05) { const r = 13 - a * 0.8; if (r < 1) break; put(b, Math.cos(a) * r, Math.sin(a) * r, SHELL[1]); }
+  for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; line(b, Math.cos(a) * 8, Math.sin(a) * 8, Math.cos(a) * 12, Math.sin(a) * 12, k % 3 ? SHELL[2] : RED[2]); }
+  oval(b, -11, 5, 4, 4, GUN[2]); lamp(b, -13, 4, warn);
+  for (let i = 0; i < 3; i++) line(b, -12, 8, -16 - i, 10 + i * 2, GUN[3]);
+}, FL));
+// SKIPPER: a robot ichthyosaur (the dolphin-shaped reptile). Origin: its middle
+S.skipper = keyed('skip', warn => sprite(84, 44, 42, 22, b => {
+  lit(b, TEAL, 4, m => {
+    tube(b, bez([[-18, 0], [0, 2], [18, 0], [26, -1]], 10), 7, 2, m);
+    capsule(b, -18, 0, -34, 1, 4, 1, m);
+    poly(b, [[24, -1], [34, -12], [31, -1], [35, 9], [26, 2]], m);
+    poly(b, [[-2, -6], [6, -15], [9, -6]], m);
+    poly(b, [[-8, 5], [-15, 12], [-4, 7]], m);
+  });
+  rect(b, -12, 2, 26, 2, TEAL[5]); for (let i = 0; i < 4; i++) rect(b, -6 + i * 6, -5, 4, 2, I('#ffe066'));
+  oval(b, -16, -2, 3, 3, 0xffffff); rect(b, -17, -3, 2, 2, warn ? I('#c08a00') : OUTI);
+}, FL));
+// SNAPJAW: a robot mosasaur. open: jaws wide (the leap). Origin: its middle
+S.snapjaw = keyed('snap', open => sprite(134, 64, 68, 32, b => {
+  lit(b, GUN, 4, m => {
+    tube(b, bez([[-34, 0], [0, 5], [30, 1], [48, -2]], 14), 10, 3, m);
+    poly(b, [[46, -2], [62, -18], [58, -2], [64, 10], [50, 2]], m);
+    poly(b, [[-10, 8], [-22, 20], [-12, 20], [-2, 10]], m); poly(b, [[18, 8], [10, 18], [20, 18], [26, 8]], m);
+    if (open) { poly(b, [[-30, -8], [-60, -14], [-62, -9], [-34, 0]], m); poly(b, [[-32, 4], [-62, 12], [-60, 16], [-30, 9]], m); }
+    else poly(b, [[-30, -7], [-62, -4], [-62, 4], [-30, 8]], m);
+  });
+  if (open) {
+    poly(b, [[-34, -1], [-58, -8], [-58, 10], [-34, 4]], RED[0]); poly(b, [[-36, 0], [-52, -4], [-52, 6], [-36, 3]], RED[1]);
+    for (let i = 0; i < 6; i++) { poly(b, [[-36 - i * 4, -5 - i * 0.8], [-34 - i * 4, -5 - i * 0.8], [-35 - i * 4, -2 - i * 0.8]], 0xffffff); poly(b, [[-36 - i * 4, 7 + i * 1.2], [-34 - i * 4, 7 + i * 1.2], [-35 - i * 4, 4 + i * 1.2]], 0xffffff); }
+  } else { line(b, -60, 0, -32, 1, OUTI); for (let i = 0; i < 6; i++) put(b, -56 + i * 4, 2, 0xffffff); }
+  for (let i = 0; i < 6; i++) { const p = bez([[-26, -8], [0, -5], [30, -7], [44, -5]], 5)[i]; rect(b, p[0] - 3, p[1] - 1, 6, 3, RED[2 + (i % 2)]); put(b, p[0] - 3, p[1] - 1, RED[4]); }
+  rect(b, -24, 2, 40, 2, GUN[4]); for (let x = -22; x < 16; x += 6) put(b, x, 3, OUTI);
+  lamp(b, -36, -8, open);
+}, FL));
+// IRONJAW: a robot Dunkleosteus, the armour-headed fish. open: jaw dropped. Origin: its middle
+S.ironjaw = keyed('iron', open => sprite(100, 54, 48, 27, b => {
+  lit(b, GUN, 4, m => { tube(b, bez([[0, 0], [18, 2], [36, 0]], 8), 10, 3, m); poly(b, [[34, 0], [48, -14], [44, 0], [48, 12]], m); poly(b, [[10, 6], [4, 16], [16, 8]], m); });
+  lit(b, BRONZE, 4, m => { poly(b, [[4, -11], [-20, -12], [-34, -4], [-30, 2], [4, 4]], m); poly(b, open ? [[-30, 6], [-8, 14], [4, 10], [4, 5]] : [[-30, 3], [-8, 8], [4, 7], [4, 4]], m); });
+  if (open) { poly(b, [[-30, 2], [-30, 6], [4, 7], [4, 4]], RED[0]); poly(b, [[-30, 2], [-26, 2], [-28, 6]], 0xffffff); poly(b, [[-30, 6], [-26, 6], [-28, 3]], 0xffffff); }
+  for (let i = 0; i < 4; i++) put(b, -16 + i * 5, -8, BRONZE[1]);
+  lamp(b, -18, -7, open);
+}, FL));
+// a fin and a lamp above the water line (y 0): a Snapjaw or an Ironjaw swimming
+S.fin = keyed('fin', (big, warn) => sprite(40, 30, 20, 26, b => {
+  const s = big ? 1.4 : 1;
+  lit(b, GUN, 3, m => poly(b, [[-8 * s, 0], [2 * s, -14 * s], [6 * s, -13 * s], [9 * s, 0]], m));
+  rect(b, -2 * s, -6 * s, 4, 2, RED[3]);
+  lamp(b, -16, -4, warn);
+}, FL));
+// CLAMP: a robot giant clam. k: 0 shut, 1 opening (the warning), 2 open (its pearl glows: shoot it)
+S.clam = keyed('clam', k => sprite(64, 50, 32, 44, b => {
+  lit(b, CLAM, 4, m => shape(b, -24, -10, 24, 0, (x, y) => (x / 24) ** 2 + ((y + 1) / 9) ** 2 <= 1 && y > -9, m));
+  const top = k === 0 ? -12 : k === 1 ? -20 : -34;
+  lit(b, CLAM, 4, m => shape(b, -24, top - 4, 24, -6, (x, y) => (x / 24) ** 2 + ((y + 9) / (-top - 6)) ** 2 <= 1 && y < -8 + 4 * Math.sin(x / 3), m));
+  for (let j = -3; j <= 3; j++) line(b, j * 3, -3, j * 7, -1, CLAM[1]);
+  if (k > 0) {
+    for (let j = -3; j <= 3; j++) line(b, j * 3, -11, j * 7, top + 2 + Math.abs(j) * 2, CLAM[1]);
+    shape(b, -20, -12, 20, -6, (x, y) => (x / 20) ** 2 + ((y + 9) / 3) ** 2 <= 1, TEAL[1]);
+    oval(b, 0, -10, k === 2 ? 4 : 3, k === 2 ? 4 : 3, k === 2 ? I('#f4f0ff') : I('#b8b0d0')); put(b, -1, -12, 0xffffff);
+  }
+  for (const x of [-12, 10]) lamp(b, x, k === 0 ? -10 : -16, k === 1);
+}, FL));
+// OGGLE MINE: a spiked buoy. on: its lamp lit (it blinks faster before it pops)
+S.mine = keyed('mine', on => sprite(32, 32, 16, 16, b => {
+  for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; capsule(b, 0, 0, Math.cos(a) * 11, Math.sin(a) * 11, 1, 1, GUN[4]); }
+  lit(b, GUN, 3, m => oval(b, 0, 0, 7, 7, m)); rect(b, -2, -2, 4, 4, on ? I('#ff3b30') : I('#6a1a1a')); if (on) put(b, -2, -2, 0xffffff); rect(b, -7, 1, 14, 1, I('#ffe066'));
+}, FL));
+
+// ------------------------------------------------------------------------------------------------------- the friends
+// PADDLES: the long-neck (a plesiosaur), facing right; origin on her back where the hero stands. k: stroke 0/1
+S.paddles = keyed('ples', k => sprite(150, 110, 60, 80, b => {
+  const f = k ? 3 : 0;
+  lit(b, PLES, 4, m => {
+    capsule(b, -26, 8, -52, 14 - f, 6, 2, m);
+    poly(b, [[-14, 12], [-34, 26 - f], [-26, 28 - f], [-6, 16]], m); poly(b, [[14, 12], [30 + f, 28], [38 + f, 26], [22, 12]], m);
+    oval(b, 0, 8, 30, 10, m);
+    tube(b, bez([[20, 4], [38, -6], [44, -30], [50, -52]], 10), 7, 4, m);
+    oval(b, 55, -56, 9, 6, m); capsule(b, 58, -55, 70, -52, 4, 3, m);
+  });
+  shape(b, -26, 10, 30, 18, (x, y) => (x / 28) ** 2 + ((y - 14) / 4) ** 2 <= 1, (x, y) => ramp(CREAM, 0.6 + (y - 12) * -0.06, x, y));
+  for (let i = 0; i < 14; i++) rect(b, -24 + nz(i, 3) * 46, nz(i, 4) * 8, 2, 2, PLES[1]);
+  for (let i = 0; i < 6; i++) { const p = bez([[22, 2], [38, -8], [44, -30], [50, -50]], 6)[i]; rect(b, p[0] - 1, p[1] - 3, 2, 2, PLES[1]); }
+  rect(b, 55, -60, 4, 4, 0xffffff); rect(b, 56, -59, 2, 3, OUTI); put(b, 56, -59, 0xffffff);
+  line(b, 62, -51, 69, -51, PLES[1]); put(b, 69, -52, PLES[0]);
+  rect(b, -9, -2, 18, 3, I('#e24a40')); rect(b, -9, -2, 18, 1, I('#f8846a')); rect(b, -2, -2, 4, 12, I('#fff6de')); rect(b, -2, -2, 4, 1, 0xffffff);
+}));
+// the babies in the Oggle cages: 0 a sea turtle, 1 a little long-neck, 2 a baby ichthyosaur. Face right, feet at 0
+S.baby = keyed('baby', (k, step) => sprite(34, 26, 16, 20, b => {
+  if (k === 0) {
+    lit(b, PAL.TURTLE, 3, m => oval(b, 0, -5, 8, 5, m));
+    for (const [x, y] of [[-3, -7], [2, -7], [0, -4]]) rect(b, x, y, 2, 1, PAL.TURTLE[0]);
+    oval(b, 10, -5, 3, 2, I('#a8d8a0')); put(b, 11, -6, OUTI);
+    poly(b, [[3, -1], [8, 1 - step], [4, 0]], I('#a8d8a0')); poly(b, [[-4, -1], [-9, 1 - step], [-5, 0]], I('#a8d8a0'));
+  } else if (k === 1) {
+    lit(b, PLES, 3, m => { oval(b, -2, -4, 8, 4, m); capsule(b, 4, -5, 9, -15, 2, 2, m); oval(b, 11, -16, 3, 2, m); capsule(b, -8, -3, -13, -1, 2, 1, m); });
+    poly(b, [[-4, -1], [-8, 2 - step], [-2, 0]], PLES[2]); poly(b, [[2, -1], [6, 2 - step], [4, 0]], PLES[2]);
+    put(b, 11, -17, OUTI);
+  } else {
+    lit(b, PAL.ICHTHY, 3, m => { oval(b, 0, -5, 8, 4, m); capsule(b, 7, -5, 13, -5, 2, 1, m); poly(b, [[-7, -5], [-12, -10], [-11, -5], [-12, 0]], m); poly(b, [[-1, -8], [2, -12], [3, -8]], m); });
+    rect(b, 5, -7, 2, 2, 0xffffff); put(b, 6, -7, OUTI);
+  }
+}));
+// the Oggle cage the babies sit in (open: the door swung up)
+S.cage = keyed('cage', open => sprite(36, 32, 18, 28, b => {
+  for (let i = 0; i < 7; i++) if (!(open && i > 0 && i < 6)) rect(b, -15 + i * 5, -24, 1, 24, GUN[3]);
+  rect(b, -16, -26, 33, 3, GUN[2]); rect(b, -16, -26, 33, 1, GUN[4]); rect(b, -16, 0, 33, 2, GUN[1]);
+  rect(b, -2, -28, 5, 3, I('#ff3b30')); put(b, -2, -28, 0xffffff);
+}, { noOut: true }));
+
+// --------------------------------------------------------------------------------------------------------- the boss
+// ROBO-MEGALODON, facing LEFT, origin its middle (nose 99 px ahead of it, tail fin 90 px behind). gills: their glow 0..1 (they shine when it is stuck on the rocks)
+const SC = 1.6;
+S.megalodon = keyed('meg', (open, gills) => sprite(204, 118, 100, 66, b => {
+  const s = SC;
+  lit(b, GUN, 8, m => {
+    tube(b, bez([[-40 * s, 2 * s], [-8 * s, 6 * s], [22 * s, 2 * s], [40 * s, -1 * s]], 18), 16 * s, 4 * s, m);
+    poly(b, [[38 * s, -1 * s], [54 * s, -22 * s], [50 * s, -1 * s], [56 * s, 14 * s], [42 * s, 3 * s]], m);
+    poly(b, [[-10 * s, -12 * s], [0, -30 * s], [8 * s, -10 * s]], m);
+    poly(b, [[-16 * s, 12 * s], [-30 * s, 28 * s], [-8 * s, 16 * s]], m);
+    if (open) { poly(b, [[-36 * s, -10 * s], [-62 * s, -12 * s], [-60 * s, -4 * s], [-40 * s, 2 * s]], m); poly(b, [[-38 * s, 8 * s], [-60 * s, 14 * s], [-58 * s, 20 * s], [-36 * s, 14 * s]], m); }
+    else poly(b, [[-36 * s, -10 * s], [-62 * s, -6 * s], [-60 * s, 10 * s], [-36 * s, 14 * s]], m);
+  });
+  if (open) {
+    poly(b, [[-40 * s, 0], [-58 * s, -5 * s], [-56 * s, 14 * s], [-38 * s, 10 * s]], RED[0]);
+    poly(b, [[-42 * s, 2 * s], [-52 * s, 0], [-50 * s, 10 * s], [-40 * s, 9 * s]], RED[1]);
+    for (let i = 0; i < 6; i++) { const x = -44 * s - i * 2.6 * s; poly(b, [[x - 3, -4 * s - i], [x + 3, -4 * s - i], [x, 2 - i]], 0xffffff); poly(b, [[x - 3, 12 * s + i * 1.2], [x + 3, 12 * s + i * 1.2], [x, 7 * s + i * 1.2]], 0xffffff); }
+  } else { line(b, -60 * s, 2 * s, -38 * s, 3 * s, OUTI); for (let i = 0; i < 8; i++) put(b, -57 * s + i * 2.4 * s, 4 * s, 0xffffff); }
+  shape(b, -36 * s, 8 * s, 30 * s, 20 * s, (x, y) => (x / (34 * s)) ** 2 + ((y - 14 * s) / (5 * s)) ** 2 <= 1 && y > 10 * s, (x, y) => ramp(GUN.slice(3), 0.6 + (x % 9 === 0 ? 0.3 : 0), x, y));
+  for (let i = 0; i < 9; i++) { const p = bez([[-30 * s, -12 * s], [0, -14 * s], [24 * s, -8 * s], [38 * s, -4 * s]], 8)[i]; rect(b, p[0] - 5, p[1], 10, 4, RED[2 + (i % 2)]); rect(b, p[0] - 5, p[1], 10, 1, RED[4]); }
+  const g = gills ? [I('#ffb060'), I('#fff0a0')] : [I('#8a2a1a'), I('#c0462a')];
+  for (let i = 0; i < 4; i++) { const x = -26 * s + i * 4 * s; for (let y = -6 * s; y < 6 * s; y++) { put(b, x, y, g[0]); put(b, x + 1, y, g[1]); } }
+  for (let i = 0; i < 12; i++) put(b, -20 * s + i * 5 * s, 0, OUTI);
+  rect(b, -34 * s, -8 * s, 8, 8, OUTI); rect(b, -34 * s + 2, -8 * s + 2, 4, 4, open ? YEL : REDL); put(b, -34 * s + 2, -8 * s + 2, 0xffffff);
+  rect(b, 0, -30 * s - 10, 2, 10, GUN[4]); rect(b, -1, -30 * s - 13, 4, 4, I('#ff3b30'));
+}, FL));
+// its fin and back cutting through the water while it circles (origin: the water line under the fin)
+S.megfin = keyed('megfin', warn => sprite(90, 56, 40, 48, b => {
+  lit(b, GUN, 4, m => poly(b, bez([[-24, 0], [-14, -14], [0, -34], [10, -38]], 10).concat(bez([[10, -38], [6, -22], [10, -8], [24, 0]], 10)), m));
+  for (let i = 0; i < 3; i++) rect(b, -10 + i * 7, -12 + i * 2, 5, 2, RED[3]);
+  rect(b, 4, -46, 1, 8, GUN[4]); rect(b, 3, -48, 3, 3, warn ? YEL : I('#ff3b30'));
+}, FL));
+
+M11.put = (s, x, y, f) => blitF(s, x, y, f < 0 ? 1 : -1);
+M11.ramp = ramp; M11.lit = lit; M11.sprite = sprite; M11.layer = layer; M11.bay = bay; M11.lamp = lamp;
+}
+</script>
+<script>
+// ---- src/level11.js ----
+'use strict';
+var L11 = L11 || {};
+// =====================================================================================================================
+// Mission 11: PREHISTORIC SEAS (LEVELS[10]). A stand-alone adventure after Winter Toy Works.
+// A storm woke an old Oggle lab on a lost island. Its robot sea creatures put the island's babies in cages. Ines or
+// Mathias free them on TURTLE BEACH, RIDE THE LONG-NECK (Paddles, a plesiosaur) across the open sea, climb THE SEA
+// CAVE before the tide and stop the ROBO-MEGALODON in MEGALODON LAGOON.
+//
+// This file: the level data, the hook wiring and the level rules:
+//   - hearts: L11.robotDown(e, cx, cy): a robot beaten while the hero is on the last heart leaves one, at most one
+//     every 20 seconds (the rule of Missions 8 and 10)
+//   - the tips (one yellow line over the hero, each said once per try), the TRUE FACT cards, the music by area
+// The sea ride and the cave's tide: level11_rides.js. The robots and the babies: level11_enemies.js. The boss:
+// level11_boss.js. The picture: level11_scenery.js. The tunes: level11_music.js. Sprites: level11_kit.js.
+// Everything in the block is private except what hangs on L11.
+// =====================================================================================================================
+{
+const Math = globalThis.Math;
+// the sea: from SEA0 to SEA1 the ground is the water's surface (SEA_Y); the hero rides Paddles there
+const SEA0 = 1992, SEA1 = 4440, SEA_Y = 226;
+const CAVE0 = 4456, CAVE1 = 6300, LAGOON = 6300, BOSS_AT = 6640, END = 7120;
+const LOCK1 = 760, LOCK2 = 3100, LOCK3 = 5360;
+const SECTIONS = [
+  { x: 0, name: 'AREA 1: TURTLE BEACH' },
+  { x: SEA0, name: 'AREA 2: RIDE THE LONG-NECK' },
+  { x: CAVE0, name: 'AREA 3: THE SEA CAVE' },
+  { x: LAGOON, name: 'FINAL AREA: MEGALODON LAGOON' }
+];
+// the ground. The beach's dunes, the jetty rock (1840..1980) Paddles waits beside, the sea, the cave's ledges that
+// climb away from the tide, the lagoon's rocks with a sand bar between them (the boss's screen: 6640..7120)
+const TERR = [
+  [0, 226], [240, 226], [320, 232], [700, 232], [760, 222], [900, 222], [960, 232], [1400, 232], [1460, 224],
+  [1600, 224], [1660, 232], [1800, 232], [1840, 214], [1980, 214], [SEA0, SEA_Y],
+  [SEA1, SEA_Y], [CAVE0, 214],
+  [4900, 214], [4940, 200], [5300, 200], [5340, 186], [5700, 186], [5740, 172], [6100, 172], [6200, 200], [6260, 214],
+  [6820, 214], [6840, 228], [6940, 228], [6960, 214], [END, 214]
+];
+
+const SEAS = {
+  mission: 'MISSION 11', title: 'PREHISTORIC SEAS', end: END, heroStart: 110, freedLabel: 'ANIMALS FREED',
+  music: 'turtlebeach', bossMusic: 'megalodon', clearMusic: 'victory', startText: 'MISSION 11 START!', startSay: 'Mission eleven, start!',
+  briefFrom: 'LOST ISLAND CALLING', briefNote: 'A SEA ADVENTURE',
+  briefGuide: ['SEA GUIDE', 'PADDLES: DOWN DIVES UNDER', 'A RING SHOWS WHERE IT LANDS'],
+  sections: SECTIONS,
+  terrain: TERR,
+  plats: [],
+  spawns: [
+    // AREA 1: one new robot at a time. A Clawbot alone, then the first Rolly alone, the lock (Clawbots from both
+    // sides, two Rollys), then a Clawbot on the last dune and a Rolly with two Clawbots before the jetty
+    { t: 'clawbot', x: 440 }, { t: 'rolly', x: 640, cd: 30 },
+    { t: 'clawbot', x: 1340 }, { t: 'rolly', x: 1540 }, { t: 'clawbot', x: 1700, cd: 40 }, { t: 'clawbot', x: 1760, cd: 90 },
+    // AREA 2 (the sea): a mine, the first Snapjaw alone, the first Skipper pair alone, a mine; after the lock the
+    // three together, one after the other
+    { t: 'mine11', x: 2280 }, { t: 'snapjaw', x: 2450 }, { t: 'skipper', x: 2780, pair: 0 }, { t: 'skipper', x: 2800, pair: 1 },
+    { t: 'mine11', x: 2980 },
+    { t: 'mine11', x: 3660 }, { t: 'snapjaw', x: 3760 }, { t: 'skipper', x: 4000, pair: 0 }, { t: 'skipper', x: 4020, pair: 1 },
+    { t: 'mine11', x: 4140 }, { t: 'snapjaw', x: 4260 },
+    // AREA 3 (the cave): a Clamp alone, the first Ironjaw alone, then both with Clawbots; the lock; then a Clamp and a
+    // Clawbot (the lock's Ironjaws are the last)
+    { t: 'clamp11', x: 4640 }, { t: 'ironjaw', x: 4800 }, { t: 'clawbot', x: 4980 }, { t: 'clamp11', x: 5080 }, { t: 'ironjaw', x: 5200 },
+    { t: 'clamp11', x: 5900 }, { t: 'clawbot', x: 6080 },
+    // the lagoon's shore before the boss
+    { t: 'clawbot', x: 6420 }, { t: 'clamp11', x: 6560 }
+  ],
+  locks: [
+    { at: LOCK1, waves: [
+      { t: 'clawbot', side: 1, d: 20 }, { t: 'clawbot', side: -1, d: 100 }, { t: 'rolly', side: 1, d: 250 },
+      { t: 'clawbot', side: 1, d: 400 }, { t: 'rolly', side: 1, d: 580 }, { t: 'clawbot', side: -1, d: 600 }
+    ] },
+    { at: LOCK2, waves: [
+      { t: 'snapjaw', side: 1, d: 30 }, { t: 'mine11', side: 1, d: 160 },
+      { t: 'skipper', side: 1, d: 260, pair: 0 }, { t: 'skipper', side: 1, d: 274, pair: 1 },
+      { t: 'snapjaw', side: -1, d: 440 }, { t: 'mine11', side: 1, d: 560 }
+    ] },
+    { at: LOCK3, waves: [
+      { t: 'ironjaw', side: 1, d: 30 }, { t: 'clawbot', side: -1, d: 140 }, { t: 'clawbot', side: 1, d: 300 },
+      { t: 'rolly', side: 1, d: 460 }, { t: 'ironjaw', side: -1, d: 640 }
+    ] },
+    { at: BOSS_AT, boss: true, waves: [{ t: 'megalodon', side: 1, d: 70 }] }
+  ],
+  // eight babies in Oggle cages (on the beach a turtle, on a raft at sea a long-neck or an ichthyosaur)
+  pows: [
+    { x: 300, item: 'H', kind: 'turtle11' }, { x: 1120, item: 'heart', kind: 'turtle11' }, { x: 1720, item: 'S', kind: 'turtle11' },
+    { x: 2620, item: 'heart', kind: 'longneck11' }, { x: 3560, item: 'B', kind: 'ichthy11' }, { x: 4200, item: 'heart', kind: 'ichthy11' },
+    { x: 5160, item: 'H', kind: 'longneck11' }, { x: 5960, item: 'heart', kind: 'turtle11' }
+  ],
+  props: [
+    { k: 'shell11', x: 190, item: 'coin' }, { k: 'shell11', x: 560, item: 'heart' }, { k: 'shell11', x: 1260, item: 'heart' },
+    { k: 'shell11', x: 1900, item: 'heart' }, { k: 'paddles11', x: SEA0 + 34 },
+    { k: 'barrel11', x: 2720, item: 'heart' }, { k: 'barrel11', x: 3880, item: 'heart' },
+    { k: 'shell11', x: 4600, item: 'heart' }, { k: 'shell11', x: 5250, item: 'coin' }, { k: 'shell11', x: 5820, item: 'heart' },
+    { k: 'shell11', x: 6240, item: 'heart' }, { k: 'shell11', x: 6520, item: 'heart' }
+  ],
+  drawBG: cx => L11.drawBG && L11.drawBG(cx),
+  drawBehind: cx => L11.drawBehind && L11.drawBehind(cx),
+  drawGround: cx => L11.drawGround && L11.drawGround(cx),
+  drawPlat() {},
+  drawFront: cx => L11.drawFront && L11.drawFront(cx),
+  drawOverlay: cx => L11.drawOverlay && L11.drawOverlay(cx),
+  drawHUD() { if (L11.sea) L11.sea.hud(); paintFact(); },
+  menuBG: () => L11.menuBG && L11.menuBG(),
+  preview(x, y, w, h) { if (L11.card) L11.card(x, y, w, h); },
+  pauseHint: 'FREE THE BABIES. YELLOW EYES MEAN: WATCH OUT!',
+  beforePlayerUpdate() { if (L11.sea) L11.sea.before(); },
+  update() {
+    if (L11.bakeSome && !G.intro && G.t % 4 === 0) L11.bakeSome(1);
+    if (L11.sea) L11.sea.update();
+    if (L11.tide) L11.tide.update();
+    tips();
+    facts();
+    musicByArea();
+  },
+  load(cp) {
+    ST.heartAt = -PITY; ST.tip = null; ST.fact = null; ST.factQ = [];
+    for (const q of ST.line) delete ST.said[q.id];             // a tip that was still waiting in line is due again
+    ST.line = [];
+    if (!cp) { ST.said = {}; ST.facts = {}; }
+    if (L11.sea) L11.sea.load(cp);
+    if (L11.tide) L11.tide.load(cp);
+    if (L11.sceneWarm) L11.sceneWarm();
+  },
+  intro: null
+};
+LEVELS.push(SEAS);
+L11.level = SEAS;
+Object.assign(L11, { SEA0, SEA1, SEA_Y, CAVE0, CAVE1, LAGOON, BOSS_AT, END, LOCK1, LOCK2, LOCK3, SECTIONS });
+
+const PITY = 1200;                      // frames of play between two hearts for a hero on the last one
+const ST = { heartAt: -PITY, tip: null, line: [], said: {}, fact: null, factQ: [], facts: {} };
+const inM11 = () => LV === SEAS;
+L11.inM11 = inM11;
+L11.atSea = x => inM11() && x >= SEA0 && x < SEA1;
+L11.inCave = x => inM11() && x >= CAVE0 && x < CAVE1;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Hearts: a robot beaten while the hero is on the last heart leaves one, at most one every PITY frames of play
+// (the boss gives his own with a shorter wait: level11_boss.js)
+// ---------------------------------------------------------------------------------------------------------------------
+L11.robotDown = function (e, cx, cy, gap = PITY) {
+  const p = G.p;
+  if (!inM11() || !p || p.dead || p.hearts !== 1 || G.time - ST.heartAt < gap) return;
+  ST.heartAt = G.time;
+  dropItem('heart', cx, Math.min(cy, groundAt(cx) - 12), 0);
+};
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Tips (as Mission 10): one yellow line over the hero's head on a dark plate, each said once per try from the start.
+// A line is left alone for TIP_READ frames before another may take its place; a tip for something that happens once
+// (tip() called from outside) waits in line meanwhile, a tip for something on the screen is asked again later.
+// ---------------------------------------------------------------------------------------------------------------------
+const TIP_READ = 100;
+const tipBusy = () => !!ST.tip && ST.tip.t > 1 && ST.tip.t0 - ST.tip.t < TIP_READ;
+function showTip(s, t) {
+  const p = G.p, cam = G.cam.x;
+  if (ST.tip) { const i = G.texts.indexOf(ST.tip); if (i >= 0) G.texts.splice(i, 1); }   // the old tip goes at once: two never overlap
+  ST.tip = { x: 0, y: 84, s, t, t0: t, c: '#ffe066', sx: clamp((p ? p.x : cam + 200) + 30 - cam, s.length * 3 + 8, W - s.length * 3 - 8) };
+  ST.tip.x = cam + ST.tip.sx;
+  G.texts.push(ST.tip);
+}
+L11.paintTip = function (cx) {
+  const t = ST.tip;
+  if (!t || t.t <= 0 || !G.texts.includes(t)) return;
+  const x = t.x - cx, y = t.y, w = t.s.length * 6 - 1, k = clamp(Math.min(t.t0 - t.t, t.t) / 8, 0, 1);
+  ctx.fillStyle = 'rgba(8,16,34,' + (0.7 * k).toFixed(2) + ')';
+  ctx.fillRect(Math.round(x - w / 2) - 4, Math.round(y) - 3, w + 8, 13);
+  for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) text(t.s, x + dx, y + dy, '#000000', 1, 'center', null);
+  text(t.s, x, y, t.c, 1, 'center', null);
+};
+function tip(id, s, t = 170) {
+  if (ST.said[id]) return false;
+  ST.said[id] = true;
+  if (tipBusy()) ST.line.push({ id, s, t }); else showTip(s, t);
+  return true;
+}
+L11.tip = tip;
+function tips() {
+  if (ST.tip) { if (ST.tip.t > 1 && G.texts.includes(ST.tip)) { ST.tip.x = G.cam.x + ST.tip.sx; ST.tip.y = 84; } else ST.tip = null; }
+  const p = G.p;
+  if (!p || p.dead || G.intro) return;
+  if (tipBusy()) return;
+  if (ST.line.length) { const q = ST.line.shift(); showTip(q.s, q.t); return; }
+  const cam = G.cam.x, due = id => !ST.said[id];
+  const seen = (t, f) => G.enemies.some(e => e.type === t && e.active && !e.dead && e.x > cam + 8 && e.x < cam + W - 8 && (!f || f(e)));
+  if (due('ring') && G.enemies.some(e => e.ring && e.state === 'warn' && e.active && !e.dead)) tip('ring', 'IT LANDS ON THE RING: MOVE AWAY!');
+  else if (due('skip') && seen('skipper', e => e.state === 'warn')) tip('skip', 'SKIPPERS JUMP THE DOTS: PRESS DOWN TO DIVE!');
+  else if (due('claw') && seen('clawbot')) tip('claw', 'CLAWS UP? STEP BACK, THEN SHOOT!');
+  else if (due('rolly') && seen('rolly')) tip('rolly', 'ROLLY ROLLS: JUMP OVER IT!');
+  else if (due('mine') && seen('mine11')) tip('mine', 'SHOOT THE MINES FROM FAR AWAY!');
+  else if (due('clam') && seen('clamp11')) tip('clam', 'SHOOT THE PEARL WHEN THE CLAM OPENS!');
+  else if (due('free') && G.pows.some(o => o.state === 'tied' && o.x > cam + 40 && o.x < cam + W - 40)) tip('free', 'FREE THE BABIES! TOUCH OR SHOOT THE CAGE');
+  else if (due('jetty') && !p.ride && p.x > SEA0 - 200 && p.x < SEA0) tip('jetty', 'PADDLES IS WAITING: HOP ON HER BACK!');
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// TRUE FACT cards: each freed baby, and the first time each sea robot is met, tells one true thing about the animal
+// it is (or copies). The card sits at the top of the screen for FACT_T frames; the game does not stop. Facts were
+// checked against museum and encyclopaedia pages (tools/m11/notes.md lists the sources). Once per try each.
+// ---------------------------------------------------------------------------------------------------------------------
+const FACT_T = 330;
+const FACTS = {
+  turtle: ['SEA TURTLES SWAM IN THE SEA', 'WHEN DINOSAURS LIVED ON LAND!'],
+  hatch: ['BABY SEA TURTLES HATCH ON THE BEACH', 'AND CRAWL STRAIGHT TO THE SEA.'],
+  longneck: ['PLESIOSAURS LIKE PADDLES SWAM', 'WITH FOUR BIG FLIPPERS.'],
+  ichthy: ['ICHTHYOSAURS LOOKED LIKE DOLPHINS,', 'BUT THEY WERE REPTILES!'],
+  ichthy2: ['ICHTHYOSAUR MUMS DID NOT LAY EGGS:', 'THEIR BABIES WERE BORN ALIVE!'],
+  snapjaw: ['MOSASAURS WERE GIANT SEA LIZARDS.', 'THEY WERE NOT DINOSAURS!'],
+  rolly: ['AMMONITES HAD COILED SHELLS. THEY WERE', 'COUSINS OF SQUID AND OCTOPUS.'],
+  ironjaw: ['DUNKLEOSTEUS HAD NO TEETH:', 'IT BIT WITH SHARP BONY PLATES.'],
+  megalodon: ['MEGALODON TEETH WERE UP TO 18 CM:', 'LONGER THAN YOUR HAND!'],
+  mixed: ['THESE ANIMALS LIVED MILLIONS OF YEARS', 'APART. ONLY A GAME PUTS THEM TOGETHER!']
+};
+L11.FACTS = FACTS;
+function fact(id, t = FACT_T) {
+  if (!FACTS[id] || ST.facts[id]) return false;
+  ST.facts[id] = true;
+  ST.factQ.push({ id, T: t });
+  return true;
+}
+L11.fact = fact;
+function facts() {
+  if (ST.fact) { if (G.state === 'play' && ++ST.fact.t >= ST.fact.T) ST.fact = null; return; }
+  if (ST.factQ.length && G.state === 'play' && !(G.banner && G.banner.t > 0) && !(G.big && G.big.t > 0)) { const q = ST.factQ.shift(); ST.fact = { id: q.id, T: q.T, t: 0 }; Snd.tone('triangle', 880, 1320, 0.12, 0.05); Snd.tone('triangle', 1320, 1760, 0.12, 0.05, 0.12); }
+  const cam = G.cam.x;
+  // a robot's fact, the first time one is on the screen
+  for (const [t, id] of [['snapjaw', 'snapjaw'], ['rolly', 'rolly'], ['ironjaw', 'ironjaw']]) if (!ST.facts[id] && G.enemies.some(e => e.type === t && e.active && !e.dead && e.x > cam + 20 && e.x < cam + W - 20 && e.state !== 'swim')) fact(id);
+}
+// the card, at the top of the screen under the panels (the boss bar is hidden while the boss shows its fact), sliding in
+function paintFact() {
+  const f = ST.fact;
+  if (!f || G.state !== 'play' && G.state !== 'pause') return;
+  const L = FACTS[f.id], k = clamp(Math.min(f.t, f.T - f.t) / 12, 0, 1), y = Math.round(-40 + k * 76);
+  const w = Math.max(L[0].length, L[1].length) * 6 + 34, x = Math.round(W / 2 - w / 2);
+  ctx.fillStyle = 'rgba(6,20,40,0.86)'; ctx.fillRect(x, y, w, 36);
+  ctx.fillStyle = '#ffe066'; ctx.fillRect(x, y, w, 1); ctx.fillRect(x, y + 35, w, 1); ctx.fillRect(x, y, 1, 36); ctx.fillRect(x + w - 1, y, 1, 36);
+  ctx.fillStyle = '#3aa8b8'; ctx.fillRect(x + 1, y + 1, w - 2, 9);
+  text('TRUE FACT!', x + 6, y + 2, '#ffffff', 1, 'left');
+  // a little book
+  ctx.fillStyle = '#fff6de'; ctx.fillRect(x + w - 16, y + 2, 5, 6); ctx.fillRect(x + w - 10, y + 2, 5, 6); ctx.fillStyle = '#e24a40'; ctx.fillRect(x + w - 11, y + 2, 1, 7);
+  text(L[0], x + w / 2, y + 13, '#ffffff', 1, 'center');
+  text(L[1], x + w / 2, y + 24, '#ffe066', 1, 'center');
+}
+L11.factOn = () => !!ST.fact;
+
+// One tune per area; the boss's tune and the victory are left alone
+function musicByArea() {
+  if (G.state !== 'play') return;
+  const x = G.cam.x + W / 2, want = x >= CAVE0 && x < LAGOON ? 'seacave' : x >= SEA0 - 120 && x < CAVE0 ? 'longneck' : x >= LAGOON ? 'longneck' : 'turtlebeach';
+  const cur = Music.track, ours = [TRACKS.turtlebeach, TRACKS.longneck, TRACKS.seacave];
+  if (TRACKS[want] && cur !== TRACKS[want] && ours.includes(cur)) Music.play(want);
+}
+}
+</script>
+<script>
+// ---- src/level11_enemies.js ----
+'use strict';
+var L11 = L11 || {};
+// =====================================================================================================================
+// Mission 11 (PREHISTORIC SEAS): the sea robots, the babies in their cages and the shells. Looks: level11_kit.js.
+//
+//   ENEMY_TYPES.clawbot   hp 3, 100 points. A robot crab. Walks up to 40 px from the hero; from 70 px it stops,
+//                         raises both claws for 36 frames (yellow eyes, '!'), then snaps 30 px forward. Only the snap
+//                         hurts: step back or jump over it. It rests 50 frames afterwards.
+//   ENEMY_TYPES.rolly     hp 2, 150. A robot ammonite. Rolls onto the screen, wiggles for 40 frames (yellow eye, '!',
+//                         a beep), then rolls at the hero's side at 2.6 px a frame and on off the screen: jump over it
+//                         (24 px tall) or shoot it first. Only the roll hurts.
+//   ENEMY_TYPES.snapjaw   hp 3, 200. A robot mosasaur (a leaper, below). At sea it lands in the water; at the lagoon
+//                         (called by the boss) it lands on the rock, lies there and flops back.
+//   ENEMY_TYPES.ironjaw   hp 3, 200. A robot Dunkleosteus, the cave's leaper. It swims in the tide in front of the
+//                         ledges, lands on the rock in its ring, lies there 56 frames and flops back.
+//   A LEAPER swims under water (fin and lamp only: no shot can touch it) and keeps 70-120 px from the hero. Then it
+//   puts a ring where the hero stands and shows its yellow lamp and '!' for 56 frames, and leaps in an arc onto the
+//   ring (46 frames). The arc hurts only on its way down (the second half): move out of the ring, or at sea dive.
+//   It can be shot from the moment it leaves the water until it is back under: in the air, floating after a landing
+//   at sea (34 frames), or lying on the rock (56 frames). One leaper at a time leaps (L11.slot).
+//   ENEMY_TYPES.skipper   hp 1, 150. A robot ichthyosaur, at sea, in pairs (spec pair: 0 or 1). It surfaces ahead of
+//                         the hero, shows a dotted arc (the way it will jump) and yellow eyes for 50 frames, then
+//                         jumps along the dots (60 frames) right through where the hero stands, and swims away.
+//                         Dive under it (Down), or shoot it while it waits at the surface.
+//   ENEMY_TYPES.mine11    hp 1, 50. An Oggle mine drifting on the water. Shoot it from far away. Ride up to it and
+//                         it blinks fast for 30 frames, then pops (26 px): get away, or dive. It never hurts by touch.
+//   ENEMY_TYPES.clamp11   hp 5, 200. A robot giant clam on the cave's ledges. Shut (no shot gets in) 90 frames,
+//                         opening 30 (yellow eyes, '!'), open 70 (its pearl glows: shoot it; the last 24 frames the
+//                         eyes are yellow again and '!'), then it snaps shut: whoever stands within 18 px is hurt.
+//   The rule for all of them: no hit without yellow eyes first.
+//   POW_KINDS.turtle11, longneck11, ichthy11: babies in Oggle cages (at sea the cage floats on a raft). Freeing one
+//   shows a TRUE FACT card (level11.js).
+//   PROP_TYPES.shell11 (a giant shell with an item in it), barrel11 (a floating barrel).
+// Tuning from the level data (all optional): { cd: frames before the first attack }.
+// Everything is private to the block. rand() only in update code.
+// =====================================================================================================================
+{
+const Math = globalThis.Math;
+const S = M11.spr, put = M11.put, blit = M8.px.blit;
+const { SEA_Y } = L11;
+const go = (e, s) => { e.state = s; e.st = 0; };
+const heroUp = () => { const p = G.p; return !!p && !p.dead && !p.hidden && !G.intro && G.winT <= 0; };
+const down = (e, cx, cy) => { if (L11.robotDown) L11.robotDown(e, cx, cy); };
+const onScreen = (e, m = 10) => e.x > G.cam.x + m && e.x < G.cam.x + W - m;
+const FAR = { x: -9999, y: -9999, w: 1, h: 1 };          // the box of something under water: no shot, no touch
+L11.FAR = FAR;
+// walk by v without walking off the screen; from outside it walks in. It never stands on top of the hero (closer than
+// e.room px it steps out by the nearer side, or the other one where the screen ends)
+function walk(e, v) {
+  const cam = G.cam.x, p = G.p;
+  if (e.x > cam + W - 16) e.x -= Math.max(0.9, Math.abs(v));
+  else if (e.x < cam + 16) e.x += Math.max(0.9, Math.abs(v), e.lock ? 0 : 1.2);
+  else {
+    let nx = e.x + v;
+    const r = e.room || 0;
+    if (r && heroUp() && !p.ride) {
+      const z0 = p.x - r, z1 = p.x + r;
+      if (e.x > z0 && e.x < z1) {
+        let s = e.x < p.x ? -1 : 1;
+        if (s > 0 && z1 > cam + W - 14) s = -1; else if (s < 0 && z0 < cam + 14) s = 1;
+        nx = s < 0 ? Math.max(z0, e.x - 0.9) : Math.min(z1, e.x + 0.9);
+      } else if (nx > z0 && nx < z1) nx = e.x <= z0 ? z0 : z1;
+    }
+    e.x = clamp(nx, cam + 14, cam + W - 14);
+  }
+  e.y = groundAt(e.x);
+}
+const bang = (e, h) => M8.bang(e.x, e.y - h, e.st);
+let beepAt = -99;
+const SFX = {
+  beep(k = 0) { if (G.t - beepAt < 5) return; beepAt = G.t; Snd.tone('square', 760 + k * 280, 760 + k * 280, 0.05, 0.035); },
+  snap() { Snd.tone('square', 900, 300, 0.08, 0.05); Snd.noise(0.05, 0.05, 2600); },
+  roll() { Snd.tone('sawtooth', 160, 260, 0.25, 0.035); },
+  splash(big) { Snd.noise(big ? 0.4 : 0.22, big ? 0.12 : 0.07, big ? 700 : 1300); },
+  leap() { Snd.tone('sawtooth', 220, 700, 0.18, 0.05); },
+  pop() { Snd.noise(0.3, 0.12, 900); Snd.tone('square', 300, 80, 0.2, 0.05); },
+  clam() { Snd.tone('triangle', 300, 120, 0.12, 0.08); Snd.noise(0.06, 0.06, 1800); },
+  creak() { Snd.tone('triangle', 200, 340, 0.25, 0.03); }
+};
+L11.SFX = SFX;
+// a spray of water drops thrown up at (x, y)
+function splash(x, y, n = 12, cols = ['#ffffff', '#d8f6f4', '#6ccac8']) {
+  for (let i = 0; i < n; i++) G.parts.push({ type: 'spark', x: x + rand(-8, 8), y: y - rand(0, 3), vx: rand(-1.6, 1.6), vy: rand(-3.6, -0.8), g: 0.16, life: rand(16, 30), max: 30, size: i % 3 ? 1 : 2, c: cols[i % cols.length] });
+}
+L11.splash = splash;
+// a sea robot comes apart: a small bang, bits, sparks, its points; the hearts rule
+function scrap(e, cx, cy, b, pts, cols) {
+  boom(cx, cy, 0.7);
+  debris(cx, cy, 5, cols[0]); debris(cx, cy, 3, cols[1]); sparks(cx, cy, 5, '#e8b830');
+  addScore(pts, cx, b.y);
+  down(e, cx, cy);
+}
+L11.bot = { go, heroUp, down, onScreen, walk, bang, scrap };
+
+// ---------------------------------------------------------------------------------------------------------------------
+ENEMY_TYPES.clawbot = {
+  hp: 3, melee: true, activateMargin: 20,
+  contact: e => e.state === 'snap' ? 'hurt' : 'none',
+  make(e, s) { e.cd = s.cd ?? 40; e.room = 26; go(e, 'walk'); },
+  update(e) {
+    e.st++;
+    if (e.cd > 0) e.cd--;
+    const p = G.p, dx = p.x - e.x, ad = Math.abs(dx);
+    if (e.state === 'walk') {
+      e.facing = dx < 0 ? -1 : 1;
+      walk(e, ad > 40 ? e.facing * 0.7 : 0);
+      if (heroUp() && e.cd <= 0 && ad < 70 && onScreen(e) && Math.abs(p.y - e.y) < 40) { go(e, 'warn'); SFX.beep(0); }
+    } else if (e.state === 'warn') {
+      e.y = groundAt(e.x);
+      if (e.st === 18) SFX.beep(1);
+      if (e.st >= 36) { go(e, 'snap'); SFX.snap(); }
+    } else if (e.state === 'snap') {
+      e.x = clamp(e.x + e.facing * 3, G.cam.x + 12, G.cam.x + W - 12); e.y = groundAt(e.x);
+      if (e.st >= 10) go(e, 'rest');
+    } else {
+      e.y = groundAt(e.x);
+      if (e.st >= 50) { go(e, 'walk'); e.cd = 70 + Math.floor(rand(0, 40)); }
+    }
+  },
+  draw(e) {
+    const warn = e.state === 'warn', snap = e.state === 'snap', step = e.state === 'walk' ? Math.floor(e.t / 10) % 2 : 0;
+    FLASH = e.hitT > 0;
+    put(S.clawbot(warn || snap, snap, step), e.x + (warn && e.st % 6 < 3 ? 1 : 0), e.y + 1, e.facing);
+    FLASH = false;
+    if (warn) bang(e, 40);
+  },
+  box: e => ({ x: e.x - 13, y: e.y - 24, w: 26, h: 24 }),
+  onKill(e, cx, cy, b) { scrap(e, cx, cy, b, 100, ['#e8782c', '#3c465c']); }
+};
+
+// ---------------------------------------------------------------------------------------------------------------------
+ENEMY_TYPES.rolly = {
+  hp: 2, activateMargin: 10,
+  contact: e => e.state === 'roll' ? 'hurt' : 'none',
+  make(e, s) { e.cd = s.cd ?? 20; e.a = 0; go(e, 'come'); },
+  update(e) {
+    e.st++;
+    if (e.cd > 0) e.cd--;
+    const p = G.p, cam = G.cam.x;
+    if (e.state === 'come') {
+      // rolls slowly in until it is well on the screen
+      const tgt = e.x > cam + W / 2 ? -1 : 1;
+      if (e.x > cam + W - 40 || e.x < cam + 40) { e.x += tgt * 0.9; e.a += tgt * 0.09; }
+      e.y = groundAt(e.x); e.facing = p.x < e.x ? -1 : 1;
+      if (heroUp() && e.cd <= 0 && e.x > cam + 30 && e.x < cam + W - 30 && Math.abs(p.x - e.x) < 260) { go(e, 'warn'); e.dir = p.x < e.x ? -1 : 1; e.facing = e.dir; SFX.beep(0); }
+    } else if (e.state === 'warn') {
+      e.y = groundAt(e.x);
+      if (e.st === 20) SFX.beep(1);
+      if (e.st >= 40) { go(e, 'roll'); SFX.roll(); }
+    } else {
+      e.x += e.dir * 2.6; e.a += e.dir * 0.2; e.y = groundAt(e.x);
+      if (e.st % 5 === 0) dust(e.x - e.dir * 10, e.y, 1, -e.dir);
+      if (e.st % 40 === 0) SFX.roll();
+      if (e.x < cam - 40 || e.x > cam + W + 40) e.dead = true;      // gone off the screen: not beaten, no points
+    }
+  },
+  draw(e) {
+    const warn = e.state === 'warn', wob = warn ? Math.sin(e.st * 0.9) * 0.18 : 0;
+    FLASH = e.hitT > 0;
+    ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y - 14)); ctx.rotate(e.a + wob);
+    if (e.facing > 0 && e.state !== 'roll') ctx.scale(-1, 1);
+    blit(S.rolly(warn), 0, 0);
+    ctx.restore();
+    FLASH = false;
+    if (warn) bang(e, 36);
+    if (e.state === 'roll') for (const y of [-21, -13, -5]) { ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.fillRect(Math.round(e.x - e.dir * 30), Math.round(e.y + y), 16, 1); }
+  },
+  box: e => ({ x: e.x - 12, y: e.y - 26, w: 24, h: 26 }),
+  onKill(e, cx, cy, b) { scrap(e, cx, cy, b, 150, ['#dc9666', '#b82a34']); }
+};
+
+// ---------------------------------------------------------------------------------------------------------------------
+// LEAPERS (Snapjaw, Ironjaw). e.water(e): the y of the water it swims in. e.shore: it lands on the rock (else in the
+// water). One leaps at a time: L11.slot holds it.
+// ---------------------------------------------------------------------------------------------------------------------
+L11.slot = null;
+const slotFree = e => !L11.slot || L11.slot === e || L11.slot.dead || !L11.slot.active || L11.slot.state === 'swim';
+const T_WARN = 56, T_LEAP = 46, T_FLOAT = 34, T_LIE = 56, T_BACK = 26, RING = 20;
+function leaperMake(e, s, o) {
+  e.cd = s.cd ?? 60; e.shore = o.shore; e.water = o.water; e.ring = true; e.side = s.side === -1 ? -1 : 1;
+  e.y = e.water(e); go(e, 'swim');
+}
+function leaperUpdate(e) {
+  e.st++;
+  if (e.cd > 0) e.cd--;
+  const p = G.p, cam = G.cam.x, wy = e.water(e);
+  if (e.state === 'swim') {
+    if (L11.slot === e) L11.slot = null;
+    // keep 70-120 px from the hero on its side, on the screen; swim in from outside
+    if (heroUp()) {
+      if (p.x - e.x > 150) e.side = -1; else if (e.x - p.x > 150) e.side = 1;
+      if (e.x < cam + 30) e.side = 1; else if (e.x > cam + W - 30) e.side = -1;
+      const want = clamp(p.x + e.side * 95, cam + 24, cam + W - 24);
+      e.x += clamp(want - e.x, -1.3, 1.3);
+    } else e.x += e.facing * 0.6;
+    e.facing = p.x < e.x ? -1 : 1;
+    e.y = wy;
+    if (heroUp() && e.cd <= 0 && slotFree(e) && onScreen(e, 30) && Math.abs(p.x - e.x) < 170 && (!p.ride || !p.ride.dive) && !(L11.noLeap && L11.noLeap())) {
+      L11.slot = e;
+      e.tx = clamp(p.x, cam + 20, cam + W - 20);
+      e.ty = e.shore ? groundAt(e.tx) : SEA_Y - 8;
+      go(e, 'warn'); SFX.beep(0);
+    }
+  } else if (e.state === 'warn') {
+    // it backs off to 60-110 px from its ring while its lamp is yellow
+    const d = e.tx - e.x, want = Math.abs(d) < 60 ? e.tx - Math.sign(d || 1) * 60 : Math.abs(d) > 110 ? e.tx - Math.sign(d) * 110 : e.x;
+    e.x += clamp(want - e.x, -1.4, 1.4); e.y = wy; e.facing = e.tx < e.x ? -1 : 1;
+    if (e.st === 28) SFX.beep(1);
+    if (e.st >= T_WARN) { e.x0 = e.x; e.y0 = wy; go(e, 'leap'); SFX.leap(); splash(e.x, wy, 14); }
+  } else if (e.state === 'leap') {
+    const u = e.st / T_LEAP, h = 58 + Math.max(0, e.y0 - e.ty);
+    e.u = u;
+    e.x = e.x0 + (e.tx - e.x0) * u;
+    e.y = e.y0 + (e.ty - e.y0) * u - h * 4 * u * (1 - u);
+    if (e.st >= T_LEAP) {
+      e.x = e.tx; e.y = e.ty;
+      if (e.shore) { go(e, 'lie'); G.shake = Math.max(G.shake, 3); dust(e.x, e.y, 8); SFX.clam(); }
+      else { go(e, 'float'); splash(e.x, SEA_Y, 18); SFX.splash(true); }
+    }
+  } else if (e.state === 'float') {
+    e.y = SEA_Y;
+    if (e.st >= T_FLOAT) { go(e, 'swim'); e.cd = 120 + Math.floor(rand(0, 60)); splash(e.x, SEA_Y, 6); }
+  } else if (e.state === 'lie') {
+    e.y = groundAt(e.x);
+    if (e.st % 12 === 0) dust(e.x, e.y, 2);
+    if (e.st >= T_LIE) { e.x0 = e.x; e.y0 = e.y; e.bx = clamp(e.x + (e.x < p.x ? -30 : 30), cam + 20, cam + W - 20); go(e, 'back'); SFX.splash(false); }
+  } else if (e.state === 'back') {
+    const u = e.st / T_BACK;
+    e.x = e.x0 + (e.bx - e.x0) * u; e.y = e.y0 + (wy - e.y0) * u - 24 * 4 * u * (1 - u);
+    if (e.st >= T_BACK) { e.y = wy; go(e, 'swim'); e.cd = 150 + Math.floor(rand(0, 60)); splash(e.x, wy, 12); }
+  }
+}
+// the hurt part of the leap: its way down, in its ring
+const leaperContact = e => e.state === 'leap' && e.u > 0.5 ? 'hurt' : 'none';
+const submerged = e => e.state === 'swim' || e.state === 'warn';
+function leaperBox(e, w, h) {
+  if (submerged(e)) return FAR;
+  if (e.state === 'float') return { x: e.x - w / 2, y: SEA_Y - 32, w, h: 32 };
+  return { x: e.x - w / 2, y: e.y - h / 2 - (e.state === 'lie' ? h / 2 : 0), w, h };
+}
+// in the water: a fin and the lamp, the shape dark under the surface, and the ring while it warns
+function drawSwim(e, big) {
+  const warn = e.state === 'warn', wy = Math.round(e.y), x = Math.round(e.x);
+  ctx.save(); ctx.globalAlpha = 0.28; ctx.fillStyle = '#04101e';
+  ctx.beginPath(); ctx.ellipse(x, wy + 9, big ? 30 : 22, 5, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  paintGlint(e, () => put(S.fin(big, warn), x, wy + 1 + (warn ? -3 : Math.round(Math.sin(e.t / 9))), e.facing));
+  if (e.t % 8 === 0) G.parts.push({ type: 'spark', x: x - e.facing * 10, y: wy, vx: -e.facing * 0.4, vy: -0.3, g: 0.02, life: 14, max: 14, size: 1, c: '#d8f6f4' });
+  if (warn) { M8.bang(x, wy - 26, e.st); L11.ring(e.tx, e.ty + 2, RING, e.st > T_WARN - 18); }
+}
+function drawBody(e, spr) {
+  const x = Math.round(e.x), y = Math.round(e.y);
+  ctx.save(); ctx.translate(x, y);
+  let a = 0;
+  if (e.state === 'leap') { const u = e.u || 0; a = (u - 0.5) * 1.6 * (e.tx < e.x0 ? -1 : 1); }
+  else if (e.state === 'back') a = 0.5 * (e.bx < e.x0 ? 1 : -1);
+  ctx.rotate(e.facing < 0 ? a : -a);
+  if (e.state === 'float') { ctx.beginPath(); ctx.rect(-80, -40, 160, 40 + 4); ctx.clip(); }
+  put(spr, 0, e.state === 'float' ? 6 : e.state === 'lie' ? -8 : 0, e.facing);
+  ctx.restore();
+  if (e.state === 'float') { ctx.fillStyle = 'rgba(216,246,244,0.8)'; ctx.fillRect(x - 30, y + 3, 60, 1); }
+}
+
+ENEMY_TYPES.snapjaw = {
+  hp: 3, activateMargin: 40,
+  contact: leaperContact,
+  make(e, s) {
+    leaperMake(e, s, s.lagoon ? { shore: true, water: () => L11.LAGOON_WATER } : { shore: false, water: () => SEA_Y });
+    if (s.lagoon) { e.cd = s.cd ?? 40; e.lagoon = true; }
+  },
+  update: leaperUpdate,
+  draw(e) {
+    if (submerged(e)) { drawSwim(e, true); return; }
+    paintGlint(e, () => drawBody(e, S.snapjaw(e.state === 'leap' || e.state === 'lie')));   // big (2,500 px2): it glints
+  },
+  box: e => leaperBox(e, 56, 22),
+  onKill(e, cx, cy, b) {
+    if (L11.slot === e) L11.slot = null;
+    scrap(e, cx, cy, b, 200, ['#3c465c', '#b82a34']); splash(cx, Math.min(cy, SEA_Y), 10);
+  }
+};
+ENEMY_TYPES.ironjaw = {
+  hp: 3, armored: true, activateMargin: 40,
+  contact: leaperContact,
+  make(e, s) { leaperMake(e, s, { shore: true, water: () => L11.tideY ? L11.tideY() : 262 }); },
+  update: leaperUpdate,
+  draw(e) {
+    if (submerged(e)) { drawSwim(e, false); return; }
+    paintGlint(e, () => drawBody(e, S.ironjaw(e.state === 'leap')));                          // 1,500 px2: glints too
+  },
+  box: e => leaperBox(e, 44, 22),
+  onKill(e, cx, cy, b) {
+    if (L11.slot === e) L11.slot = null;
+    scrap(e, cx, cy, b, 200, ['#b07a2c', '#3c465c']);
+  }
+};
+
+// ---------------------------------------------------------------------------------------------------------------------
+// SKIPPER: surfaces 120-160 px ahead (its pair 30 px behind it), shows its arc, jumps it, swims off
+// ---------------------------------------------------------------------------------------------------------------------
+const SK_WARN = 50, SK_LEAP = 60, SK_LEN = 200, SK_H = 28;   // SK_H: its box at the top of the arc (y 182-198) crosses a standing rider (185-216)
+const skPath = (e, u) => ({ x: e.x0 + e.dir * SK_LEN * u, y: SEA_Y - SK_H * 4 * u * (1 - u) - 6 });
+ENEMY_TYPES.skipper = {
+  hp: 1, activateMargin: 40,
+  contact: e => e.state === 'leap' ? 'hurt' : 'none',
+  make(e, s) { e.pair = s.pair || 0; e.cd = (s.cd ?? 0) + e.pair * 16; e.y = SEA_Y; go(e, 'swim'); },
+  update(e) {
+    e.st++;
+    if (e.cd > 0) e.cd--;
+    const p = G.p, cam = G.cam.x;
+    if (e.state === 'swim') {
+      // its place: ahead of the hero, the second of the pair a little further; behind him when he is at the
+      // screen's right edge (there is no room ahead)
+      if (e.from == null || e.st % 60 === 1) e.from = p.x + 160 + 30 > cam + W - 24 ? -1 : 1;
+      const want = clamp(p.x + e.from * (130 + e.pair * 30), cam + 24, cam + W - 24);
+      e.x += clamp(want - e.x, -1.8, 1.8); e.y = SEA_Y; e.facing = -e.from;
+      if (heroUp() && e.cd <= 0 && (Math.abs(want - e.x) < 4 || e.st > 150) && Math.abs(p.x - e.x) > 60 && Math.abs(p.x - e.x) < 200 && onScreen(e, 30)) { e.dir = p.x < e.x ? -1 : 1; e.facing = e.dir; go(e, 'warn'); SFX.beep(0); }
+    } else if (e.state === 'warn') {
+      e.y = SEA_Y;
+      if (e.st === 24) SFX.beep(1);
+      if (e.st >= SK_WARN) { e.x0 = e.x; go(e, 'leap'); SFX.leap(); splash(e.x, SEA_Y, 12); }
+    } else if (e.state === 'leap') {
+      const q = skPath(e, e.st / SK_LEAP); e.x = q.x; e.y = q.y + 6;
+      if (e.st >= SK_LEAP) { go(e, 'away'); splash(e.x, SEA_Y, 12); SFX.splash(false); }
+    } else {
+      e.x += e.dir * 2.2; e.y = SEA_Y;
+      if (e.x < cam - 40 || e.x > cam + W + 40) e.dead = true;            // swam off: not beaten
+    }
+  },
+  draw(e) {
+    if (e.state === 'swim' || e.state === 'away') { drawSwimSmall(e); return; }
+    if (e.state === 'warn') {
+      // the dots of its way, then its head and back up out of the water
+      for (let i = 0; i <= 20; i++) {
+        if (i % 2) continue;
+        const q = skPath({ x0: e.x, dir: e.dir }, i / 20), on = Math.floor(G.t / 5) % 2 === 0;
+        ctx.fillStyle = OUT; ctx.fillRect(Math.round(q.x) - 1, Math.round(q.y) - 1, 4, 4);
+        ctx.fillStyle = on ? '#ffe066' : '#ff3b30'; ctx.fillRect(Math.round(q.x), Math.round(q.y), 2, 2);
+      }
+      FLASH = e.hitT > 0;
+      ctx.save(); ctx.beginPath(); ctx.rect(e.x - 60, SEA_Y - 40, 120, 42); ctx.clip();
+      put(S.skipper(true), e.x, SEA_Y + 2, e.dir < 0 ? -1 : 1);
+      ctx.restore();
+      FLASH = false;
+      M8.bang(e.x, SEA_Y - 26, e.st);
+      return;
+    }
+    const u = e.st / SK_LEAP, a = (u - 0.5) * 1.3;
+    FLASH = e.hitT > 0;
+    ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y - 6)); ctx.rotate(e.dir < 0 ? a : -a);
+    put(S.skipper(false), 0, 0, e.dir < 0 ? -1 : 1);
+    ctx.restore();
+    FLASH = false;
+  },
+  box: e => e.state === 'swim' || e.state === 'away' ? FAR : e.state === 'warn' ? { x: e.x - 16, y: SEA_Y - 32, w: 32, h: 32 } : { x: e.x - 20, y: e.y - 16, w: 40, h: 16 },
+  onKill(e, cx, cy, b) { scrap(e, cx, cy, b, 150, ['#30a09c', '#ffe066']); if (e.state !== 'leap') splash(cx, SEA_Y, 8); }
+};
+function drawSwimSmall(e) {
+  const x = Math.round(e.x), y = Math.round(e.y);
+  ctx.save(); ctx.globalAlpha = 0.25; ctx.fillStyle = '#04101e'; ctx.beginPath(); ctx.ellipse(x, y + 7, 18, 4, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  ctx.fillStyle = OUT; ctx.fillRect(x - 3, y - 8, 7, 8);
+  ctx.fillStyle = '#30a09c'; ctx.fillRect(x - 2, y - 7, 5, 7); ctx.fillStyle = '#66ccba'; ctx.fillRect(x - 2, y - 7, 2, 6);
+  if (e.t % 10 === 0) G.parts.push({ type: 'spark', x: x + 6, y, vx: 0.4, vy: -0.3, g: 0.02, life: 12, max: 12, size: 1, c: '#d8f6f4' });
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+ENEMY_TYPES.mine11 = {
+  hp: 1, contact: 'none', activateMargin: 40,
+  make(e) { e.y = SEA_Y; go(e, 'drift'); },
+  update(e) {
+    e.st++;
+    const p = G.p;
+    if (e.state === 'drift') {
+      e.x -= 0.25; e.y = SEA_Y;
+      if (heroUp() && onScreen(e, 20) && Math.abs(p.x - e.x) < 26 && Math.abs(p.y - e.y) < 50) { go(e, 'blink'); SFX.beep(1); }
+    } else if (e.state === 'blink') {
+      e.y = SEA_Y;
+      if (e.st % 6 === 0) SFX.beep(1);
+      if (e.st >= 30) pop(e, true);
+    }
+    if (e.x < G.cam.x - 30) e.dead = true;
+  },
+  draw(e) {
+    const bob = Math.round(Math.sin(e.t / 14 + e.x) * 1.5), blink = e.state === 'blink';
+    FLASH = e.hitT > 0;
+    blit(S.mine(blink ? Math.floor(e.st / 3) % 2 === 0 : Math.floor(e.t / 30) % 2 === 0), e.x, SEA_Y - 7 + bob);
+    FLASH = false;
+    ctx.fillStyle = 'rgba(216,246,244,0.7)'; ctx.fillRect(Math.round(e.x) - 10, SEA_Y, 20, 1);
+    if (blink) { M8.bang(e.x, SEA_Y - 22, e.st); L11.ring(e.x, SEA_Y + 2, 26, true); }
+  },
+  box: e => ({ x: e.x - 10, y: SEA_Y - 32, w: 20, h: 32 }),
+  onKill(e, cx, cy, b) { pop(e, false); addScore(50, cx, b.y); down(e, cx, cy); }
+};
+// a mine pops: 26 px around it (no heart while the hero is under water: his ride says so)
+function pop(e, hurts) {
+  e.dead = true;
+  boom(e.x, SEA_Y - 8, 0.9); splash(e.x, SEA_Y, 20); SFX.pop();
+  G.shake = Math.max(G.shake, 3);
+  const p = G.p;
+  if (hurts && heroUp() && Math.abs(p.x - e.x) < 26 && Math.abs(p.y - (SEA_Y - 10)) < 36) hurtPlayer();
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+const CL_SHUT = 90, CL_OPENING = 30, CL_OPEN = 70, CL_WARN = 24;
+ENEMY_TYPES.clamp11 = {
+  hp: 5, armored: true, contact: 'none', activateMargin: 20,
+  make(e, s) { e.y = groundAt(e.x); go(e, 'shut'); e.st = -(s.cd ?? 0); },
+  update(e) {
+    e.st++; e.y = groundAt(e.x);
+    e.inv = e.state === 'shut';
+    if (e.state === 'shut') { if (e.st >= CL_SHUT && e.x < G.cam.x + W && e.x > G.cam.x) { go(e, 'opening'); SFX.beep(0); SFX.creak(); } }
+    else if (e.state === 'opening') { if (e.st >= CL_OPENING) go(e, 'open'); }
+    else if (e.state === 'open') {
+      if (e.st === CL_OPEN - CL_WARN) SFX.beep(1);
+      if (e.st >= CL_OPEN) {
+        go(e, 'shut'); SFX.clam(); G.shake = Math.max(G.shake, 2);
+        const p = G.p;
+        if (heroUp() && Math.abs(p.x - e.x) < 18 && Math.abs(p.y - e.y) < 30) hurtPlayer();
+      }
+    }
+  },
+  draw(e) {
+    const k = e.state === 'shut' ? 0 : e.state === 'opening' ? 1 : 2;
+    paintGlint(e, () => blit(S.clam(k), e.x, e.y + 2));                                        // 1,700 px2: glints
+    if (k === 2) M8.glow(e.x, e.y - 10, 12 + Math.sin(G.t / 6) * 2, '#f4f0ff', 0.55);
+    if (e.state === 'opening' || e.state === 'open' && e.st >= CL_OPEN - CL_WARN) bang(e, 44);
+  },
+  // shut: its shell (shots spark off it); open: the pearl
+  box: e => e.state === 'shut' ? { x: e.x - 22, y: e.y - 14, w: 44, h: 14 } : { x: e.x - 10, y: e.y - 30, w: 20, h: 28 },
+  onKill(e, cx, cy, b) { scrap(e, cx, cy, b, 200, ['#8a78a0', '#f4f0ff']); }
+};
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The babies in their cages. On the beach a turtle runs to the sea; at sea the raft's baby dives off and swims away;
+// in the cave the baby slips into the water. Each tells its TRUE FACT (level11.js).
+// ---------------------------------------------------------------------------------------------------------------------
+const FACT_OF = { turtle11: ['turtle', 'hatch'], longneck11: ['longneck'], ichthy11: ['ichthy', 'ichthy2'] };
+function baby(kind, k, thanks) {
+  POW_KINDS[kind] = {
+    thanks,
+    draw(o) {
+      const x = Math.round(o.x), y = Math.round(o.y), sea = L11.atSea(o.x);
+      if (sea) {
+        // the raft
+        const bob = Math.round(Math.sin(o.t / 16 + o.x) * 1.5);
+        ctx.save(); ctx.translate(0, bob);
+        R(x - 20, y - 4, 40, 6, '#6a4a2a'); R(x - 20, y - 4, 40, 1, '#a07a4a'); for (let i = 0; i < 5; i++) R(x - 19 + i * 8, y - 3, 1, 5, '#3a2410');
+        ctx.fillStyle = 'rgba(216,246,244,0.75)'; ctx.fillRect(x - 24, y + 1, 48, 1);
+        if (o.state === 'tied') { blit(S.cage(false), x, y - 4); blit(S.baby(k, Math.floor(o.t / 20) % 2), x - 2, y - 6); M8.bubble(x, y - 34, 'HELP!'); }
+        else if (o.state !== 'run') { blit(S.cage(true), x, y - 4); M11.put(S.baby(k, Math.floor(o.t / 6) % 2), x - 2, y - 6 - (o.state === 'salute' ? 3 : 0), 1); }
+        ctx.restore();
+        if (o.state === 'run') M11.put(S.baby(k, Math.floor(o.t / 6) % 2), o.x, o.y, 1);
+        return;
+      }
+      if (o.state === 'tied') { blit(S.baby(k, Math.floor(o.t / 20) % 2), x - 2, y - 1); blit(S.cage(false), x, y + 1); M8.bubble(x, y - 32, 'HELP!'); }
+      else if (o.state === 'run') M11.put(S.baby(k, Math.floor(o.t / 5) % 2), x, y + 1, o.dir || 1);
+      else { blit(S.cage(true), x, y + 1); M11.put(S.baby(k, Math.floor(o.t / 6) % 2), x - 2, y - 1 - (o.state === 'salute' ? 3 : 0), 1); }
+    },
+    box: o => ({ x: o.x - 16, y: o.y - 30, w: 32, h: 30 }),
+    onFree(o) {
+      Snd.tone('triangle', 700, 1100, 0.08, 0.08); Snd.tone('triangle', 900, 1400, 0.08, 0.08, 0.1);
+      const ids = FACT_OF[kind];
+      for (const id of ids) if (L11.fact(id)) break;
+    },
+    run(o) {
+      if (L11.atSea(o.x) || L11.inCave(o.x)) {
+        // into the water and away under it
+        o.x += 1.6; o.y += 0.5;
+        if (o.t % 8 === 0) G.parts.push({ type: 'spark', x: o.x, y: o.y - 4, vx: 0, vy: -0.6, g: -0.01, life: 16, max: 16, size: 1, c: '#d8f6f4' });
+        if (o.y > groundAt(o.x) + 30) o.x = -9999;
+      } else {
+        o.dir = 1;                                   // a turtle runs to the sea
+        o.x += 1.8; o.y = groundAt(o.x);
+        if (o.x > G.cam.x + W + 30) o.x = -9999;
+      }
+    }
+  };
+}
+baby('turtle11', 0, 'THANK YOU!');
+baby('longneck11', 1, 'HOORAY!');
+baby('ichthy11', 2, 'YIPPEE!');
+
+// a giant shell with an item in it (opens when shot), and a barrel floating at sea
+PROP_TYPES.shell11 = {
+  make(o) { o.hp = 2; },
+  box: o => ({ x: o.x - 13, y: o.y - 20, w: 26, h: 20 }),
+  hit(o, d) {
+    if (!propHurt(o, d)) return;
+    o.dead = true; debris(o.x, o.y - 8, 8, '#f4c48e'); sparks(o.x, o.y - 10, 4, '#fff6de'); addScore(50, o.x, o.y - 22);
+    if (o.item) dropItem(o.item, o.x, o.y - 12, 0);
+  },
+  draw(o) { blit(L11.shellSpr(), o.x, o.y + 2); }
+};
+PROP_TYPES.barrel11 = {
+  make(o) { o.hp = 1; o.y = SEA_Y; },
+  box: o => ({ x: o.x - 9, y: SEA_Y - 32, w: 18, h: 32 }),
+  hit(o, d) {
+    if (!propHurt(o, d)) return;
+    o.dead = true; debris(o.x, SEA_Y - 10, 8, '#8c562e'); splash(o.x, SEA_Y, 10); addScore(50, o.x, SEA_Y - 24);
+    if (o.item) dropItem(o.item, o.x, SEA_Y - 14, 0);
+  },
+  draw(o) { blit(L11.barrelSpr(), o.x, SEA_Y + 3 + Math.round(Math.sin(G.t / 15 + o.x) * 1.5)); ctx.fillStyle = 'rgba(216,246,244,0.75)'; ctx.fillRect(Math.round(o.x) - 13, SEA_Y, 26, 1); }
+};
+}
+</script>
+<script>
+// ---- src/level11_rides.js ----
+'use strict';
+var L11 = L11 || {};
+// =====================================================================================================================
+// Mission 11 (PREHISTORIC SEAS): Paddles (the sea ride), the cave's tide and the landing rings.
+//
+//   RIDES.paddles11   AREA 2, from L11.SEA0 to L11.SEA1, the water's surface (L11.SEA_Y). Whoever is in the sea is on
+//                     Paddles' back: at the jetty she waits (PROP_TYPES.paddles11), after a lost heart's new life she
+//                     comes up under the hero. LEFT / RIGHT swim (1.8 px a frame), Z hops, X fires the hero's own
+//                     weapon (UP + X fires up), DOWN dives: for DIVE frames both are under water and nothing can
+//                     hurt them, no shot either; then DIVE_CD frames before the next dive. At the far end she puts the
+//                     hero on the cave's rock and swims home. Her HUD shows when the next dive is ready.
+//   L11.tide          AREA 3: the sea comes up the cave. Its level (L11.tideY(), world y) rises TIDE_RISE px a frame
+//                     while the hero is in the cave, not while a locked screen's fight lasts. Water at the hero's feet
+//                     costs one heart, and a wave lifts him onto the next higher ledge (RIDES.wave11); the water then
+//                     falls back TIDE_BACK px. The ledges climb faster than the water for a hero who keeps going.
+//   L11.ring(x, y, r, fast)   a landing ring, noted by a robot's draw and painted over everybody (level11_scenery.js)
+// =====================================================================================================================
+{
+const Math = globalThis.Math;
+const S = M11.spr, blit = M8.px.blit, blitF = M8.px.blitF;
+const { SEA0, SEA1, SEA_Y, CAVE0, CAVE1 } = L11;
+const DIVE = 56, DIVE_CD = 36, DEEP = 42, SPEED = 1.8, BACK = SEA_Y - 10;   // BACK: where the rider stands on her back
+const SEA = { boarded: false, bye: null, landed: false };
+const riding = () => { const p = G.p; return p && !p.dead && p.ride && p.ride.type === 'paddles11' ? p.ride : null; };
+L11.riding = riding;
+
+// the rings painted this frame (world coordinates)
+const RINGS = [];
+L11.ring = (x, y, r, fast) => { if (RINGS.length < 32) RINGS.push([Math.round(x), Math.round(y), r, !!fast]); };
+L11.takeRings = () => { const a = RINGS.slice(); RINGS.length = 0; return a; };
+
+function board(p) {
+  if (!boardRide(p, { type: 'paddles11', v: 0, jy: 0, vy: 0, dive: 0, cd: 0, depth: 0, stroke: 0, land: null })) return;
+  p.facing = 1; p.fireCd = 0;
+  L11.splash(p.x, SEA_Y, 14); L11.SFX.splash(false);
+  if (!SEA.boarded) {
+    SEA.boarded = true;
+    say('Go, Paddles!', 1.1, 1.1);
+    L11.tip('ride', 'DOWN: PADDLES DIVES!  Z: HOP  X: FIRE', 220);
+    L11.fact('longneck');
+  }
+}
+
+L11.sea = {
+  load(cp) { SEA.boarded = cp > SEA0 + 200; SEA.bye = null; SEA.landed = cp >= CAVE0 - 100; L11.slot = null; RINGS.length = 0; },
+  // before the hero moves: whoever is in the sea is put on Paddles (on the jetty's end she waits; a new life falls in)
+  before() {
+    const p = G.p;
+    if (!L11.inM11() || !p || p.dead || p.ride || G.intro) return;
+    if (p.x >= SEA0 + 6 && p.x < SEA1 - 24 && p.y >= SEA_Y - 8) board(p);
+  },
+  update() {
+    if (SEA.bye) { const b = SEA.bye; b.t++; b.x -= b.t > 40 ? 1.4 : 0; if (b.t > 260) SEA.bye = null; }
+  },
+  // world space, behind the hero: Paddles swimming home after the ride
+  drawBehind(cx) {
+    const b = SEA.bye;
+    if (!b || b.x < cx - 100 || b.x > cx + W + 100) return;
+    const sink = Math.max(0, b.t - 150) * 0.25;
+    drawPaddles(b.x, BACK + sink, -1, Math.floor(b.t / 14) % 2, 0);
+    if (b.t > 8 && b.t < 110) M8.bubble(b.x + 30, BACK - 76, 'BYE!', '#2a7c68');
+  },
+  hud() {
+    const r = riding();
+    if (!r || G.state !== 'play' && G.state !== 'pause') return;
+  },
+  state: SEA
+};
+
+// Paddles at (x, y = where the rider stands), facing f; the part under the water line seen dimly through it
+function drawPaddles(x, y, f, k, depth) {
+  const s = S.paddles(k), X = Math.round(x), Y = Math.round(y + depth);
+  ctx.save(); ctx.beginPath(); ctx.rect(X - 120, Y - 100, 240, SEA_Y - (Y - 100) + 1); ctx.clip();
+  blitF(s, X, Y, f);
+  ctx.restore();
+  ctx.save(); ctx.beginPath(); ctx.rect(X - 120, SEA_Y + 1, 240, 80); ctx.clip(); ctx.globalAlpha = 0.4;
+  blitF(s, X, Y, f);
+  ctx.restore();
+  // foam where she meets the water
+  ctx.fillStyle = 'rgba(232,250,248,0.85)';
+  const w = depth > 20 ? 18 : 46;
+  ctx.fillRect(X - f * 6 - w / 2, SEA_Y, w, 1); ctx.fillRect(X - f * 6 - w / 2 + 4, SEA_Y + 1, w - 8, 1);
+}
+L11.drawPaddles = drawPaddles;
+
+RIDES.paddles11 = {
+  help: 'DOWN: DIVE   Z: HOP   X: FIRE   UP+X: UP',
+  update(p, r) {
+    if (p.muzzle > 0) p.muzzle--;
+    if (p.fireCd > 0) p.fireCd--;
+    if (r.land) { landing(p, r); return; }
+    const L = ctl('left') && !ctl('right'), Rt = ctl('right') && !ctl('left'), mv = L ? -1 : Rt ? 1 : 0;
+    if (mv) p.facing = mv;
+    r.v += (mv * SPEED - r.v) * 0.18;
+    p.x = clamp(p.x + r.v, Math.max(G.cam.x + 14, SEA0 + 8), G.cam.x + W - 14);
+    p.vx = r.v;
+    if (mv && G.t % 18 === 0) r.stroke ^= 1;
+    // the dive
+    if (r.cd > 0) r.cd--;
+    if (r.dive > 0) {
+      r.dive--;
+      p.inv = Math.max(p.inv, 2);                                          // under water: nothing reaches them
+      const t = DIVE - r.dive;
+      r.depth = t < 10 ? DEEP * t / 10 : r.dive < 10 ? DEEP * r.dive / 10 : DEEP;
+      if (r.dive % 7 === 0) G.parts.push({ type: 'spark', x: p.x + rand(-8, 8), y: SEA_Y - 1, vx: 0, vy: -0.5, g: 0, life: 10, max: 10, size: 1, c: '#d8f6f4' });
+      if (r.dive === 0) { r.cd = DIVE_CD; r.depth = 0; L11.splash(p.x, SEA_Y, 12); L11.SFX.splash(false); }
+    } else if (ctl('down') && r.cd <= 0 && r.jy <= 0) {
+      r.dive = DIVE; L11.splash(p.x, SEA_Y, 14); L11.SFX.splash(true);
+      if (L11.tip) L11.tip('dove', 'UNDER WATER NOTHING CAN HURT YOU!', 140);
+    }
+    // the hop
+    if (ctlTap('jump') && r.jy <= 0 && r.dive <= 0) { r.vy = 3.6; r.jy = 0.01; Snd.jump(); }
+    if (r.jy > 0) {
+      if (!ctl('jump') && r.vy > 1.8) r.vy = 1.8;
+      r.jy += r.vy; r.vy -= 0.22;
+      if (r.jy <= 0) { r.jy = 0; r.vy = 0; L11.splash(p.x, SEA_Y, 6); }
+    }
+    p.y = BACK - r.jy; p.onGround = r.jy <= 0; p.onPlat = null; p.crouch = false;
+    // the hero's own weapon (no shot from under the water)
+    p.aim = ctl('up') ? 'up' : 'fwd';
+    const wp = weaponOf(p.weapon);
+    if (r.dive <= 0 && ((ctlTap('fire') && p.fireCd <= (wp.tapCd ?? 4)) || (ctl('fire') && p.fireCd <= 0))) shoot(p);
+    // the far shore: she puts the hero on the rock
+    if (p.x >= SEA1 - 20 && r.dive <= 0) { r.land = { t: 0, x0: p.x, y0: p.y }; r.v = 0; p.facing = 1; }
+  },
+  box: (p, r) => r.dive > 0 ? { x: p.x - 8, y: SEA_Y + 20, w: 16, h: 8 } : { x: p.x - 11, y: p.y - 31, w: 22, h: 31 },
+  draw(p, r, hero) {
+    const bob = r.dive > 0 || r.jy > 0 ? 0 : Math.round(Math.sin(p.t / 14) * 1.2);
+    const lx = r.land ? r.land.x0 : p.x;
+    drawPaddles(lx, BACK + bob, r.land ? 1 : p.facing, r.stroke, r.depth);
+    const show = r.dive > 0 || !(p.inv > 0 && Math.floor(p.inv / 3) % 2);
+    if (!show) return;
+    const pose = r.land || r.jy > 0 ? 'jump' : 'idle', hy = Math.round(p.y + bob + r.depth);
+    const opts = { pose, t: p.t, aim: p.aim, weapon: p.weapon, muzzle: p.muzzle };
+    if (r.depth > 0) {
+      ctx.save(); ctx.beginPath(); ctx.rect(p.x - 40, hy - 60, 80, SEA_Y - (hy - 60)); ctx.clip();
+      drawHero(HEROES[hero], p.x, hy, p.facing, opts); ctx.restore();
+      ctx.save(); ctx.beginPath(); ctx.rect(p.x - 40, SEA_Y, 80, 60); ctx.clip(); ctx.globalAlpha = 0.35;
+      drawHero(HEROES[hero], p.x, hy, p.facing, opts); ctx.restore();
+    } else drawHero(HEROES[hero], p.x, hy, p.facing, opts);
+  },
+  hurt(p, r) {
+    if (r.dive > 0 || r.land) return;
+    p.hearts--;
+    G.shake = Math.max(G.shake, 4);
+    if (p.hearts <= 0) {
+      exitRide(p, false);
+      p.dead = 1; p.vy = -4.5; p.vx = -0.8; p.rot = 0; p.knife = 0; p.muzzle = 0;
+      Snd.die();
+    } else { p.inv = 110; Snd.hurt(); }
+  },
+  hud(r) {
+    text('PADDLES', 131, 8, '#8be0a8');
+    const ready = r.dive <= 0 && r.cd <= 0;
+    // a down arrow and DIVE, with a bar that fills while she gets her breath back
+    R(131, 22, 5, 2, '#ffffff'); R(132, 24, 3, 1, '#ffffff'); R(133, 25, 1, 1, '#ffffff'); R(133, 19, 1, 3, '#ffffff');
+    text(r.dive > 0 ? 'DIVING' : 'DIVE', 140, 20, ready ? '#ffffff' : r.dive > 0 ? '#5ad0ff' : '#7a8aa0');
+    const u = r.dive > 0 ? r.dive / DIVE : r.cd > 0 ? 1 - r.cd / DIVE_CD : 1;
+    R(184, 22, 40, 3, '#1a2a3a'); R(184, 22, Math.round(40 * u), 3, r.dive > 0 ? '#5ad0ff' : ready ? '#8be0a8' : '#3a6a5a');
+  }
+};
+// she puts the hero on the rock of the cave: an arc of 30 frames, then he is on his feet; she swims home
+function landing(p, r) {
+  const q = r.land, T = 30, tx = CAVE0 + 26, ty = groundAt(tx);
+  q.t++;
+  const u = Math.min(1, q.t / T);
+  p.x = q.x0 + (tx - q.x0) * u; p.y = q.y0 + (ty - q.y0) * u - 34 * 4 * u * (1 - u);
+  p.onGround = false;
+  if (q.t >= T) {
+    exitRide(p, false);
+    p.x = tx; p.y = ty; p.vy = 0; p.onGround = true; p.inv = Math.max(p.inv, 30);
+    SEA.bye = { x: q.x0, t: 0 }; SEA.landed = true;
+    dust(p.x, p.y, 6);
+    say('Thank you, Paddles!', 1.1, 1.1);
+    G.texts.push({ x: p.x, y: p.y - 46, s: 'THANK YOU, PADDLES!', t: 90, c: '#8be0a8' });
+    addScore(1000, p.x, p.y - 30);
+  }
+}
+
+// the long-neck waiting at the jetty for the hero (gone once he rides her)
+PROP_TYPES.paddles11 = {
+  box: () => null, hit() {},
+  update(o) { if (SEA.boarded || riding()) o.dead = true; },
+  draw(o) {
+    const k = Math.floor(G.t / 30) % 2, bob = Math.round(Math.sin(G.t / 16) * 1.5);
+    drawPaddles(o.x, BACK + bob, -1, k, 0);
+    if (Math.floor(G.t / 20) % 2) arrow(o.x - 4, BACK - 40 + bob);
+    const p = G.p;
+    if (p && p.x > o.x - 260) M8.bubble(o.x + 44, BACK - 80 + bob, 'HOP ON!', '#2a7c68');
+  }
+};
+function arrow(x, y) {
+  x = Math.round(x); y = Math.round(y);
+  ctx.fillStyle = '#1a1a26'; ctx.fillRect(x - 3, y - 9, 7, 7); ctx.fillRect(x - 6, y - 3, 13, 3); ctx.fillRect(x - 4, y, 9, 2); ctx.fillRect(x - 2, y + 2, 5, 2);
+  ctx.fillStyle = '#ffe066'; ctx.fillRect(x - 2, y - 8, 5, 6); ctx.fillRect(x - 5, y - 2, 11, 2); ctx.fillRect(x - 3, y, 7, 2); ctx.fillRect(x - 1, y + 2, 3, 1);
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// THE TIDE
+// ---------------------------------------------------------------------------------------------------------------------
+const TIDE_LOW = 268, TIDE_RISE = 0.024, TIDE_BACK = 34, TIDE_END = CAVE1 - 160;
+const TIDE = { y: TIDE_LOW, warned: false };
+L11.tideY = () => TIDE.y;
+const lockOn = () => G.locks.some(l => l.active && !l.done);
+// the next ledge the wave puts the hero on: the first place ahead at least 10 px higher than his, else a little ahead
+function nextLedge(x) {
+  const y0 = groundAt(x);
+  for (let d = 24; d < 420; d += 4) { const gx = x + d; if (gx > G.cam.x + W - 20) break; if (groundAt(gx) <= y0 - 10) return gx + 18; }
+  return Math.min(x + 60, G.cam.x + W - 30);
+}
+L11.tide = {
+  load(cp) { TIDE.y = TIDE_LOW; TIDE.warned = cp > CAVE0 + 300; },
+  update() {
+    if (!L11.inM11()) return;
+    const p = G.p;
+    const inCave = !!p && p.x >= CAVE0 && p.x < TIDE_END;
+    if (!inCave || !p || G.intro) { TIDE.y = Math.min(TIDE_LOW, TIDE.y + 0.6); return; }
+    if (p.dead) return;
+    if (p.inv > 150) TIDE.y = Math.max(TIDE.y, groundAt(p.x) + 40);   // a new life: the water is well below him
+    if (!lockOn() && !(p.ride && p.ride.type === 'wave11')) TIDE.y -= TIDE_RISE;
+    TIDE.y = Math.max(TIDE.y, groundAt(p.x) - 4);                      // it never stands over a hero it has not caught
+    if (!TIDE.warned && TIDE.y < groundAt(p.x) + 30) { TIDE.warned = true; L11.tip('tide', 'THE TIDE IS COMING IN: KEEP CLIMBING!', 190); }
+    if (!p.ride && p.onGround && TIDE.y <= p.y + 0.5 && p.inv <= 0) {
+      hurtPlayer();
+      if (!p.dead) {
+        const tx = nextLedge(p.x);
+        boardRide(p, { type: 'wave11', t: 0, x0: p.x, y0: p.y, tx, ty: groundAt(tx) });
+        p.inv = Math.max(p.inv, 100);
+        G.texts.push({ x: p.x, y: p.y - 40, s: 'SPLASH!', t: 60, c: '#b8f0dc' });
+      }
+      L11.splash(p.x, p.y, 20, ['#ffffff', '#b8f0dc', '#66ccba']); L11.SFX.splash(true);
+      TIDE.y += TIDE_BACK;
+    }
+  },
+  state: TIDE
+};
+// the wave that lifts a caught hero onto the next ledge (36 frames)
+RIDES.wave11 = {
+  update(p, r) {
+    r.t++;
+    const u = Math.min(1, r.t / 36);
+    p.x = r.x0 + (r.tx - r.x0) * u; p.y = r.y0 + (r.ty - r.y0) * u - 40 * 4 * u * (1 - u);
+    if (r.t % 3 === 0) L11.splash(p.x, p.y + 4, 2, ['#ffffff', '#b8f0dc']);
+    if (r.t >= 36) { exitRide(p, false); p.x = r.tx; p.y = r.ty; p.vy = 0; p.onGround = true; }
+  },
+  box: p => ({ x: p.x - 8, y: p.y - 30, w: 16, h: 30 }),
+  draw(p, r, hero) {
+    drawHero(HEROES[hero], p.x, p.y, 1, { pose: 'jump', t: p.t, aim: 'fwd', weapon: p.weapon });
+    ctx.fillStyle = 'rgba(184,240,220,0.8)'; ctx.fillRect(Math.round(p.x) - 12, Math.round(p.y) + 1, 24, 3);
+    ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.fillRect(Math.round(p.x) - 8, Math.round(p.y), 16, 1);
+  },
+  hurt() {},
+  hud() { text('WHOOSH!', 131, 8, '#b8f0dc'); }
+};
+}
+</script>
+<script>
+// ---- src/level11_boss.js ----
+'use strict';
+var L11 = L11 || {};
+// =====================================================================================================================
+// Mission 11 (PREHISTORIC SEAS): the ROBO-MEGALODON, the boss of MEGALODON LAGOON (the locked screen L11.BOSS_AT ..
+// +480: a rock, a sand bar, a rock; the lagoon's water in front of them, its surface at L11.LAGOON_WATER).
+//
+//   circle     its fin cuts through the water in front of the rocks (it cannot be hurt: it is under water)
+//   BIG LEAP   it stops, its lamp turns yellow, a big ring lies where the hero stands ('!', T_TELL frames); it leaps
+//              out of the water at the side of the screen nearer the hero and comes down head first on the ring. Only
+//              the ring hurts, and only while it comes down: run out of the ring. It lands with its body towards the
+//              water it came from, so the open side is the way out.
+//   STUCK      it lies on the rock, its gills glowing (T_STUCK frames): every hit counts double. It never hurts lying
+//              there. Then it slides back into the water.
+//   TAIL SPLASH its tail rises out of the water ('!', T_TAIL frames), then slaps: two waves run along the rocks to
+//              either side (the engine's ground wave): jump them.
+//   In its last third it first calls two Snapjaws (they leap one at a time, never while it leaps itself).
+//   Hearts: one falls when it is down to two thirds and one at a third; a hero on his last heart gets one after each
+//   time it is stuck, at most one every 10 seconds (L11.robotDown with a shorter wait).
+//   HP 125. It glints, it does not flash (paintGlint; tools/flash/glint-test.mjs holds it to that).
+// =====================================================================================================================
+{
+const Math = globalThis.Math;
+const S = M11.spr, put = M11.put;
+const LAGOON_WATER = 250;
+L11.LAGOON_WATER = LAGOON_WATER;
+const MG = { HP: 125, T_CIRCLE: [100, 80, 64], T_TELL: 72, T_LEAP: 54, T_STUCK: [150, 150, 140], T_SLIDE: 36, T_TAIL: 52, RING_R: 42, NOSE: 99, LIE: 79 };
+L11.MG = MG;
+const go = (e, s) => { e.state = s; e.st = 0; };
+const heroUp = () => { const p = G.p; return !!p && !p.dead && !p.hidden && G.winT <= 0; };
+const third = e => e.hp > MG.HP * 2 / 3 ? 0 : e.hp > MG.HP / 3 ? 1 : 2;
+let boss = null;
+// no Snapjaw leaps while it leaps or tells a leap
+L11.noLeap = () => !!boss && !boss.dead && (boss.state === 'tell' || boss.state === 'leap');
+const snapLeaping = () => G.enemies.some(e => e.type === 'snapjaw' && !e.dead && (e.state === 'warn' || e.state === 'leap'));
+const SFX = {
+  roar() { Snd.tone('sawtooth', 120, 60, 0.6, 0.09); Snd.noise(0.5, 0.06, 500); },
+  thud() { Snd.noise(0.5, 0.16, 400); Snd.tone('sine', 90, 40, 0.4, 0.2); },
+  tell(k) { Snd.tone('square', 660 + k * 220, 660 + k * 220, 0.06, 0.04); },
+  slap() { Snd.noise(0.35, 0.14, 900); Snd.tone('triangle', 300, 120, 0.25, 0.08); }
+};
+
+ENEMY_TYPES.megalodon = {
+  hp: MG.HP, boss: true, bossName: 'ROBO-MEGALODON', armored: true, edge: 40,
+  contact: 'none',
+  make(e) {
+    boss = e;
+    e.max = MG.HP; e.f = -1; e.side = 1; e.hearts = 0; e.called = false; e.next = 'leap'; e.cycle = 0;
+    e.y = LAGOON_WATER; go(e, 'intro');
+  },
+  // damage: none under water, double while it lies on the rock with its gills glowing
+  shield(e, d) {
+    if (e.state === 'stuck') return d * 2;
+    if (e.state === 'leap' || e.state === 'slide') return d;
+    return 0;
+  },
+  update(e) {
+    e.st++;
+    const p = G.p, cam = G.cam.x, k = third(e);
+    e.inv = !(e.state === 'stuck' || e.state === 'leap' || e.state === 'slide');
+    // hearts at two thirds and at one third
+    if (e.hearts < k) { e.hearts = k; dropItem('heart', clamp(p.x, cam + 40, cam + W - 40), 120, 0); G.texts.push({ x: p.x, y: 110, s: 'A HEART!', t: 70, c: '#ff8a9a' }); }
+    if (e.state === 'intro') {
+      e.x = Math.max(cam + W / 2 + 60, e.x - 1.6); e.y = LAGOON_WATER; e.f = -1;
+      if (e.st === 1) L11.fact('megalodon', 150);          // over by the time the fight (and its health bar) begins
+      if (e.st === 20) { SFX.roar(); G.shake = Math.max(G.shake, 4); }
+      if (e.st === 40) L11.tip('meg', 'IT LANDS ON THE RING: RUN! THEN SHOOT ITS GILLS', 220);
+      if (e.st >= 150) go(e, 'circle');
+    } else if (e.state === 'circle') {
+      // the fin goes to and fro across the screen
+      const tgt = e.f < 0 ? cam + 60 : cam + W - 60;
+      e.x += e.f * (1.5 + k * 0.3); e.y = LAGOON_WATER;
+      if ((e.f < 0 && e.x < tgt) || (e.f > 0 && e.x > tgt)) e.f = -e.f;
+      if (e.st >= MG.T_CIRCLE[k] && heroUp()) {
+        if (k === 2 && !e.called) { go(e, 'call'); SFX.roar(); }
+        else if (e.next === 'tail') { go(e, 'tailTell'); SFX.tell(0); e.tx = clamp(e.x, cam + 80, cam + W - 80); }
+        else if (!snapLeaping()) startLeap(e);
+      }
+    } else if (e.state === 'call') {
+      e.y = LAGOON_WATER;
+      if (e.st === 30) for (const side of [-1, 1]) {
+        const s = makeEnemy({ t: 'snapjaw', x: side < 0 ? cam - 30 : cam + W + 30, lagoon: true, side, cd: side < 0 ? 40 : 150 }, null);
+        if (!s.dead) { s.active = true; s.lock = e.lock; G.enemies.push(s); }
+      }
+      if (e.st === 30) G.texts.push({ x: cam + W / 2, y: 120, s: 'IT CALLS FOR HELP!', t: 90, c: '#ffe066' });
+      if (e.st >= 60) { e.called = true; go(e, 'circle'); }
+    } else if (e.state === 'tell') {
+      // it swims to its place under the screen's edge; the ring stays where it was put
+      e.x += clamp(e.ox0 - e.x, -4, 4); e.y = LAGOON_WATER;
+      if (e.st % 18 === 0) SFX.tell(e.st >= MG.T_TELL - 20 ? 1 : 0);
+      if (e.st >= MG.T_TELL) { go(e, 'leap'); e.lx = e.x; e.ly = LAGOON_WATER + 26; SFX.roar(); L11.splash(e.x, LAGOON_WATER, 24); }
+    } else if (e.state === 'leap') {
+      const u = Math.min(1, e.st / MG.T_LEAP), ex = e.tx + e.side * MG.LIE, ey = groundAt(e.tx) - 22, h = (e.ly - ey) + 60;
+      e.u = u;
+      e.x = e.lx + (ex - e.lx) * u; e.y = e.ly + (ey - e.ly) * u - h * 4 * u * (1 - u);
+      // only the ring hurts, and only on the way down
+      if (u > 0.6 && heroUp() && Math.abs(p.x - e.tx) < MG.RING_R + 4 && p.y > groundAt(e.tx) - 46) hurtPlayer();
+      if (e.st >= MG.T_LEAP) {
+        go(e, 'stuck'); SFX.thud(); G.shake = Math.max(G.shake, 7);
+        dust(e.tx, groundAt(e.tx), 12); debris(e.tx, groundAt(e.tx) - 4, 8, '#7a6478');
+        if (heroUp() && Math.abs(p.x - e.tx) < MG.RING_R + 4 && p.onGround) hurtPlayer();
+        L11.tip('gills', 'NOW! SHOOT IT WHILE IT IS STUCK!', 140);
+      }
+    } else if (e.state === 'stuck') {
+      e.y = groundAt(e.tx) - 22;
+      if (e.st % 20 === 0) sparks(e.x - e.f * 30, e.y - 10, 2, '#ffb060');
+      if (e.st >= MG.T_STUCK[k]) {
+        go(e, 'slide'); e.sx = e.x; e.sy = e.y;
+        if (L11.robotDown) L11.robotDown(e, clamp(p.x, cam + 40, cam + W - 40), 150, 600);
+      }
+    } else if (e.state === 'slide') {
+      const u = e.st / MG.T_SLIDE;
+      e.x = e.sx + e.side * 150 * u * u; e.y = e.sy + (LAGOON_WATER + 20 - e.sy) * u;
+      if (e.st === 1) Snd.noise(0.4, 0.08, 700);
+      if (e.st >= MG.T_SLIDE) {
+        L11.splash(e.x, LAGOON_WATER, 22);
+        e.x = clamp(e.x, cam + 40, cam + W - 40); e.f = -e.side; e.y = LAGOON_WATER;
+        e.cycle++; e.next = e.cycle % (k === 0 ? 2 : 3) === 0 ? 'tail' : 'leap';
+        go(e, 'circle');
+      }
+    } else if (e.state === 'tailTell') {
+      e.x += clamp(e.tx - e.x, -2, 2); e.y = LAGOON_WATER;
+      if (e.st % 16 === 0) SFX.tell(1);
+      if (e.st >= MG.T_TAIL) {
+        go(e, 'tail'); SFX.slap(); G.shake = Math.max(G.shake, 5);
+        L11.splash(e.x, LAGOON_WATER, 30);
+        for (const v of [-2.3, 2.3]) G.eb.push({ k: 'wave', x: e.x + v * 4, y: groundAt(e.x), vx: v, vy: 0, life: 230 });
+      }
+    } else if (e.state === 'tail') {
+      e.y = LAGOON_WATER;
+      if (e.st >= 40) { e.next = 'leap'; go(e, 'circle'); }
+    } else if (e.state === 'dying') {
+      e.x += Math.sin(e.st / 3) * 0.6;
+      if (e.st % 6 === 0) { boom(e.x + rand(-60, 60), e.y + rand(-24, 10), 0.6); sparks(e.x + rand(-50, 50), e.y - 10, 4, '#ffb060'); }
+      if (e.st % 24 === 0) G.shake = Math.max(G.shake, 4);
+      if (e.st > 70) e.y += 0.5;
+      if (e.st === 100) { L11.splash(e.x, LAGOON_WATER, 30); SFX.slap(); }
+      if (e.st >= 150) { bossDefeated(e); L11.fact('mixed'); }
+    }
+  },
+  draw(e) {
+    const s = e.state, warn = s === 'tell' || s === 'tailTell' || s === 'call';
+    if (s === 'intro' || s === 'circle' || s === 'call' || s === 'tell' || s === 'tail' || s === 'tailTell') {
+      // under water: a dark shape, the fin (the tail when it slaps)
+      const x = Math.round(e.x), y = LAGOON_WATER;
+      ctx.save(); ctx.globalAlpha = 0.3; ctx.fillStyle = '#04080e'; ctx.beginPath(); ctx.ellipse(x, y + 12, 90, 8, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+      paintGlint(e, () => put(S.megfin(warn), x, y + 2 + (s === 'tailTell' ? -6 - Math.round(Math.sin(e.st / 3) * 2) : 0) + (s === 'tail' ? -10 : 0), e.f));
+      if (e.t % 5 === 0) G.parts.push({ type: 'spark', x: x - e.f * 30, y, vx: -e.f * 0.6, vy: -0.4, g: 0.03, life: 16, max: 16, size: 1, c: '#ffe8d0' });
+      if (warn) M8.bang(x, y - 60, e.st);
+      if (s === 'tell') L11.ring(e.tx, groundAt(e.tx) + 2, MG.RING_R, e.st > MG.T_TELL - 24);
+      return;
+    }
+    const open = s === 'leap' || s === 'dying' && Math.floor(e.st / 10) % 2 === 0, gills = s === 'stuck' ? 1 : 0;
+    let a = 0;
+    if (s === 'leap') a = (e.u - 0.5) * 1.1 * (e.f < 0 ? 1 : -1) * -1;
+    else if (s === 'stuck') a = 0.1 * -e.f;
+    else if (s === 'slide') a = -0.25 * -e.f;
+    else if (s === 'dying') a = Math.sin(e.st / 8) * 0.08 + (e.st > 70 ? 0.6 * -e.f : 0);
+    paintGlint(e, () => {
+      ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y)); ctx.rotate(a);
+      put(S.megalodon(open, gills), 0, 0, e.f);
+      ctx.restore();
+    });
+    if (s === 'stuck') { const gx = e.x + e.f * 34; M8.glow(gx, e.y, 22 + Math.sin(G.t / 5) * 3, '#ffb060', 0.45); }
+    if (s === 'slide' || s === 'dying' && e.st > 70) { ctx.fillStyle = 'rgba(255,232,208,0.7)'; ctx.fillRect(Math.round(e.x) - 60, LAGOON_WATER, 120, 1); }
+  },
+  box(e) {
+    const s = e.state;
+    if (s === 'leap' || s === 'stuck' || s === 'slide' || s === 'dying') {
+      const nose = e.x + e.f * MG.NOSE, tail = e.x - e.f * 80;
+      return { x: Math.min(nose, tail), y: e.y - 30, w: Math.abs(nose - tail), h: 44 };
+    }
+    return L11.FAR;
+  },
+  onKill(e, cx, cy, b) {
+    go(e, 'dying'); e.inv = true;
+    G.winT = 360;
+    boom(cx, cy, 1.6); G.shake = Math.max(G.shake, 8);
+    addScore(5000, cx, b.y);
+    say('Hooray!', 1.1, 1.1);
+    G.texts.push({ x: cx, y: b.y - 20, s: 'MEGALODON STOPPED!', t: 150, c: '#ffe066' });
+    for (const o of G.enemies) if (o !== e && !o.dead) { boom(o.x, o.y - 10, 0.6); o.dead = true; }
+    return 'dying';
+  }
+};
+// the leap: a ring where the hero stands; it comes from the side of the screen nearer to him, so the open side is
+// the way out
+function startLeap(e) {
+  const p = G.p, cam = G.cam.x;
+  e.tx = clamp(p.x, cam + 50, cam + W - 50);
+  e.side = e.tx - cam < W / 2 ? 1 : -1;                  // the takeoff side: the far side, so it lies across the screen, not off its edge
+  e.f = -e.side;
+  e.ox0 = clamp(e.tx + e.side * 200, cam + 24, cam + W - 24);   // its fin stays on the screen while the ring shows
+  go(e, 'tell'); SFX.tell(0);
+}
+L11.bossNow = () => boss;
+}
+</script>
+<script>
+// ---- src/level11_music.js ----
+'use strict';
+// =====================================================================================================================
+// Mission 11: PREHISTORIC SEAS, the music (audio.js plays it: one entry per step, MIDI notes, 0 = rest). Four tunes:
+//   turtlebeach  Turtle Beach: a calypso in C major on a bell (triangle): up the chord and a skip back
+//   longneck     Ride the Long-Neck: a rolling sea song in G major, a long-short swing like a swimming stroke
+//   seacave      The Sea Cave: slow and dark in D minor, a drip on the off beat
+//   megalodon    the ROBO-MEGALODON: a gallop in E minor, the lead hammering the low note
+// Every tune: 16 steps a bar, 8 bars. Written as note names so they can be read: 'E5 . A5', '.' a rest, '|' for the
+// eye only (C4 = 60). Nobody had heard them when this was written.
+// =====================================================================================================================
+{
+const SEMI = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+const notes = s => s.split(/\s+/).filter(w => w && w !== '|').map(w => w === '.' ? 0 : 12 * (+w.slice(-1) + 1) + SEMI[w[0]] + (w[1] === '#' ? 1 : w[1] === 'b' ? -1 : 0));
+const _ = null;
+const bass = (roots, pat) => roots.flatMap(r => pat.map(o => o == null ? 0 : r + o));
+
+// TURTLE BEACH, 200 bpm: C F G C | Am F G C
+TRACKS.turtlebeach = {
+  bpm: 200, lead: 'triangle',
+  bass: bass([48, 41, 43, 48, 45, 41, 43, 48], [0, _, _, 7, _, _, 12, _, 0, _, _, 7, _, _, 12, _]),
+  mel: notes(`
+    E5 . G5 . C6 . . G5 . . A5 . G5 . E5 .   |  F5 . A5 . C6 . . A5 . . C6 . A5 . F5 .
+    G5 . B5 . D6 . . B5 . . D6 . C6 . B5 .   |  C6 . . . G5 . E5 . C5 . . . . . . .
+    A5 . C6 . E6 . . C6 . . D6 . C6 . A5 .   |  F5 . A5 . C6 . . A5 . . G5 . F5 . E5 .
+    D5 . G5 . B5 . . D6 . . C6 . B5 . G5 .   |  C6 . . . E6 . . . C6 . . . . . . .`),
+  drums: { kick: 'x.....x.', snare: '....x.......x...', hat: 'x.xx' }
+};
+
+// RIDE THE LONG-NECK, 230 bpm: G D Em C | G D C D
+TRACKS.longneck = {
+  bpm: 230,
+  bass: bass([43, 50, 40, 48, 43, 50, 48, 50], [0, _, _, 12, _, _, 7, _, 0, _, _, 12, _, _, 7, _]),
+  mel: notes(`
+    G5 . . B5 . . D6 . . B5 . . G5 . A5 .    |  F#5 . . A5 . . D6 . . A5 . . F#5 . G5 .
+    E5 . . G5 . . B5 . . E6 . . D6 . B5 .    |  C6 . . . . . G5 . E5 . . . . . D5 .
+    B5 . . D6 . . G6 . . D6 . . B5 . G5 .    |  A5 . . F#5 . . D5 . . F#5 . . A5 . D6 .
+    E6 . . C6 . . G5 . . C6 . . E6 . D6 .    |  D6 . . . C6 . . . B5 . . . A5 . . .`),
+  drums: { kick: 'x.....x.........', snare: '........x.......', hat: 'x..x..x.' }
+};
+
+// THE SEA CAVE, 170 bpm: Dm Bb C A | Dm Bb Gm A
+TRACKS.seacave = {
+  bpm: 170, lead: 'triangle',
+  bass: bass([50, 46, 48, 45, 50, 46, 43, 45], [0, _, _, _, 7, _, _, _, 12, _, _, _, 7, _, _, _]),
+  mel: notes(`
+    D5 . . . F5 . . . A5 . . . . . G5 .      |  F5 . . . D5 . . . Bb4 . . . . . . .
+    C5 . . . E5 . . . G5 . . . C6 . . .      |  A5 . . . . . . . C#5 . . . E5 . . .
+    D6 . . . A5 . . . F5 . . . A5 . . .      |  Bb5 . . . F5 . . . D5 . . . F5 . . .
+    G5 . . . Bb5 . . . D6 . . . Bb5 . . .    |  A5 . . . E5 . . . C#5 . . . E5 . A4 .`),
+  drums: { kick: 'x...............', hat: '......x.......x.' }
+};
+
+// THE ROBO-MEGALODON, 290 bpm: Em Em C D | Em Em C B
+TRACKS.megalodon = {
+  bpm: 290,
+  bass: bass([40, 40, 48, 50, 40, 40, 48, 47], [0, _, 0, 12, 0, _, 0, 12, 0, _, 0, 12, 0, _, 0, 12]),
+  mel: notes(`
+    E5 E5 . E5 G5 . E5 . B5 . A5 . G5 . F#5 .   |  E5 E5 . E5 G5 . E5 . E6 . D6 . B5 . G5 .
+    C5 C5 . C5 E5 . C5 . G5 . E5 . C6 . G5 .    |  D5 D5 . D5 F#5 . D5 . A5 . F#5 . D6 . A5 .
+    B5 . . B5 . . G5 . E5 . . G5 . . B5 .       |  E6 . . D6 . . B5 . G5 . . A5 . . B5 .
+    C6 . . B5 . . G5 . E5 . . G5 . . C6 .       |  B5 . . A5 . . F#5 . D#5 . . F#5 . . B4 .`),
+  drums: { kick: 'x...x...', snare: '....x...', hat: 'xx.x' }
+};
+}
+</script>
+<script>
+// ---- src/level11_scenery.js ----
+'use strict';
+var L11 = L11 || {};
+// =====================================================================================================================
+// Mission 11 (PREHISTORIC SEAS): the picture. TURTLE BEACH at dawn, the open sea in the morning, the dark SEA CAVE
+// with its glowing algae and the tide, MEGALODON LAGOON at sunset with the old Oggle lab on its stilts.
+// Pictures are painted with Mission 8's pixel kit into buffers and baked once (a few a frame from the queue, or when
+// first needed). Nothing random: noise tables and G.t only.
+// Hooks (level11.js calls them): L11.drawBG, drawBehind, drawGround, drawFront, drawOverlay, menuBG, card, bakeSome.
+// =====================================================================================================================
+{
+const Math = globalThis.Math;
+const { buf, put, rect, shape, oval, poly, line, capsule, tube, bez, bake, blit } = M8.px;
+const I = M8.I, P = M8.P, fbm = M8.fbm, nz = M8.nz, mixI = M8.mixI, glow = M8.glow;
+const { PAL, ramp, lit, sprite, layer } = M11;
+const { SEA0, SEA1, SEA_Y, CAVE0, CAVE1, LAGOON, BOSS_AT, END } = L11;
+const SAND = PAL.SAND, SEA = PAL.SEA;
+
+const QUEUE = [];
+function job(f) { let v, done = false; const g = () => { if (!done) { done = true; v = f(); } return v; }; QUEUE.push(g); return g; }
+let qi = 0;
+L11.bakeSome = function (ms) { const t0 = performance.now(); while (qi < QUEUE.length) { QUEUE[qi++](); if (performance.now() - t0 >= ms) break; } };
+L11.sceneWarm = function () {};
+const img = (s, x, y) => ctx.drawImage(s.img, Math.round(x) - s.ox, Math.round(y) - s.oy);
+
+// ---------------------------------------------------------------------------------------------------------- painters
+const HZ = 150;                                                    // the horizon
+function sky(b, h, cols, seed, clouds = 6) {
+  shape(b, 0, 0, W, h, () => true, (x, y) => ramp(cols, y / h + (fbm(x / 80, y / 30, seed) - 0.5) * 0.12, x, y));
+  for (let i = 0; i < clouds; i++) {
+    const cx = 20 + nz(i, seed) * 440, cy = 24 + nz(i, seed + 1) * 60, rx = 20 + nz(i, seed + 2) * 34;
+    shape(b, cx - rx, cy - 9, cx + rx, cy + 7, (x, y) => ((x - cx) / rx) ** 2 + ((y - cy) / 6) ** 2 + (fbm(x / 9, y / 5, i + seed) - 0.5) * 1.1 < 1, (x, y) => y < cy - 1 ? mixI(cols[cols.length - 1], 0xffffff, 0.6) : mixI(cols[Math.floor(cols.length / 2)], 0xffffff, 0.35));
+  }
+}
+function seaBand(b, y0, y1, seed, cols) {
+  shape(b, 0, y0, W, y1, () => true, (x, y) => {
+    const d = (y - y0) / Math.max(1, y1 - y0);
+    let c = ramp(cols, 0.85 - d * 0.55 + (fbm(x / 40, y / 6, seed) - 0.5) * 0.2, x, y);
+    if (Math.sin(x / (6 + d * 14) + y * 1.7 + fbm(x / 30, y, seed + 1) * 6) > 0.93) c = mixI(c, 0xffffff, 0.4);
+    return c;
+  });
+  for (let x = 0; x < W; x++) put(b, x, y0, mixI(cols[cols.length - 1], 0xffffff, 0.5));
+}
+function island(b, cx, base, w, h, col, seed, volcano) {
+  shape(b, cx - w, base - h - 4, cx + w, base, (x, y) => {
+    const k = (x - cx) / w, top = volcano ? h * Math.max(0, 1 - Math.abs(k) * 1.25) + (Math.abs(k) < 0.14 ? -h * 0.12 : 0) : h * Math.max(0, 1 - k * k);
+    return y > base - top - 2 * fbm(x / 6, 0, seed);
+  }, (x, y) => mixI(col, 0x000000, (x - cx) / w * 0.12 + 0.06));
+}
+function fern(b, x, base, h, s, col = I('#1d3a26'), trunk = I('#2a2a1c')) {          // a cycad of the age of reptiles
+  line(b, x, base, x + 1, base - h, trunk, 2);
+  for (let k = 0; k < 9; k++) {
+    const a = -Math.PI / 2 + (k - 4) * 0.36, L = 18 * s + nz(k, x) * 6;
+    tube(b, bez([[x, base - h], [x + Math.cos(a) * L * 0.6, base - h + Math.sin(a) * L * 0.6 - 4], [x + Math.cos(a) * L, base - h + Math.sin(a) * L + 8]], 8), 2, 1, col);
+  }
+}
+function oggleLab(b, x, base) {                                    // the old Oggle lab on its stilts
+  const G3 = PAL.GUN;
+  for (const dx of [-30, -10, 10, 30]) rect(b, x + dx, base - 40, 3, 40, G3[1]);
+  lit(b, G3, 4, m => { rect(b, x - 40, base - 52, 80, 14, m); oval(b, x, base - 52, 30, 20, m); });
+  shape(b, x - 30, base - 72, x + 30, base - 52, (px, py) => ((px - x) / 22) ** 2 + ((py - base + 52) / 16) ** 2 <= 1 && py < base - 54, (px, py) => ramp(P('#1c5a6a', '#3a9aaa', '#8ae0e8'), 0.4 + (px - x) * -0.02 + (py - base + 60) * -0.04, px, py));
+  for (let i = 0; i < 6; i++) rect(b, x - 34 + i * 12, base - 46, 6, 4, I('#ffd060'));
+  rect(b, x + 18, base - 96, 2, 26, G3[3]); rect(b, x + 14, base - 98, 10, 3, I('#ff3b30'));
+}
+
+// ------------------------------------------------------------------------------------------------- the far pictures
+const DAWN = P('#2e2c6a', '#4a3a86', '#7a4c96', '#b45e92', '#e88488', '#ffb890', '#ffe0a8');
+const MORN = P('#2a5a9c', '#3c78b8', '#5a98cc', '#86b8dc', '#b8d8ea', '#f2ecd0');
+const DUSK = P('#2c1a48', '#4e2258', '#80305e', '#b8445a', '#e2683e', '#f8a040', '#ffd070');
+const BEACH_BG = job(() => layer(W, H, b => {
+  sky(b, HZ, DAWN, 3);
+  island(b, 400, HZ, 80, 52, I('#4a3a6c'), 8, true);
+  oggleLab(b, 250, HZ + 6);
+  island(b, 90, HZ, 60, 16, I('#3a2e5c'), 9, false);
+  seaBand(b, HZ, H, 12, P('#1a2a5a', '#24427a', '#2e6090', '#4a86a8', '#86b8c0', '#f0c8a0'));
+}));
+const SEA_BG = job(() => layer(W, H, b => {
+  sky(b, 138, MORN, 5);
+  island(b, 392, 138, 86, 56, I('#4c5e80'), 8, true);
+  island(b, 60, 138, 70, 22, I('#3e5a5a'), 9, false);
+  for (const [x, h] of [[30, 30], [52, 38], [80, 26], [104, 20]]) fern(b, x, 126, h, 0.7, I('#2e4a44'), I('#2e4a44'));
+  seaBand(b, 138, H, 22, SEA);
+}));
+const DUSK_BG = job(() => layer(W, H, b => {
+  sky(b, HZ, DUSK, 9, 4);
+  shape(b, 360, 100, 440, HZ, (x, y) => (x - 400) ** 2 + (y - 140) ** 2 < 30 * 30, I('#ffe8a0'));
+  island(b, 140, HZ, 60, 26, I('#3a2040'), 11, false);
+  seaBand(b, HZ, H, 32, P('#1a1030', '#2a1a48', '#3e2a60', '#6a3c6a', '#b0586a', '#f0a070'));
+}));
+// the lab on its stilts stands in the lagoon, nearer than the sky: a picture of its own (parallax 0.25)
+const LAB = job(() => sprite(110, 110, 55, 104, b => oggleLab(b, 0, 0), { noOut: true }));
+const CAVE = P('#0a0e1a', '#121a2a', '#1c283c', '#283a50', '#36506a');
+const CAVE_BG = job(() => layer(W, H, b => {
+  shape(b, 0, 0, W, H, () => true, (x, y) => ramp(CAVE, 0.3 + (fbm(x / 30, y / 20, 71) - 0.5) * 0.6 + (y / H) * 0.2, x, y));
+  for (let i = 0; i < 22; i++) { const x = nz(i, 73) * W, L = 14 + nz(i, 74) * 40; shape(b, x - 7, 0, x + 7, L, (px, py) => Math.abs(px - x) < 7 * (1 - py / L), (px, py) => ramp(CAVE, 0.5 + (px - x) * -0.06, px, py)); }
+  for (let i = 0; i < 80; i++) { const x = nz(i, 75) * W, y = 16 + nz(i, 76) * 170; rect(b, x, y, 2, 2, nz(i, 77) > 0.5 ? I('#5af0c8') : I('#4ab8ff')); }
+  // the edge of a picture that is tiled: its two ends must meet (they do: everything above wraps by x mod W)
+}));
+
+// --------------------------------------------------------------------------------------------- ground tiles (W x 60)
+const TILE_H = 60;
+const SAND_T = job(() => layer(W, TILE_H, b => {
+  shape(b, 0, 0, W, TILE_H, () => true, (x, y) => {
+    let c = ramp(SAND, 0.8 - y * 0.009 + (fbm(x / 14, y / 4, 51) - 0.5) * 0.3, x, y);
+    if (y < 2) c = SAND[5]; else if (y < 4 && (x + y) % 5 === 0) c = I('#fff6e0');
+    return c;
+  });
+  for (let i = 0; i < 40; i++) { const x = nz(i, 9) * W, y = 6 + nz(i, 10) * 40; rect(b, x, y, 2, 1, SAND[5]); put(b, x + 1, y - 1, SAND[1]); }
+  for (let i = 0; i < 8; i++) { const x = nz(i, 19) * (W - 10) + 5, y = 10 + nz(i, 20) * 30; oval(b, x, y, 2, 1, i % 2 ? I('#f4c48e') : I('#fff0d0')); }   // shells
+}));
+const ROCK = P('#2a2034', '#3e3048', '#5a4660', '#7a6478', '#a08898', '#c8b0b0');
+const rockTile = (cols, seed, moss) => job(() => layer(W, TILE_H, b => {
+  shape(b, 0, 0, W, TILE_H, () => true, (x, y) => {
+    let c = ramp(cols, (y < 3 ? 0.95 : 0.62 - y * 0.008) + (fbm(x / 7, y / 4, seed) - 0.5) * 0.45, x, y);
+    if (moss && y < 3 && fbm(x / 10, 0, seed + 3) > 0.5) c = moss;
+    return c;
+  });
+  for (let i = 0; i < 30; i++) { const x = nz(i, seed + 4) * W, y = 8 + nz(i, seed + 5) * 44; line(b, x, y, x + 6 + nz(i, seed + 6) * 10, y + 2, cols[0]); }
+}));
+const ROCK_T = rockTile(ROCK, 81, I('#4a7a4a'));
+const CAVE_T = rockTile(P('#121a2a', '#1c283c', '#283a50', '#36506a', '#4a6884', '#6a8aa4'), 85, I('#2a8a78'));
+const WATER_T = job(() => layer(W, TILE_H, b => {
+  shape(b, 0, 0, W, TILE_H, () => true, (x, y) => {
+    let c = ramp(SEA, 0.8 - y / 70 + (fbm(x / 14, y / 4, 31) - 0.5) * 0.3, x, y, 0.7);
+    if (y > 3 && Math.sin(x / 9 + y * 1.3 + fbm(x / 20, y / 3, 33) * 5) > 0.94) c = mixI(c, I('#6ccac8'), 0.6);
+    return c;
+  });
+}));
+// which ground is where
+const JETTY0 = 1830;
+const matAt = x => x < JETTY0 ? 0 : x < SEA0 ? 1 : x < SEA1 ? 2 : x < CAVE1 - 30 ? 3 : 1;
+
+// ---------------------------------------------------------------------------------------------------- small pictures
+const CYCADS = [0, 1, 2].map(k => job(() => sprite(70, 110, 35, 106, b => fern(b, 0, 0, 50 + k * 18, 1.1 + k * 0.15, [I('#1d3a26'), I('#24462c'), I('#2a5032')][k], I('#3a2a1c')), { noOut: true })));
+const STALAG = [0, 1].map(k => job(() => sprite(40, 80, 20, 76, b => {
+  const h = 40 + k * 26;
+  shape(b, -14, -h, 14, 0, (x, y) => Math.abs(x) < 14 * (y + h) / h * (0.6 + 0.4 * fbm(y / 6, k, 90)), (x, y) => ramp(CAVE.concat([I('#4a6884')]), 0.6 + x * -0.05 + (fbm(x / 4, y / 6, 91) - 0.5) * 0.4, x, y));
+  for (let i = 0; i < 3; i++) rect(b, -6 + i * 5, -h * (0.3 + 0.2 * i), 2, 2, i % 2 ? I('#5af0c8') : I('#4ab8ff'));
+}, { noOut: true })));
+const DRIP = [0, 1, 2].map(k => job(() => sprite(30, 70, 15, 0, b => {
+  const h = 26 + k * 18;
+  shape(b, -12, 0, 12, h, (x, y) => Math.abs(x) < 12 * (1 - y / h) * (0.6 + 0.4 * fbm(y / 6, k, 92)), (x, y) => ramp(CAVE, 0.45 + x * -0.05, x, y));
+}, { noOut: true })));
+const BUOY = job(() => sprite(24, 40, 12, 36, b => {
+  lit(b, PAL.RED, 3, m => { oval(b, 0, -6, 7, 6, m); rect(b, -2, -20, 4, 14, m); });
+  rect(b, -6, -8, 12, 2, I('#fff6de')); rect(b, 2, -32, 1, 12, PAL.GUN[3]); poly(b, [[3, -32], [11, -29], [3, -26]], I('#ffe066'));
+}));
+const SHELL = job(() => sprite(34, 28, 17, 24, b => {
+  lit(b, PAL.SHELL, 4, m => shape(b, -14, -20, 14, 0, (x, y) => (x / 14) ** 2 + ((y + 2) / 18) ** 2 <= 1 && y < 0, m));
+  for (let j = -3; j <= 3; j++) line(b, j * 1.5, -1, j * 4.5, -18 + Math.abs(j) * 1.6, PAL.SHELL[1]);
+  rect(b, -15, -2, 30, 3, PAL.SHELL[2]); rect(b, -15, -2, 30, 1, PAL.SHELL[4]);
+}));
+const BARREL = job(() => sprite(26, 30, 13, 26, b => {
+  lit(b, PAL.BRONZE, 4, m => rect(b, -8, -22, 16, 22, m));
+  for (const y of [-19, -11, -3]) rect(b, -9, y, 18, 2, PAL.GUN[2]);
+  rect(b, -3, -16, 6, 6, I('#e24a40')); rect(b, -1, -15, 2, 4, 0xffffff); rect(b, -2, -13, 4, 1, 0xffffff);
+}));
+L11.shellSpr = () => SHELL(); L11.barrelSpr = () => BARREL();
+const ROCKFACE = job(() => sprite(150, H + 10, 20, H, b => {           // the cave's mouth: a cliff with the arch cut in
+  shape(b, -20, -H, 130, 0, (x, y) => {
+    const arch = ((x - 70) / 70) ** 2 + ((y + 30) / 96) ** 2 < 1 && y > -126;
+    return !arch && (x > -10 + 10 * fbm(y / 20, 0, 95) || y < -150);
+  }, (x, y) => ramp(ROCK, 0.5 + (fbm(x / 9, y / 7, 96) - 0.5) * 0.6 - (x > 0 ? 0.1 : 0), x, y));
+  for (let i = 0; i < 14; i++) { const x = nz(i, 97) * 120, y = -H + 10 + nz(i, 98) * 120; rect(b, x, y, 3, 2, I('#4a7a4a')); }
+}, { noOut: true }));
+
+// -------------------------------------------------------------------------------------------------------- the hooks
+// the outdoor picture for the camera: dawn on the beach, morning at sea, sunset at the lagoon; cross-fades between
+function outdoor(cx) {
+  const mid = cx + W / 2;
+  if (mid < SEA0 - 200) { img(BEACH_BG(), 0, 0); return; }
+  if (mid < SEA0 + 200) { img(BEACH_BG(), 0, 0); ctx.save(); ctx.globalAlpha = clamp((mid - SEA0 + 200) / 400, 0, 1); img(SEA_BG(), 0, 0); ctx.restore(); return; }
+  if (mid < CAVE1) { img(SEA_BG(), 0, 0); return; }
+  img(DUSK_BG(), 0, 0);
+  glow(400, 140, 60, '#ffb060', 0.35);
+  img(LAB(), 260 - (cx - BOSS_AT) * 0.25, 214);                    // the lab drifts slowly: x 260 on the screen at the boss
+}
+L11.drawBG = function (cx) {
+  outdoor(cx);
+  // inside the cave: its dark wall from the mouth to the way out
+  const a = Math.max(0, Math.round(CAVE0 + 60 - cx)), z = Math.min(W, Math.round(CAVE1 - 20 - cx));
+  if (z > a) {
+    ctx.save(); ctx.beginPath(); ctx.rect(a, 0, z - a, H); ctx.clip();
+    const off = ((cx * 0.3) % W + W) % W, t = CAVE_BG().img;
+    ctx.drawImage(t, -Math.round(off), 0); ctx.drawImage(t, W - Math.round(off), 0);
+    // daylight at the mouth behind
+    glow(CAVE0 + 60 - cx + 20, 150, 80, '#bfe8ff', 0.18);
+    ctx.restore();
+  }
+};
+
+L11.drawBehind = function (cx) {
+  const on = (x, m = 80) => x > cx - m && x < cx + W + m;
+  // the beach and the lagoon's shore: cycads
+  for (let i = 0; i < 40; i++) {
+    const x = 60 + i * 150 + Math.floor(nz(i, 40) * 80);
+    if (x > JETTY0 - 40 && x < LAGOON + 40 || x > END || !on(x, 60) || nz(i, 41) < 0.25) continue;
+    img(CYCADS[i % 3](), x, groundAt(x) + 3);
+  }
+  // the jetty's posts and the rope
+  if (on(1900, 120)) { for (const x of [1852, 1900, 1948]) { R(x, 200, 4, 16, '#5c3a18'); R(x, 200, 1, 16, '#86561e'); } R(1852, 202, 100, 1, '#c09a70'); }
+  // buoys and floating weed at sea
+  if (cx + W > SEA0 && cx < SEA1) {
+    for (let i = Math.floor((cx - 40) / 330); i * 330 < cx + W + 40; i++) {
+      const x = i * 330 + 120;
+      if (x < SEA0 + 100 || x > SEA1 - 60) continue;
+      if (i % 2) img(BUOY(), x, SEA_Y + 2 + Math.round(Math.sin(G.t / 18 + i) * 1.5));
+      else for (let k = 0; k < 5; k++) { ctx.fillStyle = k % 2 ? '#2a7c68' : '#46a07c'; ctx.fillRect(x + k * 5 - 12, SEA_Y - 1 + (k % 2), 6, 2); }
+    }
+  }
+  // the cave: stalagmites by the ledges, the mouth's cliff
+  if (cx + W > CAVE0 && cx < CAVE1) {
+    for (let i = Math.floor((cx - 40) / 210); i * 210 < cx + W + 40; i++) {
+      const x = i * 210 + 50 + Math.floor(nz(i, 50) * 60);
+      if (x < CAVE0 + 120 || x > CAVE1 - 120 || nz(i, 51) < 0.35) continue;
+      img(STALAG[i % 2](), x, groundAt(x) + 3);
+    }
+  }
+  if (on(CAVE0 + 60, 200)) img(ROCKFACE(), CAVE0 + 40, H + 4);
+  if (on(CAVE1 - 30, 200)) { ctx.save(); ctx.translate(Math.round(CAVE1 - 10), 0); ctx.scale(-1, 1); img(ROCKFACE(), 0, H + 4); ctx.restore(); }
+  if (L11.sea) L11.sea.drawBehind(cx);
+};
+
+L11.drawGround = function (cx) {
+  const x0 = Math.floor(cx / 4) * 4 - 4, tiles = [SAND_T().img, ROCK_T().img, WATER_T().img, CAVE_T().img];
+  const fills = ['#6a3a1c', '#2a2034', '#06223c', '#0a0e1a'];
+  for (let x = x0; x < cx + W + 4; x += 4) {
+    const m = matAt(x), gy = Math.round(groundAt(x + 2)), sx = m === 2 ? (((x + Math.floor(G.t * 0.3)) % W) + W) % W : ((x % W) + W) % W;
+    ctx.drawImage(tiles[m], sx, 0, 4, TILE_H, x, gy, 4, TILE_H);
+    if (gy + TILE_H < H) { ctx.fillStyle = fills[m]; ctx.fillRect(x, gy + TILE_H, 4, H - gy - TILE_H); }
+  }
+  // the sea's surface: a bright line, little waves running along it
+  if (cx + W > SEA0 && cx < SEA1) {
+    const a = Math.max(cx - 4, SEA0), z = Math.min(cx + W + 4, SEA1);
+    ctx.fillStyle = '#d8f6f4'; ctx.fillRect(Math.round(a), SEA_Y, Math.round(z - a), 1);
+    ctx.fillStyle = 'rgba(216,246,244,0.55)';
+    for (let i = Math.floor(a / 22); i * 22 < z; i++) { const x = i * 22 + ((G.t * 0.5 + nz(i, 60) * 22) % 22); ctx.fillRect(Math.round(x), SEA_Y - 1, 6, 1); ctx.fillRect(Math.round(x) + 9, SEA_Y + 3 + (i % 3), 5, 1); }
+  }
+};
+
+// ring painting (over everybody), as Mission 8's
+function paintRing(x, y, r, fast) {
+  const on = Math.floor(G.t / (fast ? 3 : 5)) % 2 === 0, n = Math.max(12, Math.round(r * 1.6));
+  ctx.fillStyle = 'rgba(20,8,14,0.4)'; ctx.fillRect(x - Math.round(r * 0.6), y - 1, Math.round(r * 0.6) * 2 + 1, 2);
+  for (let i = 0; i < n; i++) {
+    const a = i / n * Math.PI * 2, px = Math.round(x + Math.cos(a) * r), py = Math.round(y - 1 + Math.sin(a) * r * 0.3);
+    ctx.fillStyle = (i % 2 === 0) === on ? '#ff3b30' : '#ffe066'; ctx.fillRect(px, py - 1, 2, 2);
+  }
+}
+L11.drawFront = function (cx) {
+  // the cave's ceiling hanging in front, and its tide
+  const a = Math.max(0, Math.round(CAVE0 + 70 - cx)), z = Math.min(W, Math.round(CAVE1 - 30 - cx));
+  if (z > a) {
+    ctx.save(); ctx.beginPath(); ctx.rect(a, 0, z - a, H); ctx.clip();
+    const off = cx * 1.15;
+    for (let i = Math.floor((off - 40) / 90); i * 90 < off + W + 40; i++) { if (nz(i, 61) < 0.3) continue; img(DRIP[((i % 3) + 3) % 3](), i * 90 + Math.floor(nz(i, 62) * 50) - off, -2); }
+    const ty = Math.round(L11.tideY ? L11.tideY() : 268);
+    if (ty < H) {
+      ctx.fillStyle = 'rgba(20,90,100,0.72)'; ctx.fillRect(0, ty, W, H - ty);
+      ctx.fillStyle = '#b8f0dc'; for (let x = 0; x < W; x += 4) ctx.fillRect(x, ty + Math.round(Math.sin((x + cx) / 7 + G.t / 9) * 1.2), 4, 1);
+      ctx.fillStyle = 'rgba(184,240,220,0.35)'; for (let i = 0; i < 12; i++) ctx.fillRect(Math.round(((i * 53 + G.t * 0.4 + cx * 0.2) % (W + 20)) - 10), ty + 5 + (i % 4) * 4, 10, 1);
+    }
+    ctx.restore();
+  }
+  // the lagoon's water in front of its rocks
+  if (cx + W > LAGOON - 40) {
+    const x0 = Math.max(0, Math.round(LAGOON - 40 - cx)), y = L11.LAGOON_WATER || 250;
+    ctx.fillStyle = 'rgba(58,26,72,0.78)'; ctx.fillRect(x0, y, W - x0, H - y);
+    ctx.fillStyle = '#ffe0c0'; for (let x = x0; x < W; x += 4) ctx.fillRect(x, y + Math.round(Math.sin((x + cx) / 8 + G.t / 10) * 1.2), 4, 1);
+    ctx.fillStyle = 'rgba(255,208,160,0.4)'; for (let i = 0; i < 10; i++) { const x = Math.round(((i * 61 + G.t * 0.3) % (W + 20)) - 10); if (x > x0) ctx.fillRect(x, y + 6 + (i % 3) * 5, 12, 1); }
+  }
+  // the beach's ferns in front
+  if (cx < JETTY0) {
+    const off = cx * 1.3;
+    for (let i = Math.floor((off - 60) / 190); i * 190 < off + W + 60; i++) { if (nz(i, 70) < 0.35) continue; const sx = i * 190 + Math.floor(nz(i, 71) * 90) - off; if (cx + sx > JETTY0 - 100) continue; img(CYCADS[((i % 3) + 3) % 3](), sx, H + 40); }
+  }
+  // the landing rings, over everybody
+  const rings = L11.takeRings();
+  if (rings.length) { ctx.save(); ctx.translate(-Math.round(cx), 0); for (const q of rings) paintRing(q[0], q[1], q[2], q[3]); ctx.restore(); }
+};
+
+L11.drawOverlay = function (cx) {
+  const mid = cx + W / 2;
+  if (mid > SEA0 && mid < CAVE0) {
+    // sun glints on the water
+    for (let i = 0; i < 14; i++) { const x = (hsh(i * 3.7) * W + G.t * 0.2 * (1 + i % 3)) % W, y = 150 + hsh(i * 9.1) * 60; if (Math.floor(G.t / 10 + i) % 4 === 0) { ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.fillRect(Math.round(x), Math.round(y), 2, 1); } }
+  } else if (mid >= CAVE0 && mid < CAVE1) {
+    // drips falling from the ceiling
+    for (let i = 0; i < 6; i++) { const u = ((G.t + i * 53) % 120) / 120, x = Math.round(hsh(i * 7.7 + Math.floor((G.t + i * 53) / 120)) * W), y = Math.round(20 + u * 200); ctx.fillStyle = 'rgba(184,240,220,0.7)'; ctx.fillRect(x, y, 1, 3); }
+  }
+  if (L11.paintTip) L11.paintTip(cx);
+};
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The mission card and the hero select backdrop (no G.p, no LV, no groundAt)
+// ---------------------------------------------------------------------------------------------------------------------
+function still(t) {
+  img(BEACH_BG(), 0, 0);
+  ctx.drawImage(SAND_T().img, 0, GROUND - 6);
+  ctx.fillStyle = '#6a3a1c'; ctx.fillRect(0, GROUND - 6 + TILE_H, W, H);
+  img(CYCADS[2](), 30, GROUND + 3); img(CYCADS[0](), 450, GROUND + 3);
+  L11.drawPaddles(360, 206 + Math.round(Math.sin(t / 16) * 1.5), -1, Math.floor(t / 30) % 2, 0);
+}
+L11.menuBG = function () { still(G.t || 0); L11.bakeSome(4); };
+L11.card = function (x, y, w, h) {
+  ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+  ctx.translate(x - 150, y + h - 12 - GROUND);
+  const F = FLASH, t = G.t || 0; FLASH = false;
+  ctx.fillStyle = '#2e2c6a'; ctx.fillRect(150, -200, w, 200);
+  still(t);
+  M11.put(M11.spr.clawbot(Math.floor(t / 50) % 3 === 2, false, Math.floor(t / 12) % 2), 268, GROUND - 5, -1);
+  blit(M11.spr.baby(0, 0), 226, GROUND - 7); blit(M11.spr.cage(false), 228, GROUND - 5);
+  drawHero(HEROES[G.hero || 0], 188, GROUND - 6, 1, { pose: 'idle', aim: 'fwd', t });
+  FLASH = F;
+  ctx.restore();
+  L11.bakeSome(typeof STORY !== 'undefined' && STORY.briefing && STORY.briefing() ? 10 : 5);
+};
+}
+</script>
+<script>
 // ---- src/screens.js ----
 'use strict';
 // ============================================================
@@ -68998,7 +70826,8 @@ const STORY = (() => {
     ['THE TRACKER FOUND THE POD IN A VALLEY OF DINOSAURS!', 'MEGA OGGLE CAGED THE BABIES TO BUILD ROBOT COPIES.', 'FREE THEM AND SWITCH HIM OFF FOR GOOD!'],
     ['MORNING IN THE VALLEY. OGGLE IS COUNTING EGGS.', 'A BABY PULLS THE OLD DERBY STARTER CORD.', 'THAT EGG HAS WHEELS! BRING IT HOME!'],
     // from here on every mission is an adventure of its own: no clue, its own radio (the level's briefFrom, briefNote, briefGuide)
-    ['SNOW IS FALLING, BUT EVERY PRESENT IS GONE!', 'THE JACK-IN-THE-BOX KING TOOK THEM, PETS AND ALL.', 'SLED TO HIS TOY WORKS AND BRING THEM HOME!']
+    ['SNOW IS FALLING, BUT EVERY PRESENT IS GONE!', 'THE JACK-IN-THE-BOX KING TOOK THEM, PETS AND ALL.', 'SLED TO HIS TOY WORKS AND BRING THEM HOME!'],
+    ['LIGHTNING WOKE AN OLD OGGLE LAB ON A LOST ISLAND.', 'ITS ROBOT SEA CREATURES PUT THE BABIES IN CAGES!', 'RIDE THE LONG-NECK AND SET THEM FREE!']
   ];
   // one line at a time (Enter: the next one): the trail after Mission 7, and CASE CLOSED after all eight clues
   const BRIDGE = ['THE POD TRACKER LEADS TO A HIDDEN VALLEY.', 'MEGA OGGLE IS THERE, BUILDING ROBOT DINOSAURS!', 'ONE LAST MISSION: DINOSAUR VALLEY!'];
