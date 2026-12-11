@@ -61,8 +61,9 @@ ENEMY_TYPES.megalodon = {
     if (e.hearts < k) { e.hearts = k; dropItem('heart', clamp(p.x, cam + 40, cam + W - 40), 120, 0); G.texts.push({ x: p.x, y: 110, s: 'A HEART!', t: 70, c: '#ff8a9a' }); }
     if (e.state === 'intro') {
       e.x = Math.max(cam + W / 2 + 60, e.x - 1.6); e.y = LAGOON_WATER; e.f = -1;
+      if (e.st === 1) L11.fact('megalodon', 150);          // over by the time the fight (and its health bar) begins
       if (e.st === 20) { SFX.roar(); G.shake = Math.max(G.shake, 4); }
-      if (e.st === 40) { L11.tip('meg', 'IT LANDS ON THE RING: RUN! THEN SHOOT ITS GILLS', 220); L11.fact('megalodon'); }
+      if (e.st === 40) L11.tip('meg', 'IT LANDS ON THE RING: RUN! THEN SHOOT ITS GILLS', 220);
       if (e.st >= 150) go(e, 'circle');
     } else if (e.state === 'circle') {
       // the fin goes to and fro across the screen

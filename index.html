@@ -68842,16 +68842,16 @@ const FACTS = {
   mixed: ['THESE ANIMALS LIVED MILLIONS OF YEARS', 'APART. ONLY A GAME PUTS THEM TOGETHER!']
 };
 L11.FACTS = FACTS;
-function fact(id) {
+function fact(id, t = FACT_T) {
   if (!FACTS[id] || ST.facts[id]) return false;
   ST.facts[id] = true;
-  ST.factQ.push(id);
+  ST.factQ.push({ id, T: t });
   return true;
 }
 L11.fact = fact;
 function facts() {
-  if (ST.fact) { if (G.state === 'play' && ++ST.fact.t >= FACT_T) ST.fact = null; return; }
-  if (ST.factQ.length && G.state === 'play') { ST.fact = { id: ST.factQ.shift(), t: 0 }; Snd.tone('triangle', 880, 1320, 0.12, 0.05); Snd.tone('triangle', 1320, 1760, 0.12, 0.05, 0.12); }
+  if (ST.fact) { if (G.state === 'play' && ++ST.fact.t >= ST.fact.T) ST.fact = null; return; }
+  if (ST.factQ.length && G.state === 'play' && !(G.banner && G.banner.t > 0) && !(G.big && G.big.t > 0)) { const q = ST.factQ.shift(); ST.fact = { id: q.id, T: q.T, t: 0 }; Snd.tone('triangle', 880, 1320, 0.12, 0.05); Snd.tone('triangle', 1320, 1760, 0.12, 0.05, 0.12); }
   const cam = G.cam.x;
   // a robot's fact, the first time one is on the screen
   for (const [t, id] of [['snapjaw', 'snapjaw'], ['rolly', 'rolly'], ['ironjaw', 'ironjaw']]) if (!ST.facts[id] && G.enemies.some(e => e.type === t && e.active && !e.dead && e.x > cam + 20 && e.x < cam + W - 20 && e.state !== 'swim')) fact(id);
@@ -68860,7 +68860,7 @@ function facts() {
 function paintFact() {
   const f = ST.fact;
   if (!f || G.state !== 'play' && G.state !== 'pause') return;
-  const L = FACTS[f.id], k = clamp(Math.min(f.t, FACT_T - f.t) / 12, 0, 1), y = Math.round(-40 + k * 76);
+  const L = FACTS[f.id], k = clamp(Math.min(f.t, f.T - f.t) / 12, 0, 1), y = Math.round(-40 + k * 76);
   const w = Math.max(L[0].length, L[1].length) * 6 + 34, x = Math.round(W / 2 - w / 2);
   ctx.fillStyle = 'rgba(6,20,40,0.86)'; ctx.fillRect(x, y, w, 36);
   ctx.fillStyle = '#ffe066'; ctx.fillRect(x, y, w, 1); ctx.fillRect(x, y + 35, w, 1); ctx.fillRect(x, y, 1, 36); ctx.fillRect(x + w - 1, y, 1, 36);
@@ -69717,8 +69717,9 @@ ENEMY_TYPES.megalodon = {
     if (e.hearts < k) { e.hearts = k; dropItem('heart', clamp(p.x, cam + 40, cam + W - 40), 120, 0); G.texts.push({ x: p.x, y: 110, s: 'A HEART!', t: 70, c: '#ff8a9a' }); }
     if (e.state === 'intro') {
       e.x = Math.max(cam + W / 2 + 60, e.x - 1.6); e.y = LAGOON_WATER; e.f = -1;
+      if (e.st === 1) L11.fact('megalodon', 150);          // over by the time the fight (and its health bar) begins
       if (e.st === 20) { SFX.roar(); G.shake = Math.max(G.shake, 4); }
-      if (e.st === 40) { L11.tip('meg', 'IT LANDS ON THE RING: RUN! THEN SHOOT ITS GILLS', 220); L11.fact('megalodon'); }
+      if (e.st === 40) L11.tip('meg', 'IT LANDS ON THE RING: RUN! THEN SHOOT ITS GILLS', 220);
       if (e.st >= 150) go(e, 'circle');
     } else if (e.state === 'circle') {
       // the fin goes to and fro across the screen
