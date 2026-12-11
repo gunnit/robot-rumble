@@ -243,7 +243,7 @@ function drawSwim(e, big) {
   const warn = e.state === 'warn', wy = Math.round(e.y), x = Math.round(e.x);
   ctx.save(); ctx.globalAlpha = 0.28; ctx.fillStyle = '#04101e';
   ctx.beginPath(); ctx.ellipse(x, wy + 9, big ? 30 : 22, 5, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-  put(S.fin(big, warn), x, wy + 1 + (warn ? -3 : Math.round(Math.sin(e.t / 9))), e.facing);
+  paintGlint(e, () => put(S.fin(big, warn), x, wy + 1 + (warn ? -3 : Math.round(Math.sin(e.t / 9))), e.facing));
   if (e.t % 8 === 0) G.parts.push({ type: 'spark', x: x - e.facing * 10, y: wy, vx: -e.facing * 0.4, vy: -0.3, g: 0.02, life: 14, max: 14, size: 1, c: '#d8f6f4' });
   if (warn) { M8.bang(x, wy - 26, e.st); L11.ring(e.tx, e.ty + 2, RING, e.st > T_WARN - 18); }
 }
@@ -270,9 +270,7 @@ ENEMY_TYPES.snapjaw = {
   update: leaperUpdate,
   draw(e) {
     if (submerged(e)) { drawSwim(e, true); return; }
-    FLASH = e.hitT > 0;
-    drawBody(e, S.snapjaw(e.state === 'leap' || e.state === 'lie'));
-    FLASH = false;
+    paintGlint(e, () => drawBody(e, S.snapjaw(e.state === 'leap' || e.state === 'lie')));   // big (2,500 px2): it glints
   },
   box: e => leaperBox(e, 56, 22),
   onKill(e, cx, cy, b) {
@@ -287,9 +285,7 @@ ENEMY_TYPES.ironjaw = {
   update: leaperUpdate,
   draw(e) {
     if (submerged(e)) { drawSwim(e, false); return; }
-    FLASH = e.hitT > 0;
-    drawBody(e, S.ironjaw(e.state === 'leap'));
-    FLASH = false;
+    paintGlint(e, () => drawBody(e, S.ironjaw(e.state === 'leap')));                          // 1,500 px2: glints too
   },
   box: e => leaperBox(e, 44, 22),
   onKill(e, cx, cy, b) {
@@ -424,9 +420,7 @@ ENEMY_TYPES.clamp11 = {
   },
   draw(e) {
     const k = e.state === 'shut' ? 0 : e.state === 'opening' ? 1 : 2;
-    FLASH = e.hitT > 0;
-    blit(S.clam(k), e.x, e.y + 2);
-    FLASH = false;
+    paintGlint(e, () => blit(S.clam(k), e.x, e.y + 2));                                        // 1,700 px2: glints
     if (k === 2) M8.glow(e.x, e.y - 10, 12 + Math.sin(G.t / 6) * 2, '#f4f0ff', 0.55);
     if (e.state === 'opening' || e.state === 'open' && e.st >= CL_OPEN - CL_WARN) bang(e, 44);
   },

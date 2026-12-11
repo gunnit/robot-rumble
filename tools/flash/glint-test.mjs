@@ -110,7 +110,7 @@ function hitAdds(g, i, more = {}) {
 // Mission 8's two giants glinted from the start and are here to keep them so; so did Mission 10's Jack-in-the-Box King.
 const BIG = [[1, 'crab'], [2, 'robobear'], [2, 'megabear'], [3, 'megawhale'], [4, 'robocuttle'], [4, 'megaoctopus'], [5, 'megaoggle'],
   [6, 'roostMatriarch'], [6, 'countClockfang'], [7, 'bellHeron'], [7, 'stormManta'], [8, 'clubtail'], [8, 'ogglerex'],
-  [9, 'ticketPunch'], [9, 'photoFinish'], [10, 'jackking'], [11, 'megalodon']];
+  [9, 'ticketPunch'], [9, 'photoFinish'], [10, 'jackking'], [11, 'megalodon'], [11, 'snapjaw'], [11, 'clamp11']];
 const FIRE = 150, GAP = 4;
 for (const [n, t] of BIG) {
   if (!on(t) && !on('robots')) continue;
