@@ -159,7 +159,7 @@ S.scorpio = keyed('scorp', (claw, tail, k) => sprite(250, 130, 120, 108, b => {
   lamp(b, -29 * s, -34 * s, claw === 1); lamp(b, -21 * s, -35 * s, claw === 1);
   oval(b, -24 * s, -18 * s, 16 * s, 3 * s, SCORP[4]);
   // the arms and the two great claws
-  const reach = claw === 2 ? 30 : 0, cy = claw === 1 ? -44 : -30;
+  const reach = claw === 2 ? 30 : 0, cy = claw === 1 ? -44 : claw === 2 ? -14 : -30;   // 2: snapped forward along the sand
   for (const d of [0, 1]) {
     const hx = (-40 - reach + d * 8) * s, hy = (cy + d * 16) * s, c = d ? SCORP[2] : SCORP[3];
     capsule(b, -32 * s, -22 * s, (-40 - reach * 0.6 - d * 4) * s, (cy + 10 + d * 4) * s, 3 * s, 3 * s, c);

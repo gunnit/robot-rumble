@@ -107,6 +107,8 @@
   "level11.js",
   "level11_enemies.js",
   "level11_rides.js",
+  "level11_more.js",
+  "level11_minis.js",
   "level11_boss.js",
   "level11_music.js",
   "level11_scenery.js",

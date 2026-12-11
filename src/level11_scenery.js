@@ -268,6 +268,7 @@ function outdoor(cx) {
   img(LAB(), 260 - (cx - BOSS_AT) * 0.25, 214);                    // the lab drifts slowly: x 260 on the screen at the boss
 }
 L11.drawBG = function (cx) {
+  L11.markRings();
   outdoor(cx);
   // inside the cave: its dark wall from the mouth to the way out
   const a = Math.max(0, Math.round(CAVE0 + 60 - cx)), z = Math.min(W, Math.round(CAVE1 - 20 - cx));
@@ -399,7 +400,8 @@ L11.drawGround = function (cx) {
   const x0 = Math.floor(cx / 4) * 4 - 4, tiles = [SAND_T().img, ROCK_T().img, WATER_T().img, CAVE_T().img];
   const fills = ['#6a3a1c', '#2a2034', '#06223c', '#0a0e1a'];
   for (let x = x0; x < cx + W + 4; x += 4) {
-    const m = matAt(x), gy = Math.round(groundAt(x + 2)), sx = m === 2 ? (((x + Math.floor(G.t * 0.3)) % W) + W) % W : ((x % W) + W) % W;
+    // a 4 px column of the tile; never past its right edge (a column cut there left a dark seam in the water)
+    const m = matAt(x), gy = Math.round(groundAt(x + 2)), sx = Math.min(W - 4, m === 2 ? (((x + Math.floor(G.t * 0.3)) % W) + W) % W : ((x % W) + W) % W);
     ctx.drawImage(tiles[m], sx, 0, 4, TILE_H, x, gy, 4, TILE_H);
     if (gy + TILE_H < H) { ctx.fillStyle = fills[m]; ctx.fillRect(x, gy + TILE_H, 4, H - gy - TILE_H); }
   }
@@ -449,7 +451,7 @@ L11.drawFront = function (cx) {
     for (let i = Math.floor((off - 60) / 190); i * 190 < off + W + 60; i++) { if (nz(i, 70) < 0.35) continue; const sx = i * 190 + Math.floor(nz(i, 71) * 90) - off; if (cx + sx > JETTY0 - 100) continue; img(CYCADS[((i % 3) + 3) % 3](), sx, H + 40); }
   }
   // the landing rings, over everybody
-  const rings = L11.takeRings();
+  const rings = L11.paintRings();
   if (rings.length) { ctx.save(); ctx.translate(-Math.round(cx), 0); for (const q of rings) paintRing(q[0], q[1], q[2], q[3]); ctx.restore(); }
 };
 

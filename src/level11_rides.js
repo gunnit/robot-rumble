@@ -27,7 +27,12 @@ L11.riding = riding;
 // the rings painted this frame (world coordinates)
 const RINGS = [];
 L11.ring = (x, y, r, fast) => { if (RINGS.length < 32) RINGS.push([Math.round(x), Math.round(y), r, !!fast]); };
-L11.takeRings = () => { const a = RINGS.slice(); RINGS.length = 0; return a; };
+L11.takeRings = () => { const a = RINGS.slice(); RINGS.length = 0; RMARK = 0; return a; };
+// Painting may run more than once a frame (a pause, a test drawing twice): the rings an update showed stay for every
+// draw of that frame, the ones a draw added go once painted. drawBG marks, drawFront paints and cuts back to the mark.
+let RMARK = 0;
+L11.markRings = () => { RMARK = RINGS.length; };
+L11.paintRings = () => { const a = RINGS.slice(); RINGS.length = RMARK; return a; };
 
 function board(p) {
   if (!boardRide(p, { type: 'paddles11', v: 0, jy: 0, vy: 0, dive: 0, cd: 0, depth: 0, stroke: 0, land: null })) return;

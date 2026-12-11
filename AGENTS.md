@@ -21,7 +21,7 @@ A side-scrolling run-and-gun HTML5 canvas game (480x270) a parent is making for 
 | 8 | DINOSAUR VALLEY | `src/level8*.js`, design `docs/superpowers/specs/2026-11-27-mission8-dinosaur-valley-design.md`, notes `tools/m8/` |
 | 9 | GREAT EGGCUP DERBY | `src/level9*.js`, storyboard `proposals/level9/`, notes and checks `tools/m9/` |
 | 10 | WINTER TOY WORKS | `src/level10*.js`, proposals `proposals/level10/` and `proposals/level10-more/`, design `docs/superpowers/specs/2026-12-05-mission10-winter-toy-works-design.md`, notes and checks `tools/m10/` |
-| 11 | PREHISTORIC SEAS | `src/level11*.js`, proposals `proposals/level11/` and `proposals/level11-concepts/`, notes and checks `tools/m11/` |
+| 11 | PREHISTORIC SEAS | `src/level11*.js`, proposals `proposals/level11/`, `proposals/level11-concepts/` and `proposals/level11-upgrade/`, notes and checks `tools/m11/` |
 
 Engine API for mission authors: `docs/engine-api.md`.
 
@@ -55,8 +55,10 @@ for the built file in Chromium with sound. The second cast (Skid, Sir Snap, Nest
 Prehistoric Seas (Mission 11) is a stand-alone sea adventure after the Toy Works (no clue; briefing keys on the level,
 `BRIEF[10]` in `src/story.js`). The hero rides PADDLES the plesiosaur across the sea (`src/level11_rides.js`: Down dives,
 the sea cave's rising tide), robot sea creatures leap at a ring they show first, and a TRUE FACT card appears when an
-animal is freed (`FACTS` in `src/level11.js`, sources in `tools/m11/notes.md`). The boss is the ROBO-MEGALODON
-(`MG` in `src/level11_boss.js`). Run `bash tools/m11/seeds.sh 1 48` for balance (the bot on 48 seeds) and
+animal is freed (`FACTS` in `src/level11.js`, sources in `tools/m11/notes.md`). Two mini-bosses guard the area ends: SCORPIO on the beach
+and KING COIL at the end of the sea ride (`SC`, `KC` in `src/level11_minis.js`); the second cast (pterodrone, trilobot,
+jellybot, helicobot, belemnobot) is in `src/level11_more.js`. The boss is the ROBO-MEGALODON in three acts
+(`MG` in `src/level11_boss.js`: leaps, then a torpedo rack, then a storm with double leaps). Run `bash tools/m11/seeds.sh 1 48` for balance (the bot on 48 seeds) and
 `node tools/m11/browser-check.mjs` for the built file in Chromium with sound. Numbers and dials: `tools/m11/notes.md`.
 
 Campaign (`src/campaign.js`, notes and checks in `tools/campaign/`): the title screen offers NEW GAME (Mission 1 onwards,
