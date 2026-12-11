@@ -187,9 +187,9 @@ ENEMY_TYPES.megalodon = {
 function startLeap(e) {
   const p = G.p, cam = G.cam.x;
   e.tx = clamp(p.x, cam + 50, cam + W - 50);
-  e.side = e.tx - cam < W / 2 ? -1 : 1;                 // the takeoff side
+  e.side = e.tx - cam < W / 2 ? 1 : -1;                  // the takeoff side: the far side, so it lies across the screen, not off its edge
   e.f = -e.side;
-  e.ox0 = clamp(e.tx + e.side * 200, cam - 40, cam + W + 40);
+  e.ox0 = clamp(e.tx + e.side * 200, cam + 24, cam + W - 24);   // its fin stays on the screen while the ring shows
   go(e, 'tell'); SFX.tell(0);
 }
 L11.bossNow = () => boss;

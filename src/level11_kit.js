@@ -208,13 +208,13 @@ S.megalodon = keyed('meg', (open, gills) => sprite(204, 118, 100, 66, b => {
   for (let i = 0; i < 12; i++) put(b, -20 * s + i * 5 * s, 0, OUTI);
   rect(b, -34 * s, -8 * s, 8, 8, OUTI); rect(b, -34 * s + 2, -8 * s + 2, 4, 4, open ? YEL : REDL); put(b, -34 * s + 2, -8 * s + 2, 0xffffff);
   rect(b, 0, -30 * s - 10, 2, 10, GUN[4]); rect(b, -1, -30 * s - 13, 4, 4, I('#ff3b30'));
-}));
+}, FL));
 // its fin and back cutting through the water while it circles (origin: the water line under the fin)
 S.megfin = keyed('megfin', warn => sprite(90, 56, 40, 48, b => {
   lit(b, GUN, 4, m => poly(b, bez([[-24, 0], [-14, -14], [0, -34], [10, -38]], 10).concat(bez([[10, -38], [6, -22], [10, -8], [24, 0]], 10)), m));
   for (let i = 0; i < 3; i++) rect(b, -10 + i * 7, -12 + i * 2, 5, 2, RED[3]);
   rect(b, 4, -46, 1, 8, GUN[4]); rect(b, 3, -48, 3, 3, warn ? YEL : I('#ff3b30'));
-}));
+}, FL));
 
 M11.put = (s, x, y, f) => blitF(s, x, y, f < 0 ? 1 : -1);
 M11.ramp = ramp; M11.lit = lit; M11.sprite = sprite; M11.layer = layer; M11.bay = bay; M11.lamp = lamp;

@@ -68616,13 +68616,13 @@ S.megalodon = keyed('meg', (open, gills) => sprite(204, 118, 100, 66, b => {
   for (let i = 0; i < 12; i++) put(b, -20 * s + i * 5 * s, 0, OUTI);
   rect(b, -34 * s, -8 * s, 8, 8, OUTI); rect(b, -34 * s + 2, -8 * s + 2, 4, 4, open ? YEL : REDL); put(b, -34 * s + 2, -8 * s + 2, 0xffffff);
   rect(b, 0, -30 * s - 10, 2, 10, GUN[4]); rect(b, -1, -30 * s - 13, 4, 4, I('#ff3b30'));
-}));
+}, FL));
 // its fin and back cutting through the water while it circles (origin: the water line under the fin)
 S.megfin = keyed('megfin', warn => sprite(90, 56, 40, 48, b => {
   lit(b, GUN, 4, m => poly(b, bez([[-24, 0], [-14, -14], [0, -34], [10, -38]], 10).concat(bez([[10, -38], [6, -22], [10, -8], [24, 0]], 10)), m));
   for (let i = 0; i < 3; i++) rect(b, -10 + i * 7, -12 + i * 2, 5, 2, RED[3]);
   rect(b, 4, -46, 1, 8, GUN[4]); rect(b, 3, -48, 3, 3, warn ? YEL : I('#ff3b30'));
-}));
+}, FL));
 
 M11.put = (s, x, y, f) => blitF(s, x, y, f < 0 ? 1 : -1);
 M11.ramp = ramp; M11.lit = lit; M11.sprite = sprite; M11.layer = layer; M11.bay = bay; M11.lamp = lamp;
@@ -69187,7 +69187,7 @@ ENEMY_TYPES.ironjaw = {
 // ---------------------------------------------------------------------------------------------------------------------
 // SKIPPER: surfaces 120-160 px ahead (its pair 30 px behind it), shows its arc, jumps it, swims off
 // ---------------------------------------------------------------------------------------------------------------------
-const SK_WARN = 50, SK_LEAP = 60, SK_LEN = 200, SK_H = 46;
+const SK_WARN = 50, SK_LEAP = 60, SK_LEN = 200, SK_H = 28;   // SK_H: its box at the top of the arc (y 182-198) crosses a standing rider (185-216)
 const skPath = (e, u) => ({ x: e.x0 + e.dir * SK_LEN * u, y: SEA_Y - SK_H * 4 * u * (1 - u) - 6 });
 ENEMY_TYPES.skipper = {
   hp: 1, activateMargin: 40,
@@ -69843,9 +69843,9 @@ ENEMY_TYPES.megalodon = {
 function startLeap(e) {
   const p = G.p, cam = G.cam.x;
   e.tx = clamp(p.x, cam + 50, cam + W - 50);
-  e.side = e.tx - cam < W / 2 ? -1 : 1;                 // the takeoff side
+  e.side = e.tx - cam < W / 2 ? 1 : -1;                  // the takeoff side: the far side, so it lies across the screen, not off its edge
   e.f = -e.side;
-  e.ox0 = clamp(e.tx + e.side * 200, cam - 40, cam + W + 40);
+  e.ox0 = clamp(e.tx + e.side * 200, cam + 24, cam + W - 24);   // its fin stays on the screen while the ring shows
   go(e, 'tell'); SFX.tell(0);
 }
 L11.bossNow = () => boss;

@@ -6,7 +6,7 @@ const e=boot(1,process.env.RR_HTML||null),g=e.get,G=g('G'),S=g('STORY');let fail
 const ok=(c,m)=>{console.log((c?'ok   ':'FAIL ')+m);if(!c)fails++;};
 const enter=()=>{e.step(1,['enter']);e.step(1,[]);};
 const N=S.CLUES.length,LAST=g('LEVELS.length');
-ok(N===8&&LAST===10&&g('LEVELS[7].title')==='DINOSAUR VALLEY'&&g('LEVELS[9].title')==='WINTER TOY WORKS','eight case clues, the bonus derby and the Toy Works');
+ok(N===8&&LAST===11&&g('LEVELS[7].title')==='DINOSAUR VALLEY'&&g('LEVELS[9].title')==='WINTER TOY WORKS'&&g('LEVELS[10].title')==='PREHISTORIC SEAS','eight case clues, the bonus derby, the Toy Works and the Prehistoric Seas');
 // mission select with 3 clues found
 G.rec={0:{stars:3,best:1},1:{stars:2,best:1},2:{stars:1,best:1}};
 G.state='missions';G.level=2;e.step(5);e.shot(out+'story-missions.png');
@@ -52,11 +52,16 @@ ok(G.state==='play'&&G.level===9&&S.briefing()?.i===9,'derby win opens the Toy W
 const C=g('typeof CAMPAIGN==="undefined"?null:CAMPAIGN');
 if(C){ok(C.tale()?.i===9,'the derby win plays Chapter 2 first');for(let k=0;k<3&&C.tale();k++){e.step(30);enter();}ok(!C.tale()&&S.briefing()?.i===9,'Enter through Chapter 2: the Toy Works briefing');}
 e.step(260);e.shot(out+'story-brief10-after-derby.png');enter();ok(!S.briefing(),'Enter: Mission 10 starts');
-// Mission 10 (an adventure of its own, no clue) is the last one: its win reaches ALL MISSIONS COMPLETE
-const lastX=g('LEVELS[9].end')-100;
-const lastWin=()=>{g('devStart')({level:10,x:lastX,god:true});g('toWin')();e.step(130);};
-lastWin();e.shot(out+'story-win10.png');
+// Mission 10 (an adventure of its own, no clue) leads to Mission 11's briefing (its three keys, like Mission 10's)
+g('devStart')({level:10,x:g('LEVELS[9].end')-100,god:true});g('toWin')();e.step(130);e.shot(out+'story-win10.png');
 ok(G.state==='win'&&G.rec[9]?.stars>0,'Mission 10 win saves its stars');
+enter();ok(G.state==='play'&&G.level===10&&S.briefing()?.i===10,'Mission 10 win opens the Mission 11 briefing');
+e.step(260);e.shot(out+'story-brief11.png');enter();ok(!S.briefing(),'Enter: Mission 11 starts');
+// Mission 11 (an adventure of its own, no clue) is the last one: its win reaches ALL MISSIONS COMPLETE
+const lastX=g('LEVELS['+(LAST-1)+'].end')-100;
+const lastWin=()=>{g('devStart')({level:LAST,x:lastX,god:true});g('toWin')();e.step(130);};
+lastWin();e.shot(out+'story-win11.png');
+ok(G.state==='win'&&G.rec[LAST-1]?.stars>0,'Mission 11 win saves its stars');
 enter();
 ok(G.state==='allclear','the last mission reaches ALL MISSIONS COMPLETE');
 e.step(80);ok(g('Music.track')===g('TRACKS.victory'),'the victory tune plays under the fireworks');
@@ -75,9 +80,9 @@ const prior=JSON.stringify(Array.from({length:N},(_,i)=>G.rec[i]));
 g('devStart')({level:9,x:finishX,god:true});g('toWin')();e.step(130);enter();
 ok(G.state==='play'&&S.briefing()?.i===9,'second run: the derby leads on to the Toy Works');
 ok(G.rec[8]?.stars>0 && JSON.stringify(Array.from({length:N},(_,i)=>G.rec[i]))===prior,'finish photo has its own record alongside the original eight');
-enter();lastWin();enter();
+enter();g('devStart')({level:10,x:g('LEVELS[9].end')-100,god:true});g('toWin')();e.step(130);enter();e.step(30);enter();lastWin();enter();
 ok(G.state==='allclear','second run reaches ALL MISSIONS COMPLETE');
-ok(G.rec[9]?.stars>0 && JSON.stringify(Array.from({length:N},(_,i)=>G.rec[i]))===prior,'the Toy Works has its own record alongside the original eight');
+ok(G.rec[9]?.stars>0 && G.rec[10]?.stars>0 && JSON.stringify(Array.from({length:N},(_,i)=>G.rec[i]))===prior,'the Toy Works and the Prehistoric Seas have their own records alongside the original eight');
 e.step(130);enter();ok(G.state==='title','the fireworks lead back to title');
 for(const i of [1,6]){
   delete G.rec[i];g('devStart')({level:i+1,god:true});g('toWin')();e.step(130);enter();

@@ -301,7 +301,7 @@ ENEMY_TYPES.ironjaw = {
 // ---------------------------------------------------------------------------------------------------------------------
 // SKIPPER: surfaces 120-160 px ahead (its pair 30 px behind it), shows its arc, jumps it, swims off
 // ---------------------------------------------------------------------------------------------------------------------
-const SK_WARN = 50, SK_LEAP = 60, SK_LEN = 200, SK_H = 46;
+const SK_WARN = 50, SK_LEAP = 60, SK_LEN = 200, SK_H = 28;   // SK_H: its box at the top of the arc (y 182-198) crosses a standing rider (185-216)
 const skPath = (e, u) => ({ x: e.x0 + e.dir * SK_LEN * u, y: SEA_Y - SK_H * 4 * u * (1 - u) - 6 });
 ENEMY_TYPES.skipper = {
   hp: 1, activateMargin: 40,
