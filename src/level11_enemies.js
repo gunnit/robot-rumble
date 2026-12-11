@@ -10,7 +10,7 @@ var L11 = L11 || {};
 //                         a beep), then rolls at the hero's side at 2.6 px a frame and on off the screen: jump over it
 //                         (24 px tall) or shoot it first. Only the roll hurts.
 //   ENEMY_TYPES.snapjaw   hp 3, 200. A robot mosasaur (a leaper, below). At sea it lands in the water; at the lagoon
-//                         (called by the boss) it lands on the rock, lies there and flops back.
+//                         (called by the boss) it lands on the rock, lies there, flops back and swims off.
 //   ENEMY_TYPES.ironjaw   hp 3, 200. A robot Dunkleosteus, the cave's leaper. It swims in the tide in front of the
 //                         ledges, lands on the rock in its ring, lies there 56 frames and flops back.
 //   A LEAPER swims under water (fin and lamp only: no shot can touch it) and keeps 70-120 px from the hero. Then it
@@ -177,7 +177,7 @@ L11.slot = null;
 const slotFree = e => !L11.slot || L11.slot === e || L11.slot.dead || !L11.slot.active || L11.slot.state === 'swim';
 const T_WARN = 56, T_LEAP = 46, T_FLOAT = 34, T_LIE = 56, T_BACK = 26, RING = 20;
 function leaperMake(e, s, o) {
-  e.cd = s.cd ?? 60; e.shore = o.shore; e.water = o.water; e.ring = true; e.side = s.side === -1 ? -1 : 1;
+  e.cd = s.cd ?? 60; e.shore = o.shore; e.water = o.water; e.ring = true; e.side = s.side === -1 ? -1 : 1; e.leaps = 0;
   e.y = e.water(e); go(e, 'swim');
 }
 function leaperUpdate(e) {
@@ -227,12 +227,17 @@ function leaperUpdate(e) {
   } else if (e.state === 'back') {
     const u = e.st / T_BACK;
     e.x = e.x0 + (e.bx - e.x0) * u; e.y = e.y0 + (wy - e.y0) * u - 24 * 4 * u * (1 - u);
-    if (e.st >= T_BACK) { e.y = wy; go(e, 'swim'); e.cd = 150 + Math.floor(rand(0, 60)); splash(e.x, wy, 12); }
+    if (e.st >= T_BACK) { e.y = wy; go(e, ++e.leaps >= 1 && e.lagoon ? 'gone' : 'swim'); e.cd = (e.type === 'ironjaw' ? 220 : 150) + Math.floor(rand(0, 60)); splash(e.x, wy, 12); }
+  } else if (e.state === 'gone') {
+    // a Snapjaw the boss called swims off after its leap
+    if (L11.slot === e) L11.slot = null;
+    e.x += (e.x < cam + W / 2 ? -1.6 : 1.6); e.y = wy;
+    if (e.x < cam - 40 || e.x > cam + W + 40) e.dead = true;
   }
 }
 // the hurt part of the leap: its way down, in its ring
 const leaperContact = e => e.state === 'leap' && e.u > 0.5 ? 'hurt' : 'none';
-const submerged = e => e.state === 'swim' || e.state === 'warn';
+const submerged = e => e.state === 'swim' || e.state === 'warn' || e.state === 'gone';
 function leaperBox(e, w, h) {
   if (submerged(e)) return FAR;
   if (e.state === 'float') return { x: e.x - w / 2, y: SEA_Y - 32, w, h: 32 };

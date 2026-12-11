@@ -68629,6 +68629,245 @@ M11.ramp = ramp; M11.lit = lit; M11.sprite = sprite; M11.layer = layer; M11.bay 
 }
 </script>
 <script>
+// ---- src/level11_kit2.js ----
+'use strict';
+// =====================================================================================================================
+// Mission 11 (PREHISTORIC SEAS), the second cast: five more robot sea creatures, the two mini-bosses (SCORPIO, the
+// robot sea scorpion of the beach; KING COIL, the giant robot ammonite of the open sea) and the Robo-Megalodon's
+// gear for its second and third act. Painted with M8.px like the first cast (src/level11_kit.js), facing LEFT,
+// origin at the middle (fish, shells) or between the feet (walkers). Every sprite has a white copy (FL), so a hit can
+// show: the big ones glint (paintGlint), the small ones blink.
+//
+// Adds to M11.spr: pterodrone(k, drop), trilobot(k, ball), jellybot(k, lit), helicobot(k, open), belemnobot(k),
+//   inkblob(k), scorpio(claw, tail, k), scorpioClaw(open), coilShell(k, eye), coilArm(seg), torpedo(k), megGear(k),
+//   pebble(), sandMound(k)
+// No Math.random: hsh/nz only.
+// =====================================================================================================================
+{
+const Math = globalThis.Math;
+const { buf, put, rect, shape, oval, poly, line, capsule, tube, bez, outline, mk } = M8.px;
+const I = M8.I, P = M8.P, nz = M8.nz, OUTI = M8.OUTI;
+const { PAL, ramp, lit, sprite, lamp } = M11;
+const S = M11.spr;
+const cache = {};
+const keyed = (name, f) => (...a) => { const k = name + ':' + a.join(','); return cache[k] || (cache[k] = f(...a)); };
+const FL = { flash: true };
+const { GUN, RED, ORANGE, BRONZE, TEAL, SHELL, CLAM, CREAM } = PAL;
+const JELLY = P('#2a1450', '#46207a', '#7034a8', '#a05ad0', '#d08cf0', '#f4d0ff');
+const INK = P('#0a0814', '#16122a', '#241e40', '#3a3060');
+const SCORP = P('#3a0e18', '#5e1622', '#8a2430', '#b83c3c', '#e06850', '#ff9a70');
+const LIME = P('#1a3a10', '#2e5a1a', '#4a8424', '#76b03a', '#aada5a');
+
+// PTERODRONE: a robot pterosaur, wings up (k 0) / level (1) / down (2). drop: its claw holds a pebble bomb
+S.pterodrone = keyed('ptero', (k, drop) => sprite(96, 60, 48, 30, b => {
+  const wy = [-20, -4, 12][k], tip = [-26, -6, 16][k];
+  for (const s of [-1, 1]) {
+    // the wing: a bony arm and a membrane of riveted panels
+    const ax = s * 6, mx = s * 26, tx = s * 44;
+    lit(b, TEAL, 4, m => poly(b, [[ax, -4], [mx, wy], [tx, tip], [mx * 0.7, wy + 10], [ax, 4]], m));
+    line(b, ax, -4, mx, wy, GUN[4], 2); line(b, mx, wy, tx, tip, GUN[4]);
+    for (let i = 1; i < 4; i++) line(b, ax + (mx - ax) * i / 4, -4 + (wy + 4) * i / 4, ax + s * 4 * i, 4, TEAL[1]);
+    put(b, mx, wy, RED[3]);
+  }
+  lit(b, GUN, 4, m => {
+    tube(b, bez([[-10, -2], [0, 0], [12, 2], [18, 6]], 8), 6, 2, m);
+    capsule(b, -10, -4, -22, -6, 5, 3, m);
+    poly(b, [[-20, -8], [-40, -4], [-22, -3]], m);                     // the long beak
+    poly(b, [[-14, -9], [-2, -20], [-6, -8]], m);                      // the crest
+  });
+  poly(b, [[-12, -10], [-4, -17], [-6, -10]], RED[3]);
+  line(b, -38, -4, -22, -3, OUTI);
+  lamp(b, -17, -8, !!drop);
+  for (const x of [-2, 4]) { line(b, x, 4, x - 1, 10, GUN[2]); line(b, x - 1, 10, x - 4, 11, GUN[2]); }
+  if (drop) { oval(b, 0, 14, 4, 4, GUN[1]); rect(b, -1, 11, 2, 2, I('#ffe066')); }
+}, FL));
+S.pebble = keyed('pebble', () => sprite(12, 12, 6, 6, b => { lit(b, GUN, 2, m => oval(b, 0, 0, 4, 4, m)); rect(b, -1, -3, 2, 2, I('#ff3b30')); }, FL));
+
+// TRILOBOT: a robot trilobite. k: legs 0/1; ball: rolled up (a shell ball, the level spins it)
+S.trilobot = keyed('trilo', (k, ball) => sprite(44, 30, 22, 22, b => {
+  if (ball) {
+    lit(b, BRONZE, 4, m => oval(b, 0, -9, 9, 9, m));
+    for (let i = -2; i <= 2; i++) line(b, -8, -9 + i * 3.4, 8, -9 + i * 3.4, BRONZE[1]);
+    line(b, 0, -18, 0, 0, BRONZE[1]); lamp(b, -6, -12, true);
+    return;
+  }
+  for (let i = 0; i < 6; i++) { const x = -12 + i * 5, l = (i + k) % 2; line(b, x, -1, x - 2, 1 - l, GUN[2]); }
+  lit(b, BRONZE, 4, m => {
+    oval(b, 0, -5, 15, 6, m);
+    oval(b, -12, -5, 7, 5, m);                                         // the head shield
+    poly(b, [[-16, -3], [-20, 2], [-12, -1]], m); poly(b, [[13, -3], [18, 0], [12, -1]], m);
+  });
+  for (let i = 0; i < 5; i++) line(b, -6 + i * 4, -10, -6 + i * 4, 0, BRONZE[1]);
+  line(b, -8, -6, 14, -6, BRONZE[5]);
+  for (const y of [-8, -3]) put(b, -14, y, OUTI);
+  lamp(b, -14, -8, false);
+}, FL));
+
+// JELLYBOT: a robot jellyfish. k: its bell pulses (0..2); lit: its cables crackle (the zap)
+S.jellybot = keyed('jelly', (k, on) => sprite(56, 84, 28, 26, b => {
+  const w = [15, 13, 16][k], h = [11, 13, 10][k];
+  // cables under the bell (drawn first, the bell over them)
+  for (let i = 0; i < 6; i++) {
+    const x0 = -10 + i * 4, pts = [];
+    for (let j = 0; j <= 8; j++) pts.push([x0 + Math.sin(j * 0.9 + i + k) * 3, 4 + j * 5.5]);
+    for (let j = 0; j < 8; j++) line(b, pts[j][0], pts[j][1], pts[j + 1][0], pts[j + 1][1], on ? (j % 2 ? 0xffffff : I('#9af0ff')) : (j % 2 ? JELLY[2] : JELLY[3]));
+    if (on) put(b, pts[8][0], pts[8][1], I('#fff6a0'));
+  }
+  lit(b, JELLY, 4, m => { shape(b, -w, -h, w, 4, (x, y) => (x / w) ** 2 + (y / h) ** 2 <= 1 || (y > 0 && y < 4 && Math.abs(x) < w), m); });
+  for (let i = 0; i < 7; i++) put(b, -w + 2 + i * (2 * w - 4) / 6, 3, on ? I('#fff6a0') : JELLY[5]);
+  oval(b, 0, -3, 5, 4, on ? I('#e8fcff') : JELLY[1]);
+  rect(b, -2, -5, 4, 3, on ? I('#ffffff') : I('#ff3b30'));
+  rect(b, -1, -h - 4, 2, 4, GUN[4]);
+}, FL));
+
+// HELICOBOT: a robot Helicoprion, the fish with a spiral saw of teeth in its lower jaw. k: the saw turns (0..3);
+// open: jaw dropped, the saw out (the leap). Origin: its middle
+S.helicobot = keyed('heli', (k, open) => sprite(120, 70, 60, 34, b => {
+  lit(b, GUN, 5, m => {
+    tube(b, bez([[-30, 0], [-4, 4], [24, 2], [40, -1]], 14), 11, 3, m);
+    poly(b, [[38, -1], [52, -16], [48, -1], [54, 10], [42, 3]], m);
+    poly(b, [[-4, -9], [6, -22], [12, -8]], m);
+    poly(b, [[-10, 9], [-20, 18], [-4, 12]], m);
+    poly(b, [[-28, -8], [-46, -3], [-30, 2]], m);                      // the upper jaw
+  });
+  // the saw: a spiral of teeth under the jaw
+  const cx = -34, cy = open ? 10 : 5, R0 = open ? 11 : 8;
+  oval(b, cx, cy, R0, R0, GUN[1]);
+  for (let i = 0; i < 14; i++) {
+    const a = i / 14 * Math.PI * 2 + k * Math.PI / 14, r = R0 - (i % 7) * 0.6;
+    poly(b, [[cx + Math.cos(a) * (r - 3), cy + Math.sin(a) * (r - 3)], [cx + Math.cos(a + 0.18) * (r + 3), cy + Math.sin(a + 0.18) * (r + 3)], [cx + Math.cos(a + 0.4) * (r - 2), cy + Math.sin(a + 0.4) * (r - 2)]], 0xffffff);
+  }
+  for (let a = 0; a < 9; a += 0.1) { const r = 7 - a * 0.7; if (r < 1) break; put(b, cx + Math.cos(a) * r, cy + Math.sin(a) * r, OUTI); }
+  for (let i = 0; i < 5; i++) { rect(b, -18 + i * 9, -9 + Math.abs(i - 2), 6, 3, i % 2 ? ORANGE[3] : ORANGE[4]); }
+  rect(b, -24, 4, 50, 2, GUN[4]);
+  lamp(b, -26, -5, open);
+}, FL));
+
+// BELEMNOBOT: a robot belemnite (a squid with a bullet-shaped shell). k: its arms 0/1. Origin: its middle
+S.belemnobot = keyed('belem', k => sprite(76, 34, 38, 17, b => {
+  for (let i = 0; i < 5; i++) { const y = -4 + i * 2; line(b, -14, y, -26 - (i % 2 === k ? 6 : 2), y + (i - 2) * 2, CLAM[3]); }
+  lit(b, CLAM, 4, m => { capsule(b, -14, 0, 18, 0, 7, 5, m); poly(b, [[16, -4], [30, 0], [16, 4]], m); poly(b, [[6, -6], [14, -13], [16, -5]], m); poly(b, [[6, 6], [14, 13], [16, 5]], m); });
+  lit(b, GUN, 3, m => poly(b, [[18, -4], [34, 0], [18, 4]], m));
+  for (let x = -8; x < 16; x += 5) line(b, x, -5, x, 5, CLAM[1]);
+  rect(b, -4, -2, 12, 4, I('#0a0814')); rect(b, -2, -1, 8, 2, I('#3a3060'));    // its ink tank
+  lamp(b, -12, -3, false);
+}, FL));
+S.inkblob = keyed('ink', k => sprite(30, 30, 15, 15, b => {
+  const r = [6, 8, 10][k];
+  lit(b, INK, 3, m => { oval(b, 0, 0, r, r * 0.8, m); oval(b, -r * 0.6, -r * 0.3, r * 0.5, r * 0.5, m); oval(b, r * 0.5, r * 0.4, r * 0.45, r * 0.4, m); });
+  put(b, -2, -2, INK[3]);
+}, FL));
+
+// SCORPIO: the beach's mini-boss, a robot sea scorpion (a eurypterid) as long as a car. claw: 0 shut / 1 open /
+// 2 thrown forward; tail: 0 down / 1 raised (the sting aims); k: legs 0/1. Origin between its feet, facing LEFT.
+const SC = 1.25;
+S.scorpio = keyed('scorp', (claw, tail, k) => sprite(250, 130, 120, 108, b => {
+  const s = SC;
+  // the walking legs
+  for (let i = 0; i < 4; i++) for (const d of [0, 1]) {
+    const x0 = (-18 + i * 12) * s, l = (i + k + d) % 2 ? 3 : 0, side = d ? 4 : 0;
+    capsule(b, x0, -16 * s, x0 - 10 * s - side, -8 * s - l, 2.5 * s, 2 * s, d ? SCORP[1] : SCORP[2]);
+    capsule(b, x0 - 10 * s - side, -8 * s - l, x0 - 12 * s - side, 0, 2 * s, 1.2 * s, d ? SCORP[1] : SCORP[2]);
+  }
+  // the body: a head shield and twelve plated segments to the tail spike
+  const seg = [];
+  for (let i = 0; i <= 12; i++) {
+    const u = i / 12, up = tail ? Math.max(0, u - 0.5) * 2 : 0;
+    seg.push([(-14 + u * 70) * s, (-24 - up * up * 40 + (1 - up) * 0) * s - (tail ? 0 : u * 2)]);
+  }
+  lit(b, SCORP, 6, m => {
+    oval(b, -24 * s, -26 * s, 18 * s, 10 * s, m);                     // the head shield
+    for (let i = 0; i < 12; i++) { const w = (12 - i * 0.55) * s; capsule(b, seg[i][0], seg[i][1], seg[i + 1][0], seg[i + 1][1], w * 0.9, w * 0.85, m); }
+    const e = seg[12], d = seg[11];
+    poly(b, [[e[0], e[1] - 4 * s], [e[0] + (e[0] - d[0]) * 2.2, e[1] + (e[1] - d[1]) * 2.2], [e[0], e[1] + 4 * s]], m);   // the spike
+    // the swimming paddles at its sides
+    poly(b, [[-6 * s, -22 * s], [-2 * s, -6 * s], [14 * s, -10 * s], [8 * s, -20 * s]], m);
+  });
+  for (let i = 1; i < 12; i++) { const p = seg[i], w = (12 - i * 0.55) * s; line(b, p[0], p[1] - w * 0.8, p[0], p[1] + w * 0.8, SCORP[0]); rect(b, p[0] + 2, p[1] - w * 0.75, 3, 2, i % 2 ? ORANGE[4] : SCORP[5]); }
+  const tp = seg[12]; rect(b, tp[0] - 2, tp[1] - 3, 5, 5, I('#ffe066')); put(b, tp[0], tp[1] - 1, 0xffffff);
+  // Oggle plates and two lamp eyes
+  rect(b, -34 * s, -31 * s, 20 * s, 3 * s, GUN[3]); for (let x = -33; x < -16; x += 4) put(b, x * s, -30 * s, OUTI);
+  oval(b, -28 * s, -33 * s, 3 * s, 2 * s, OUTI); oval(b, -20 * s, -34 * s, 3 * s, 2 * s, OUTI);
+  lamp(b, -29 * s, -34 * s, claw === 1); lamp(b, -21 * s, -35 * s, claw === 1);
+  oval(b, -24 * s, -18 * s, 16 * s, 3 * s, SCORP[4]);
+  // the arms and the two great claws
+  const reach = claw === 2 ? 30 : 0, cy = claw === 1 ? -44 : claw === 2 ? -14 : -30;   // 2: snapped forward along the sand
+  for (const d of [0, 1]) {
+    const hx = (-40 - reach + d * 8) * s, hy = (cy + d * 16) * s, c = d ? SCORP[2] : SCORP[3];
+    capsule(b, -32 * s, -22 * s, (-40 - reach * 0.6 - d * 4) * s, (cy + 10 + d * 4) * s, 3 * s, 3 * s, c);
+    capsule(b, (-40 - reach * 0.6 - d * 4) * s, (cy + 10 + d * 4) * s, hx, hy, 3 * s, 3 * s, c);
+    // a lobster-like pincer: a fat palm, a fixed lower finger and a hinged upper one (curved, tapering)
+    const gap = claw === 1 ? 14 : 3;
+    lit(b, SCORP, 5, m => {
+      oval(b, hx - 8 * s, hy, 12 * s, 8 * s, m);
+      tube(b, bez([[hx - 16 * s, hy + 3 * s], [hx - 28 * s, hy + 4 * s], [hx - 38 * s, hy - 1 * s]], 10), 4.5 * s, 1.2 * s, m);
+      tube(b, bez([[hx - 16 * s, hy - 4 * s], [hx - 28 * s, hy - (5 + gap * 0.6) * s], [hx - 36 * s, hy - (2 + gap) * s]], 10), 4 * s, 1.2 * s, m);
+    });
+    for (let i = 0; i < 4; i++) { put(b, hx - (20 + i * 4) * s, hy + 1 * s, 0xffffff); put(b, hx - (20 + i * 4) * s, hy - (3 + gap * 0.3 * i / 3) * s, 0xffffff); }
+    rect(b, hx - 4 * s, hy - 6 * s, 3 * s, 12 * s, GUN[2]); rect(b, hx - 4 * s, hy - 6 * s, 1, 12 * s, GUN[4]);
+    for (const v of [-3, 0, 3]) put(b, hx - 3 * s, hy + v * s, OUTI);
+  }
+}, FL));
+// a sand mound it raises when it digs in (k 0..2: how high)
+S.sandMound = keyed('mound', k => sprite(110, 30, 55, 28, b => {
+  const h = [6, 12, 18][k];
+  shape(b, -50, -h, 50, 0, (x, y) => y > -h * (1 - (x / 50) ** 2), (x, y) => ramp(PAL.SAND, 0.75 - (y + h) / (h * 3) + (nz(x, y) - 0.5) * 0.2, x, y));
+  for (let i = 0; i < 5; i++) put(b, -30 + i * 15, -h * 0.6, PAL.SAND[1]);
+}, FL));
+
+// KING COIL: the open sea's mini-boss, a robot ammonite as wide as a car is long. Its shell (k: the ribs' lamps
+// run 0..3; eye 0 calm / 1 warns), its arms drawn piece by piece (coilArm, one segment).
+S.coilShell = keyed('coil', (k, eye) => sprite(176, 176, 88, 88, b => {
+  const R = 74, TAU = Math.PI * 2;
+  // the shell: lit from the upper left, every whorl a raised tube, ribs across each whorl
+  shape(b, -R, -R, R, R, (x, y) => x * x + y * y <= R * R, (x, y) => {
+    const r = Math.hypot(x, y), a = (Math.atan2(y, x) + TAU) % TAU;
+    const turn = (r + a / TAU * 16) % 16 / 16;                          // 0..1 across a whorl (spiral of 16 px a turn)
+    const rib = Math.cos(a * 22 + r * 0.05) > 0.55 ? 0.12 : 0;
+    const light = 0.55 - (x + y) / (R * 3.2) + Math.sin(turn * Math.PI) * 0.28 - (turn < 0.12 ? 0.35 : 0) + rib;
+    return ramp(SHELL, light + (nz(x, y) - 0.5) * 0.08, x, y);
+  });
+  // a steel band round the rim, riveted, with a lamp every seventh rivet
+  for (let i = 0; i < 56; i++) {
+    const a = i / 56 * TAU, x = Math.cos(a) * (R - 3), y = Math.sin(a) * (R - 3);
+    rect(b, x - 1, y - 1, 3, 3, GUN[a > Math.PI * 0.75 && a < Math.PI * 1.75 ? 4 : 2]);
+    if (i % 7 === k * 2 % 7) oval(b, Math.cos(a) * (R - 9), Math.sin(a) * (R - 9), 3, 3, eye ? I('#ffe066') : I('#ff5a3a'));
+  }
+  // barnacles and a riveted patch
+  for (let i = 0; i < 7; i++) { const a = 0.6 + i * 0.35, r = 40 + nz(i, 3) * 20; oval(b, Math.cos(a) * r, Math.sin(a) * r, 3, 2, CREAM[2]); put(b, Math.cos(a) * r, Math.sin(a) * r - 1, CREAM[4]); }
+  rect(b, 14, -40, 22, 16, GUN[2]); rect(b, 14, -40, 22, 2, GUN[4]); for (const [x, y] of [[16, -36], [32, -36], [16, -28], [32, -28]]) put(b, x, y, OUTI);
+  // the antenna
+  rect(b, -10, -R - 14, 3, 16, GUN[4]); rect(b, -12, -R - 18, 7, 6, I('#ff3b30')); put(b, -11, -R - 17, 0xffffff);
+  // the robot head in the shell's mouth (lower left): a helmet, a visor eye, a jaw of steel teeth
+  lit(b, GUN, 6, m => { oval(b, -50, 32, 30, 25, m); poly(b, [[-78, 40], [-50, 60], [-24, 48]], m); });
+  rect(b, -76, 20, 50, 5, GUN[4]); for (let x = -74; x < -28; x += 5) put(b, x, 22, OUTI);
+  oval(b, -60, 34, 11, 11, OUTI); oval(b, -60, 34, 9, 9, eye ? I('#ffe066') : I('#ff5a3a')); oval(b, -63, 31, 3, 3, 0xffffff);
+  for (let i = 0; i < 6; i++) poly(b, [[-72 + i * 7, 47 + i], [-68 + i * 7, 47 + i], [-70 + i * 7, 52 + i]], 0xffffff);
+}, FL));
+S.coilArm = keyed('carm', seg => sprite(30, 30, 15, 15, b => {   // one piece of an arm, seg 0 (thick) .. 9 (tip)
+  const r = Math.max(2.5, 11 - seg);
+  lit(b, CLAM, 3, m => oval(b, 0, 0, r, r * 0.9, m));
+  if (seg % 3 === 0) { rect(b, -r * 0.2, -r * 0.9, 2, r * 1.8, PAL.GUN[3]); put(b, 0, -r * 0.6, PAL.GUN[5]); }
+  else oval(b, 0, r * 0.45, Math.max(1, r * 0.3), Math.max(1, r * 0.25), CREAM[3]);
+}, FL));
+
+// the Robo-Megalodon's second act: the lab's torpedo rack strapped on its back, and its torpedoes
+S.megGear = keyed('mgear', k => sprite(90, 50, 45, 40, b => {
+  lit(b, GUN, 4, m => { rect(b, -34, -16, 68, 14, m); rect(b, -26, -26, 52, 10, m); });
+  for (let i = 0; i < 3; i++) { lit(b, RED, 3, m => capsule(b, -22 + i * 20, -21, -8 + i * 20, -21, 3, 3, m)); if (i === k) rect(b, -24 + i * 20, -23, 3, 4, I('#ffe066')); }
+  for (let x = -32; x < 34; x += 6) put(b, x, -9, OUTI);
+  rect(b, -2, -36, 3, 10, GUN[4]); rect(b, -4, -40, 7, 5, I('#ff3b30'));
+}, FL));
+S.torpedo = keyed('torp', k => sprite(40, 16, 20, 8, b => {
+  lit(b, GUN, 3, m => capsule(b, -12, 0, 10, 0, 4, 4, m));
+  lit(b, RED, 2, m => poly(b, [[-12, -4], [-18, 0], [-12, 4]], m));
+  poly(b, [[8, -4], [14, -7], [12, 0], [14, 7], [8, 4]], GUN[2]);
+  if (k) { rect(b, 14, -2, 4, 4, I('#ffb060')); rect(b, 17, -1, 3, 2, I('#fff0a0')); }
+  rect(b, -6, -1, 10, 2, I('#ffe066'));
+}, FL));
+}
+</script>
+<script>
 // ---- src/level11.js ----
 'use strict';
 var L11 = L11 || {};
@@ -68651,18 +68890,19 @@ const Math = globalThis.Math;
 // the sea: from SEA0 to SEA1 the ground is the water's surface (SEA_Y); the hero rides Paddles there
 const SEA0 = 1992, SEA1 = 4440, SEA_Y = 226;
 const CAVE0 = 4456, CAVE1 = 6300, LAGOON = 6300, BOSS_AT = 6640, END = 7120;
-const LOCK1 = 760, LOCK2 = 3100, LOCK3 = 5360;
+const LOCK1 = 760, LOCK2 = 3100, LOCK3 = 5360, SCORP_AT = 1360, COIL_AT = 3880;   // SCORP_AT, COIL_AT: the mini-bosses' arenas
 const SECTIONS = [
   { x: 0, name: 'AREA 1: TURTLE BEACH' },
   { x: SEA0, name: 'AREA 2: RIDE THE LONG-NECK' },
   { x: CAVE0, name: 'AREA 3: THE SEA CAVE' },
   { x: LAGOON, name: 'FINAL AREA: MEGALODON LAGOON' }
 ];
-// the ground. The beach's dunes, the jetty rock (1840..1980) Paddles waits beside, the sea, the cave's ledges that
-// climb away from the tide, the lagoon's rocks with a sand bar between them (the boss's screen: 6640..7120)
+// the ground. The beach's dunes, SCORPIO's flat sand (1360..1840), the jetty rock (1840..1980) Paddles waits beside,
+// the sea, the cave's ledges that climb away from the tide, the lagoon's rocks with a sand bar between them (the
+// boss's screen: 6640..7120)
 const TERR = [
-  [0, 226], [240, 226], [320, 232], [700, 232], [760, 222], [900, 222], [960, 232], [1400, 232], [1460, 224],
-  [1600, 224], [1660, 232], [1800, 232], [1840, 214], [1980, 214], [SEA0, SEA_Y],
+  [0, 226], [240, 226], [320, 232], [700, 232], [760, 222], [900, 222], [960, 232], [1100, 232], [1160, 224],
+  [1240, 224], [1300, 232], [1800, 232], [1840, 214], [1980, 214], [SEA0, SEA_Y],
   [SEA1, SEA_Y], [CAVE0, 214],
   [4900, 214], [4940, 200], [5300, 200], [5340, 186], [5700, 186], [5740, 172], [6100, 172], [6200, 200], [6260, 214],
   [6820, 214], [6840, 228], [6940, 228], [6960, 214], [END, 214]
@@ -68677,49 +68917,57 @@ const SEAS = {
   terrain: TERR,
   plats: [],
   spawns: [
-    // AREA 1: one new robot at a time. A Clawbot alone, then the first Rolly alone, the lock (Clawbots from both
-    // sides, two Rollys), then a Clawbot on the last dune and a Rolly with two Clawbots before the jetty
-    { t: 'clawbot', x: 440 }, { t: 'rolly', x: 640, cd: 30 },
-    { t: 'clawbot', x: 1340 }, { t: 'rolly', x: 1540 }, { t: 'clawbot', x: 1700, cd: 40 }, { t: 'clawbot', x: 1760, cd: 90 },
-    // AREA 2 (the sea): a mine, the first Snapjaw alone, the first Skipper pair alone, a mine; after the lock the
-    // three together, one after the other
-    { t: 'mine11', x: 2280 }, { t: 'snapjaw', x: 2450 }, { t: 'skipper', x: 2780, pair: 0 }, { t: 'skipper', x: 2800, pair: 1 },
-    { t: 'mine11', x: 2980 },
-    { t: 'mine11', x: 3660 }, { t: 'snapjaw', x: 3760 }, { t: 'skipper', x: 4000, pair: 0 }, { t: 'skipper', x: 4020, pair: 1 },
-    { t: 'mine11', x: 4140 }, { t: 'snapjaw', x: 4260 },
-    // AREA 3 (the cave): a Clamp alone, the first Ironjaw alone, then both with Clawbots; the lock; then a Clamp and a
-    // Clawbot (the lock's Ironjaws are the last)
-    { t: 'clamp11', x: 4640 }, { t: 'ironjaw', x: 4800 }, { t: 'clawbot', x: 4980 }, { t: 'clamp11', x: 5080 }, { t: 'ironjaw', x: 5200 },
-    { t: 'clamp11', x: 5900 }, { t: 'clawbot', x: 6080 },
+    // AREA 1: one new robot at a time. A Clawbot alone, the first Trilobot, the first Rolly; the lock (Clawbots from
+    // both sides, Rollys, a Trilobot, the first Pterodrone); a Pterodrone over the dune, Trilobots and a Clawbot;
+    // then SCORPIO's lock (nothing else on its sand)
+    { t: 'clawbot', x: 440 }, { t: 'trilobot', x: 560 }, { t: 'rolly', x: 680, cd: 30 },
+    { t: 'pterodrone', x: 1060 }, { t: 'trilobot', x: 1180 }, { t: 'clawbot', x: 1260 },
+    // AREA 2 (the sea): a mine, the first Snapjaw, the first Jellybot, the first Skipper pair, a Pterodrone, a mine;
+    // the lock (all of them, and the first Helicobot and Belemnobot); then the second cast together, and KING COIL's
+    // lock in the storm
+    { t: 'mine11', x: 2280 }, { t: 'snapjaw', x: 2450 }, { t: 'jellybot', x: 2600 }, { t: 'skipper', x: 2780, pair: 0 }, { t: 'skipper', x: 2800, pair: 1 },
+    { t: 'pterodrone', x: 2900 }, { t: 'mine11', x: 2980 },
+    { t: 'belemnobot', x: 3340 }, { t: 'jellybot', x: 3620 },
+    // AREA 3 (the cave): a Clamp alone, the first Ironjaw alone, then both; the lock (the first Trilobot on the
+    // ceiling); then ceiling Trilobots, a Clamp and a Clawbot (the lock's Ironjaws are the last). No Trilobot hangs
+    // over an Ironjaw's water: they would be two things at once to watch
+    { t: 'clamp11', x: 4640 }, { t: 'ironjaw', x: 4800 },
+    { t: 'clamp11', x: 5080 }, { t: 'ironjaw', x: 5200 },
+    { t: 'trilobot', x: 5640, ceil: true }, { t: 'clamp11', x: 5900 }, { t: 'trilobot', x: 5960, ceil: true }, { t: 'clawbot', x: 6080 },
     // the lagoon's shore before the boss
-    { t: 'clawbot', x: 6420 }, { t: 'clamp11', x: 6560 }
+    { t: 'clawbot', x: 6420 }, { t: 'pterodrone', x: 6470 }, { t: 'clamp11', x: 6560 }
   ],
   locks: [
     { at: LOCK1, waves: [
       { t: 'clawbot', side: 1, d: 20 }, { t: 'clawbot', side: -1, d: 100 }, { t: 'rolly', side: 1, d: 250 },
-      { t: 'clawbot', side: 1, d: 400 }, { t: 'rolly', side: 1, d: 580 }, { t: 'clawbot', side: -1, d: 600 }
+      { t: 'trilobot', side: 1, d: 330 }, { t: 'pterodrone', side: 1, d: 420 },
+      { t: 'clawbot', side: 1, d: 520 }, { t: 'rolly', side: 1, d: 640 }, { t: 'clawbot', side: -1, d: 660 }
     ] },
+    { at: SCORP_AT, waves: [{ t: 'scorpio', side: 1, d: 60 }] },                   // mini-boss
     { at: LOCK2, waves: [
-      { t: 'snapjaw', side: 1, d: 30 }, { t: 'mine11', side: 1, d: 160 },
+      { t: 'snapjaw', side: 1, d: 30 }, { t: 'mine11', side: 1, d: 160 }, { t: 'jellybot', side: -1, d: 200 },
       { t: 'skipper', side: 1, d: 260, pair: 0 }, { t: 'skipper', side: 1, d: 274, pair: 1 },
-      { t: 'snapjaw', side: -1, d: 440 }, { t: 'mine11', side: 1, d: 560 }
+      { t: 'helicobot', side: 1, d: 380 }, { t: 'belemnobot', side: 1, d: 540 },
+      { t: 'mine11', side: 1, d: 600 }
     ] },
+    { at: COIL_AT, waves: [{ t: 'kingcoil', side: 1, d: 40 }] },                   // mini-boss
     { at: LOCK3, waves: [
-      { t: 'ironjaw', side: 1, d: 30 }, { t: 'clawbot', side: -1, d: 140 }, { t: 'clawbot', side: 1, d: 300 },
-      { t: 'rolly', side: 1, d: 460 }, { t: 'ironjaw', side: -1, d: 640 }
+      { t: 'ironjaw', side: 1, d: 30 }, { t: 'clawbot', side: -1, d: 140 }, { t: 'trilobot', side: 1, d: 220, ceil: true },
+      { t: 'clawbot', side: 1, d: 300 }, { t: 'rolly', side: 1, d: 460 },
+      { t: 'ironjaw', side: -1, d: 640 }
     ] },
     { at: BOSS_AT, boss: true, waves: [{ t: 'megalodon', side: 1, d: 70 }] }
   ],
   // eight babies in Oggle cages (on the beach a turtle, on a raft at sea a long-neck or an ichthyosaur)
   pows: [
-    { x: 300, item: 'H', kind: 'turtle11' }, { x: 1120, item: 'heart', kind: 'turtle11' }, { x: 1720, item: 'S', kind: 'turtle11' },
-    { x: 2620, item: 'heart', kind: 'longneck11' }, { x: 3560, item: 'B', kind: 'ichthy11' }, { x: 4200, item: 'heart', kind: 'ichthy11' },
+    { x: 300, item: 'H', kind: 'turtle11' }, { x: 1000, item: 'heart', kind: 'turtle11' }, { x: 1220, item: 'S', kind: 'turtle11' },
+    { x: 2620, item: 'heart', kind: 'longneck11' }, { x: 3560, item: 'B', kind: 'ichthy11' }, { x: 3820, item: 'heart', kind: 'ichthy11' },
     { x: 5160, item: 'H', kind: 'longneck11' }, { x: 5960, item: 'heart', kind: 'turtle11' }
   ],
   props: [
-    { k: 'shell11', x: 190, item: 'coin' }, { k: 'shell11', x: 560, item: 'heart' }, { k: 'shell11', x: 1260, item: 'heart' },
+    { k: 'shell11', x: 190, item: 'coin' }, { k: 'shell11', x: 560, item: 'heart' }, { k: 'shell11', x: 1300, item: 'heart' },
     { k: 'shell11', x: 1900, item: 'heart' }, { k: 'paddles11', x: SEA0 + 34 },
-    { k: 'barrel11', x: 2720, item: 'heart' }, { k: 'barrel11', x: 3880, item: 'heart' },
+    { k: 'barrel11', x: 2720, item: 'heart' }, { k: 'barrel11', x: 3760, item: 'heart' },
     { k: 'shell11', x: 4600, item: 'heart' }, { k: 'shell11', x: 5250, item: 'coin' }, { k: 'shell11', x: 5820, item: 'heart' },
     { k: 'shell11', x: 6240, item: 'heart' }, { k: 'shell11', x: 6520, item: 'heart' }
   ],
@@ -68733,11 +68981,13 @@ const SEAS = {
   menuBG: () => L11.menuBG && L11.menuBG(),
   preview(x, y, w, h) { if (L11.card) L11.card(x, y, w, h); },
   pauseHint: 'FREE THE BABIES. YELLOW EYES MEAN: WATCH OUT!',
-  beforePlayerUpdate() { if (L11.sea) L11.sea.before(); },
+  // a frame's rings are noted by updates and draws after this point and painted once (level11_scenery.js); old ones go
+  beforePlayerUpdate() { if (L11.takeRings) L11.takeRings(); if (L11.sea) L11.sea.before(); },
   update() {
     if (L11.bakeSome && !G.intro && G.t % 4 === 0) L11.bakeSome(1);
     if (L11.sea) L11.sea.update();
     if (L11.tide) L11.tide.update();
+    minis();
     tips();
     facts();
     musicByArea();
@@ -68746,7 +68996,9 @@ const SEAS = {
     ST.heartAt = -PITY; ST.tip = null; ST.fact = null; ST.factQ = [];
     for (const q of ST.line) delete ST.said[q.id];             // a tip that was still waiting in line is due again
     ST.line = [];
-    if (!cp) { ST.said = {}; ST.facts = {}; }
+    if (!cp) { ST.said = {}; ST.facts = {}; ST.miniDone = {}; }
+    ST.miniOn = {};
+    if (L11.megReset) L11.megReset();
     if (L11.sea) L11.sea.load(cp);
     if (L11.tide) L11.tide.load(cp);
     if (L11.sceneWarm) L11.sceneWarm();
@@ -68755,10 +69007,31 @@ const SEAS = {
 };
 LEVELS.push(SEAS);
 L11.level = SEAS;
-Object.assign(L11, { SEA0, SEA1, SEA_Y, CAVE0, CAVE1, LAGOON, BOSS_AT, END, LOCK1, LOCK2, LOCK3, SECTIONS });
+Object.assign(L11, { SEA0, SEA1, SEA_Y, CAVE0, CAVE1, LAGOON, BOSS_AT, END, LOCK1, LOCK2, LOCK3, SCORP_AT, COIL_AT, SECTIONS });
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The mini-bosses' locks (SCORPIO, KING COIL): ordinary locks (so the engine says GO > afterwards), with a WARNING,
+// their own tune and a checkpoint of their own: a continue during the fight starts at the arena, one after it behind it
+// ---------------------------------------------------------------------------------------------------------------------
+const MINIS = [SCORP_AT, COIL_AT];
+const miniFight = () => G.locks.some(l => MINIS.includes(l.at) && l.active && !l.done);
+function minis() {
+  const p = G.p;
+  for (const at of MINIS) {
+    const lk = G.locks.find(l => l.at === at);
+    if (!lk) continue;
+    if (lk.active && !lk.done) {
+      G.checkpoint = at;
+      if (!ST.miniOn[at]) { ST.miniOn[at] = true; G.warnT = 160; Music.play('reefboss'); Snd.noise(1.5, 0.3, 300); }
+    } else if (lk.done && p && p.x > at && G.checkpoint < at + 1 && G.checkpoint >= at - 2000) {
+      G.checkpoint = at + 1;
+      ST.miniDone[at] = true;
+    }
+  }
+}
 
 const PITY = 1200;                      // frames of play between two hearts for a hero on the last one
-const ST = { heartAt: -PITY, tip: null, line: [], said: {}, fact: null, factQ: [], facts: {} };
+const ST = { heartAt: -PITY, tip: null, line: [], said: {}, fact: null, factQ: [], facts: {}, miniOn: {}, miniDone: {} };
 const inM11 = () => LV === SEAS;
 L11.inM11 = inM11;
 L11.atSea = x => inM11() && x >= SEA0 && x < SEA1;
@@ -68819,6 +69092,11 @@ function tips() {
   else if (due('rolly') && seen('rolly')) tip('rolly', 'ROLLY ROLLS: JUMP OVER IT!');
   else if (due('mine') && seen('mine11')) tip('mine', 'SHOOT THE MINES FROM FAR AWAY!');
   else if (due('clam') && seen('clamp11')) tip('clam', 'SHOOT THE PEARL WHEN THE CLAM OPENS!');
+  else if (due('ptero') && seen('pterodrone')) tip('ptero', 'PTERODRONE! SHOOT UP: HOLD UP + X');
+  else if (due('trilo') && seen('trilobot', e => e.state === 'warn' || e.state === 'drop')) tip('trilo', 'TRILOBOTS ROLL UP: JUMP OVER THE BALL!');
+  else if (due('jelly') && seen('jellybot', e => e.state === 'warn')) tip('jelly', 'IT ZAPS THE RING: SWIM AWAY OR DIVE!');
+  else if (due('heli') && seen('helicobot', e => e.state === 'warn')) tip('heli', 'BUBBLES IN A RING: A SAW BURSTS UP! MOVE!');
+  else if (due('belem') && seen('belemnobot', e => e.state === 'warn')) tip('belem', 'SHOOT THE INK BLOBS OR DIVE!');
   else if (due('free') && G.pows.some(o => o.state === 'tied' && o.x > cam + 40 && o.x < cam + W - 40)) tip('free', 'FREE THE BABIES! TOUCH OR SHOOT THE CAGE');
   else if (due('jetty') && !p.ride && p.x > SEA0 - 200 && p.x < SEA0) tip('jetty', 'PADDLES IS WAITING: HOP ON HER BACK!');
 }
@@ -68839,6 +69117,13 @@ const FACTS = {
   rolly: ['AMMONITES HAD COILED SHELLS. THEY WERE', 'COUSINS OF SQUID AND OCTOPUS.'],
   ironjaw: ['DUNKLEOSTEUS HAD NO TEETH:', 'IT BIT WITH SHARP BONY PLATES.'],
   megalodon: ['MEGALODON TEETH WERE UP TO 18 CM:', 'LONGER THAN YOUR HAND!'],
+  ptero: ['PTEROSAURS FLEW OVER THE SEA,', 'BUT THEY WERE NOT DINOSAURS!'],
+  trilo: ['TRILOBITES COULD ROLL UP INTO A', 'BALL, LIKE A WOODLOUSE!'],
+  jelly: ['JELLYFISH SWAM IN THE SEA OVER 500', 'MILLION YEARS AGO, BEFORE DINOSAURS!'],
+  heli: ['HELICOPRION HAD A SPIRAL OF TEETH', 'IN ITS LOWER JAW, LIKE A SAW!'],
+  belem: ['BELEMNITES SQUIRTED INK. FOSSIL INK', 'WAS USED TO PAINT PICTURES!'],
+  scorp: ['THE BIGGEST SEA SCORPION WAS ABOUT', '2.5 METRES LONG: LONGER THAN A BED!'],
+  ammo2: ['THE BIGGEST AMMONITE SHELL FOUND IS', 'ABOUT 1.8 METRES ACROSS!'],
   mixed: ['THESE ANIMALS LIVED MILLIONS OF YEARS', 'APART. ONLY A GAME PUTS THEM TOGETHER!']
 };
 L11.FACTS = FACTS;
@@ -68875,9 +69160,9 @@ L11.factOn = () => !!ST.fact;
 
 // One tune per area; the boss's tune and the victory are left alone
 function musicByArea() {
-  if (G.state !== 'play') return;
+  if (G.state !== 'play' || miniFight()) return;
   const x = G.cam.x + W / 2, want = x >= CAVE0 && x < LAGOON ? 'seacave' : x >= SEA0 - 120 && x < CAVE0 ? 'longneck' : x >= LAGOON ? 'longneck' : 'turtlebeach';
-  const cur = Music.track, ours = [TRACKS.turtlebeach, TRACKS.longneck, TRACKS.seacave];
+  const cur = Music.track, ours = [TRACKS.turtlebeach, TRACKS.longneck, TRACKS.seacave, TRACKS.reefboss];
   if (TRACKS[want] && cur !== TRACKS[want] && ours.includes(cur)) Music.play(want);
 }
 }
@@ -68896,7 +69181,7 @@ var L11 = L11 || {};
 //                         a beep), then rolls at the hero's side at 2.6 px a frame and on off the screen: jump over it
 //                         (24 px tall) or shoot it first. Only the roll hurts.
 //   ENEMY_TYPES.snapjaw   hp 3, 200. A robot mosasaur (a leaper, below). At sea it lands in the water; at the lagoon
-//                         (called by the boss) it lands on the rock, lies there and flops back.
+//                         (called by the boss) it lands on the rock, lies there, flops back and swims off.
 //   ENEMY_TYPES.ironjaw   hp 3, 200. A robot Dunkleosteus, the cave's leaper. It swims in the tide in front of the
 //                         ledges, lands on the rock in its ring, lies there 56 frames and flops back.
 //   A LEAPER swims under water (fin and lamp only: no shot can touch it) and keeps 70-120 px from the hero. Then it
@@ -69063,7 +69348,7 @@ L11.slot = null;
 const slotFree = e => !L11.slot || L11.slot === e || L11.slot.dead || !L11.slot.active || L11.slot.state === 'swim';
 const T_WARN = 56, T_LEAP = 46, T_FLOAT = 34, T_LIE = 56, T_BACK = 26, RING = 20;
 function leaperMake(e, s, o) {
-  e.cd = s.cd ?? 60; e.shore = o.shore; e.water = o.water; e.ring = true; e.side = s.side === -1 ? -1 : 1;
+  e.cd = s.cd ?? 60; e.shore = o.shore; e.water = o.water; e.ring = true; e.side = s.side === -1 ? -1 : 1; e.leaps = 0;
   e.y = e.water(e); go(e, 'swim');
 }
 function leaperUpdate(e) {
@@ -69113,12 +69398,17 @@ function leaperUpdate(e) {
   } else if (e.state === 'back') {
     const u = e.st / T_BACK;
     e.x = e.x0 + (e.bx - e.x0) * u; e.y = e.y0 + (wy - e.y0) * u - 24 * 4 * u * (1 - u);
-    if (e.st >= T_BACK) { e.y = wy; go(e, 'swim'); e.cd = 150 + Math.floor(rand(0, 60)); splash(e.x, wy, 12); }
+    if (e.st >= T_BACK) { e.y = wy; go(e, ++e.leaps >= 1 && e.lagoon ? 'gone' : 'swim'); e.cd = (e.type === 'ironjaw' ? 220 : 150) + Math.floor(rand(0, 60)); splash(e.x, wy, 12); }
+  } else if (e.state === 'gone') {
+    // a Snapjaw the boss called swims off after its leap
+    if (L11.slot === e) L11.slot = null;
+    e.x += (e.x < cam + W / 2 ? -1.6 : 1.6); e.y = wy;
+    if (e.x < cam - 40 || e.x > cam + W + 40) e.dead = true;
   }
 }
 // the hurt part of the leap: its way down, in its ring
 const leaperContact = e => e.state === 'leap' && e.u > 0.5 ? 'hurt' : 'none';
-const submerged = e => e.state === 'swim' || e.state === 'warn';
+const submerged = e => e.state === 'swim' || e.state === 'warn' || e.state === 'gone';
 function leaperBox(e, w, h) {
   if (submerged(e)) return FAR;
   if (e.state === 'float') return { x: e.x - w / 2, y: SEA_Y - 32, w, h: 32 };
@@ -69419,7 +69709,12 @@ L11.riding = riding;
 // the rings painted this frame (world coordinates)
 const RINGS = [];
 L11.ring = (x, y, r, fast) => { if (RINGS.length < 32) RINGS.push([Math.round(x), Math.round(y), r, !!fast]); };
-L11.takeRings = () => { const a = RINGS.slice(); RINGS.length = 0; return a; };
+L11.takeRings = () => { const a = RINGS.slice(); RINGS.length = 0; RMARK = 0; return a; };
+// Painting may run more than once a frame (a pause, a test drawing twice): the rings an update showed stay for every
+// draw of that frame, the ones a draw added go once painted. drawBG marks, drawFront paints and cuts back to the mark.
+let RMARK = 0;
+L11.markRings = () => { RMARK = RINGS.length; };
+L11.paintRings = () => { const a = RINGS.slice(); RINGS.length = RMARK; return a; };
 
 function board(p) {
   if (!boardRide(p, { type: 'paddles11', v: 0, jy: 0, vy: 0, dive: 0, cd: 0, depth: 0, stroke: 0, land: null })) return;
@@ -69647,6 +69942,694 @@ RIDES.wave11 = {
 }
 </script>
 <script>
+// ---- src/level11_more.js ----
+'use strict';
+var L11 = L11 || {};
+// =====================================================================================================================
+// Mission 11 (PREHISTORIC SEAS), the second cast: five more robot sea creatures (looks: level11_kit2.js).
+//
+//   ENEMY_TYPES.pterodrone  hp 2, 150. A robot pterosaur (flying: aim UP). It flies in high, stops over the hero, shows
+//                           a ring on the ground under it, its lamp and '!' (T_PT_WARN frames) and drops a pebble bomb
+//                           (EB_TYPES.pebble11) that pops on the ring: step out of it. It drops three, then flies off.
+//                           At sea the ring lies on the water: swim out, or dive.
+//   ENEMY_TYPES.trilobot    hp 2, 100. A robot trilobite. It walks up; at 120 px it curls up into a ball (yellow lamp,
+//                           '!', T_TR_WARN frames), then bowls along the ground at the hero (jump it) for 220 px,
+//                           then bowls on off the screen (TR_RUN: where a later version may let it uncurl). Spec
+//                           { ceil: true } (the cave): it crawls upside down on the ceiling; over the hero it curls up,
+//                           a ring shows where it will fall, it drops and bowls away from the hero off the screen.
+//   ENEMY_TYPES.jellybot    hp 3, 150. A robot jellyfish at sea, drifting over the water, its cables hanging in it.
+//                           It glides over the hero, its cables glow yellow and a ring lies on the water (T_JB_WARN),
+//                           then the cables zap for T_JB_ZAP frames: swim out of the ring or dive under it.
+//   ENEMY_TYPES.helicobot   hp 3, 200. A robot Helicoprion (the spiral saw of teeth) at sea. It swims under (no shot
+//                           reaches it), puts a ring on the water where the hero is and bubbles there ('!', T_HB_WARN),
+//                           then bursts straight up out of the ring, saw spinning, and falls back in: move or dive.
+//                           Shoot it while it is in the air. After its burst it swims away. It shares the leapers'
+//                           slot (L11.slot): one leap at a time.
+//   ENEMY_TYPES.belemnobot  hp 2, 150. A robot belemnite at the sea's surface (only at sea: elsewhere the water lies
+//                           below the level shots). It keeps its
+//                           distance, its lamp warns ('!', T_BL_WARN), then it squirts a slow ink blob at the hero
+//                           (EB_TYPES.ink11): shoot it, jump or dive. After two it swims off.
+//   The rule for all of them: no hit without yellow first.
+// Everything is private to the block. rand() only in update code.
+// =====================================================================================================================
+{
+const Math = globalThis.Math;
+const S = M11.spr, put = M11.put;
+const { SEA_Y } = L11;
+const { go, heroUp, onScreen, scrap } = L11.bot;
+const SFX = L11.SFX;
+const T_PT_WARN = 44, T_TR_WARN = 36, T_JB_WARN = 54, T_JB_ZAP = 26, T_HB_WARN = 54, T_HB_UP = 22, T_HB_TOP = 18, T_BL_WARN = 40;
+const PT_Y = 74, PEBBLE_R = 20, JB_R = 26, HB_R = 22, CEIL_Y = 46; // under the HUD panels, so a crawling trilobot is never hidden
+L11.MORE = { T_PT_WARN, T_TR_WARN, T_JB_WARN, T_JB_ZAP, T_HB_WARN, T_BL_WARN, PEBBLE_R, JB_R, HB_R };
+const riderDiving = () => { const r = L11.riding && L11.riding(); return !!r && r.dive > 0; };
+const facts = (id) => { if (L11.fact) L11.fact(id); };
+
+// ---------------------------------------------------------------------------------------------------------------------
+// PEBBLE BOMB: falls from a Pterodrone and pops on its ring (PEBBLE_R px); its touch hurts on the way down too
+// ---------------------------------------------------------------------------------------------------------------------
+EB_TYPES.pebble11 = {
+  r: 5, shootable: true,
+  update(b) { L11.ring(b.tx, groundAt(b.tx) + 2, PEBBLE_R, true); },
+  draw(b) { put(S.pebble(), b.x, b.y, 1); },
+  onGround(b) {
+    const gy = groundAt(b.x), p = G.p;
+    boom(b.x, gy - 4, 0.55); G.shake = Math.max(G.shake, 2);
+    if (L11.atSea(b.x)) L11.splash(b.x, gy, 12); else dust(b.x, gy, 6);
+    if (heroUp() && Math.abs(p.x - b.x) < PEBBLE_R && p.y > gy - 40) hurtPlayer();
+  }
+};
+
+ENEMY_TYPES.pterodrone = {
+  hp: 2, flying: true, contact: 'none', activateMargin: 30,
+  make(e, s) { e.cd = s.cd ?? 30; e.drops = 0; e.y = PT_Y - 20; e.vx = -1.6; go(e, 'fly'); e.facing = -1; },
+  update(e) {
+    e.st++;
+    if (e.cd > 0) e.cd--;
+    const p = G.p, cam = G.cam.x;
+    const bob = Math.sin(e.t / 9) * 3;
+    if (e.state === 'fly') {
+      // it flies to a spot right over the hero (ahead of him), at its height
+      const want = clamp(p.x + (e.x < p.x ? -10 : 10), cam + 30, cam + W - 30);
+      e.vx += clamp((want - e.x) * 0.02, -0.12, 0.12); e.vx = clamp(e.vx, -2.2, 2.2);
+      e.x += e.vx; e.y += (PT_Y + bob - e.y) * 0.08;
+      e.facing = e.vx < 0 ? -1 : 1;
+      if (heroUp() && e.cd <= 0 && onScreen(e, 30) && Math.abs(want - e.x) < 14) {
+        e.tx = clamp(e.x, cam + 24, cam + W - 24); go(e, 'warn'); SFX.beep(0); facts('ptero');
+      }
+    } else if (e.state === 'warn') {
+      e.vx *= 0.85; e.x += e.vx; e.y += (PT_Y - 4 + bob - e.y) * 0.1;
+      e.tx = clamp(e.x, cam + 24, cam + W - 24);
+      L11.ring(e.tx, groundAt(e.tx) + 2, PEBBLE_R, e.st > T_PT_WARN - 16);
+      if (e.st === 22) SFX.beep(1);
+      if (e.st >= T_PT_WARN) {
+        G.eb.push({ k: 'pebble11', x: e.x, y: e.y + 14, vx: 0, vy: 0.5, g: 0.22, life: 200, tx: e.x });
+        Snd.tone('triangle', 500, 200, 0.12, 0.05);
+        e.drops++; go(e, 'up'); e.cd = 70 + Math.floor(rand(0, 30));
+      }
+    } else if (e.state === 'up') {
+      // it climbs away after a drop; after three it leaves the screen
+      e.y += (PT_Y - 24 - e.y) * 0.06; e.x += e.vx;
+      if (e.drops >= 3) { e.vx = clamp(e.vx + (e.x < p.x ? -0.08 : 0.08), -2.6, 2.6); e.y -= 0.4; if (e.x < cam - 50 || e.x > cam + W + 50 || e.y < -30) e.dead = true; }
+      else if (e.st >= 40) go(e, 'fly');
+    }
+  },
+  draw(e) {
+    const k = Math.floor(e.t / 7) % 3, drop = e.state === 'warn';
+    FLASH = e.hitT > 0;
+    put(S.pterodrone(k, drop), e.x, e.y, e.facing);
+    FLASH = false;
+    // its shadow on the ground
+    const gy = groundAt(e.x);
+    ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.fillRect(Math.round(e.x) - 12, Math.round(gy) - 1, 24, 2);
+    if (drop) M8.bang(e.x, e.y - 30, e.st);
+  },
+  box: e => ({ x: e.x - 22, y: e.y - 12, w: 44, h: 22 }),
+  onKill(e, cx, cy, b) { scrap(e, cx, cy, b, 150, ['#2e8a8c', '#3c465c']); }
+};
+
+// ---------------------------------------------------------------------------------------------------------------------
+// TRILOBOT
+// ---------------------------------------------------------------------------------------------------------------------
+const TR_ROLL = 2.4, TR_RUN = 200, TR_RUN_CEIL = 140;
+ENEMY_TYPES.trilobot = {
+  // flying: only the harness bot reads it (it aims UP at a target above its head: one on the ceiling)
+  hp: 2, flying: true, contact: e => e.state === 'roll' || e.state === 'fall' ? 'hurt' : 'none', activateMargin: 20,
+  make(e, s) {
+    e.cd = s.cd ?? 30; e.ceil = !!s.ceil; e.a = 0; e.room = 30; e.rolls = 0;
+    if (e.ceil) { e.y = CEIL_Y; go(e, 'crawl'); } else { e.y = groundAt(e.x); go(e, 'walk'); }
+  },
+  update(e) {
+    e.st++;
+    if (e.cd > 0) e.cd--;
+    const p = G.p, cam = G.cam.x, dx = p.x - e.x, ad = Math.abs(dx);
+    if (e.state === 'crawl') {
+      // upside down on the ceiling, toward the hero; over him it curls up
+      e.facing = dx < 0 ? -1 : 1;
+      if (e.x > cam + W - 16) e.x -= 0.9; else if (e.x < cam + 16) e.x += 0.9; else e.x += e.facing * Math.min(0.8, ad);
+      e.y = CEIL_Y;
+      if (heroUp() && e.cd <= 0 && ad < 30 && onScreen(e, 24)) { e.tx = clamp(p.x, cam + 24, cam + W - 24); go(e, 'drop'); SFX.beep(0); facts('trilo'); }
+    } else if (e.state === 'drop') {
+      // curled on the ceiling, the ring under it: then it lets go
+      e.y = CEIL_Y; e.a += 0.05 * e.facing;
+      L11.ring(e.x, groundAt(e.x) + 2, 16, e.st > T_TR_WARN - 14);
+      if (e.st === 18) SFX.beep(1);
+      if (e.st >= T_TR_WARN + 8) { go(e, 'fall'); e.vy = 0; }
+    } else if (e.state === 'fall') {
+      e.vy += 0.3; e.y += e.vy; e.a += 0.2 * e.facing;
+      L11.ring(e.x, groundAt(e.x) + 2, 16, true);
+      if (e.y >= groundAt(e.x)) { e.y = groundAt(e.x); dust(e.x, e.y, 6); Snd.noise(0.12, 0.06, 1200); G.shake = Math.max(G.shake, 2); e.dir = dx < 0 ? 1 : -1; e.x0 = e.x; e.run = TR_RUN_CEIL; go(e, 'roll'); SFX.roll(); }   // it bowls away from the hero: only its fall was warned
+    } else if (e.state === 'walk') {
+      e.facing = dx < 0 ? -1 : 1;
+      L11.bot.walk(e, ad > 90 ? e.facing * 0.8 : 0);
+      if (heroUp() && e.cd <= 0 && ad < 130 && onScreen(e, 20) && Math.abs(p.y - e.y) < 40) { go(e, 'warn'); e.dir = e.facing; SFX.beep(0); facts('trilo'); }
+    } else if (e.state === 'warn') {
+      e.y = groundAt(e.x); e.a += e.dir * 0.04 * Math.min(1, e.st / 10);
+      if (e.st === 18) SFX.beep(1);
+      if (e.st >= T_TR_WARN) { e.x0 = e.x; e.run = TR_RUN; go(e, 'roll'); SFX.roll(); }
+    } else if (e.state === 'roll') {
+      e.x += e.dir * TR_ROLL; e.a += e.dir * 0.26; e.y = groundAt(e.x);
+      if (e.st % 6 === 0) dust(e.x - e.dir * 8, e.y, 1, -e.dir);
+      const out = e.x < cam + 10 || e.x > cam + W - 10;
+      if (e.away) { if (e.x < cam - 30 || e.x > cam + W + 30) e.dead = true; }       // rolled off: not beaten, no points
+      else if (Math.abs(e.x - e.x0) >= e.run || out) {
+        if (e.ceil || ++e.rolls >= 1) e.away = true;
+        else { e.x = clamp(e.x, cam + 12, cam + W - 12); go(e, 'uncurl'); }
+      }
+    } else if (e.state === 'uncurl') {
+      e.y = groundAt(e.x);
+      if (e.st >= 30) { e.a = 0; go(e, 'walk'); e.cd = 160 + Math.floor(rand(0, 70)); }
+    }
+  },
+  draw(e) {
+    const ball = e.state !== 'walk' && e.state !== 'crawl' && !(e.state === 'uncurl' && e.st > 16);
+    FLASH = e.hitT > 0;
+    if (e.state === 'crawl' || e.state === 'drop') {
+      ctx.save(); ctx.translate(Math.round(e.x), CEIL_Y); ctx.scale(1, -1);
+      if (e.state === 'crawl') put(S.trilobot(Math.floor(e.t / 6) % 2, false), 0, 0, e.facing);
+      else { ctx.translate(0, 9); ctx.rotate(e.a); put(S.trilobot(0, true), 0, 9, 1); }
+      ctx.restore();
+    } else if (ball) {
+      ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y - 9)); ctx.rotate(e.a); put(S.trilobot(0, true), 0, 9, 1); ctx.restore();
+    } else put(S.trilobot(e.state === 'walk' ? Math.floor(e.t / 6) % 2 : 0, false), e.x, e.y + 1, e.facing);
+    FLASH = false;
+    if (e.state === 'warn') M8.bang(e.x, e.y - 30, e.st);
+    if (e.state === 'drop') M8.bang(e.x, CEIL_Y + 30, e.st);
+  },
+  box: e => e.state === 'crawl' || e.state === 'drop' ? { x: e.x - 14, y: CEIL_Y, w: 28, h: 14 }
+    : e.state === 'walk' || e.state === 'uncurl' && e.st > 16 ? { x: e.x - 15, y: e.y - 12, w: 30, h: 12 } : { x: e.x - 9, y: e.y - 18, w: 18, h: 18 },
+  onKill(e, cx, cy, b) { scrap(e, cx, cy, b, 100, ['#b07a2c', '#3c465c']); }
+};
+
+// ---------------------------------------------------------------------------------------------------------------------
+// JELLYBOT: its bell over the water at e.y, its cables down into it
+// ---------------------------------------------------------------------------------------------------------------------
+const JB_Y = 192;
+ENEMY_TYPES.jellybot = {
+  hp: 3, contact: 'none', activateMargin: 30,
+  make(e, s) { e.cd = s.cd ?? 40; e.y = JB_Y; e.side = s.side === -1 ? -1 : 1; go(e, 'drift'); },
+  update(e) {
+    e.st++;
+    if (e.cd > 0) e.cd--;
+    const p = G.p, cam = G.cam.x, bob = Math.sin(e.t / 14) * 3;
+    e.y = JB_Y + bob;
+    if (e.state === 'drift') {
+      // it keeps about 80 px from the hero, on the screen
+      if (e.x < cam + 30) e.side = 1; else if (e.x > cam + W - 30) e.side = -1;
+      const want = clamp(p.x + e.side * 80, cam + 24, cam + W - 24);
+      e.x += clamp(want - e.x, -0.7, 0.7);
+      if (heroUp() && e.cd <= 0 && onScreen(e, 24) && Math.abs(p.x - e.x) < 130) { e.tx = clamp(p.x, cam + 24, cam + W - 24); go(e, 'warn'); SFX.beep(0); facts('jelly'); }
+    } else if (e.state === 'warn') {
+      // it glides over the spot the hero was on, cables glowing; the ring shows where the zap will be
+      e.x += clamp(e.tx - e.x, -1.6, 1.6);
+      L11.ring(e.tx, SEA_Y + 2, JB_R, e.st > T_JB_WARN - 18);
+      if (e.st % 14 === 0) Snd.tone('square', 1200, 1500, 0.03, 0.02);
+      if (e.st >= T_JB_WARN) { e.x = e.tx; go(e, 'zap'); Snd.noise(0.3, 0.08, 4000); Snd.tone('sawtooth', 1600, 400, 0.25, 0.04); }
+    } else if (e.state === 'zap') {
+      L11.ring(e.x, SEA_Y + 2, JB_R, true);
+      if (e.st % 3 === 0) sparks(e.x + rand(-JB_R, JB_R), SEA_Y - rand(0, 6), 2, '#9af0ff');
+      if (heroUp() && !riderDiving() && Math.abs(p.x - e.x) < JB_R && p.y > SEA_Y - 60) hurtPlayer();
+      if (e.st >= T_JB_ZAP) { go(e, 'drift'); e.cd = 100 + Math.floor(rand(0, 50)); e.side = p.x < e.x ? 1 : -1; }
+    }
+  },
+  draw(e) {
+    const on = e.state === 'zap' || e.state === 'warn' && e.st % 8 < 4, k = Math.floor(e.t / 10) % 3, X = Math.round(e.x), Y = Math.round(e.y);
+    FLASH = e.hitT > 0;
+    ctx.save(); ctx.beginPath(); ctx.rect(X - 40, Y - 40, 80, SEA_Y - (Y - 40) + 1); ctx.clip(); put(S.jellybot(k, on), X, Y, 1); ctx.restore();
+    ctx.save(); ctx.globalAlpha = 0.4; ctx.beginPath(); ctx.rect(X - 40, SEA_Y + 1, 80, 60); ctx.clip(); put(S.jellybot(k, on), X, Y, 1); ctx.restore();
+    FLASH = false;
+    if (e.state === 'zap') M8.glow(X, SEA_Y - 4, JB_R + 6, '#9af0ff', 0.35);
+    if (e.state === 'warn') M8.bang(X, Y - 42, e.st);
+  },
+  box: e => ({ x: e.x - 16, y: e.y - 26, w: 32, h: 44 }),
+  onKill(e, cx, cy, b) { scrap(e, cx, cy, b, 150, ['#7034a8', '#9af0ff']); L11.splash(cx, SEA_Y, 8); }
+};
+
+// ---------------------------------------------------------------------------------------------------------------------
+// HELICOBOT
+// ---------------------------------------------------------------------------------------------------------------------
+const slotFree = e => !L11.slot || L11.slot === e || L11.slot.dead || !L11.slot.active || L11.slot.state === 'swim';
+ENEMY_TYPES.helicobot = {
+  hp: 3, armored: true, activateMargin: 40,
+  contact: e => e.state === 'burst' && e.st < T_HB_UP + T_HB_TOP + T_HB_UP ? 'hurt' : 'none',
+  make(e, s) { e.cd = s.cd ?? 90; e.y = SEA_Y; e.side = s.side === -1 ? -1 : 1; e.bursts = 0; go(e, 'swim'); },
+  update(e) {
+    e.st++;
+    if (e.cd > 0) e.cd--;
+    const p = G.p, cam = G.cam.x;
+    if (e.state === 'swim') {
+      if (L11.slot === e) L11.slot = null;
+      if (p.x - e.x > 160) e.side = -1; else if (e.x - p.x > 160) e.side = 1;
+      if (e.x < cam + 30) e.side = 1; else if (e.x > cam + W - 30) e.side = -1;
+      const want = clamp(p.x + e.side * 100, cam + 24, cam + W - 24);
+      e.x += clamp(want - e.x, -1.4, 1.4); e.y = SEA_Y; e.facing = p.x < e.x ? -1 : 1;
+      if (heroUp() && e.cd <= 0 && slotFree(e) && onScreen(e, 30) && !riderDiving() && !(L11.noLeap && L11.noLeap())) {
+        L11.slot = e; e.tx = clamp(p.x, cam + 24, cam + W - 24); go(e, 'warn'); SFX.beep(0); facts('heli');
+      }
+    } else if (e.state === 'warn') {
+      // it swims under its ring and bubbles there
+      e.x += clamp(e.tx - e.x, -2.4, 2.4); e.y = SEA_Y;
+      if (e.st % 4 === 0) G.parts.push({ type: 'spark', x: e.tx + rand(-10, 10), y: SEA_Y, vx: 0, vy: -rand(0.4, 1.2), g: 0, life: 12, max: 12, size: 1, c: '#d8f6f4' });
+      if (e.st === 28) SFX.beep(1);
+      if (e.st >= T_HB_WARN) { e.x = e.tx; go(e, 'burst'); SFX.leap(); L11.splash(e.x, SEA_Y, 18); Snd.tone('sawtooth', 300, 900, 0.3, 0.04); }
+    } else if (e.state === 'burst') {
+      const t = e.st, top = SEA_Y - 86;
+      if (t <= T_HB_UP) { const u = t / T_HB_UP; e.y = SEA_Y + (top - SEA_Y) * (1 - (1 - u) * (1 - u)); }
+      else if (t <= T_HB_UP + T_HB_TOP) e.y = top + Math.sin((t - T_HB_UP) / T_HB_TOP * Math.PI) * -4;
+      else { const u = Math.min(1, (t - T_HB_UP - T_HB_TOP) / T_HB_UP); e.y = top + (SEA_Y + 10 - top) * u * u; }
+      if (t % 5 === 0) Snd.tone('square', 900, 700, 0.03, 0.015);
+      if (t >= T_HB_UP * 2 + T_HB_TOP) { e.y = SEA_Y; L11.splash(e.x, SEA_Y, 16); SFX.splash(true); go(e, ++e.bursts >= 1 ? 'away' : 'swim'); e.cd = 200 + Math.floor(rand(0, 60)); if (L11.slot === e) L11.slot = null; }
+    } else if (e.state === 'away') {
+      e.x += e.side * 2; e.y = SEA_Y;
+      if (e.x < cam - 40 || e.x > cam + W + 40) e.dead = true;                   // swam off: not beaten
+    }
+  },
+  draw(e) {
+    if (e.state !== 'burst') {
+      const x = Math.round(e.x), warn = e.state === 'warn';
+      ctx.save(); ctx.globalAlpha = 0.28; ctx.fillStyle = '#04101e'; ctx.beginPath(); ctx.ellipse(x, SEA_Y + 10, 24, 5, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+      // the saw's top cutting the water
+      ctx.fillStyle = OUT; ctx.fillRect(x - 5, SEA_Y - 5, 11, 5);
+      ctx.fillStyle = warn && e.st % 8 < 4 ? '#ffe066' : '#c8d0dc'; ctx.fillRect(x - 4, SEA_Y - 4, 9, 4);
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(x - 4 + (Math.floor(e.t / 3) % 4) * 2, SEA_Y - 4, 2, 1);
+      if (warn) { M8.bang(x, SEA_Y - 28, e.st); L11.ring(e.tx, SEA_Y + 2, HB_R, e.st > T_HB_WARN - 18); }
+      return;
+    }
+    const k = Math.floor(e.t / 2) % 4, X = Math.round(e.x), Y = Math.round(e.y);
+    paintGlint(e, () => {
+      ctx.save();
+      ctx.beginPath(); ctx.rect(X - 80, 0, 160, SEA_Y + 1); ctx.clip();             // under the water line it is hidden
+      ctx.translate(X, Y); ctx.rotate(-Math.PI / 2 * e.facing * (e.st <= T_HB_UP + T_HB_TOP ? 1 : -1) * 0.9);
+      put(S.helicobot(k, true), 0, 0, e.facing);
+      ctx.restore();
+    });
+  },
+  box: e => e.state === 'burst' ? { x: e.x - 16, y: e.y - 34, w: 32, h: 60 } : L11.FAR,
+  onKill(e, cx, cy, b) { if (L11.slot === e) L11.slot = null; scrap(e, cx, cy, b, 200, ['#3c465c', '#ffb060']); L11.splash(cx, SEA_Y, 10); }
+};
+
+// ---------------------------------------------------------------------------------------------------------------------
+// BELEMNOBOT and its ink
+// ---------------------------------------------------------------------------------------------------------------------
+EB_TYPES.ink11 = {
+  r: 6, shootable: true,
+  draw(b) { put(S.inkblob(Math.floor(b.life / 6) % 3), b.x, b.y, 1); },
+  onGround(b) { const gy = groundAt(b.x); for (let i = 0; i < 6; i++) G.parts.push({ type: 'spark', x: b.x + rand(-6, 6), y: gy - 1, vx: rand(-1, 1), vy: -rand(0.5, 1.5), g: 0.12, life: 18, max: 18, size: 2, c: i % 2 ? '#241e40' : '#3a3060' }); },
+  onHit() { Snd.noise(0.1, 0.06, 1500); }
+};
+// the water a belemnobot swims at: the sea, the lagoon (from L11.LAGOON) or the cave's tide
+const waterAt = x => L11.atSea(x) ? SEA_Y : x >= L11.LAGOON ? L11.LAGOON_WATER : (L11.tideY ? L11.tideY() : 262);
+ENEMY_TYPES.belemnobot = {
+  hp: 2, contact: 'none', activateMargin: 30,
+  make(e, s) { e.cd = s.cd ?? 50; e.side = s.side === -1 ? -1 : 1; e.y = waterAt(e.x) - 4; go(e, 'swim'); },
+  update(e) {
+    e.st++;
+    if (e.cd > 0) e.cd--;
+    const p = G.p, cam = G.cam.x;
+    const wy = waterAt(e.x);
+    if (e.state === 'swim') {
+      if (e.x < cam + 30) e.side = 1; else if (e.x > cam + W - 30) e.side = -1;
+      const want = clamp(p.x + e.side * 170, cam + 30, cam + W - 30);
+      e.x += clamp(want - e.x, -1.2, 1.2); e.facing = p.x < e.x ? -1 : 1;
+      e.y = wy - 4 + Math.sin(e.t / 10) * 1.5;
+      if (heroUp() && e.cd <= 0 && onScreen(e, 30) && Math.abs(p.x - e.x) > 70 && Math.abs(p.x - e.x) < 240) { go(e, 'warn'); SFX.beep(0); facts('belem'); }
+    } else if (e.state === 'warn') {
+      e.y = wy - 4; e.facing = p.x < e.x ? -1 : 1;
+      if (e.st === 20) SFX.beep(1);
+      if (e.st >= T_BL_WARN) {
+        // a blob in a slow arc at the hero
+        for (const [i, k] of [[0, 1]]) {
+          const tx = e.x + (p.x - e.x) * k, T = 70 + i * 6, vy = -2.6;
+          const g = 2 * (p.y - 16 - (e.y - 8) - vy * T) / (T * T);
+          G.eb.push({ k: 'ink11', x: e.x + e.facing * 14, y: e.y - 8, vx: (tx - e.x) / T, vy, g: Math.max(0.03, g), life: 260 });
+        }
+        Snd.noise(0.15, 0.08, 800); Snd.tone('sine', 300, 150, 0.15, 0.05);
+        e.shots = (e.shots || 0) + 1; go(e, 'rest');
+      }
+    } else if (e.state === 'rest') {
+      e.y = wy - 4;
+      if (e.st >= 40) { go(e, e.shots >= 2 ? 'away' : 'swim'); e.cd = 120 + Math.floor(rand(0, 60)); }
+    } else if (e.state === 'away') {
+      // after two squirts it swims off (not beaten)
+      e.x += e.side * 1.8; e.y = wy - 4;
+      if (e.x < cam - 40 || e.x > cam + W + 40) e.dead = true;
+    }
+  },
+  draw(e) {
+    const wy = waterAt(e.x), X = Math.round(e.x), Y = Math.round(e.y), k = Math.floor(e.t / 8) % 2;
+    FLASH = e.hitT > 0;
+    ctx.save(); ctx.beginPath(); ctx.rect(X - 50, Y - 30, 100, wy - (Y - 30) + 1); ctx.clip(); put(S.belemnobot(k), X, Y, e.facing); ctx.restore();
+    ctx.save(); ctx.globalAlpha = 0.4; ctx.beginPath(); ctx.rect(X - 50, wy + 1, 100, 30); ctx.clip(); put(S.belemnobot(k), X, Y, e.facing); ctx.restore();
+    FLASH = false;
+    ctx.fillStyle = 'rgba(216,246,244,0.7)'; ctx.fillRect(X - 22, Math.round(wy), 44, 1);
+    if (e.state === 'warn') M8.bang(X, Y - 26, e.st);
+  },
+  box: e => ({ x: e.x - 22, y: e.y - 30, w: 44, h: 34 }),        // tall enough for a rider's level shot (y 197)
+  onKill(e, cx, cy, b) { scrap(e, cx, cy, b, 150, ['#c4b0d8', '#241e40']); L11.splash(cx, waterAt(cx), 8); }
+};
+}
+</script>
+<script>
+// ---- src/level11_minis.js ----
+'use strict';
+var L11 = L11 || {};
+// =====================================================================================================================
+// Mission 11 (PREHISTORIC SEAS): the two mini-bosses (looks: level11_kit2.js). Each stands behind an ordinary camera
+// lock (level11.js: L11.SCORP_AT, L11.COIL_AT), so the engine says GO > when it is beaten; level11.js plays their tune
+// and keeps a checkpoint at the arena.
+//
+// SCORPIO (hp SC.HP), the robot sea scorpion at the end of TURTLE BEACH. It walks to keep its claws about 110 px from
+// the hero and takes its attacks in turn (claws, sting, claws, dig):
+//   CLAWS  it raises both claws, lamps yellow, '!' (SC.T_CLAW), then snaps them forward along the sand: JUMP them.
+//          Afterwards they lie out for a moment.
+//   STING  its tail rises, a ring lies where the hero stands and dots show the way (SC.T_STING); the sting flies along
+//          the dots and splashes in the ring: RUN out of it. In its last third it stings twice.
+//   DIG    it digs into the sand (no shot reaches it), a mound runs at the hero, stops, a big ring shows (SC.T_BURST),
+//          and it bursts up out of the ring: move away. Then it is dizzy (SC.T_DAZE): every hit counts double.
+//   Its body is solid (jump over it) and armoured: shots clank but count. A heart falls at two thirds and at a third.
+// KING COIL (hp KC.HP), the giant robot ammonite at the end of the sea ride, in the storm. Its shell sits half in the
+// water at the right of the screen; shots spark off it. It takes its turns in order (eye, slam, eye, ink):
+//   SLAM   a ring on the water where the hero is; an arm rises high over it (KC.T_SLAM), then slams down: swim out of
+//          the ring or DIVE. In its last third it slams twice.
+//   INK    its head glows yellow (KC.T_INK), it squirts two slow ink blobs (EB_TYPES.ink11): shoot them, dive.
+//   EYE    it rises, its head out of the water, and opens its eye (a target glows round it) for KC.T_OPEN frames:
+//          SHOOT THE EYE. Only the eye takes damage.
+//   Its arms keep Paddles KC.WALL px from its middle. A heart falls at two thirds and at a third. Both glint, they do not flash (paintGlint).
+// =====================================================================================================================
+{
+const Math = globalThis.Math;
+const S = M11.spr, put = M11.put;
+const { SEA_Y } = L11;
+const go = (e, s) => { e.state = s; e.st = 0; };
+const heroUp = () => { const p = G.p; return !!p && !p.dead && !p.hidden && G.winT <= 0 && !G.intro; };
+const SFX = {
+  roar() { Snd.tone('sawtooth', 160, 70, 0.5, 0.08); Snd.noise(0.4, 0.06, 600); },
+  tell(k) { Snd.tone('square', 600 + k * 240, 600 + k * 240, 0.06, 0.04); },
+  snap() { Snd.tone('square', 1000, 260, 0.1, 0.06); Snd.noise(0.08, 0.08, 2400); },
+  thud() { Snd.noise(0.4, 0.14, 400); Snd.tone('sine', 110, 50, 0.3, 0.16); },
+  dig() { Snd.noise(0.25, 0.06, 500); }
+};
+// hearts at two thirds and at one third of its health (next to the hero, on the screen)
+function hearts(e) {
+  const k = e.hp > e.max * 2 / 3 ? 0 : e.hp > e.max / 3 ? 1 : 2, p = G.p, cam = G.cam.x;
+  if (e.hearts < k) { e.hearts = k; dropItem('heart', clamp(p.x, cam + 40, cam + W - 40), 120, 0); G.texts.push({ x: p.x, y: 110, s: 'A HEART!', t: 70, c: '#ff8a9a' }); }
+  return k;
+}
+// a mini-boss comes apart: booms for a while, then it is gone (no bossDefeated: the mission goes on)
+function fallApart(e, cols, n = 110) {
+  if (e.st % 7 === 0) { boom(e.x + rand(-50, 50), e.y - rand(10, 60), 0.6); sparks(e.x + rand(-40, 40), e.y - 30, 4, '#ffb060'); }
+  if (e.st % 20 === 0) { G.shake = Math.max(G.shake, 3); debris(e.x + rand(-30, 30), e.y - 30, 4, cols[e.st / 20 % 2 | 0]); }
+  if (e.st >= n) { boom(e.x, e.y - 30, 1.3); debris(e.x, e.y - 30, 10, cols[0]); debris(e.x, e.y - 30, 6, cols[1]); e.dead = true; }
+}
+
+// =====================================================================================================================
+// SCORPIO. Local coordinates of the sprite (facing left, origin between its feet): the front of its head at x -52,
+// the snapped claws reach x -138, the raised tail's sting at (70, -80). World x of a local x: e.x - e.facing * lx.
+// =====================================================================================================================
+const SC = { HP: 56, T_CLAW: [44, 40, 34], T_SNAP: 14, T_CLAW_REST: 40, T_STING: [54, 50, 44], T_FLY: 28, T_DIG: 30, T_UNDER: 90, T_BURST: 46, T_UP: 16, T_DAZE: 100, KEEP: 110, BURST_R: 36, STING_R: 22, WALK: [0.8, 0.9, 1.1], GAP: [70, 56, 44] };
+L11.SC = SC;
+const lx = (e, x) => e.x - e.facing * x;
+const ORDER = ['claw', 'sting', 'claw', 'dig'];
+const scorpBox = e => { const a = lx(e, -52), b = lx(e, 42); return { x: Math.min(a, b), y: e.y - 48, w: Math.abs(b - a), h: 48 }; };
+const clawBox = e => { const a = lx(e, -138), b = lx(e, -56); return { x: Math.min(a, b), y: e.y - 28, w: Math.abs(b - a), h: 28 }; };
+EB_TYPES.sting11 = {
+  r: 5,
+  update(b) { L11.ring(b.tx, groundAt(b.tx) + 2, SC.STING_R, true); },
+  draw(b) {
+    const a = Math.atan2(b.vy, b.vx);
+    ctx.save(); ctx.translate(Math.round(b.x), Math.round(b.y)); ctx.rotate(a);
+    ctx.fillStyle = OUT; ctx.fillRect(-7, -3, 12, 6); ctx.fillStyle = '#ffe066'; ctx.fillRect(-6, -2, 10, 4); ctx.fillStyle = '#ffffff'; ctx.fillRect(1, -1, 3, 2);
+    ctx.restore();
+    if (G.t % 2 === 0) G.parts.push({ type: 'spark', x: b.x, y: b.y, vx: 0, vy: 0, g: 0, life: 10, max: 10, size: 1, c: '#b8f060' });
+  },
+  onGround(b) {
+    const gy = groundAt(b.x), p = G.p;
+    for (let i = 0; i < 14; i++) G.parts.push({ type: 'spark', x: b.x + rand(-8, 8), y: gy - 2, vx: rand(-2, 2), vy: -rand(1, 3.5), g: 0.15, life: 24, max: 24, size: i % 3 ? 1 : 2, c: i % 2 ? '#b8f060' : '#76b03a' });
+    Snd.noise(0.2, 0.08, 1500); G.shake = Math.max(G.shake, 2);
+    if (heroUp() && Math.abs(p.x - b.x) < SC.STING_R && p.y > gy - 40) hurtPlayer();
+  }
+};
+function stingAt(e, tx) {
+  const x0 = lx(e, 70), y0 = e.y - 80, gy = groundAt(tx), T = SC.T_FLY, g = 0.3;
+  G.eb.push({ k: 'sting11', x: x0, y: y0, vx: (tx - x0) / T, vy: (gy - y0 - 0.5 * g * T * T) / T, g, life: 120, tx });
+  Snd.tone('sawtooth', 900, 400, 0.15, 0.05);
+}
+ENEMY_TYPES.scorpio = {
+  hp: SC.HP, boss: true, bossName: 'SCORPIO', armored: true, edge: 140, activateMargin: 160,
+  contact: e => e.state === 'walk' || e.state === 'clawTell' || e.state === 'clawRest' || e.state === 'stingTell' || e.state === 'sting' || e.state === 'daze' ? 'block' : 'none',
+  make(e) {
+    e.max = SC.HP; e.hearts = 0; e.facing = -1; e.y = groundAt(e.x); e.n = 0; e.wait = 50; e.sink = 0; e.claw = 0; e.tail = 0;
+    go(e, 'intro'); e.inv = true;
+  },
+  shield(e, d) {
+    if (e.state === 'daze') return d * 2;
+    if (e.state === 'dig' || e.state === 'under' || e.state === 'burstTell') return 0;
+    return d;
+  },
+  update(e) {
+    e.st++;
+    const p = G.p, cam = G.cam.x;
+    if (e.state === 'dying') { fallApart(e, ['#8a2430', '#3c465c']); return; }
+    const k = hearts(e);
+    e.inv = e.state === 'intro' || e.state === 'dig' || e.state === 'under' || e.state === 'burstTell';
+    if (e.state !== 'under' && e.state !== 'burstTell' && e.state !== 'dig') e.y = groundAt(e.x);
+    if (e.state === 'intro') {
+      e.x = Math.max(cam + 330, e.x - 1.2);
+      if (e.st === 1 && L11.fact) L11.fact('scorp');
+      if (e.st === 30) { SFX.roar(); G.shake = Math.max(G.shake, 4); }
+      if (e.st === 60 && L11.tip) L11.tip('scorp', 'JUMP THE CLAWS! RUN FROM THE RING!', 200);
+      if (e.st >= 140) go(e, 'walk');
+    } else if (e.state === 'walk') {
+      // keep the claws about SC.KEEP px from the hero, turned to him
+      if (Math.abs(p.x - e.x) > 30) e.facing = p.x < e.x ? -1 : 1;
+      const want = clamp(p.x - e.facing * (SC.KEEP + 52), cam + 70, cam + W - 70);
+      const v = clamp(want - e.x, -SC.WALK[k], SC.WALK[k]);
+      e.x += v; e.moving = Math.abs(v) > 0.2;
+      if (e.st >= SC.GAP[k] && heroUp()) {
+        const a = ORDER[e.n++ % ORDER.length];
+        if (a === 'claw') { go(e, 'clawTell'); SFX.tell(0); }
+        else if (a === 'sting') { go(e, 'stingTell'); e.tx = clamp(p.x, cam + 24, cam + W - 24); e.stings = k === 2 ? 2 : 1; SFX.tell(0); }
+        else { go(e, 'dig'); SFX.dig(); }
+      }
+    } else if (e.state === 'clawTell') {
+      e.claw = 1;
+      if (e.st % 14 === 0) SFX.tell(e.st >= SC.T_CLAW[k] - 14 ? 1 : 0);
+      if (e.st >= SC.T_CLAW[k]) { go(e, 'snap'); e.claw = 2; SFX.snap(); }
+    } else if (e.state === 'snap') {
+      e.x = clamp(e.x - e.facing * -3, cam + 60, cam + W - 60);       // it lunges forward
+      if (e.st % 3 === 0) dust(lx(e, -120), e.y, 2, e.facing);
+      if (heroUp() && overlap(pbox(p), clawBox(e))) hurtPlayer();
+      if (e.st >= SC.T_SNAP) go(e, 'clawRest');
+    } else if (e.state === 'clawRest') {
+      if (e.st >= SC.T_CLAW_REST) { e.claw = 0; go(e, 'walk'); }
+    } else if (e.state === 'stingTell') {
+      e.tail = 1;
+      if (e.st % 16 === 0) SFX.tell(e.st >= SC.T_STING[k] - 16 ? 1 : 0);
+      if (e.st >= SC.T_STING[k]) { stingAt(e, e.tx); go(e, 'sting'); }
+    } else if (e.state === 'sting') {
+      if (e.st >= 30) {
+        if (--e.stings > 0) { e.tx = clamp(p.x, cam + 24, cam + W - 24); go(e, 'stingTell'); e.st = Math.floor(SC.T_STING[k] / 3); }
+        else { e.tail = 0; go(e, 'walk'); }
+      }
+    } else if (e.state === 'dig') {
+      e.sink = Math.min(1, e.st / SC.T_DIG); e.y = groundAt(e.x);
+      if (e.st % 4 === 0) dust(e.x + rand(-50, 50), e.y, 2);
+      if (e.st % 10 === 0) SFX.dig();
+      if (e.st >= SC.T_DIG) { go(e, 'under'); e.claw = 0; e.tail = 0; }
+    } else if (e.state === 'under') {
+      // a mound runs at the hero
+      e.x = clamp(e.x + clamp(p.x - e.x, -1.8, 1.8), cam + 60, cam + W - 60); e.y = groundAt(e.x);
+      if (e.st % 6 === 0) dust(e.x + rand(-20, 20), e.y, 1);
+      if (e.st >= SC.T_UNDER || Math.abs(p.x - e.x) < 6 && e.st > 20) { go(e, 'burstTell'); SFX.tell(0); }
+    } else if (e.state === 'burstTell') {
+      e.y = groundAt(e.x);
+      if (e.st % 12 === 0) { SFX.tell(e.st >= SC.T_BURST - 14 ? 1 : 0); dust(e.x + rand(-30, 30), e.y, 2); }
+      if (e.st >= SC.T_BURST) { go(e, 'burst'); e.facing = p.x < e.x ? -1 : 1; SFX.thud(); G.shake = Math.max(G.shake, 6); dust(e.x, e.y, 14); debris(e.x, e.y - 6, 8, '#d8b878'); }
+    } else if (e.state === 'burst') {
+      e.sink = Math.max(0, 1 - e.st / SC.T_UP);
+      if (e.st >= 2 && e.st <= 10 && heroUp() && Math.abs(p.x - e.x) < SC.BURST_R && p.y > e.y - 56) hurtPlayer();
+      if (e.st >= SC.T_UP) { e.sink = 0; go(e, 'daze'); if (L11.tip) L11.tip('scdaze', 'IT IS DIZZY: SHOOT IT NOW!', 120); }
+    } else if (e.state === 'daze') {
+      if (e.st >= SC.T_DAZE) go(e, 'walk');
+    }
+  },
+  draw(e) {
+    const s = e.state, gy = groundAt(e.x), legs = s === 'walk' && e.moving ? Math.floor(e.t / 8) % 2 : 0;
+    if (s === 'under' || s === 'burstTell') {
+      put(S.sandMound(s === 'burstTell' ? 2 : Math.floor(e.t / 10) % 2), e.x, gy + 2, 1);
+      if (s === 'burstTell') { L11.ring(e.x, gy + 2, SC.BURST_R, e.st > SC.T_BURST - 16); M8.bang(e.x, gy - 40, e.st); }
+      return;
+    }
+    const sink = e.sink * 64;
+    paintGlint(e, () => {
+      ctx.save();
+      if (sink > 0) { ctx.beginPath(); ctx.rect(e.x - 200, 0, 400, gy + 2); ctx.clip(); }
+      put(S.scorpio(e.claw, e.tail, legs), e.x, e.y + 2 + sink, e.facing);
+      ctx.restore();
+    });
+    if (sink > 0) put(S.sandMound(1), e.x, gy + 2, 1);
+    if (s === 'clawTell') M8.bang(lx(e, -60), e.y - 80, e.st);
+    if (s === 'stingTell') {
+      M8.bang(lx(e, 70), e.y - 110, e.st);
+      // the dots of the sting's way, and its ring
+      const x0 = lx(e, 70), y0 = e.y - 80, g = 0.3, T = SC.T_FLY, ty = groundAt(e.tx), vx = (e.tx - x0) / T, vy = (ty - y0 - 0.5 * g * T * T) / T, on = Math.floor(G.t / 5) % 2 === 0;
+      for (let i = 2; i < T; i += 3) { const px = x0 + vx * i, py = y0 + vy * i + 0.5 * g * i * i; ctx.fillStyle = OUT; ctx.fillRect(Math.round(px) - 1, Math.round(py) - 1, 4, 4); ctx.fillStyle = on ? '#ffe066' : '#ff3b30'; ctx.fillRect(Math.round(px), Math.round(py), 2, 2); }
+      L11.ring(e.tx, ty + 2, SC.STING_R, e.st > SC.T_STING[0] - 18);
+    }
+    if (s === 'daze') for (let i = 0; i < 3; i++) { const a = e.t / 9 + i * 2.1, x = Math.round(lx(e, -30) + Math.cos(a) * 14), y = Math.round(e.y - 62 + Math.sin(a) * 4); R(x - 1, y, 3, 1, '#ffe066'); R(x, y - 1, 1, 3, '#ffe066'); }
+  },
+  box: e => e.state === 'under' || e.state === 'burstTell' || e.state === 'dig' && e.st > SC.T_DIG / 2 ? L11.FAR : scorpBox(e),
+  onKill(e, cx, cy, b) {
+    go(e, 'dying'); e.inv = true; e.claw = 0; e.tail = 0; e.sink = 0;
+    G.eb = G.eb.filter(x => x.k !== 'sting11');
+    addScore(3000, cx, b.y - 10);
+    boom(cx, cy, 1.2); SFX.roar(); say('Scorpio is down!');
+    G.texts.push({ x: cx, y: b.y - 20, s: 'SCORPIO STOPPED!', t: 130, c: '#ffe066' });
+    return 'dying';
+  }
+};
+
+// =====================================================================================================================
+// KING COIL: its shell's middle at (e.x, e.y); the robot head in the shell's mouth at local (-50, 32), its eye at
+// (-60, 34) (it always faces the hero, on the left). Down (KC.DOWN) the head is under water; up (KC.UP) it is out.
+// =====================================================================================================================
+const KC = { HP: 40, WALL: 100, DOWN: 202, UP: 174, T_SLAM: [56, 50, 44], T_DROP: 8, T_LIE: 34, T_BACK: 20, T_INK: [40, 36, 30], T_RISE: 22, T_OPEN: [160, 150, 140], GAP: [60, 50, 40], SLAM_R: 26, TOP: 92 };
+L11.KC = KC;
+const KORDER = ['eye', 'slam', 'eye', 'ink'];
+const riderDiving = () => { const r = L11.riding && L11.riding(); return !!r && r.dive > 0; };
+const armBase = (e, i = 0) => [e.x - 62 + i * 5, e.y + 12];
+const eyeBox = e => ({ x: e.x - 100, y: e.y - 12, w: 72, h: 70 });        // its head out of the water, eye and helmet
+// an arm from its base to its tip, bending through a point between them pulled up by lift
+function drawArm(x0, y0, x1, y1, lift, n = 22) {
+  const cx = (x0 + x1) / 2, cy = Math.min(y0, y1) - lift;
+  for (let i = n - 1; i >= 0; i--) {
+    const u = i / (n - 1), a = (1 - u) * (1 - u), b = 2 * u * (1 - u), c = u * u;
+    put(S.coilArm(Math.min(9, Math.floor(u * 10))), a * x0 + b * cx + c * x1, a * y0 + b * cy + c * y1, 1);
+  }
+}
+ENEMY_TYPES.kingcoil = {
+  hp: KC.HP, boss: true, bossName: 'KING COIL', armored: true, edge: 120, activateMargin: 160, contact: 'none',
+  make(e) {
+    e.max = KC.HP; e.hearts = 0; e.facing = -1; e.n = 0; e.y = 300; e.eye = 0; e.slams = 0;
+    go(e, 'intro'); e.inv = true;
+  },
+  shield(e, d) { return e.state === 'open' ? d : 0; },
+  update(e) {
+    e.st++;
+    const p = G.p, cam = G.cam.x;
+    if (e.state === 'dying') { e.y += 0.5; if (e.st % 9 === 0) L11.splash(e.x + rand(-60, 60), SEA_Y, 8); fallApart(e, ['#d8a070', '#3c465c'], 120); return; }
+    const k = hearts(e);
+    e.inv = e.state !== 'open';
+    const home = cam + 392;
+    if (e.state === 'intro') {
+      e.x = home; e.y = Math.max(KC.DOWN, 300 - e.st * 1.2);
+      if (e.st === 1 && L11.fact) L11.fact('ammo2');
+      if (e.st % 6 === 0) L11.splash(e.x + rand(-70, 70), SEA_Y, 6);
+      if (e.st === 40) { SFX.roar(); G.shake = Math.max(G.shake, 5); }
+      if (e.st === 70 && L11.tip) L11.tip('coil', 'DIVE FROM THE ARM! SHOOT ITS EYE!', 200);
+      if (e.st >= 150) go(e, 'idle');
+      return;
+    }
+    e.x = home + Math.sin(e.t / 40) * 4;
+    // its waving arms keep the rider KC.WALL px from its middle (she cannot swim under the shell)
+    if (p && !p.dead && p.ride && p.x > e.x - KC.WALL) { p.x = e.x - KC.WALL; if (p.ride.v > 0) p.ride.v = 0; }
+    if (e.state === 'idle') {
+      e.y += (KC.DOWN + Math.sin(e.t / 30) * 3 - e.y) * 0.1;
+      if (e.st >= KC.GAP[k] && heroUp()) {
+        const a = KORDER[e.n++ % KORDER.length];
+        if (a === 'slam') { e.slams = k === 2 ? 2 : 1; slamTell(e); }
+        else if (a === 'ink') { go(e, 'inkTell'); SFX.tell(0); }
+        else { go(e, 'rise'); Snd.tone('sine', 120, 260, 0.3, 0.08); }
+      }
+    } else if (e.state === 'slamTell') {
+      e.y += (KC.DOWN - e.y) * 0.1;
+      if (e.st % 14 === 0) SFX.tell(e.st >= KC.T_SLAM[k] - 14 ? 1 : 0);
+      if (e.st >= KC.T_SLAM[k]) go(e, 'slam');
+    } else if (e.state === 'slam') {
+      if (e.st === KC.T_DROP) {
+        L11.splash(e.tx, SEA_Y, 26); SFX.thud(); G.shake = Math.max(G.shake, 5);
+        if (heroUp() && !riderDiving() && Math.abs(p.x - e.tx) < KC.SLAM_R) hurtPlayer();
+      }
+      if (e.st >= KC.T_DROP + KC.T_LIE) go(e, 'armBack');
+    } else if (e.state === 'armBack') {
+      if (e.st >= KC.T_BACK) { if (--e.slams > 0) slamTell(e, 16); else go(e, 'idle'); }
+    } else if (e.state === 'inkTell') {
+      e.eye = 1;
+      if (e.st % 12 === 0) SFX.tell(e.st >= KC.T_INK[k] - 12 ? 1 : 0);
+      if (e.st >= KC.T_INK[k]) {
+        const x0 = e.x - 78, y0 = SEA_Y - 8;
+        for (const [i, d] of [[0, 0], [1, -50]]) {
+          const tx = clamp(p.x + d, cam + 10, e.x - 100), T = 64 + i * 8, vy = -3.2, g = 2 * (p.y - 14 - y0 - vy * T) / (T * T);
+          G.eb.push({ k: 'ink11', x: x0, y: y0, vx: (tx - x0) / T, vy, g: Math.max(0.03, g), life: 300 });
+        }
+        Snd.noise(0.25, 0.1, 700); Snd.tone('sine', 260, 120, 0.2, 0.06);
+        e.eye = 0; go(e, 'inkRest');
+      }
+    } else if (e.state === 'inkRest') {
+      if (e.st >= 40) go(e, 'idle');
+    } else if (e.state === 'rise') {
+      e.y = KC.DOWN + (KC.UP - KC.DOWN) * Math.min(1, e.st / KC.T_RISE);
+      if (e.st === 4) L11.splash(e.x - 60, SEA_Y, 18);
+      if (e.st >= KC.T_RISE) { go(e, 'open'); if (L11.tip) L11.tip('coileye', 'ITS EYE IS OPEN: SHOOT IT!', 120); }
+    } else if (e.state === 'open') {
+      e.y = KC.UP + Math.sin(e.st / 12) * 1.5;
+      if (e.st >= KC.T_OPEN[k]) go(e, 'sink');
+    } else if (e.state === 'sink') {
+      e.y = KC.UP + (KC.DOWN - KC.UP) * Math.min(1, e.st / KC.T_RISE);
+      if (e.st >= KC.T_RISE) go(e, 'idle');
+    }
+  },
+  draw(e) {
+    const s = e.state, X = Math.round(e.x), Y = Math.round(e.y), warn = s === 'slamTell' || s === 'inkTell';
+    const shell = () => {
+      const spr = S.coilShell(Math.floor(e.t / 10) % 4, warn ? 1 : 0);
+      ctx.save(); ctx.beginPath(); ctx.rect(X - 100, 0, 200, SEA_Y + 2); ctx.clip(); put(spr, X, Y, -1); ctx.restore();
+      ctx.save(); ctx.globalAlpha *= 0.35; ctx.beginPath(); ctx.rect(X - 100, SEA_Y + 2, 200, 60); ctx.clip(); put(spr, X, Y, -1); ctx.restore();
+    };
+    // the waving arms (behind the slam arm)
+    const arms = () => {
+      for (let a = 3; a >= 1; a--) {
+        const [bx, by] = armBase(e, a), tx = bx - 50 - a * 22 + Math.sin(e.t / 20 + a) * 8;
+        drawArm(bx, by, tx, SEA_Y - 4 + Math.sin(e.t / 12 + a) * 4, 14 + a * 4, 16);
+      }
+      const [bx, by] = armBase(e, 0);
+      if (s === 'slamTell') { const u = Math.min(1, e.st / 20); drawArm(bx, by, bx + (e.tx - bx) * u, by + (KC.TOP - by) * u, 50 * u); }
+      else if (s === 'slam') { const u = Math.min(1, e.st / KC.T_DROP); drawArm(bx, by, e.tx, KC.TOP + (SEA_Y - 6 - KC.TOP) * u, 50 - 30 * u); }
+      else if (s === 'armBack') { const u = Math.min(1, e.st / KC.T_BACK); drawArm(bx, by, e.tx + (bx - 60 - e.tx) * u, SEA_Y - 6, 20); }
+      else drawArm(bx, by, bx - 46, SEA_Y - 2 + Math.sin(e.t / 14) * 3, 18, 16);
+    };
+    // only the shell glints: a second white coat over the arms' overlapping pieces would whiten them several times over
+    arms(); paintGlint(e, shell);
+    if (s === 'slamTell' || s === 'slam') L11.ring(e.tx, SEA_Y + 2, KC.SLAM_R, s === 'slam' || e.st > KC.T_SLAM[0] - 18);
+    if (warn) M8.bang(X - 40, Y - 84, e.st);
+    if (s === 'open') {
+      // the target round its open eye
+      const ex = X - 60, ey = Y + 34, r = 14 + Math.round(Math.sin(G.t / 5) * 2);
+      M8.glow(ex, ey, r + 6, '#ffb060', 0.4);
+      for (let i = 0; i < 28; i++) { const a = i / 28 * Math.PI * 2 + G.t / 30; ctx.fillStyle = i % 2 ? '#ffffff' : '#ffb060'; ctx.fillRect(Math.round(ex + Math.cos(a) * r), Math.round(ey + Math.sin(a) * r), 2, 2); }
+      for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { ctx.fillStyle = '#ffffff'; ctx.fillRect(ex + dx * (r + 3) + (dx < 0 ? -4 : 0), ey + dy * (r + 3) + (dy < 0 ? -4 : 0), dx ? 5 : 2, dy ? 5 : 2); }
+    }
+    // foam round the shell where it meets the water
+    ctx.fillStyle = 'rgba(232,250,248,0.85)';
+    for (let i = 0; i < 12; i++) ctx.fillRect(Math.round(X - 72 + i * 12 + Math.sin(e.t / 9 + i) * 2), SEA_Y + (i % 3), 7, 1);
+  },
+  box: e => e.state === 'intro' || e.state === 'dying' ? L11.FAR : e.state === 'open' ? eyeBox(e) : { x: e.x - 74, y: e.y - 74, w: 148, h: SEA_Y - (e.y - 74) },
+  onKill(e, cx, cy, b) {
+    go(e, 'dying'); e.inv = true;
+    G.eb = G.eb.filter(x => x.k !== 'ink11');
+    addScore(3000, cx, b.y - 10);
+    boom(cx, cy, 1.2); SFX.roar(); say('King Coil is down!');
+    G.texts.push({ x: cx, y: 100, s: 'KING COIL STOPPED!', t: 130, c: '#ffe066' });
+    return 'dying';
+  }
+};
+function slamTell(e, st = 0) {
+  const p = G.p, cam = G.cam.x;
+  e.tx = clamp(p.x, cam + 24, e.x - 90);
+  go(e, 'slamTell'); e.st = st; SFX.tell(0);
+}
+}
+</script>
+<script>
 // ---- src/level11_boss.js ----
 'use strict';
 var L11 = L11 || {};
@@ -69663,22 +70646,31 @@ var L11 = L11 || {};
 //              there. Then it slides back into the water.
 //   TAIL SPLASH its tail rises out of the water ('!', T_TAIL frames), then slaps: two waves run along the rocks to
 //              either side (the engine's ground wave): jump them.
-//   In its last third it first calls two Snapjaws (they leap one at a time, never while it leaps itself).
+//   It fights in three ACTS, one for each third of its health:
+//   ACT 1      leaps and tail splashes, as above.
+//   ACT 2      THE TORPEDO RACK: the lab's rack is strapped to its back. It first calls two Snapjaws (they leap one at
+//              a time, never while it leaps itself). While it circles, the rack fires torpedoes high into the sky
+//              (two at a time); each falls on a ring it showed from the start (TORP_R): step out.
+//   ACT 3      THE STORM: rain, far lightning (L11.stormK, painted by level11_scenery.js). After a leap it leaps a
+//              second time straight away (a shorter rest on the rock between), and the torpedoes keep coming.
 //   Hearts: one falls when it is down to two thirds and one at a third; a hero on his last heart gets one after each
 //   time it is stuck, at most one every 10 seconds (L11.robotDown with a shorter wait).
-//   HP 125. It glints, it does not flash (paintGlint; tools/flash/glint-test.mjs holds it to that).
+//   HP MG.HP. It glints, it does not flash (paintGlint; tools/flash/glint-test.mjs holds it to that).
 // =====================================================================================================================
 {
 const Math = globalThis.Math;
 const S = M11.spr, put = M11.put;
 const LAGOON_WATER = 250;
 L11.LAGOON_WATER = LAGOON_WATER;
-const MG = { HP: 125, T_CIRCLE: [100, 80, 64], T_TELL: 72, T_LEAP: 54, T_STUCK: [150, 150, 140], T_SLIDE: 36, T_TAIL: 52, RING_R: 42, NOSE: 99, LIE: 79 };
+const MG = { HP: 140, T_CIRCLE: [100, 90, 80], T_TELL: 72, T_LEAP: 54, T_STUCK: [150, 140, 120], T_STUCK2: 90, T_SLIDE: 36, T_TAIL: 52, RING_R: 42, NOSE: 99, LIE: 79, TORP_R: 20, TORPS: [0, 2, 2] };
 L11.MG = MG;
 const go = (e, s) => { e.state = s; e.st = 0; };
 const heroUp = () => { const p = G.p; return !!p && !p.dead && !p.hidden && G.winT <= 0; };
 const third = e => e.hp > MG.HP * 2 / 3 ? 0 : e.hp > MG.HP / 3 ? 1 : 2;
 let boss = null;
+L11.megReset = () => { boss = null; };
+// the storm of act 3 (0..1): the scenery darkens, rains and lightens with it
+L11.stormK = () => boss && G.enemies.includes(boss) ? boss.storm || 0 : 0;
 // no Snapjaw leaps while it leaps or tells a leap
 L11.noLeap = () => !!boss && !boss.dead && (boss.state === 'tell' || boss.state === 'leap');
 const snapLeaping = () => G.enemies.some(e => e.type === 'snapjaw' && !e.dead && (e.state === 'warn' || e.state === 'leap'));
@@ -69694,7 +70686,7 @@ ENEMY_TYPES.megalodon = {
   contact: 'none',
   make(e) {
     boss = e;
-    e.max = MG.HP; e.f = -1; e.side = 1; e.hearts = 0; e.called = false; e.next = 'leap'; e.cycle = 0;
+    e.max = MG.HP; e.f = -1; e.side = 1; e.hearts = 0; e.called = false; e.next = 'leap'; e.cycle = 0; e.act = 0; e.storm = 0; e.dbl = false;
     e.y = LAGOON_WATER; go(e, 'intro');
   },
   // damage: none under water, double while it lies on the rock with its gills glowing
@@ -69707,6 +70699,7 @@ ENEMY_TYPES.megalodon = {
     e.st++;
     const p = G.p, cam = G.cam.x, k = third(e);
     e.inv = !(e.state === 'stuck' || e.state === 'leap' || e.state === 'slide');
+    e.storm += ((e.act >= 2 && e.state !== 'dying' ? 1 : 0) - e.storm) * 0.01;
     // hearts at two thirds and at one third
     if (e.hearts < k) { e.hearts = k; dropItem('heart', clamp(p.x, cam + 40, cam + W - 40), 120, 0); G.texts.push({ x: p.x, y: 110, s: 'A HEART!', t: 70, c: '#ff8a9a' }); }
     if (e.state === 'intro') {
@@ -69720,8 +70713,16 @@ ENEMY_TYPES.megalodon = {
       const tgt = e.f < 0 ? cam + 60 : cam + W - 60;
       e.x += e.f * (1.5 + k * 0.3); e.y = LAGOON_WATER;
       if ((e.f < 0 && e.x < tgt) || (e.f > 0 && e.x > tgt)) e.f = -e.f;
-      if (e.st >= MG.T_CIRCLE[k] && heroUp()) {
-        if (k === 2 && !e.called) { go(e, 'call'); SFX.roar(); }
+      // a new act begins with its name across the screen
+      if (e.act < k && heroUp()) {
+        e.act = k; SFX.roar(); G.shake = Math.max(G.shake, 5);
+        G.texts.push({ x: cam + W / 2, y: 140, s: k === 1 ? 'ACT 2: THE TORPEDO RACK!' : 'ACT 3: THE STORM!', t: 140, c: '#ffb060' });
+        if (k === 1) L11.tip('torp', 'TORPEDOES FALL ON THE RINGS: STEP OUT!', 170);
+        e.st = 0;
+      }
+      if (e.act >= 1 && !e.dbl && e.st === 24 && heroUp()) volley(e, MG.TORPS[e.act]);
+      if (e.st >= (e.dbl ? 30 : MG.T_CIRCLE[k]) && heroUp()) {
+        if (k >= 1 && !e.called) { go(e, 'call'); SFX.roar(); }
         else if (e.next === 'tail') { go(e, 'tailTell'); SFX.tell(0); e.tx = clamp(e.x, cam + 80, cam + W - 80); }
         else if (!snapLeaping()) startLeap(e);
       }
@@ -69731,7 +70732,7 @@ ENEMY_TYPES.megalodon = {
         const s = makeEnemy({ t: 'snapjaw', x: side < 0 ? cam - 30 : cam + W + 30, lagoon: true, side, cd: side < 0 ? 40 : 150 }, null);
         if (!s.dead) { s.active = true; s.lock = e.lock; G.enemies.push(s); }
       }
-      if (e.st === 30) G.texts.push({ x: cam + W / 2, y: 120, s: 'IT CALLS FOR HELP!', t: 90, c: '#ffe066' });
+      if (e.st === 30) G.texts.push({ x: cam + W / 2, y: 160, s: 'IT CALLS FOR HELP!', t: 90, c: '#ffe066' });
       if (e.st >= 60) { e.called = true; go(e, 'circle'); }
     } else if (e.state === 'tell') {
       // it swims to its place under the screen's edge; the ring stays where it was put
@@ -69753,7 +70754,7 @@ ENEMY_TYPES.megalodon = {
     } else if (e.state === 'stuck') {
       e.y = groundAt(e.tx) - 22;
       if (e.st % 20 === 0) sparks(e.x - e.f * 30, e.y - 10, 2, '#ffb060');
-      if (e.st >= MG.T_STUCK[k]) {
+      if (e.st >= (e.act >= 2 && !e.dbl ? MG.T_STUCK2 : MG.T_STUCK[k])) {
         go(e, 'slide'); e.sx = e.x; e.sy = e.y;
         if (L11.robotDown) L11.robotDown(e, clamp(p.x, cam + 40, cam + W - 40), 150, 600);
       }
@@ -69764,7 +70765,9 @@ ENEMY_TYPES.megalodon = {
       if (e.st >= MG.T_SLIDE) {
         L11.splash(e.x, LAGOON_WATER, 22);
         e.x = clamp(e.x, cam + 40, cam + W - 40); e.f = -e.side; e.y = LAGOON_WATER;
-        e.cycle++; e.next = e.cycle % (k === 0 ? 2 : 3) === 0 ? 'tail' : 'leap';
+        // act 3: a second leap straight after the first
+        if (e.act >= 2 && !e.dbl) { e.dbl = true; e.next = 'leap'; }
+        else { e.dbl = false; e.cycle++; e.next = e.cycle % (k === 0 ? 2 : 3) === 0 ? 'tail' : 'leap'; }
         go(e, 'circle');
       }
     } else if (e.state === 'tailTell') {
@@ -69792,8 +70795,15 @@ ENEMY_TYPES.megalodon = {
     if (s === 'intro' || s === 'circle' || s === 'call' || s === 'tell' || s === 'tail' || s === 'tailTell') {
       // under water: a dark shape, the fin (the tail when it slaps)
       const x = Math.round(e.x), y = LAGOON_WATER;
-      ctx.save(); ctx.globalAlpha = 0.3; ctx.fillStyle = '#04080e'; ctx.beginPath(); ctx.ellipse(x, y + 12, 90, 8, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-      paintGlint(e, () => put(S.megfin(warn), x, y + 2 + (s === 'tailTell' ? -6 - Math.round(Math.sin(e.st / 3) * 2) : 0) + (s === 'tail' ? -10 : 0), e.f));
+      ctx.save(); ctx.globalAlpha *= 0.3; ctx.fillStyle = '#04080e'; ctx.beginPath(); ctx.ellipse(x, y + 12, 90, 8, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+      const fy = y + 2 + (s === 'tailTell' ? -6 - Math.round(Math.sin(e.st / 3) * 2) : 0) + (s === 'tail' ? -10 : 0);
+      paintGlint(e, () => put(S.megfin(warn), x, fy, e.f));
+      if (e.act >= 1) {
+        // under water only the rack's mast shows behind the fin, its lamp blinking
+        const mx = Math.round(x - e.f * 30);
+        R(mx - 1, y - 16, 3, 17, OUT); R(mx, y - 15, 1, 15, '#8a96a8');
+        R(mx - 2, y - 20, 5, 5, OUT); R(mx - 1, y - 19, 3, 3, Math.floor(e.t / 8) % 2 ? '#ff3b30' : '#ffe066');
+      }
       if (e.t % 5 === 0) G.parts.push({ type: 'spark', x: x - e.f * 30, y, vx: -e.f * 0.6, vy: -0.4, g: 0.03, life: 16, max: 16, size: 1, c: '#ffe8d0' });
       if (warn) M8.bang(x, y - 60, e.st);
       if (s === 'tell') L11.ring(e.tx, groundAt(e.tx) + 2, MG.RING_R, e.st > MG.T_TELL - 24);
@@ -69808,6 +70818,7 @@ ENEMY_TYPES.megalodon = {
     paintGlint(e, () => {
       ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y)); ctx.rotate(a);
       put(S.megalodon(open, gills), 0, 0, e.f);
+      if (e.act >= 1) put(S.megGear(Math.floor(e.t / 12) % 3), -e.f * 10, -22, e.f);
       ctx.restore();
     });
     if (s === 'stuck') { const gx = e.x + e.f * 34; M8.glow(gx, e.y, 22 + Math.sin(G.t / 5) * 3, '#ffb060', 0.45); }
@@ -69842,6 +70853,40 @@ function startLeap(e) {
   e.ox0 = clamp(e.tx + e.side * 200, cam + 24, cam + W - 24);   // its fin stays on the screen while the ring shows
   go(e, 'tell'); SFX.tell(0);
 }
+// ACT 2 and 3: the rack on its back fires torpedoes high up; each falls on its ring (one where the hero stands, the
+// others to his sides). The ring shows from the launch, about 80 frames before the torpedo comes down.
+function volley(e, n) {
+  const p = G.p, cam = G.cam.x, side = rand(0, 1) < 0.5 ? -1 : 1;
+  const spots = [p.x, p.x + side * 64, p.x - side * 64].slice(0, n);
+  spots.forEach((x, i) => {
+    const tx = clamp(x, cam + 24, cam + W - 24);
+    G.eb.push({ k: 'torp11', x: e.x + e.f * 8 + i * 6, y: Math.min(LAGOON_WATER, groundAt(e.x)) - 24, vx: 0, vy: i ? 0 : -7, g: 0, life: 400, tx, wait: i * 14, up: true, r: -1 });
+  });
+}
+EB_TYPES.torp11 = {
+  r: 6, shootable: true,
+  update(b) {
+    L11.ring(b.tx, groundAt(b.tx) + 2, MG.TORP_R, !b.up);
+    if (b.wait > 0) { b.wait--; b.vy = 0; if (b.wait === 0) { b.vy = -7; Snd.tone('sawtooth', 200, 900, 0.25, 0.04); } return; }
+    if (b.up) {
+      if (G.t % 2 === 0) G.parts.push({ type: 'smoke', x: b.x, y: b.y + 8, vx: 0, vy: 0.3, life: 18, max: 18, size: 2 });
+      if (b.y < -24) { b.up = false; b.x = b.tx; b.y = -30; b.vy = 1.5; b.g = 0.16; b.r = null; Snd.tone('square', 1200, 600, 0.3, 0.03); }
+    }
+  },
+  draw(b) {
+    if (b.wait > 0) return;
+    ctx.save(); ctx.translate(Math.round(b.x), Math.round(b.y)); ctx.rotate(b.up ? Math.PI / 2 : -Math.PI / 2);   // nose up, then nose down
+    put(S.torpedo(1), 0, 0, 1);
+    ctx.restore();
+  },
+  onGround(b) {
+    if (b.up) return true;                                            // it set off from the rock: keep climbing
+    const gy = groundAt(b.x), p = G.p;
+    boom(b.x, gy - 6, 0.9); G.shake = Math.max(G.shake, 3); debris(b.x, gy - 4, 4, '#7a6478');
+    Snd.noise(0.3, 0.12, 800);
+    if (heroUp() && Math.abs(p.x - b.x) < MG.TORP_R && p.y > gy - 40) hurtPlayer();
+  }
+};
 L11.bossNow = () => boss;
 }
 </script>
@@ -69854,6 +70899,7 @@ L11.bossNow = () => boss;
 //   longneck     Ride the Long-Neck: a rolling sea song in G major, a long-short swing like a swimming stroke
 //   seacave      The Sea Cave: slow and dark in D minor, a drip on the off beat
 //   megalodon    the ROBO-MEGALODON: a gallop in E minor, the lead hammering the low note
+//   reefboss     the mini-bosses (SCORPIO, KING COIL): a stomping march in A minor, the bass climbing by half steps
 // Every tune: 16 steps a bar, 8 bars. Written as note names so they can be read: 'E5 . A5', '.' a rest, '|' for the
 // eye only (C4 = 60). Nobody had heard them when this was written.
 // =====================================================================================================================
@@ -69910,6 +70956,18 @@ TRACKS.megalodon = {
     C6 . . B5 . . G5 . E5 . . G5 . . C6 .       |  B5 . . A5 . . F#5 . D#5 . . F#5 . . B4 .`),
   drums: { kick: 'x...x...', snare: '....x...', hat: 'xx.x' }
 };
+
+// THE MINI-BOSSES, 250 bpm: Am Am F E | Am Am Dm E
+TRACKS.reefboss = {
+  bpm: 250, lead: 'square',
+  bass: bass([45, 45, 41, 40, 45, 45, 50, 40], [0, _, 0, _, 12, _, 0, _, 0, _, 0, _, 12, _, 11, _]),
+  mel: notes(`
+    A4 . C5 . E5 . A5 . G5 . E5 . C5 . E5 .     |  A5 . . . G#5 . . . A5 . C6 . B5 . A5 .
+    F5 . A5 . C6 . A5 . F5 . A5 . C6 . D6 .     |  E6 . . . D6 . . . B5 . G#5 . E5 . . .
+    A5 . A5 . C6 . A5 . E6 . D6 . C6 . B5 .     |  A5 . . . E5 . . . A5 . . . C6 . . .
+    D6 . F6 . D6 . A5 . F5 . A5 . D6 . F5 .     |  E5 . G#5 . B5 . E6 . D6 . B5 . G#5 . E5 .`),
+  drums: { kick: 'x...x...x...x.x.', snare: '....x.......x...', hat: 'x.x.' }
+};
 }
 </script>
 <script>
@@ -69947,14 +71005,14 @@ function sky(b, h, cols, seed, clouds = 6) {
     shape(b, cx - rx, cy - 9, cx + rx, cy + 7, (x, y) => ((x - cx) / rx) ** 2 + ((y - cy) / 6) ** 2 + (fbm(x / 9, y / 5, i + seed) - 0.5) * 1.1 < 1, (x, y) => y < cy - 1 ? mixI(cols[cols.length - 1], 0xffffff, 0.6) : mixI(cols[Math.floor(cols.length / 2)], 0xffffff, 0.35));
   }
 }
-function seaBand(b, y0, y1, seed, cols) {
-  shape(b, 0, y0, W, y1, () => true, (x, y) => {
+function seaBand(b, y0, y1, seed, cols, w = W) {
+  shape(b, 0, y0, w, y1, () => true, (x, y) => {
     const d = (y - y0) / Math.max(1, y1 - y0);
     let c = ramp(cols, 0.85 - d * 0.55 + (fbm(x / 40, y / 6, seed) - 0.5) * 0.2, x, y);
     if (Math.sin(x / (6 + d * 14) + y * 1.7 + fbm(x / 30, y, seed + 1) * 6) > 0.93) c = mixI(c, 0xffffff, 0.4);
     return c;
   });
-  for (let x = 0; x < W; x++) put(b, x, y0, mixI(cols[cols.length - 1], 0xffffff, 0.5));
+  for (let x = 0; x < w; x++) put(b, x, y0, mixI(cols[cols.length - 1], 0xffffff, 0.5));
 }
 function island(b, cx, base, w, h, col, seed, volcano) {
   shape(b, cx - w, base - h - 4, cx + w, base, (x, y) => {
@@ -69982,26 +71040,65 @@ function oggleLab(b, x, base) {                                    // the old Og
 const DAWN = P('#2e2c6a', '#4a3a86', '#7a4c96', '#b45e92', '#e88488', '#ffb890', '#ffe0a8');
 const MORN = P('#2a5a9c', '#3c78b8', '#5a98cc', '#86b8dc', '#b8d8ea', '#f2ecd0');
 const DUSK = P('#2c1a48', '#4e2258', '#80305e', '#b8445a', '#e2683e', '#f8a040', '#ffd070');
-const BEACH_BG = job(() => layer(W, H, b => {
-  sky(b, HZ, DAWN, 3);
-  island(b, 400, HZ, 80, 52, I('#4a3a6c'), 8, true);
-  oggleLab(b, 250, HZ + 6);
-  island(b, 90, HZ, 60, 16, I('#3a2e5c'), 9, false);
-  seaBand(b, HZ, H, 12, P('#1a2a5a', '#24427a', '#2e6090', '#4a86a8', '#86b8c0', '#f0c8a0'));
-}));
-const SEA_BG = job(() => layer(W, H, b => {
-  sky(b, 138, MORN, 5);
-  island(b, 392, 138, 86, 56, I('#4c5e80'), 8, true);
-  island(b, 60, 138, 70, 22, I('#3e5a5a'), 9, false);
-  for (const [x, h] of [[30, 30], [52, 38], [80, 26], [104, 20]]) fern(b, x, 126, h, 0.7, I('#2e4a44'), I('#2e4a44'));
-  seaBand(b, 138, H, 22, SEA);
-}));
-const DUSK_BG = job(() => layer(W, H, b => {
-  sky(b, HZ, DUSK, 9, 4);
-  shape(b, 360, 100, 440, HZ, (x, y) => (x - 400) ** 2 + (y - 140) ** 2 < 30 * 30, I('#ffe8a0'));
-  island(b, 140, HZ, 60, 26, I('#3a2040'), 11, false);
-  seaBand(b, HZ, H, 32, P('#1a1030', '#2a1a48', '#3e2a60', '#6a3c6a', '#b0586a', '#f0a070'));
-}));
+// every outdoor picture is three layers: the sky (still), the far islands (parallax 0.08, two screens wide, tiled) and
+// the near sea with its islands and rocks (parallax 0.22, two screens wide, tiled)
+const W2 = W * 2;
+function seaStack(b, x, base, w, h, cols, seed, arch) {           // a sea stack: a tall rock, maybe with an arch
+  shape(b, x - w, base - h, x + w, base, (px, py) => {
+    const k = (py - (base - h)) / h, half = w * (0.55 + 0.45 * k) + (fbm(px / 5, py / 7, seed) - 0.5) * 6;
+    const hole = arch && ((px - x) / (w * 0.45)) ** 2 + ((py - base) / (h * 0.42)) ** 2 < 1;
+    return Math.abs(px - x) < half && !hole;
+  }, (px, py) => ramp(cols, 0.62 - (px - x) / (w * 2.2) + (fbm(px / 4, py / 3, seed + 1) - 0.5) * 0.35, px, py));
+  for (let i = 0; i < 4; i++) rect(b, x - w * 0.5 + nz(i, seed) * w, base - h + 4 + i * 5, 4, 1, cols[cols.length - 1]);
+  for (let i = 0; i < 3; i++) { const fx = x - w * 0.3 + i * w * 0.3; fern(b, fx, base - h + 2, 6 + i * 2, 0.45, I('#2e4a3a'), I('#2e3a2a')); }
+}
+function farIsles(b, cols, volcanoCol, hz, seed) {
+  island(b, 160, hz, 120, 60, volcanoCol, seed, true);
+  island(b, 620, hz, 90, 26, cols[0], seed + 1, false);
+  island(b, 820, hz, 60, 14, cols[1], seed + 2, false);
+  island(b, 360, hz, 50, 12, cols[1], seed + 3, false);
+}
+const STORM = P('#141826', '#1e2434', '#2a3246', '#3a4458', '#525c70', '#747e90');
+const SKIES = {
+  beach: job(() => layer(W, H, b => { sky(b, HZ, DAWN, 3, 7); shape(b, 300, 92, 360, HZ, (x, y) => (x - 330) ** 2 + (y - 128) ** 2 < 22 * 22, I('#ffe8b8')); })),
+  sea: job(() => layer(W, H, b => { sky(b, 138, MORN, 5, 8); })),
+  storm: job(() => layer(W, H, b => {
+    sky(b, 140, STORM, 41, 0);
+    for (let i = 0; i < 9; i++) { const cx = nz(i, 42) * W, cy = 20 + nz(i, 43) * 70, rx = 40 + nz(i, 44) * 60; shape(b, cx - rx, cy - 16, cx + rx, cy + 14, (x, y) => ((x - cx) / rx) ** 2 + ((y - cy) / 12) ** 2 + (fbm(x / 14, y / 6, i + 45) - 0.5) * 1.2 < 1, (x, y) => ramp(STORM, 0.25 + (cy - y) * 0.02 + (fbm(x / 9, y / 4, i) - 0.5) * 0.3, x, y)); }
+  })),
+  dusk: job(() => layer(W, H, b => { sky(b, HZ, DUSK, 9, 4); shape(b, 360, 100, 440, HZ, (x, y) => (x - 400) ** 2 + (y - 140) ** 2 < 30 * 30, I('#ffe8a0')); }))
+};
+const FARS = {
+  beach: job(() => layer(W2, H, b => farIsles(b, P('#3a2e5c', '#4a3c6c'), I('#4a3a6c'), HZ, 8))),
+  sea: job(() => layer(W2, H, b => farIsles(b, P('#3e5a5a', '#5a7286'), I('#4c5e80'), 138, 18))),
+  storm: job(() => layer(W2, H, b => farIsles(b, P('#1e2636', '#2a3446'), I('#262e40'), 140, 28))),
+  dusk: job(() => layer(W2, H, b => farIsles(b, P('#3a2040', '#4a2a52'), I('#3a2040'), HZ, 38)))
+};
+const NEARS = {
+  beach: job(() => layer(W2, H - HZ, b => {
+    b.oy = -HZ;
+    seaBand(b, HZ, H, 12, P('#1a2a5a', '#24427a', '#2e6090', '#4a86a8', '#86b8c0', '#f0c8a0'), W2);
+    seaStack(b, 120, HZ + 12, 16, 40, P('#2a2440', '#3c3256', '#584a70', '#7a6a8c'), 51, true);
+    seaStack(b, 700, HZ + 8, 10, 26, P('#2a2440', '#3c3256', '#584a70', '#7a6a8c'), 52, false);
+  })),
+  sea: job(() => layer(W2, H - 138, b => {
+    b.oy = -138;
+    seaBand(b, 138, H, 22, SEA, W2);
+    seaStack(b, 240, 150, 18, 50, P('#24404a', '#34606a', '#4c808a', '#78a8aa'), 53, true);
+    seaStack(b, 300, 146, 8, 24, P('#24404a', '#34606a', '#4c808a', '#78a8aa'), 54, false);
+    seaStack(b, 760, 148, 12, 34, P('#24404a', '#34606a', '#4c808a', '#78a8aa'), 55, false);
+  })),
+  storm: job(() => layer(W2, H - 140, b => {
+    b.oy = -140;
+    seaBand(b, 140, H, 32, P('#0c1420', '#14202e', '#1e3040', '#2e4656', '#4a6676', '#8aa4b0'), W2);
+    seaStack(b, 420, 152, 16, 44, P('#141a26', '#202838', '#2e3a4c', '#465468'), 56, true);
+  })),
+  dusk: job(() => layer(W2, H - HZ, b => {
+    b.oy = -HZ;
+    seaBand(b, HZ, H, 32, P('#1a1030', '#2a1a48', '#3e2a60', '#6a3c6a', '#b0586a', '#f0a070'), W2);
+    seaStack(b, 560, HZ + 10, 14, 36, P('#20142c', '#301e3e', '#462c54', '#6a4470'), 57, false);
+  }))
+};
 // the lab on its stilts stands in the lagoon, nearer than the sky: a picture of its own (parallax 0.25)
 const LAB = job(() => sprite(110, 110, 55, 104, b => oggleLab(b, 0, 0), { noOut: true }));
 const CAVE = P('#0a0e1a', '#121a2a', '#1c283c', '#283a50', '#36506a');
@@ -70080,17 +71177,72 @@ const ROCKFACE = job(() => sprite(150, H + 10, 20, H, b => {           // the ca
 }, { noOut: true }));
 
 // -------------------------------------------------------------------------------------------------------- the hooks
+// far lightning in a storm: a thin bolt down to the sea and a faint lift of the sky (15 %), about once in four
+// seconds, 6 frames: far under the limit for flashing pictures
+function skyBolt(k) {
+  if (k < 0.5) return;
+  const n = Math.floor(G.t / 240), t = G.t % 240;
+  if (t > 6) return;
+  const x0 = 60 + hsh(n * 3.1) * 360;
+  ctx.save(); ctx.globalAlpha = 0.15 * k; ctx.fillStyle = '#e8f0ff'; ctx.fillRect(0, 0, W, 140); ctx.restore();
+  ctx.fillStyle = '#f4f8ff'; let x = x0;
+  for (let y = 20; y < 140; y += 6) { const nx = x + (hsh(n * 7 + y) - 0.5) * 10; ctx.fillRect(Math.round(Math.min(x, nx)), y, Math.max(1, Math.round(Math.abs(nx - x))), 1); ctx.fillRect(Math.round(nx), y, 1, 6); x = nx; }
+}
 // the outdoor picture for the camera: dawn on the beach, morning at sea, sunset at the lagoon; cross-fades between
+const NEAR_Y = { beach: HZ, sea: 138, storm: 140, dusk: HZ };
+function tiled(t, off, y) { const o = ((off % t.w) + t.w) % t.w; ctx.drawImage(t.img, -Math.round(o), y); if (t.w - o < W) ctx.drawImage(t.img, Math.round(t.w - o), y); }
+// the volcano's smoke, slow puffs rising from its crater (far layer, x 160 in it)
+function smoke(off, hz, col) {
+  const vx = ((160 - off) % W2 + W2) % W2, x0 = vx > W + 60 ? vx - W2 : vx;
+  for (let i = 0; i < 9; i++) {
+    const u = ((G.t * 0.35 + i * 40) % 360) / 360, r = 5 + u * 22, x = x0 + u * 46 + Math.sin(u * 5 + i) * 4, y = hz - 62 - u * 70;
+    ctx.globalAlpha = 0.5 * (1 - u); ctx.fillStyle = col; ctx.beginPath(); ctx.arc(Math.round(x), Math.round(y), r, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  glow(x0, hz - 58, 14, '#ff7a3a', 0.45 + 0.1 * Math.sin(G.t / 13));
+}
+// a flock of pterosaurs far away: little V wings, flapping
+function flock(cx, y0, n, col) {
+  ctx.fillStyle = col;
+  for (let i = 0; i < n; i++) {
+    const x = ((i * 37 + G.t * (0.25 + (i % 3) * 0.05) - cx * 0.05) % (W + 80) + W + 80) % (W + 80) - 40, y = y0 + (i % 4) * 9 + Math.sin(G.t / 40 + i) * 3;
+    const up = Math.floor(G.t / 9 + i) % 2;
+    ctx.fillRect(Math.round(x) - 3, Math.round(y) - up, 3, 1); ctx.fillRect(Math.round(x) + 1, Math.round(y) - up, 3, 1); ctx.fillRect(Math.round(x), Math.round(y), 1, 1);
+  }
+}
+function scene(key, cx, a) {
+  if (a <= 0) return;
+  ctx.save(); ctx.globalAlpha = a;
+  img(SKIES[key](), 0, 0);
+  const fo = cx * 0.08;
+  tiled(FARS[key](), fo, 0);
+  if (key === 'beach' || key === 'sea') smoke(fo, NEAR_Y[key], key === 'beach' ? '#6a5a7a' : '#8a96a8');
+  if (key === 'beach' || key === 'sea') flock(cx, key === 'beach' ? 54 : 40, 7, key === 'beach' ? '#3a2a4a' : '#3a4a60');
+  const no = cx * 0.22;
+  tiled(NEARS[key](), no, NEAR_Y[key]);
+  if (key === 'beach') {                                           // the Oggle lab on its stilts, on the near rocks
+    const lx = ((330 - no) % W2 + W2) % W2, x = lx > W + 80 ? lx - W2 : lx;
+    img(LAB(), x, HZ + 8);
+    if (Math.floor(G.t / 6) % 23 === 0) { ctx.fillStyle = '#e8fcff'; ctx.fillRect(Math.round(x) + 19, HZ - 100, 1, 6); ctx.fillRect(Math.round(x) + 17, HZ - 96, 1, 3); }
+  }
+  ctx.restore();
+}
+// the outdoor picture for the camera: dawn on the beach, morning at sea, a storm before the cave, dusk (or the
+// boss's storm) at the lagoon; cross-fades between
+let STORMNOW = 0;
 function outdoor(cx) {
-  const mid = cx + W / 2;
-  if (mid < SEA0 - 200) { img(BEACH_BG(), 0, 0); return; }
-  if (mid < SEA0 + 200) { img(BEACH_BG(), 0, 0); ctx.save(); ctx.globalAlpha = clamp((mid - SEA0 + 200) / 400, 0, 1); img(SEA_BG(), 0, 0); ctx.restore(); return; }
-  if (mid < CAVE1) { img(SEA_BG(), 0, 0); return; }
-  img(DUSK_BG(), 0, 0);
-  glow(400, 140, 60, '#ffb060', 0.35);
+  const mid = cx + W / 2, fade = (x, w) => clamp((mid - x) / w + 0.5, 0, 1);
+  STORMNOW = 0;
+  if (mid < SEA0 + 200) { scene('beach', cx, 1); scene('sea', cx, fade(SEA0, 400)); return; }
+  if (mid < CAVE1 - 400) { const k = fade(SEA1 - 700, 500); STORMNOW = mid < CAVE0 ? k : 0; scene('sea', cx, 1); scene('storm', cx, k); skyBolt(k); return; }
+  const st = L11.stormK ? L11.stormK() : 0;
+  STORMNOW = st; skyBolt(st);
+  scene('dusk', cx, 1); scene('storm', cx, st);
+  glow(400, 140, 60, '#ffb060', 0.35 * (1 - st));
   img(LAB(), 260 - (cx - BOSS_AT) * 0.25, 214);                    // the lab drifts slowly: x 260 on the screen at the boss
 }
 L11.drawBG = function (cx) {
+  L11.markRings();
   outdoor(cx);
   // inside the cave: its dark wall from the mouth to the way out
   const a = Math.max(0, Math.round(CAVE0 + 60 - cx)), z = Math.min(W, Math.round(CAVE1 - 20 - cx));
@@ -70098,14 +71250,96 @@ L11.drawBG = function (cx) {
     ctx.save(); ctx.beginPath(); ctx.rect(a, 0, z - a, H); ctx.clip();
     const off = ((cx * 0.3) % W + W) % W, t = CAVE_BG().img;
     ctx.drawImage(t, -Math.round(off), 0); ctx.drawImage(t, W - Math.round(off), 0);
+    { const pt = PIPE().img, po = ((cx * 0.6) % W + W) % W; ctx.drawImage(pt, -Math.round(po), 8); ctx.drawImage(pt, W - Math.round(po), 8);
+      for (let i = 0; i < 4; i++) { const lx = ((90 + i * 160 - cx * 0.6) % (W * 1) + W) % W; glow(lx, 34, 10, Math.floor(G.t / 30 + i) % 2 ? '#ff5a3a' : '#ffb060', 0.5); } }
     // daylight at the mouth behind
     glow(CAVE0 + 60 - cx + 20, 150, 80, '#bfe8ff', 0.18);
     ctx.restore();
   }
 };
 
+// ---------------------------------------------------------------------------------------------- the richer props
+const WOOD = P('#2a160c', '#43240f', '#643818', '#8a5426', '#b07a3c', '#d4a464');
+const WRECK = job(() => sprite(210, 120, 105, 112, b => {        // an old ship on its side in the sand, mast broken
+  shape(b, -96, -70, 92, 0, (x, y) => { const k = x / 96; return y > -62 + 30 * k * k - (x > 60 ? (x - 60) * 0.8 : 0) && y > -70 + (x < -80 ? (-80 - x) * 2 : 0); },
+    (x, y) => { const plank = Math.floor((y + 70) / 7); let c = ramp(WOOD, 0.35 + (plank % 2) * 0.1 + (nz(Math.floor(x / 23), plank) - 0.5) * 0.25 - (y + 62) * -0.004, x, y); if ((y + 70) % 7 === 0) c = WOOD[0]; return c; });
+  for (let i = 0; i < 7; i++) { const x = -70 + i * 22; rect(b, x, -48 + (x / 96) ** 2 * 30, 2, 40, WOOD[1]); }
+  shape(b, -40, -44, 10, -14, (x, y) => ((x + 15) / 22) ** 2 + ((y + 28) / 12) ** 2 < 1, WOOD[0]);   // a hole in the hull
+  for (let i = 0; i < 5; i++) rect(b, -36 + i * 9, -40 + (i % 2) * 6, 7, 2, WOOD[2]);
+  line(b, 20, -56, 70, -108, WOOD[2], 4); line(b, 20, -56, 70, -108, WOOD[4], 1);                      // the mast
+  shape(b, 40, -104, 100, -64, (x, y) => y > -104 + (x - 40) * 0.2 && x < 96 - (y + 104) * 0.3 && nz(Math.floor(x / 5), Math.floor(y / 6)) > 0.18, (x, y) => ramp(CREAMS, 0.4 + (fbm(x / 8, y / 8, 77) - 0.5) * 0.6, x, y));
+  for (let i = 0; i < 12; i++) { const x = -90 + nz(i, 78) * 170, y = -10 - nz(i, 79) * 40; oval(b, x, y, 2, 1, I('#3a6a3a')); }   // weed
+  for (let i = 0; i < 8; i++) { const x = -80 + nz(i, 80) * 150; rect(b, x, -3 - nz(i, 81) * 4, 5, 2, PAL.CREAM[3]); }   // barnacles
+}, { noOut: false }));
+const CREAMS = P('#7a6a50', '#a8946e', '#d4c09a', '#f0e4c4');
+const BEACHROCK = [0, 1, 2].map(k => job(() => sprite(90, 60, 45, 56, b => {
+  const w = [34, 26, 40][k], h = [30, 22, 18][k];
+  shape(b, -w, -h, w, 0, (x, y) => ((x / w) ** 2 + ((y + h * 0.1) / h) ** 2) + (fbm(x / 7, y / 6, 90 + k) - 0.5) * 0.5 < 1, (x, y) => ramp(ROCK, 0.6 - (x + y) / (w * 3) + (fbm(x / 5, y / 4, 93 + k) - 0.5) * 0.4, x, y));
+  for (let i = 0; i < 9; i++) { const x = -w * 0.8 + nz(i, 94 + k) * w * 1.6, y = -h * 0.3 - nz(i, 97 + k) * h * 0.5; rect(b, x, y, 2, 2, PAL.CREAM[3]); }
+  for (let x = -w; x < w; x += 2) { const y = -3 - Math.abs(Math.sin(x * 0.4)) * 3; rect(b, x, y, 2, 4, I('#2e6a40')); }          // weed at its foot
+  if (k === 2) { oval(b, w * 0.4, -h + 4, 8, 3, I('#3a8ab0')); rect(b, w * 0.3, -h + 3, 3, 1, I('#ff7a5a')); rect(b, w * 0.3 + 1, -h + 2, 1, 3, I('#ff7a5a')); }   // a tide pool, a starfish
+}, { noOut: false })));
+const TREEFERN = [0, 1].map(k => job(() => sprite(110, 170, 55, 166, b => {   // a tree fern, older than the dinosaurs
+  const h = [120, 150][k];
+  for (let y = 0; y < h; y += 1) { const x = Math.sin(y / 40 + k) * 4; rect(b, x - 3, -y, 6, 1, (y % 6 < 2) ? I('#3a2416') : I('#5a3a22')); }
+  const tx = Math.sin(h / 40 + k) * 4;
+  for (let i = 0; i < 12; i++) {
+    const a = -Math.PI / 2 + (i - 5.5) * 0.3, L = 34 + nz(i, k) * 14;
+    const pts = bez([[tx, -h], [tx + Math.cos(a) * L * 0.5, -h + Math.sin(a) * L * 0.5 - 8], [tx + Math.cos(a) * L, -h + Math.sin(a) * L + 18]], 12);
+    for (let j = 0; j < pts.length - 1; j++) { line(b, pts[j][0], pts[j][1], pts[j + 1][0], pts[j + 1][1], I('#1f4a24')); if (j > 1) { line(b, pts[j][0], pts[j][1], pts[j][0] - 4, pts[j][1] + 4, I(j % 2 ? '#2e6a30' : '#3e8a3a')); line(b, pts[j][0], pts[j][1], pts[j][0] + 4, pts[j][1] + 4, I(j % 2 ? '#2e6a30' : '#3e8a3a')); } }
+  }
+  oval(b, tx, -h, 5, 4, I('#3a2416'));
+}, { noOut: true })));
+const CRATE = job(() => sprite(36, 36, 18, 32, b => {             // an Oggle supply crate, its lamp blinks (drawn live)
+  lit(b, PAL.GUN, 4, m => rect(b, -14, -24, 28, 24, m));
+  rect(b, -14, -24, 28, 3, PAL.GUN[4]); for (const x of [-12, 10]) rect(b, x, -21, 2, 21, PAL.GUN[1]);
+  rect(b, -6, -16, 12, 8, I('#ffd060')); rect(b, -5, -15, 10, 6, I('#c08a00')); rect(b, -3, -14, 6, 4, I('#2a1a0a'));   // the Oggle eye
+}, { noOut: false }));
+const CRYSTAL = [0, 1, 2].map(k => job(() => sprite(60, 60, 30, 56, b => {   // a cluster of glowing crystals
+  const cols = k === 1 ? P('#3a1a6a', '#6a34b0', '#a070f0', '#e0c8ff') : P('#0e3a5a', '#1a6a9a', '#3ab0e0', '#b8f4ff');
+  for (let i = 0; i < 6; i++) {
+    const a = -Math.PI / 2 + (i - 2.5) * 0.32, L = 14 + nz(i, 110 + k) * 24, x0 = (i - 2.5) * 5, w = 4 + nz(i, 113) * 3;
+    const tx = x0 + Math.cos(a) * L, ty = Math.sin(a) * L;
+    poly(b, [[x0 - w, 0], [tx - w * 0.6, ty + 4], [tx, ty], [tx + w * 0.6, ty + 4], [x0 + w, 0]], cols[1]);
+    poly(b, [[x0 - w * 0.2, 0], [tx - w * 0.2, ty + 4], [tx, ty], [x0 + w * 0.6, 0]], cols[2]);
+    line(b, x0 - w * 0.5, -1, tx - w * 0.3, ty + 4, cols[3]);
+  }
+}, { noOut: false })));
+const FOSSIL = [0, 1].map(k => job(() => sprite(120, 70, 60, 35, b => {   // fossils in the cave wall: an ammonite, an ichthyosaur
+  const bone = P('#4a5a70', '#6a7c92', '#94a6b8'), stone = P('#1c283c', '#22304a');
+  oval(b, 0, 0, k ? 56 : 26, k ? 22 : 24, stone[1]);
+  if (!k) { for (let a = 0; a < 16; a += 0.04) { const r = 22 - a * 1.4; if (r < 1) break; put(b, Math.cos(a) * r, Math.sin(a) * r, bone[1]); } for (let i = 0; i < 20; i++) { const a = i / 20 * Math.PI * 2; line(b, Math.cos(a) * 14, Math.sin(a) * 14, Math.cos(a) * 21, Math.sin(a) * 21, bone[0]); } }
+  else {
+    for (let i = 0; i < 26; i++) { const x = -38 + i * 3.2, y = Math.sin(i / 5) * 3; rect(b, x, y - 2, 2, 4, bone[1]); if (i > 3 && i < 18) { line(b, x, y - 2, x + 1, y - 9, bone[0]); line(b, x, y + 2, x + 1, y + 8, bone[0]); } }
+    poly(b, [[-38, -3], [-54, 0], [-38, 3]], bone[2]); oval(b, -42, -1, 3, 3, stone[0]);       // the long skull, its big eye
+    for (const [x, y] of [[-20, 10], [6, 10]]) { oval(b, x, y + 4, 5, 3, bone[1]); }       // flippers
+    poly(b, [[44, 0], [54, -12], [52, 0], [54, 10]], bone[1]);
+  }
+}, { noOut: true })));
+const PIPE = job(() => layer(W, 26, b => {                       // Oggle pipes along the cave's ceiling (tiled)
+  for (const [y, r] of [[6, 4], [16, 3]]) shape(b, 0, y - r, W, y + r, () => true, (x, py) => ramp(PAL.GUN, 0.7 - Math.abs(py - y + 1) / r * 0.5, x, py));
+  for (let x = 30; x < W; x += 120) { rect(b, x, 0, 6, 22, PAL.GUN[1]); rect(b, x + 1, 0, 1, 22, PAL.GUN[3]); }
+  for (let x = 90; x < W; x += 160) { rect(b, x - 4, 20, 9, 5, PAL.GUN[2]); }
+}));
 L11.drawBehind = function (cx) {
   const on = (x, m = 80) => x > cx - m && x < cx + W + m;
+  // the beach: tree ferns at the back, the wreck, rocks with tide pools, Oggle crates with a blinking eye
+  if (cx < JETTY0 + 40) {
+    for (const [x, k] of [[180, 0], [520, 1], [980, 0], [1380, 1], [1700, 0]]) if (on(x, 70)) img(TREEFERN[k](), x, groundAt(x) + 4);
+    if (on(1130, 120)) img(WRECK(), 1130, groundAt(1130) + 6);
+    for (const [x, k] of [[420, 0], [860, 2], [1560, 1], [1790, 2]]) if (on(x, 50)) img(BEACHROCK[k](), x, groundAt(x) + 5);
+    for (const x of [640, 1480]) if (on(x, 30)) { img(CRATE(), x, groundAt(x) + 1); if (Math.floor(G.t / 20) % 3 === 0) glow(x, groundAt(x) - 13, 8, '#ffd060', 0.5); }
+  }
+  // the lagoon's shore: rocks and a tree fern
+  if (cx + W > LAGOON) for (const [x, k] of [[6420, 0], [6600, 2], [7060, 1]]) if (on(x, 50)) img(BEACHROCK[k](), x, groundAt(x) + 5);
+  // the cave: fossils in the wall behind, crystals on the ledges glowing
+  if (cx + W > CAVE0 && cx < CAVE1) {
+    for (const [x, y, k] of [[4760, 120, 0], [5150, 104, 1], [5620, 90, 0], [5980, 96, 1]]) if (on(x, 80)) img(FOSSIL[k](), x, y);
+    for (const [x, k] of [[4620, 0], [4990, 1], [5260, 2], [5480, 0], [5810, 1], [6060, 2]]) if (on(x, 40)) {
+      const gy = groundAt(x) + 3; img(CRYSTAL[k](), x, gy);
+      glow(x, gy - 18, 26, k === 1 ? '#a070f0' : '#3ab0e0', 0.35 + 0.08 * Math.sin(G.t / 20 + x));
+    }
+  }
   // the beach and the lagoon's shore: cycads
   for (let i = 0; i < 40; i++) {
     const x = 60 + i * 150 + Math.floor(nz(i, 40) * 80);
@@ -70140,7 +71374,8 @@ L11.drawGround = function (cx) {
   const x0 = Math.floor(cx / 4) * 4 - 4, tiles = [SAND_T().img, ROCK_T().img, WATER_T().img, CAVE_T().img];
   const fills = ['#6a3a1c', '#2a2034', '#06223c', '#0a0e1a'];
   for (let x = x0; x < cx + W + 4; x += 4) {
-    const m = matAt(x), gy = Math.round(groundAt(x + 2)), sx = m === 2 ? (((x + Math.floor(G.t * 0.3)) % W) + W) % W : ((x % W) + W) % W;
+    // a 4 px column of the tile; never past its right edge (a column cut there left a dark seam in the water)
+    const m = matAt(x), gy = Math.round(groundAt(x + 2)), sx = Math.min(W - 4, m === 2 ? (((x + Math.floor(G.t * 0.3)) % W) + W) % W : ((x % W) + W) % W);
     ctx.drawImage(tiles[m], sx, 0, 4, TILE_H, x, gy, 4, TILE_H);
     if (gy + TILE_H < H) { ctx.fillStyle = fills[m]; ctx.fillRect(x, gy + TILE_H, 4, H - gy - TILE_H); }
   }
@@ -70190,12 +71425,16 @@ L11.drawFront = function (cx) {
     for (let i = Math.floor((off - 60) / 190); i * 190 < off + W + 60; i++) { if (nz(i, 70) < 0.35) continue; const sx = i * 190 + Math.floor(nz(i, 71) * 90) - off; if (cx + sx > JETTY0 - 100) continue; img(CYCADS[((i % 3) + 3) % 3](), sx, H + 40); }
   }
   // the landing rings, over everybody
-  const rings = L11.takeRings();
+  const rings = L11.paintRings();
   if (rings.length) { ctx.save(); ctx.translate(-Math.round(cx), 0); for (const q of rings) paintRing(q[0], q[1], q[2], q[3]); ctx.restore(); }
 };
 
 L11.drawOverlay = function (cx) {
   const mid = cx + W / 2;
+  if (STORMNOW > 0.05) {
+    ctx.fillStyle = 'rgba(200,220,255,' + (0.35 * STORMNOW).toFixed(2) + ')';
+    for (let i = 0; i < 70; i++) { const x = ((hsh(i * 2.3) * (W + 60) - G.t * 3 - cx * 0.5) % (W + 60) + W + 60) % (W + 60) - 30, y = ((hsh(i * 5.7) * H + G.t * 9) % H); ctx.fillRect(Math.round(x), Math.round(y), 1, 7); ctx.fillRect(Math.round(x) - 1, Math.round(y) + 6, 1, 2); }
+  }
   if (mid > SEA0 && mid < CAVE0) {
     // sun glints on the water
     for (let i = 0; i < 14; i++) { const x = (hsh(i * 3.7) * W + G.t * 0.2 * (1 + i % 3)) % W, y = 150 + hsh(i * 9.1) * 60; if (Math.floor(G.t / 10 + i) % 4 === 0) { ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.fillRect(Math.round(x), Math.round(y), 2, 1); } }
@@ -70210,7 +71449,7 @@ L11.drawOverlay = function (cx) {
 // The mission card and the hero select backdrop (no G.p, no LV, no groundAt)
 // ---------------------------------------------------------------------------------------------------------------------
 function still(t) {
-  img(BEACH_BG(), 0, 0);
+  scene('beach', 0, 1);
   ctx.drawImage(SAND_T().img, 0, GROUND - 6);
   ctx.fillStyle = '#6a3a1c'; ctx.fillRect(0, GROUND - 6 + TILE_H, W, H);
   img(CYCADS[2](), 30, GROUND + 3); img(CYCADS[0](), 450, GROUND + 3);
