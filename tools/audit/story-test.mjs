@@ -48,6 +48,9 @@ ok(G.state==='play'&&G.level===8&&S.briefing()?.i===8,'the next morning opens th
 const finishX=g('LEVELS[8].end')-100;
 g('devStart')({level:9,x:finishX,god:true});g('toWin')();e.step(130);e.shot(out+'story-finish-photo.png');enter();
 ok(G.state==='play'&&G.level===9&&S.briefing()?.i===9,'derby win opens the Toy Works briefing');
+// Chapter 2 (campaign.js) plays first, one line at a time, over the waiting briefing
+const C=g('typeof CAMPAIGN==="undefined"?null:CAMPAIGN');
+if(C){ok(C.tale()?.i===9,'the derby win plays Chapter 2 first');for(let k=0;k<3&&C.tale();k++){e.step(30);enter();}ok(!C.tale()&&S.briefing()?.i===9,'Enter through Chapter 2: the Toy Works briefing');}
 e.step(260);e.shot(out+'story-brief10-after-derby.png');enter();ok(!S.briefing(),'Enter: Mission 10 starts');
 // Mission 10 (an adventure of its own, no clue) is the last one: its win reaches ALL MISSIONS COMPLETE
 const lastX=g('LEVELS[9].end')-100;

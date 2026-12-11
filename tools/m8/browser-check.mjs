@@ -225,8 +225,9 @@ async function byHand(hasty) {
     await page.waitForTimeout(1200);
   }
   ok((await st()).state === 'title', who + 'the page opens on the title screen');
+  await tapKey('ArrowRight'); await tapKey('ArrowRight'); // the title menu (campaign.js): over to CHOOSE MISSION
   await tapKey('Enter');
-  ok(await waitFor(() => G.state === 'missions', 2000), who + 'Enter: the mission select');
+  ok(await waitFor(() => G.state === 'missions', 2000), who + 'Right to CHOOSE MISSION, Enter: the mission select');
   for (let i = 0; i < 12 && (await st()).level < 7; i++) await tapKey('ArrowRight', hasty ? 34 : 150);
   ok((await st()).level === 7, who + 'Right, seven times: Mission 8 is chosen');
   if (!hasty) await page.waitForTimeout(500);

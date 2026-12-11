@@ -51,6 +51,13 @@ for the built file in Chromium with sound. The second cast (Skid, Sir Snap, Nest
 `src/level10_more.js`; the King plays three acts (`KG.ROUND` in `src/level10_boss.js`). One run of the harness bot says little in this mission: judge a change on
 `node tools/m10/phases.mjs 4` (every start phase of the bot with four seeds, eight minutes). Numbers: `tools/m10/notes.md`.
 
+Campaign (`src/campaign.js`, notes and checks in `tools/campaign/`): the title screen offers NEW GAME (Mission 1 onwards,
+with a prologue), CONTINUE (the saved checkpoint or mission, localStorage `robotRumbleCampaign`) and CHOOSE MISSION (the
+free mission select, which never touches the save). Story cards between chapters are `TALES` there (Chapter 2 opens
+before Winter Toy Works). A new mission needs no change in it: a finished campaign's CONTINUE picks the new mission up
+by itself. A test that goes from the title to the mission select presses Right twice (to CHOOSE MISSION) before Enter.
+Run `node tools/campaign/campaign-test.mjs` and `node tools/campaign/browser-check.mjs`.
+
 For Coral Kingdom, run `node tools/mission4/test.mjs` for the swim controls, net and shipwreck.
 Use `node tools/m4polish/sim-nododge.mjs 0 1` for a full scuba run and append `sub` for the mini-sub.
 The land-mission bot cannot steer to the depth of the underwater objectives.

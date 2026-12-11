@@ -200,7 +200,8 @@ function drawTitle() {
     drawHero(HEROES[i], 0, 0, i ? -1 : 1, { pose: 'idle', t: G.t + i * 16, aim: (G.t + i * 120) % 240 < 40 ? 'up' : 'fwd', muzzle: (G.t + i * 120) % 240 < 40 && G.t % 8 < 3 ? 3 : 0 });
     ctx.restore();
   }
-  if (blinkOn(30)) text('PRESS ENTER TO START', W / 2, 124, '#ffe066', 2, 'center');
+  if (window.CAMPAIGN && CAMPAIGN.enabled) CAMPAIGN.drawMenu(); // NEW GAME / CONTINUE / CHOOSE MISSION (campaign.js)
+  else if (blinkOn(30)) text('PRESS ENTER TO START', W / 2, 124, '#ffe066', 2, 'center');
   panel(116, 150, 248, 70);
   text('ARROWS: MOVE, AIM UP, CROUCH', W / 2, 157, '#ffffff', 1, 'center');
   text('Z: JUMP   X: SHOOT   C: GRENADE', W / 2, 171, '#ffffff', 1, 'center');

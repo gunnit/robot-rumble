@@ -11,7 +11,7 @@
 //      frame. It must end as the Node run ended (time, hits per area, score, lives), without one error, must have
 //      played exactly the effect sounds the Node run asked for, and must have started all five tunes. Pictures of
 //      the same frames from both are compared pixel by pixel.
-//   2. BY HAND. A fresh page, nothing changed: real key presses from the title screen through the mission select
+//   2. BY HAND. A fresh page, nothing changed: real key presses from the title menu (CHOOSE MISSION) through the mission select
 //      (Right, nine times), the hero select and the briefing into Mission 10, then ten seconds of play in real time.
 //
 //   3. THE SLED RUN in real time, from the hilltop with Right and X held: 60 updates a second, no picture late.
@@ -211,8 +211,10 @@ const png = async (file) => { const img = await loadImage(file); const c = creat
   const shot = name => page.screenshot({ path: path.join(OUT, name) });
   await page.waitForTimeout(1200);
   ok((await st()).state === 'title', 'the page opens on the title screen');
+  // the title menu (campaign.js): NEW GAME, CONTINUE (greyed on a fresh page), CHOOSE MISSION
+  await tapKey('ArrowRight', 150); await tapKey('ArrowRight', 150);
   await tapKey('Enter');
-  ok(await waitFor(() => G.state === 'missions', 2000), 'Enter: the mission select');
+  ok(await waitFor(() => G.state === 'missions', 2000), 'Right to CHOOSE MISSION, Enter: the mission select');
   for (let i = 0; i < 14 && (await st()).level < 9; i++) await tapKey('ArrowRight', 150);
   ok((await st()).level === 9 && await page.evaluate(() => LEVELS[G.level].title === 'WINTER TOY WORKS'), 'Right, nine times: Mission 10, WINTER TOY WORKS, is chosen');
   await page.waitForTimeout(500);
