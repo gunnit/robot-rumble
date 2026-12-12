@@ -798,7 +798,8 @@ function nextAttack(e) {
   if (a === 'laser' && wolvesAlive()) return e.last === 'pound' ? 'toss' : 'pound';
   e.atk++;
   if (a === 'roar' && (wolvesAlive() >= 2 || !ENEMY_TYPES.wolf)) a = 'toss';
-  if (a === 'laser') e.lane = e.lasers++ % 2 ? 'low' : 'high';
+  // review 2026-12: the first laser of phase 2 is the LOW one (JUMP!); as the second it seldom came before the end
+  if (a === 'laser') e.lane = e.lasers++ % 2 ? 'high' : 'low';
   return a;
 }
 
@@ -993,6 +994,8 @@ function stepPhase2(e, P) {
   if (st === 1) sfx.crack();
   if (st < 24 && st % 4 === 0) { const q = P.T([rand(-50, 40), rand(-110, -60)]); sparks(e.x + q[0], e.y + q[1], 5); }
   if (st === 24) { e.ph2 = true; e.atk = 0; burst(e, P); }
+  // review 2026-12: a heart as phase 2 begins (the fight had none), thrown towards the heroes
+  if (st === 40) dropItem('heart', e.x - 70, e.y - 90, -1);
   if (st === 30) { sfx.roar(true); e.roarT = 46; G.treeShake = Math.max(G.treeShake || 0, 40); }
   if (st >= 30 && st < 70 && st % 9 === 3) e.rings.push({ t: 0 });
   if (st >= 96) { e.inv = false; toIdle(e); }
@@ -1010,7 +1013,7 @@ function stepDying(e, P) {
   if (st === 72) { lose('head', BITS.head, P.neck, -2.4, -6.2, -0.16); sfx.crack(); boom(e.x + P.neck[0], e.y + P.neck[1], 1.2); }
   if (st === 92) { lose('pawN', BITS.paw, P.arms[0].wr, -1.8, -3.8, 0.3); lose('pawF', BITS.paw, P.arms[1].wr, 1.2, -4.4, -0.3); }
   if (st === 104) { const q = P.pipes[0]; fly(BITS.pipe, e.x + q[0], e.y + q[1], 1.6, -5, 0.4, 200); fly(BITS.pipe, e.x + q[0] + 14, e.y + q[1], 2.4, -4.4, -0.5, 200); }
-  if (st > 118 && st % 4 === 0) G.sflash = Math.max(G.sflash, 0.12);
+  if (st > 118 && st % 20 === 0) G.sflash = Math.max(G.sflash, 0.12);   // three pulses a second (review 2026-12: it relit every 4 frames)
   if (st === 150) {
     const c = T([0, -70]);
     boom(e.x + c[0], e.y + c[1], 2.8);

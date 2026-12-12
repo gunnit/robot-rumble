@@ -300,6 +300,7 @@ function drops(x, y, n, lava) {
 let lastAtk = -999;
 function attackFree() {
   if (G.t - lastAtk < 40) return false;
+  if (G.eb.some(b => b.k === 'lavabomb' && b.life > 0) && !G.locks.some(l => l.boss && l.active)) return false;   // review 2026-12: never a shark's warning under a falling bomb (the whale's own fight keeps its rules)
   for (const o of G.enemies) if ((o.type === 'shark' || o.type === 'lavashark') && !o.dead && !o.pieces && (o.state === 'warn' || o.state === 'leap')) return false;
   return true;
 }
@@ -873,7 +874,7 @@ function updShark(e) {
     case 'swim':
       if (e.cd > 0) e.cd--;
       patrol(e, 0.85);
-      if (sharkCanLeap(e)) { go(e, 'warn'); lastAtk = G.t; }
+      if (sharkCanLeap(e)) { go(e, 'warn'); lastAtk = G.t; e.tx = p.x; }   // the spot is chosen when the warning starts
       break;
     case 'warn': {
       if (!p.dead) { const f = Math.sign(p.x - e.x); if (f && f !== e.facing && e.st < 40) { e.facing = f; e.turn = 6; } }
@@ -881,7 +882,8 @@ function updShark(e) {
       if (e.st % 8 === 1) SFX.beep();
       if (e.st >= 50) {
         // the leap: a high arc landing just past where the hero is now, inside the shark's own water
-        const hx = p.dead ? e.x + e.facing * 60 : p.x, dir = Math.sign(hx - e.x) || e.facing;
+        // review 2026-12: it leaps at where the hero was when the warning began, so walking away during it saves him
+        const hx = p.dead ? e.x + e.facing * 60 : (e.tx != null ? e.tx : p.x), dir = Math.sign(hx - e.x) || e.facing;
         const x1 = clamp(hx + dir * 10, z.x0 + 10, z.x1 - 10), span = Math.abs(x1 - e.x);
         startLeap(e, x1, clamp(50 + span * 0.14, 52, 74), Math.round(clamp(40 + span * 0.14, 44, 60)));
         e.fx.push({ k: 'splash', x: e.x, y: wy, a: 0, big: true });

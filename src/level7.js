@@ -224,7 +224,8 @@
       if(radioT>0)radioT--;
       L7Signal.update();L7Skiff.update();
       const duel=G.locks.find(l=>(l.mini||l.boss)&&l.active&&!l.done);
-      if(duel){G.checkpoint=duel.at;G.banner=null;if(duel.boss&&G.warnT>45)G.warnT=45;}
+      // review 2026-12: the Heron gets a WARNING as its lock starts, and the Manta's WARNING runs its full length
+      if(duel){G.checkpoint=duel.at;G.banner=null;if(duel.mini&&!duel.warned){duel.warned=true;G.warnT=120;Snd.noise(1.2,0.25,300);}}
       else{
         const mini=G.locks.find(l=>l.mini&&l.done);
         if(mini&&G.checkpoint===mini.at)G.checkpoint=mini.at+1;

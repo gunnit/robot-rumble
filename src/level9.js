@@ -39,7 +39,7 @@ const Derby = (() => {
     s.finishWait=Math.min(G.p.x,PHOTO+293);
     G.eb=[]; G.enemies.forEach(e=>{if(e.type!=='photoFinish') e.dead=true;});
     if(G.p.dead && G.lives<=1) G.lives=2;
-    G.p.inv=Math.max(G.p.inv,240); Music.play('dinodawn');
+    G.p.inv=Math.max(G.p.inv,240); G.p.steady=true; Music.play('dinodawn');   // safe through the ending, without blinking (review 2026-12)
   }
   function railY(x) {
     const lift=clamp((x-SADDLE)/360,0,1)*clamp((NET+130-x)/300,0,1);

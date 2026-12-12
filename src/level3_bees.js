@@ -374,6 +374,10 @@ function updBee(e) {
       steer(tx, ty, 0.02, e.state === 'hover' ? 1.3 : 2.2);
       if (e.state !== 'hover' && Math.hypot(tx - e.x, ty - e.y) < 12) { e.state = 'hover'; e.st = 0; }
       if (e.cd > 0) e.cd--;
+      // review 2026-12: a lock's bee held back by the lava rule for 5 s flies off, so the locked screen can end (the
+      // lava lock stayed shut while the hero waited on a column, a bomb every 3 s and nothing to shoot)
+      if (e.state === 'hover' && e.lock && overLava(p)) { e.lavaWait = (e.lavaWait || 0) + 1; if (e.lavaWait > 300) { e.state = 'leave'; e.st = 0; e.lx = e.x < L + W / 2 ? L - 40 : L + W + 40; } }
+      else e.lavaWait = 0;
       // the point bee of the V starts the next dive
       if (e.state === 'hover' && e.slot === 0 && sw.cd <= 0 && e.cd <= 0 && G.t >= BEAT.next && !G.intro && !G.big && !p.dead && !p.hidden && G.state === 'play' && beeOnScreen(e, 14)) {
         // only a dive a kid can read: from at least DIVE_DY above the spot he stands on, and steep (no flat skim along

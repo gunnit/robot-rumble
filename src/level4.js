@@ -40,7 +40,10 @@ const OCEAN={
     L4.playerLoad(cp);
     for(const o of G.pows){o.y=OCEAN.pows[o.id].y;o.waterY=o.y;}
     const dolphin=G.pows.find(o=>o.kind==='oceandolphin');
+    L4.pearlDue=null;
     if(dolphin && G.freed.has(dolphin.id)){
+      const lk=G.locks.find(l=>l.at===4000);
+      if(lk&&!lk.done)L4.pearlDue=dolphin.item||'oceanPearl';
       const wreck=G.props.find(o=>o.k==='wreckwinch');
       if(wreck)wreck.open=true;
       G.pows=G.pows.filter(o=>o!==dolphin);
@@ -51,6 +54,7 @@ const OCEAN={
   update(){
     L4SND.tick();
     L4.playerUpdate();
+    if(L4.pearlDue&&G.p&&!G.p.dead){const lk=G.locks.find(l=>l.at===4000);if(!lk||lk.done){dropItem(L4.pearlDue,G.p.x+40,G.p.y-40,0);G.texts.push({x:G.p.x+20,y:G.p.y-50,s:'A PEARL FROM THE DOLPHIN!',t:120,c:'#ffdc70'});L4.pearlDue=null;}}
     for(const o of G.pows){
       if(o.kind==='oceandolphin'){
         // It leads the way out as soon as the cage pops; the pearl is waiting at the bow.

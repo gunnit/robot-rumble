@@ -119,11 +119,12 @@ const MOTHERSHIP = {
     hazards();
     bigSaucerLock();
     musicByArea();
+    fairHints();
   },
   // after the level is (re)built for camera x cp (start 0, a checkpoint, or a devStart x), before intro.start()
   load(cp) {
     if (L5ART.bakeAll) L5ART.bakeAll();
-    S.bvy = 0; S.boing = null; S.wet = false; S.crateT = 240; S.meteorT = 200; S.heartSec = -1; S.herd = null; S.lowSaid = false;
+    S.bvy = 0; S.boing = null; S.wet = false; S.crateT = 240; S.meteorT = 200; S.heartSec = -1; S.herd = null; S.lowSaid = false; S.eyeSaid = false; S.eyeSaid2 = false; if (!cp) S.rollSaid = false;
     const lk = G.locks.find(l => l.at === 4400);
     S.saucerDone = !lk || lk.done;
     L5.paddock.on = true; L5.paddock.t = 0;
@@ -365,6 +366,31 @@ function bigSaucerLock() {
   G.goT = 180; Snd.select();
   if (G.state === 'play' && Music.track === TRACKS.oggleboss) Music.play(G.section === 2 ? 'spacewalk' : 'mothership');
 }
+// Review 2026-12: two rules a child could not see, and no checkpoint before either fight.
+//  - MEGA OGGLE's eye can only be hit from the air: say so when the fight starts and again after three PING!s.
+//  - A standing shot flies over the roly eye (18 px tall): say DOWN + X the first time one rolls up.
+//  - Each boss arena is a checkpoint while its fight is on and just past it once it is won (Mission 11's minis()).
+const ARENAS = [4400, 5920];
+function hint(s, t = 220) { const p = G.p; G.texts.push({ x: p.x + 20, y: p.y - 56, s, t, c: '#ffe066' }); }
+function fairHints() {
+  const p = G.p;
+  if (!p || p.dead || G.intro || G.state !== 'play' || G.winT) return;
+  for (const at of ARENAS) {
+    const lk = G.locks.find(l => l.at === at);
+    if (!lk) continue;
+    if (lk.active && !lk.done) G.checkpoint = at;
+    else if (lk.done && p.x > at && G.checkpoint < at + 1 && G.checkpoint >= at - 2000) G.checkpoint = at + 1;
+  }
+  const boss = G.enemies.find(e => e.type === 'megaoggle' && e.active && !e.dead && !e.dying && e.state !== 'intro');
+  if (boss && !G.warnT) {
+    if (!S.eyeSaid) { S.eyeSaid = true; hint('JUMP AND SHOOT THE EYE!'); }
+    else if (!S.eyeSaid2 && (boss.pings || 0) >= 3) { S.eyeSaid2 = true; hint('JUMP, THEN SHOOT THE EYE!'); }
+  }
+  if (!S.rollSaid && !p.crouch && G.enemies.some(e => e.type === 'roller' && e.active && !e.dead && Math.abs(e.x - p.x) < 200)) {
+    S.rollSaid = true; hint('LOW ROBOT: DOWN + X!');
+  }
+}
+
 // The ship's tune speeds up out on the hull (AREA 3, also after a continue there) and calms down again on the bridge;
 // a boss lock's own music and the win jingle are left alone
 function musicByArea() {

@@ -19,7 +19,7 @@ var L11 = L11 || {};
 const Math = globalThis.Math;
 const S = M11.spr, blit = M8.px.blit, blitF = M8.px.blitF;
 const { SEA0, SEA1, SEA_Y, CAVE0, CAVE1 } = L11;
-const DIVE = 56, DIVE_CD = 36, DEEP = 42, SPEED = 1.8, BACK = SEA_Y - 10;   // BACK: where the rider stands on her back
+const DIVE = 56, DIVE_MAX = 130, DIVE_CD = 36, DEEP = 42, SPEED = 1.8, BACK = SEA_Y - 10;   // BACK: where the rider stands on her back
 const SEA = { boarded: false, bye: null, landed: false };
 const riding = () => { const p = G.p; return p && !p.dead && p.ride && p.ride.type === 'paddles11' ? p.ride : null; };
 L11.riding = riding;
@@ -103,14 +103,18 @@ RIDES.paddles11 = {
     // the dive
     if (r.cd > 0) r.cd--;
     if (r.dive > 0) {
+      // Down held keeps her under, up to DIVE_MAX frames in all (review 2026-12: a dive pressed when a ring or the dots
+      // appeared surfaced before the robot landed); she then needs a longer breath
+      r.under = (r.under || 0) + 1;
+      if (r.dive <= 12 && ctl('down') && r.under < DIVE_MAX - 12) r.dive = 13;
       r.dive--;
       p.inv = Math.max(p.inv, 2);                                          // under water: nothing reaches them
       const t = DIVE - r.dive;
       r.depth = t < 10 ? DEEP * t / 10 : r.dive < 10 ? DEEP * r.dive / 10 : DEEP;
       if (r.dive % 7 === 0) G.parts.push({ type: 'spark', x: p.x + rand(-8, 8), y: SEA_Y - 1, vx: 0, vy: -0.5, g: 0, life: 10, max: 10, size: 1, c: '#d8f6f4' });
-      if (r.dive === 0) { r.cd = DIVE_CD; r.depth = 0; L11.splash(p.x, SEA_Y, 12); L11.SFX.splash(false); }
+      if (r.dive === 0) { r.cd = r.cdMax = DIVE_CD + Math.max(0, Math.round((r.under - DIVE) / 2)); r.under = 0; r.depth = 0; L11.splash(p.x, SEA_Y, 12); L11.SFX.splash(false); }
     } else if (ctl('down') && r.cd <= 0 && r.jy <= 0) {
-      r.dive = DIVE; L11.splash(p.x, SEA_Y, 14); L11.SFX.splash(true);
+      r.dive = DIVE; r.under = 0; L11.splash(p.x, SEA_Y, 14); L11.SFX.splash(true);
       if (L11.tip) L11.tip('dove', 'UNDER WATER NOTHING CAN HURT YOU!', 140);
     }
     // the hop
@@ -160,7 +164,7 @@ RIDES.paddles11 = {
     // a down arrow and DIVE, with a bar that fills while she gets her breath back
     R(131, 22, 5, 2, '#ffffff'); R(132, 24, 3, 1, '#ffffff'); R(133, 25, 1, 1, '#ffffff'); R(133, 19, 1, 3, '#ffffff');
     text(r.dive > 0 ? 'DIVING' : 'DIVE', 140, 20, ready ? '#ffffff' : r.dive > 0 ? '#5ad0ff' : '#7a8aa0');
-    const u = r.dive > 0 ? r.dive / DIVE : r.cd > 0 ? 1 - r.cd / DIVE_CD : 1;
+    const u = r.dive > 0 ? 1 - (r.under || 0) / DIVE_MAX : r.cd > 0 ? 1 - r.cd / (r.cdMax || DIVE_CD) : 1;
     R(184, 22, 40, 3, '#1a2a3a'); R(184, 22, Math.round(40 * u), 3, r.dive > 0 ? '#5ad0ff' : ready ? '#8be0a8' : '#3a6a5a');
   }
 };

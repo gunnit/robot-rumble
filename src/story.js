@@ -31,10 +31,10 @@ const STORY = (() => {
     ['LIGHTNING WOKE AN OLD OGGLE LAB ON A LOST ISLAND.', 'ITS ROBOT SEA CREATURES PUT THE BABIES IN CAGES!', 'RIDE THE LONG-NECK AND SET THEM FREE!']
   ];
   // one line at a time (Enter: the next one): the trail after Mission 7, and CASE CLOSED after all eight clues
-  const BRIDGE = ['THE POD TRACKER LEADS TO A HIDDEN VALLEY.', 'MEGA OGGLE IS THERE, BUILDING ROBOT DINOSAURS!', 'ONE LAST MISSION: DINOSAUR VALLEY!'];
-  const EPILOGUE = ['ALL 8 CLUES FOUND! THE OGGLE CASE FILE IS CLOSED.', 'MEGA OGGLE HAS A NEW JOB: DINOSAUR BABYSITTER!', 'THE END. WELL DONE, ' + HEROES.map(h => h.name).join(' AND ') + '!'];
+  const BRIDGE = ['THE POD TRACKER LEADS TO A HIDDEN VALLEY.', 'MEGA OGGLE IS THERE, BUILDING ROBOT DINOSAURS!', 'NEXT MISSION: DINOSAUR VALLEY!'];
+  const EPILOGUE = ['ALL 8 CLUES FOUND! THE OGGLE CASE FILE IS CLOSED.', 'MEGA OGGLE HAS A NEW JOB: DINOSAUR BABYSITTER!', 'CASE CLOSED. WELL DONE, ' + HEROES.map(h => h.name).join(' AND ') + '!'];
   // typed into the box after Mission 8
-  const ENDING = ['THE MASTER SWITCH IS OFF!', 'EVERY OGGLE ROBOT IN THE WORLD FALLS ASLEEP.', 'THE DINOSAURS HAVE THEIR VALLEY BACK!'];
+  const ENDING = ['THE MASTER SWITCH IS OFF!', 'EVERY ROBOT IN THE VALLEY FALLS ASLEEP.', 'THE DINOSAURS HAVE THEIR VALLEY BACK!'];
 
   let on = true;      // STORY.enabled = false: the old flow, for the engine's own flow tests
   let brief = null;   // { i, t }: the briefing before mission i, shown over a paused mission start
@@ -287,8 +287,9 @@ const STORY = (() => {
       idle(); card.t++;
       if (card.mode === 'epilogue' && card.t === 44) { Snd.noise(0.18, 0.4, 700); Snd.tone('sine', 120, 50, 0.2, 0.3); }   // the stamp
       const lines = card.mode === 'bridge' ? BRIDGE : card.mode === 'epilogue' ? EPILOGUE : null;
-      if (tap('ok') && card.t > 20) {
-        const k = lines ? slideAt(lines, card.t) : 0;
+      const k0 = lines ? slideAt(lines, card.t) : 0, since = lines ? card.t - slideStart(k0) : card.t;
+      if (card.t > 20 && storyKey(since)) {
+        const k = k0;
         if (lines && k < lines.length - 1) { card.t = slideStart(k + 1); Snd.select(); }   // Enter: the next line
         else if (lines ? card.t < slideStart(k) + 20 : !done(ENDING, card.t)) { if (!lines) card.t = 1e4; }   // typed card: Enter first shows the whole message
         else if (card.mode === 'bridge') { card = null; startMission(FINAL); }
@@ -300,14 +301,14 @@ const STORY = (() => {
     }
     if (G.state === 'play' && brief) {
       idle(); brief.t++;
-      if (tap('ok') && brief.t > 20) {
+      if (brief.t > 20 && storyKey(brief.t)) {
         if (!done(BRIEF[brief.i], brief.t)) brief.t = 1e4;
         else { brief = null; G.fade = 1; Snd.select(); }
       }
       return;
     }
-    if (G.state !== 'play') brief = null;
-    const won = on && !G.p2 && G.state === 'win' && G.endT > 120 && LEVELS[G.level] === LV && tap('ok');
+    if (G.state !== 'play' && G.state !== 'pause') brief = null;   // a window losing focus pauses: keep the briefing
+    const won = on && !G.p2 && G.state === 'win' && G.endT > 120 && LEVELS[G.level] === LV && storyKey(G.endT, 240);
     // A replay of an earlier mission can earn the last missing clue too.
     if (won && G.level < FINAL && collecting && full()) { closeCase(); return; }
     // Mission 7's win: the tracker's trail comes before Mission 8
@@ -341,8 +342,8 @@ const STORY = (() => {
         const w = 60 + CLUES.length * 17 + 46, x = Math.round(W / 2 - w / 2);
         const end = fileStrip(x, 250, true);
         text(count() + ' / ' + CLUES.length, end + 6, 254, count() === CLUES.length ? GOLD : '#c8cde0', 1, 'left', null);
-      } else if (G.state === 'win' && G.level <= FINAL && LEVELS[G.level] === LV && G.endT > 100) {
-        const i = G.level, pop = G.endT < 112 ? 2 : 1;
+      } else if (G.state === 'win' && G.level <= FINAL && LEVELS[G.level] === LV && G.endT > 20) {   // the clue from the first moment, not at 1.7 s on a screen that closes at 2 s
+        const i = G.level, pop = G.endT < 32 ? 2 : 1;
         panel(352, 146, 120, 46);
         text('CLUE FOUND!', 412, 150, GOLD, 1, 'center');
         ctx.save(); ctx.translate(358 + 7, 166 + 7); ctx.scale(pop, pop); clueIcon(i, -7, -7, true); ctx.restore();

@@ -94,6 +94,10 @@ addEventListener('blur', () => {
 });
 const held = a => KEYMAP[a].some(c => keys[c]);
 const tap = a => KEYMAP[a].some(c => pressed[c]);
+// Story screens (the win screen, briefings, chapter and story cards): Enter goes on at once; the other ok keys (Space, Z,
+// X: jump and fire) only once the screen has been up `after` frames. A child who keeps pressing fire used to skip the
+// clue in a third of a second and every card unread (review 2026-12).
+const storyKey = (t, after = 180) => !!pressed.Enter || (t >= after && KEYMAP.ok.some(c => c !== 'Enter' && pressed[c]));
 
 // ============================================================
 // Pixel font (5x7)

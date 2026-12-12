@@ -244,10 +244,17 @@ const CaveGear6 = (() => {
   function saveRounds(p) {
     if (p.weapon === selected) rounds[selected] = p.ammo;
     else if (p.weapon === 'pistol' && selected !== 'moonbow') {
-      // shoot() switches to the ordinary pistol on the last round. Use our bow as the cave sidearm.
+      // shoot() switches to the ordinary pistol on the last round. Switch to the loaded gun with the most rounds (review
+      // 2026-12: the bow came back silently with 120 Sunflare or 64 Echo rounds unused), the bow only when all are empty.
       rounds[selected] = 0;
-      equip(p, 'moonbow');
-      fallbackBow = true;
+      const next = Object.keys(rounds).filter(n => n !== 'moonbow' && rounds[n] > 0).sort((a, b) => rounds[b] - rounds[a])[0];
+      if (next) {
+        equip(p, next);
+        G.texts.push({ x: p.x, y: p.y - 34, s: WEAPONS[next].label + '!', t: 60, c: '#ffe066' });
+      } else {
+        equip(p, 'moonbow');
+        fallbackBow = true;
+      }
     }
   }
 

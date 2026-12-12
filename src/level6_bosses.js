@@ -465,7 +465,21 @@ const CaveBossArt6 = (() => {
     }
   }
   count.box=e=>({x:e.x-24,y:e.y-101,w:48,h:101});
+  // Audit 2026-11 wired the hearts but never called bossHeart (found by the review of 2026-12). After a GAME OVER the
+  // Count keeps the damage he took, between 25 % and 75 % of his health, as Missions 3, 4, 5, 8 and 10 do.
+  let countKeep=null;
+  const baseCountMake=count.make;
+  count.make=function(e,s){
+    baseCountMake.call(this,e,s);
+    const k=countKeep;
+    if(k&&k.run===G.freed&&G.continues>0){
+      e.max=e.hp;
+      e.hp=clamp(Math.min(k.hp,Math.round(e.max*.75)),Math.round(e.max*.25),e.max);
+      e.hearts=heartAt.filter(f=>e.hp<=e.max*f).length;
+    }
+  };
   count.update=function(e){
+    if(!e.dying&&e.state!=='dying'&&e.state!=='intro'){bossHeart(e);countKeep={hp:e.hp,run:G.freed};}
     if(!e.chimeUsed && !e.dying && !e.inv && e.enraged && e.hp<=e.max/3 && !G.p.dead &&
        (e.state==='rest'||e.state==='warn'||e.state==='secondGear')){
       beginChime(e);

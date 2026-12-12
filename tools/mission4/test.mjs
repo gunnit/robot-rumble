@@ -48,14 +48,19 @@ check('touch, bubbles and blasts at the dolphin cage leave the winch locked',()=
 });
 check('scuba enters the flooded stern, fires the winch and follows the dolphin',()=>{
   pos(3660,233);
+  G.locks=[{at:4000,waves:[],done:false,active:false,t:0,queue:[]}];   // pos() clears the locks: the captain's is put back
   const friend=G.pows.find(o=>o.kind==='oceandolphin'),wreck=G.props.find(o=>o.k==='wreckwinch');
   e.step(80,['fire']);assert.ok(!wreck.open,'shots fired from outside opened the hatch');
   e.step(95,['right']);assert.ok(G.p.x>3820);assert.ok(g('L4').inHold(G.p));
   e.step(60,['right']);assert.ok(G.p.x<3885,'closed bow let the diver through');
   e.step(30,['fire']);assert.ok(wreck.open);assert.ok(G.freed.has(friend.id));
   e.step(65,['right']);assert.ok(G.p.x>3920);assert.ok(friend.x>3898);
+  // the pearl is the dolphin's thanks after the INK CAPTAIN (review 2026-12), not before him
+  assert.ok(!G.items.some(it=>it.k==='oceanPearl'),'pearl dropped before the captain');
+  assert.equal(g('L4').pearlDue,'oceanPearl');
+  G.locks[0].done=true;e.step(1);
   for(let frame=0;frame<140 && !G.p.oceanPower;frame++){
-    const pearl=G.items.find(it=>it.k==='oceanPearl');assert.ok(pearl,'missing pearl outside the bow');
+    const pearl=G.items.find(it=>it.k==='oceanPearl');assert.ok(pearl,'missing pearl after the captain');
     const actions=[];
     if(Math.abs(pearl.x-G.p.x)>4)actions.push(pearl.x>G.p.x?'right':'left');
     if(Math.abs(pearl.y-G.p.y+8)>4)actions.push(pearl.y>G.p.y-8?'down':'up');

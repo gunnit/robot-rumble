@@ -816,7 +816,7 @@ function update() {
       break;
     case 'win':
       fireworks(22);
-      if (G.endT > 120 && (G.p2 ? pressed.Enter : tap('ok'))) {
+      if (G.endT > 120 && (G.p2 ? pressed.Enter : storyKey(G.endT, 240))) {
         if (G.p2) CoopGame.finishMission();
         else if (G.level + 1 < LEVELS.length) startMission(G.level + 1);
         else if (LEVELS.length > 1) { G.state = 'allclear'; G.endT = 0; G.fw = []; G.fade = 1; Snd.win(); say('All missions complete!'); }
@@ -828,7 +828,7 @@ function update() {
     case 'allclear':
       fireworks(12);
       if (G.endT === 72) { const m = LV.clearMusic || 'victory'; if (TRACKS[m]) Music.play(m); } // after the jingle
-      if (G.endT > 120 && tap('ok')) { G.state = 'title'; G.level = 0; G.fade = 1; Music.stop(); } // a new adventure starts at Mission 1
+      if (G.endT > 120 && storyKey(G.endT, 240)) { G.state = 'title'; G.level = 0; G.fade = 1; Music.stop(); } // a new adventure starts at Mission 1
       break;
   }
   if (G.state !== 'pause') Music.update();
@@ -875,7 +875,7 @@ function paintGlintPieces(e, paint, tint = glintTint(e)) {
 function drawPlayer(p = G.p, hero = G.hero) {
   if (p.ride) { RIDES[p.ride.type].draw(p, p.ride, hero); return; }
   if (p.hidden) return; // out of sight, e.g. still inside the house during Mission 2's intro
-  if (p.inv > 0 && !p.dead && Math.floor(p.inv / 3) % 2) return;
+  if (p.inv > 0 && !p.dead && !p.steady && Math.floor(p.inv / 3) % 2) return;   // p.steady: kept safe without blinking (a level's ending)
   const pose = p.dead ? 'jump' : p.crouch ? 'crouch' : !p.onGround ? 'jump' : p.vx ? 'run' : 'idle';
   drawHero(HEROES[hero], p.x, p.y, p.facing, { pose, t: p.t, aim: p.aim, weapon: p.weapon, muzzle: p.muzzle, knife: p.knife, rot: p.dead ? p.rot : 0 });
 }

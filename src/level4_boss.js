@@ -617,7 +617,7 @@ function paintStrip(col) { const px = new Pix(0, 0, 656, 2); for (let x = 0; x <
 function drawRow(e, k) {
   const dir = e.targetX > e.x ? 1 : -1, y = Math.round(e.targetY), ex = Math.round(e.x);
   const xa = dir < 0 ? Math.round(G.cam.x) - 2 : ex + 44, xb = dir < 0 ? ex - 40 : Math.round(G.cam.x) + W + 2;
-  const late = k > 0.72, on = !late || G.t % 6 < 3, w = xb - xa;
+  const late = k > 0.72, on = !late || G.t % 20 < 10, w = xb - xa;   // the whole row: three blinks a second at most (review 2026-12: it was ten)
   lit(() => {
     ctx.fillStyle = rgba(late && on ? '#7a2810' : '#5a3410', 0.35 + 0.45 * k); ctx.fillRect(xa, y - 10, w, 21);
     ctx.fillStyle = rgba(late && on ? '#a04a20' : '#6a4a18', 0.3 + 0.5 * k); ctx.fillRect(xa, y - 2, w, 5);

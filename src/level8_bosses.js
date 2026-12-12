@@ -179,12 +179,15 @@ function ctUpdate(e) {
       if (e.st >= 50) ctWalk(e, half ? 36 : 60);
       break;
     case 'rollTell':                                            // curled up, spinning on the spot
+      // review 2026-12: JUMP! over a hero she will roll at (a jump had to start within 10 frames of the roll)
+      if (e.st === 1) { const p = G.p; if (p && !p.dead && (p.x - e.x) * e.dir > 0) G.texts.push({ x: p.x, y: p.y - 52, s: 'JUMP!', t: 70, c: '#ffe066' }); }
       e.spin += e.dir * (0.1 + 0.3 * e.st / CT.T_ROLL);
       if (e.st % 5 === 0) { dust(e.x - e.dir * 12, e.y, 1, -e.dir); BSFX.rev(e.st / CT.T_ROLL); }
       if (e.st >= CT.T_ROLL) { go(e, 'roll'); BSFX.whoosh(); }
       break;
     case 'roll': {
-      const v = half ? CT.ROLL_V + 0.5 : CT.ROLL_V;
+      // she gathers speed over her first 14 frames, so a jump begun as the roll starts still clears her (review 2026-12)
+      const v = (half ? CT.ROLL_V + 0.5 : CT.ROLL_V) * Math.min(1, (e.st + 4) / 18);
       e.x += e.dir * v; e.spin += e.dir * v / 18;
       if (e.st % 3 === 0) dust(e.x - e.dir * 10, e.y, 1, -e.dir);
       const wall = e.dir < 0 ? e.ax + 24 : Math.min(e.ax + W - 24, (L8.CAGE_X ?? 1e9) - 62);
