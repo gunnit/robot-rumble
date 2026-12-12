@@ -1,8 +1,9 @@
 # Second review of the whole game (2026-12-11/12): notes
 
-STATUS: [2026-12-12] Review DONE on `main` at 2d2daaa (11 missions, Mission 11 upgraded). The ranked plan with
-pictures is `proposals/next-steps/` (proposal.md and the sheets); nothing in `src/` was changed by the review.
-Waits for the owner's picks. To resume: read `proposals/next-steps/proposal.md`, then "What was found" below.
+STATUS: [2026-12-12] Review DONE; the owner approved the whole plan ("proceed", "lets merge everything"). Step 1, the
+fixes, is built (branch `quick-fixes`, see "Step 1: the fixes as built" at the end; check: `node tools/review2/fixes-test.mjs`).
+Next: step 2, the play upgrades of Missions 1, 2 and 9 (`proposals/next-steps/designs/upgrade-m*.json`), then picture
+detail (11, 8, 10) and the cut scenes. To resume: read `proposals/next-steps/proposal.md`, then the end of this file.
 
 The owner's ask (2026-12-11): "lets review it again", then "lets check if we should improve any other mission or
 connect the missions with little cut scenes" and "we should also add more detail to some missions that are lacking
@@ -56,3 +57,27 @@ On Windows: `export RR_GAME="C:/Users/maric/Documents/robot-rumble"` (or whereve
 - Two test files have stale checks since the campaign's title menu (PR 8): `tools/harness/fixtures/api-fixes.js`
   (2 checks: Enter on the title no longer opens the mission select) and `tools/m8/paths-test.mjs` scene `again`
   (6 checks). With `CAMPAIGN.enabled = false` loaded first, api-fixes passes 37 of 37.
+
+## Step 1: the fixes as built (2026-12-12)
+
+Bot medians (jittered bot + probe, `bash tools/review2/runs.sh <mission> <first seed> <last seed>`), before > after:
+
+| Mission | What changed | Bot before | Bot after |
+|---|---|---|---|
+| story | X (fire) cannot skip a card before 3 s (Enter always can), the briefing stays after a blur, CLUE FOUND shows at once, three texts | | |
+| 1 | a freed prisoner's gift flies to the hero (`giftsHome` in level1.js); hero hint under 3 blinks a second | 135 s, 11.5 hits | 126 s, 10 |
+| 2 | the first laser of phase 2 is the LOW one; a heart as phase 2 begins; the end's screen flash 3 times a second | 162 s, 11 | 160.5 s, 10 |
+| 3 | lava lock's bee leaves after 5 s held back by the lava rule; DUCK AND SHOOT THE FINS! on the sandbar; no shark warning under a falling lava bomb; the lagoon shark leaps where it warned | 200 s, 13.5 (20 seeds) | 199 s, 13 |
+| 4 | the dolphin's pearl comes after the INK CAPTAIN; AIM AT THE GLASS DOME: x2 tip; tentacle row 3 blinks a second | 159 s, 10 | 164 s, 10 |
+| 5 | JUMP AND SHOOT THE EYE! (again after 3 PINGs), LOW ROBOT: DOWN + X!, checkpoints at both arenas | 184 s, 8.5 | 182 s, 8.5 |
+| 6 | the Count's two hearts, an empty gun takes the next loaded one, the Count keeps his damage after GAME OVER | 197 s, 15.5, continue most runs | 171 s, 10, 1 continue in 8 |
+| 7 | WARNING for the Bell Heron; the Manta's WARNING at full length | | |
+| 8 | TOPS's keys on a strip for the whole ride; CLUBTAIL says JUMP! and gathers speed over her first frames | 201 s, 10 | 202 s, 9.5 |
+| 9 | no blinking hero through the ending (`p.steady` in the engine) | | |
+| 11 | Down held keeps Paddles under up to 130 frames; tips 3.5 s; fact cards wait during fights | | 206 s, 13 |
+
+Left out: Mission 10's H.M.G. at the hall door. Swapping it with the heart (7160) or the shotgun (6500), or making the
+JAM gauge count hits, each made the King's fight 50-64 s and the bot lose lives (16-20 hits, continues). It belongs
+with the Toy Works detail work, judged on `node tools/m10/phases.mjs 4`.
+Known stale tests (fail on main too): `tools/harness/fixtures/api-fixes.js` (2 checks) and `tools/m8/paths-test.mjs`
+scene "again" (6 of 305).
