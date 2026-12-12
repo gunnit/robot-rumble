@@ -23,6 +23,7 @@
   "level2_sky.js",
   "level2_world.js",
   "level2.js",
+  "level2_minis.js",
   "jetski.js",
   "level3_enemies.js",
   "level3_bees.js",

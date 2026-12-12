@@ -95,7 +95,7 @@ const VIGO = {
       { t: 'eagle', side: 1, d: 170, alt: 64 }, { t: 'wolf', side: 1, d: 250 }
     ] },
     { at: 2250, waves: [
-      { t: 'robobear', side: 1, d: 40 }, { t: 'wolf', side: -1, d: 220 }, { t: 'wolf', side: 1, d: 400 }
+      { t: 'robobear', side: 1, d: 40 }   // a mini-boss now (level2_minis.js): its wolves come at its half health
     ] },
     { at: 3500, waves: [
       { t: 'eagle', side: 1, d: 30, alt: 70 }, { t: 'wolf', side: 1, d: 90 }, { t: 'wolf', side: -1, d: 160 },
