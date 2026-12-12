@@ -1,0 +1,51 @@
+{
+ "mission": 9,
+ "detailFile": "C:/Users/maric/Documents/robot-rumble/proposals/next-steps/detail/m9.js",
+ "pairs": [
+  {
+   "x": 330,
+   "before": "C:/Users/maric/Documents/robot-rumble/proposals/next-steps/shots/detail-m9-330-before.png",
+   "after": "C:/Users/maric/Documents/robot-rumble/proposals/next-steps/shots/detail-m9-330-after.png",
+   "added": [
+    "Timber grandstand behind the start (x 292-452), painted in the derby's wood, teal and cream: plank back wall, three posts, two teal risers and a red and cream striped awning with a scalloped edge",
+    "An EGGCUP DERBY board on the roof, written in the game's own font, with two pennants that wave",
+    "20 cheering hatchlings (Mission 8's own M8.hatchling, all four kinds) in three rows: short three-horns and plate-backs in front, long-necks and duck-bills at the back so no neck hides a face. They hop in a wave that runs along the rows and turn to face the hero",
+    "Five crowd pennants on sticks that sway",
+    "A plank front wall with a rail, cross braces and a swag of small red, cream and teal flags",
+    "A 1/7 section board on the stand's first post (the lap board both art directors asked for)",
+    "Three balloons tied to the last post, bobbing",
+    "A second string of bunting from the start's flags to the next giant tree",
+    "Far off, an egg-shaped hot-air balloon with a basket, drifting at a third of the ground's speed"
+   ],
+   "title": "THE START: A DERBY WITH A CROWD",
+   "caption1": "A GRANDSTAND OF CHEERING HATCHLINGS, BUNTING AND BALLOONS BEHIND THE START",
+   "caption2": "THE CROWD HOPS IN A WAVE AND FLAGS WAVE; AN EGG BALLOON DRIFTS IN THE SKY"
+  },
+  {
+   "x": 5020,
+   "before": "C:/Users/maric/Documents/robot-rumble/proposals/next-steps/shots/detail-m9-5020-before.png",
+   "after": "C:/Users/maric/Documents/robot-rumble/proposals/next-steps/shots/detail-m9-5020-after.png",
+   "added": [
+    "The flat grey wedge and brown beam at the Whistle Works mouth (DerbyArt.portal) repainted as real rock: tilted strata beds that break into blocks, lit bed tops, seams, hairline cracks, fallen blocks at the foot of the slope",
+    "Lava light on the rock face nearest the volcano, plus a violet cast near the cave mouth, so the rock sits between the two borrowed backdrops",
+    "Two low cracks with lava in them at the foot of the slope (kept away from the hero) and a slow glow over them",
+    "Ferns on four of the slope's ledges and on the fans' ledge",
+    "A timber portal: two posts, a beam, knee braces, brass plates and dressed stones over the beam, around a dark tunnel throat",
+    "Two brass lanterns hanging inside the portal that sway a little and glow softly",
+    "A brass steam whistle on the beam (the Whistle Works' name in a picture) with puffs rising from it",
+    "A rock ledge with two hatchling fans who hop, and a red pennant between them",
+    "Lantern posts along the inside lane's trestle in front of the mouth",
+    "The same rock and portal also replace the wedge at the cave's exit (x 6240, mirrored). Checked at x 6300"
+   ],
+   "title": "THE WHISTLE WORKS: REAL ROCK, NOT A GREY WEDGE",
+   "caption1": "THE FLAT GREY WEDGE BECOMES LAYERED ROCK WITH FERNS AND A TIMBER TUNNEL MOUTH",
+   "caption2": "A STEAM WHISTLE PUFFS, LANTERNS SWAY AND TWO FANS CHEER FROM THE LEDGE"
+  }
+ ],
+ "best": 330,
+ "moves": "All movement is slow and none of it flashes. Start (x 330): every hatchling hops 0-4 px on a sine of G.t/15, and the hop runs along the rows like a stadium wave. Crowd and roof pennants sway about 3 px (G.t/13 and G.t/14). The three balloons bob 1.5-2.5 px (G.t/27-34). The bunting flags flutter (G.t/15). The far egg balloon drifts at a third of the camera's speed plus 0.02 px per frame and rises and falls 3 px (G.t/55). Whistle Works (x 5020): steam puffs rise from the whistle and fade over 75 frames (0.55 px per frame). The lanterns sway 1.2 px and their glow breathes between alpha 0.23 and 0.37 (G.t/45). The lava glow in the low cracks pulses between 0.11 and 0.29 (G.t/26). The two ledge fans hop 0-3 px and their pennant sways. I compared the after pictures at --frames 240 and 300: the crowd, the pennants, the balloons, the steam and the fans are all in different places.",
+ "buildNotes": "Where it plugs in: Mission 9 has no scenery file of its own. Its drawBG is level9.js vista(), which paints Mission 8's L8.vista. L8.vista calls L8.drawBG, then L8.drawBehind, then ground tiles and decor. The mock wraps those hooks. The real build should put this in a new src/level9_scenery.js, added to the manifest after level9_art.js. It would: (1) draw the grandstands from vista() for the derby only, between the backdrop and the valley's own trunks and pod, by passing a hook into L8.vista rather than patching L8.drawBehind globally; (2) put the rock in DerbyArt.portal itself (level9_art.js), so both tunnel mouths (5100 and the mirrored 6240) get it, and give the seam at A.pass (x 6600-6680) the same rock, shorter; (3) put the lane lanterns in drawCourse next to rails(). One thing I found: a far \"mountain ridge\" layer drawn from L8.drawBG never showed, because the volcano's decor in drawBehind paints over it. I took it out. A real far layer must go after drawDecor or into the backdrop bake. Cost per frame: the stand's back wall and front wall and the 320x262 rock picture are each baked once with memo (the rock takes about 80 ms of per-pixel work once: warm it with M8.warm in sceneWarm, as Mission 8 does). After that it is one drawImage for each, plus about 20 hatchling blits, 6 pennant polygons, 3 balloon ellipses, about 12 bunting triangles, 2-4 lanterns with M8.glow, 5 steam disks and 3 lava glows. That is under 60 small draw calls, and only while x < 700 or a tunnel mouth is on screen. Effort for the whole mission, not just these two spots: grandstand kit and crowd reused at the start, the ticket gate (x 3200-3540, with a ticket booth, a queue and a 3/7 board) and the finish (x 7500-7900, two stands and slow confetti after the photo) 1.5 days; rock and portal for both tunnel mouths plus the A.pass seam at 6600 0.5 day; lap boards at all seven section starts, lanterns along the inside lane and a marshal dino 0.5 day; whistles and pipes with puffs inside the Whistle Works cave 0.5 day; checks (derby-test.mjs, flash meter, warm-up timing so the bake does not cause a hitch, co-op not affected) 0.5 day. About 3.5 days.",
+ "effortDays": 3.5,
+ "rounds": 4,
+ "weak": "The grandstand crowd is still dense: 20 hatchlings in 160 px make one colourful mass at a glance, and the crashed pod in front hides the bottom right of the stand. Fewer, slightly larger fans, or a stand moved about 60 px left off the pod, would read better. The ferns are small (8-15 px tufts): they add texture close up but barely register at full size. The rock is shaded much darker than Mission 6's painted cave beside it, so the style break between code pixel art and the painted cave at x 5100 is softened, not gone. The lantern posts on the inside lane are thin and could be mistaken for part of the trestle. The bottom-of-screen CATCH THE EGG! banner and the EGG CAM panel are the game's own and show in both pictures (clean.js does not remove them). The far ridge behind the mountain was dropped because the volcano's decor covers it, so the rock still meets open sky at its top edge."
+}

@@ -1,0 +1,51 @@
+{
+ "mission": 8,
+ "detailFile": "C:/Users/maric/Documents/robot-rumble/proposals/next-steps/detail/m8.js",
+ "pairs": [
+  {
+   "x": 6400,
+   "before": "C:/Users/maric/Documents/robot-rumble/proposals/next-steps/shots/detail-m8-6400-before.png",
+   "after": "C:/Users/maric/Documents/robot-rumble/proposals/next-steps/shots/detail-m8-6400-after.png",
+   "added": [
+    "Four different sleepers in the tubes: raptor, folded pterosaur, clubtail and a big-headed baby rex. Each bobs slowly in its own tube, and tubes rotate through three glass variants.",
+    "A cracked tube: dark glass, a hole with bright edges, cracks, a little green left at the bottom, red alarm lamps on its base, goo running down the pedestal and wall, and drops that fall one at a time.",
+    "A round bolted window between two tubes, showing the volcano of area 4 at dusk (smoke, lava threads, crater fire, burnt trees). The crater glows and sends up slow sparks.",
+    "An OGGLE REX blueprint screen with a grid and measuring lines, a red ring blinking slowly round Rex's eye, a scan line moving down, a READY label and a slow green lamp.",
+    "A moving egg conveyor: a rail under the ceiling pipes and swinging carriers with robot eggs, travelling toward the launch pad.",
+    "Cables sagging from one tube cap to the next.",
+    "The eye signs now have a pupil that follows the hero.",
+    "Every third louvre in the lower wall is now a fan with three slowly turning blades (six poses), letting out a faint wisp of warm steam."
+   ],
+   "title": "ROBO HATCHERY: EVERY TUBE TELLS A STORY",
+   "caption1": "FOUR SLEEPING ROBOT KINDS, ONE CRACKED TUBE, A WINDOW ONTO THE VOLCANO",
+   "caption2": "EGG LINE RUNS TO THE PAD, REX BLUEPRINT SCANS, EYES FOLLOW YOU, FANS TURN"
+  },
+  {
+   "x": 7620,
+   "before": "C:/Users/maric/Documents/robot-rumble/proposals/next-steps/shots/detail-m8-7620-before.png",
+   "after": "C:/Users/maric/Documents/robot-rumble/proposals/next-steps/shots/detail-m8-7620-after.png",
+   "added": [
+    "A far volcano on the skyline (the one from REX RUN, in its own layer at 0.04 parallax), with a smoke plume lit from below, lava threads, a pulsing crater glow and slow sparks.",
+    "Two searchlights sweeping slowly: a far beam in a 0.13 parallax layer, and a near one on a fuel tank in the world.",
+    "A fuel farm behind the fence: a tall tank with an Oggle green band, eye logo, ladder and hazard foot, a smaller tank, a ball tank on legs, pipes, valve wheels and amber top lamps.",
+    "A control bunker at the far end of the pad: concrete, two warm-lit windows, and a countdown board on a mast (T-0:59 down to T-0:00, one step a second, then it loops).",
+    "A fuel line along the foot of the fence, and a hose up to the rocket's side.",
+    "Work lamps on the gantry's three arms, aimed down onto the rocket.",
+    "Red lamps climbing the tower, and red beacons on every other fence post that brighten and dim in a slow wave.",
+    "Soft steam puffs at the rocket's foot.",
+    "Small pterosaurs crossing the night sky.",
+    "Pad edge: light studs set in the slab. One in six is bright, and the bright ones step slowly toward the rocket.",
+    "Slab face: joints, cracks, oil stains, two drains, yellow chevrons pointing to the rocket, and an OGGLE PAD 8 stencil."
+   ],
+   "title": "LAUNCH PAD: A NIGHT BEFORE LIFT-OFF",
+   "caption1": "FUEL FARM, CONTROL BUNKER WITH COUNTDOWN, FAR VOLCANO GLOWING ON THE SKYLINE",
+   "caption2": "SEARCHLIGHTS SWEEP, GANTRY LAMPS LIGHT THE ROCKET, STEAM, PAD LIGHTS CHASE"
+  }
+ ],
+ "best": 6400,
+ "moves": "The x 6400 (hatchery) pair is the better one: the 120-px bay that used to repeat eleven times now reads as a different place at every step, yet the wall, tubes, lamps and dado are still the same hatchery. Everything below is slow and nothing flashes.\n\nHATCHERY:\n- The sleepers bob ±2 px (one cycle about 290 frames, roughly 5 s).\n- Bubbles rise in every tube, and each tube's glow swells and fades.\n- The egg carriers slide along the rail at 0.3 px per frame (about 18 px/s) and swing ±1 px.\n- In the cracked tube, one goo drop at a time runs down the trail (about 1.4 s apart). One of its small red base lamps changes every 0.67 s.\n- In the window, the crater glow pulses and three sparks rise slowly.\n- On the blueprint, the scan line moves one row every 3 frames, the red eye ring pulses gently, and the READY lamp changes every 0.75 s.\n- The eye-sign pupils turn to follow the hero.\n- The wall fans show a new blade pose every 7 frames (about 0.5 turns a second), and wisps of steam rise about 18 px.\n\nLAUNCH PAD:\n- The two searchlight beams sweep on sine waves of about 16 s and 18 s.\n- The countdown board ticks down one step a second.\n- The red tower lamp climbs one step every 0.67 s.\n- The fence beacons brighten and dim in a wave along the fence (about a 4.7 s period).\n- The bright pad-edge light moves one stud every 22 frames toward the rocket.\n- Steam puffs rise and fade at the rocket's foot.\n- The volcano's glow pulses and its sparks rise.\n- The pterosaurs cross the sky at about 10 px/s and flap every 16 frames.\n- All pad lights fade with L8.dawnK(), so after the Master Switch they go out with the night.\n\nThe frame-240 and frame-300 renders confirm the motion: eggs, sleepers, beams, countdown (55 to 54) and edge lights all moved.",
+ "buildNotes": "HOW THE REAL BUILD DIFFERS FROM THE MOCK\nThe mock paints the tubes again, live, over the baked wall in A5.live. In the real build:\n- Bake into the wall layer of src/level8_backdrops.js (A5.layers[0], LW 960): the glass, the cracked tube and its goo, the window, the blueprint frame, the cables, the fan plates and the rail. The tile is 960 px wide, a multiple of both the 120-px bay and the 48-px louvre, so the patterns stay aligned across tile seams.\n- Keep only what moves in A5.live: sleepers (bob), bubbles, glow, eggs, drops, scan line, lamps, pupils, fan blades, steam.\n- Put the sleeper silhouettes in the TUBES loop (a KINDS table instead of one raptor).\n\nWHERE EACH PAD ADDITION PLUGS IN\n- A6.layers in level8_backdrops.js gets two new layers: the far volcano (k 0.04, with a dawn variant) and the far beam (k 0.13).\n- A6.live gets the pterosaurs.\n- Fuel farm, bunker, gantry lamps and hose go in the DECOR list of src/level8_scenery.js (add(..., {back:true})) and in L8.drawBehind next to the LAMPS6 cones. Fence beacons and steam go in L8.drawBehind too (the mock's padAfter). Note that the far searchlight in the mock is a draw() layer, not a baked tile.\n- L8.drawGround: bake the slab face once (joints, stains, drains, chevrons, stencil); keep the edge-light chase live.\n- Add every new memo sprite to L8.sceneWarm (M8.warm). The heaviest bakes are FARVOLC (250x132, fbm plus cloud puffs), WINDOW, PLAN, FARM, the 800x27 slab, CRACK, three glasses, four sleepers and six fan poses: an estimated 40-60 ms in total, paid once while the briefing is on screen.\n\nCOST PER FRAME (estimated, not timed)\n- Hatchery: about 12 sprite blits, about 80 one-pixel or small fillRects and about 15 M8.glow calls.\n- Pad: 3 big blits (farm, bunker, slab), 4 additive path fills (beams and lamp cones), about 25 glows and about 40 fillRects.\n- That should be well under 0.5 ms a frame. Only one of the two areas is ever on screen.\n\nCHECKS FOR THE BUILD\n- Mission 9 borrows Mission 8's pictures (src/level9_art.js): check the derby does not pick up A5/A6 changes it should not.\n- Keep the countdown as decoration so children do not read it as a timer. The best option is to stop it at T-0:00 when the Master Switch is thrown, rather than looping.\n- Re-check the boss's warning rings and the Rex beam over the busier pad. Everything added stays behind the fence line and is dim.\n\nEFFORT FOR ALL OF MISSION 8: about 3.5 days\n- Hatchery: about 1 day.\n- Launch pad, including the dawn versions: about 1 day.\n- The art directors' other spots: Bone Canyon cumulus, circling pterosaurs, tumbleweed and the perched ptero, plus Long-Neck Lagoon glints, ripples, a jumping fish and dragonflies: about 1 day.\n- Warm-up and performance pass, the Mission 9 check, the dawn check, the bot run and the flash check: about 0.5 day.",
+ "effortDays": 3.5,
+ "rounds": 4,
+ "weak": "HATCHERY\n- The fan steam is very faint: a few pale squares that are easy to miss.\n- Two of the three fans in view are half hidden behind the console and the crates.\n- The egg line sits tight under the ceiling pipes, just below the HUD band. At the edges it is crowded by the ceiling lamps.\n- The tube pedestals and the floor catwalk are unchanged, so the lower third of the frame is still the old picture.\n- The cracked tube's inner frame reads as black with green lightning more than as broken glass.\n\nLAUNCH PAD\n- The bunker windows sit behind the fence mesh and read a little like \"88\" icons.\n- The gantry lamps' light on the rocket is subtle. Only the lamp heads read clearly.\n- The volcano's base is hidden behind the fuel tanks.\n- The pterosaurs are tiny dark marks that hardly show against the night sky.\n- The OGGLE PAD 8 stencil and the chevrons are on the slab face below the walkway, where a player hardly looks.\n- The right side of the pad (farm, bunker, board, volcano, searchlight) is now busier than the left. For the boss fight the build may want to thin it out, or move the bunker off the boss's side."
+}

@@ -1,0 +1,267 @@
+{
+ "mission": 1,
+ "name": "Robot Jungle upgrade: four new robots, two mini-bosses, the Mega Crab in three acts and a real ending",
+ "pitch": "Robot Jungle is the best-painted mission in the game, but the first thing both children meet is the same soldier again and again (28 of the 39 robots beaten), one boss whose two halves look alike, a tank with no name, and an ending where the crab blows up and the hero stands alone in an empty room. The upgrade brings a new robot to learn in every area, turns the camp wave and the bridge tank into two named mini-bosses (CRATECOPTER and IRON RAM) with WARNING, tune and checkpoint, gives the MEGA CRAB three acts, and ends with a short scene: the green-eye chip pops out, the prisoners run free and the yellow plane takes the heroes home. The children get robots with names to shout, a charging tank to jump over, a crab that shoots its claw on a chain, three secrets to hunt together in co-op, and the plane from the opening coming back for them.",
+ "now": {
+  "robotKinds": "3 (soldier, drone, tank); 28 of 39 robots beaten are the same soldier; area 1 has soldiers only, the base corridor none",
+  "bossFights": "1 boss in two near-identical phases (MEGA CRAB, 330 hp, 48.8 s, 35.6-60.1) plus an unnamed bridge tank lock (hp 40, 19.4 s) with no WARNING, name bar, tune or checkpoint; bosses score 5 against Mission 11's 8",
+  "botHits": "11.5 (10-13); by area 0.4 / 1.5 / 4 / 5.6, so 83 % fall in the last two areas",
+  "botSeconds": "134.9 (127.8-150.7); the crab lasts 36 or 60 s depending on an H.M.G. the last prisoner throws behind the runner (pistol in 7 of 8 runs)",
+  "scenery": "At the picture bar (edges 35.8 %, flat 2.4 %, motion 3.5 %, both art directors 9/10); only the base corridor x 4400-5000 repeats one wall bay with nothing moving, the bay behind the blast door is an empty red room, the bridge's last third (x 3900-4340) repeats one arch"
+ },
+ "after": {
+  "robotKinds": "6 robot kinds (soldier and drone plus DANGLER in the jungle, NESTGUN and BASHER in the camp, BUZZWHEEL on the bridge), a new kind in every area before the boss, plus 2 named mini-bosses; about 37 robots beaten (39 today), a little over half of them soldiers instead of 72 %",
+  "bossFights": "3: CRATECOPTER at the camp lock (about 15-20 s), IRON RAM at the bridge lock (about 25 s), each with WARNING, name bar, the shared mini-boss tune and a checkpoint; the MEGA CRAB in three acts on the same 330 hp (about 42-48 s with the H.M.G. that now reaches the hero, under 60 s with the pistol)",
+  "botHits": "11-12 on 8 jittered seeds (none over 15), spread about 0.7 / 2.4 / 4.2 / 4.2; area 1 under 1 hit; not above Mission 2 on the same seeds",
+  "botSeconds": "about 160 s (155-168), under Mission 2 on the same seeds: today 161.7 s, so the top of that range needs Mission 2 upgraded first (its proposal: 172-178 s); the closing scene (7-8 s) comes on top inside its own hold",
+  "scenery": "The picture stays; added: a moving parts conveyor, steam, a slow ceiling arm and slow status lamps in the base corridor, three barred cages with prisoners in the arena's back wall in place of two of the repeated bays, the crab's cradle with cables and a lit pedestal in the bay behind the blast door, a road block and a slow searchlight on the bridge's last third, butterflies, a parrot and shaking vines in the jungle, a field workshop and a jammer box in the camp, tip boards for the first mission"
+ },
+ "miniBosses": [
+  {
+   "name": "CRATECOPTER",
+   "look": "A heavy cargo drone about 64 x 30 px: a khaki hull in the tank's colours (#8c7e3e, light #b3a55c, dark #5e5427, deep #3f381a) with riveted plates and CC-1 stencilled in #3f381a, two rotors on outriggers drawn like the drone's (blur #e8eef3, mount steel #5d6d7e), one big camera eye under the nose (#22303c socket, red #d62a20 lens that follows the hero), a crane winch underneath with a 1 px cable (#333333) and a steel hook (#95a5a6, light #d3dcde), 1 px OUT outline. It glints when hit (paintGlintPieces), never turns white.",
+   "where": "AREA 2: ENEMY CAMP, the camp lock at x 2460 (today 2 drones and 3 soldiers, 6.6 s). It replaces that wave. Checkpoint at 2460 while it lives and at 2461 after it (src/level11.js:147-158 pattern), so a continue starts at the arena. When its WARNING sounds, robots left over from before the lock leave (soldiers run off the left edge, drones and DANGLERs rise out of the top); the placed soldier at 2760 inside the arena goes (a BASHER at 2990 takes its place, asleep until the lock is done), and the NESTGUN at the 2940 nest holds fire while the lock is on.",
+   "why": "The first half of the mission (42 s, 1.9 hits) has no fight with a name, and the camp wave is the shortest lock. A flying mini-boss makes the child aim up, the move the DANGLER teaches one area before, and brings the Mission 11 shape (two mini-bosses and a three-act boss) to the first mission.",
+   "hp": "45, flying (the bot aims up at it), not armoured; boss: true for the name bar, in an ordinary lock: the WARNING, tune and checkpoint are set in the level update so the engine still says GO > afterwards. CRACK! heart at half, a heart and GREAT! on the wreck",
+   "attacks": [
+    {
+     "name": "CRATE DROP",
+     "warning": "It hovers over the hero with a crate on its hook; a red and yellow ring with '!' on the landing spot and a dotted drop line for 60 frames (landRing as wide as the crate), two beeps; then the crate falls for about 20 frames. Started through the one-at-a-time gate",
+     "wayOut": "Step out of the ring, or stand under a scaffold. The crate lands and stays as a Mission 1 supply crate (its own prop kind, not the shared crate) to break for a coin; if a hero is on his last heart the next one holds a heart. It is not solid, so it never boxes a hero in"
+    },
+    {
+     "name": "SOLDIER DROP",
+     "warning": "The winch whirs and a soldier is lowered on the rope over 60 frames; the soldier's red eye is lit but it cannot fire until it stands; at most one soldier of its own on the ground at a time, and that soldier's aim goes through the gate like any other",
+     "wayOut": "Shoot the soldier while it dangles (it falls and breaks with CRASH!), or fight it on the ground like any soldier"
+    },
+    {
+     "name": "SWOOP (after its half health)",
+     "warning": "Only while every hero stands on the ground (a hero on a scaffold cannot duck under it; then it drops a crate instead). The hook reels in, it tilts nose down, the rotors rise in pitch, a red dashed line across the screen at head height for 60 frames and DUCK! over each hero for the last 36 (Mission 10's SWING)",
+     "wayOut": "Duck: its underside passes 30 px over the ground and a crouching hero is 24 px tall; then it climbs back up and hangs still for 90 frames, the best time to shoot its belly. In co-op it passes both heroes"
+    }
+   ]
+  },
+  {
+   "name": "IRON RAM",
+   "look": "Today's bridge tank (68 x 38 px, khaki #8c7e3e / #b3a55c / #5e5427 / #3f381a, tracks #2b2b2b with #7f8c8d wheels) with a blunt riveted steel ram on the front (about 12 x 16 px, #d3dcde, shade #95a5a6, OUT outline, two yellow and dark hazard stripes #f4d03f / #2c3e50), a riveted plate over the engine deck that flies off at CRACK! and shows a steady red-orange glow (#ff7b6b, #ffb52e), black exhaust puffs when it revs. It glints when hit instead of turning white.",
+   "where": "AREA 3: THE BIG BRIDGE, the existing lock at x 3720. WARNING band, name bar, the shared mini-boss tune, checkpoint at 3720 while it lives and at 3721 after it (the heart prisoner at 3820 is rebuilt on a continue). No escorts at all: the soldier and drone waves of today's lock go, the placed drone at 3620 is moved past the lock, and robots left from before the lock leave when the WARNING sounds.",
+   "why": "The fight exists and is 19 s long, but nothing tells a child it is a boss, a lost life sends them back to x 3000, and four attackers come from three sides. Name, checkpoint and one big new move (RAM) turn it into the first mini-boss a child ever beats; jumping a charging tank is the moment they will retell.",
+   "hp": "56 (was 40), armoured as today; boss: true for the name bar; CRACK! heart at half, a heart and GREAT! on the wreck",
+   "attacks": [
+    {
+     "name": "SHELL",
+     "warning": "Recoil and smoke, a ring with '!' on the landing spot for the whole flight (about 1 s), as today",
+     "wayOut": "Step out of the ring, or shoot the shell out of the air"
+    },
+    {
+     "name": "MACHINE GUN",
+     "warning": "Three hisses, a red dashed sight line across the screen and DUCK! over each hero for 44 frames, as today; the gate is held MG_TELL + 80 so nothing else starts a warning until the burst has passed",
+     "wayOut": "Duck under the burst (bullets fly 28 px up, a crouching hero is 24 px tall), or jump it"
+    },
+    {
+     "name": "RAM (first 60 frames after CRACK!, then every third attack)",
+     "warning": "The engine revs, black exhaust puffs, yellow chevrons slide along the deck toward the hero and a steady yellow dashed stop line lies on the deck where it will stop, 60 frames; an arrow over each hero, then JUMP! from 30 frames before the ram reaches him (the King's GLOVE rule)",
+     "wayOut": "Jump over it: it drives at 4.5 px a frame and hurts only feet lower than 24 px (the hull's top), so a standing jump has about 12 frames to start and a jump toward it more; or stand beyond the stop line (it stops with its front 90 px from the left edge, so a hero at the wall is never reached or pinned). During the ram it never pushes (contact none, its own hurt test), so nobody is shoved into the screen edge. It stops with its glowing engine deck toward the hero: double damage for 2 s, then it rolls back to the middle"
+    }
+   ]
+  }
+ ],
+ "bossActs": [
+  {
+   "act": "ACT 1 OF 3: THE CRAB (330 to 220 hp)",
+   "whatChanges": "As today: WARNING!, the blast door rises, the crab walks out, missiles and orb volleys in turn. Three lamps and ACT 1 OF 3 under its name (Mission 10's King pattern). Fixed: an orb only hurts at its ring, as the tank shell does, and JUMP! shows while a locked ring sits within 48 px of the left wall; the hero's own missile spot is clamped into the screen instead of skipped (no safe corner). Hearts: four in the whole fight as today, two of them now at the act breaks.",
+   "attacks": [
+    {
+     "name": "MISSILES",
+     "warning": "Pod lid opens, two lamps, three missiles fly up, then a ring with '!' on each landing spot about 1.4 s before it lands",
+     "wayOut": "Stand between two rings, or shoot a falling missile"
+    },
+    {
+     "name": "ORB VOLLEY",
+     "warning": "The claw glows, an orange dotted aim line follows the hero, then locks red and yellow with two beeps for 40 frames",
+     "wayOut": "Step back out of the ring (away from the crab), or jump; JUMP! shows when the wall is behind you"
+    }
+   ]
+  },
+  {
+   "act": "ACT 2 OF 3: ANGRY CRAB (220 to 110 hp)",
+   "whatChanges": "Between acts the crab backs into its bay, the shutter drops half way for 1.5 s with sparks and a CRACK! heart flies to the hero. It comes out with today's phase-2 look (darker shell, cracks, red eyes, angry brows), walks faster and adds the STOMP. The missile row is 56 px apart so four missiles really land (today the fourth almost never fits). The stomp's landing zone is a yellow dust outline on the dark floor and JUMP! stays steady (today the shadow cannot be seen and the hint is hidden a third of the time). The prisoners in the cages of the arena's back wall duck at every stomp. One more CRACK! heart in the middle of the act.",
+   "attacks": [
+    {
+     "name": "MISSILES (four)",
+     "warning": "As in act 1, four rings 56 px apart",
+     "wayOut": "Stand between two rings (28 px free between their edges), or shoot a missile"
+    },
+    {
+     "name": "STOMP",
+     "warning": "It squats 20 frames, leaps for 40 with a yellow outline growing on the floor, lands with a shake; an arrow, then JUMP! over each hero 50 frames before the shockwave is past them",
+     "wayOut": "Jump the shockwave (it only hurts feet lower than 8 px)"
+    },
+    {
+     "name": "ORB VOLLEY",
+     "warning": "As in act 1, a shorter lock (36 frames)",
+     "wayOut": "Step back out of the ring, or jump"
+    }
+   ]
+  },
+  {
+   "act": "ACT 3 OF 3: CLAW SHOT (110 to 0 hp)",
+   "whatChanges": "The shutter drops again and a CRACK! heart flies out; the fourth comes in the middle of the act. The alarm lamps glow steady red (no blinking), the wall monitors show a cracked crab icon, the caged prisoners cheer. The orb volley is replaced by CLAW SHOT, and the stomp comes twice in a row. While the claw is out the core is open: double damage for 2 s, which also keeps a pistol fight under 60 s. Its character stays: sideways crab, missiles from the back pod, the big claw.",
+   "attacks": [
+    {
+     "name": "CLAW SHOT",
+     "warning": "The big claw opens wide and glows orange (steady), a steady red line lies along the floor from the claw to the left wall, 56 frames (the King's GLOVE); then the claw head shoots along the floor at 6 px a frame; an arrow over each hero, then JUMP! from 30 frames before the claw reaches him. No colour swapping on the floor line (it is a big area)",
+     "wayOut": "Jump as the claw head passes (it is drawn low and hurts only feet lower than 8 px, like the shockwave; its chain is harmless); it reels back lifted and harmless. In co-op it passes both heroes like the wave"
+    },
+    {
+     "name": "DOUBLE STOMP",
+     "warning": "Two stomps 100 frames apart (landing to landing), each with its yellow outline, its arrow and its own JUMP!",
+     "wayOut": "Jump each shockwave; there is about a second on the ground between the two jumps"
+    },
+    {
+     "name": "MISSILES (four)",
+     "warning": "As in act 2",
+     "wayOut": "Stand between two rings, or shoot a missile"
+    }
+   ]
+  }
+ ],
+ "newRobots": [
+  {
+   "name": "DANGLER",
+   "look": "About 14 x 18 px: a round steel pod (MET light, METD shade, METDD dark) with one red lens eye (#d62a20, highlight #ffb3a8) and two small gripper hands on a vine (1 px #4a6b2a with #6fae3a leaves) that goes up out of the screen; a stubby blaster under the pod; OUT outline",
+   "behaviour": "Reels down a vine from the canopy and hangs about 70 px over the ground, swaying a little; fires one slow laser (2.1 px a frame, the soldier's) at the hero, then reels up and drops again a little further on, three times at most, then stays up. While a lock is on it stays up in the canopy. hp 2, flying (the bot aims up at it).",
+   "warning": "Before it drops, its vine shakes and three or four leaves fall for 40 frames where it will hang; before each shot the soldier's own red charge and '!' for 46 frames, through the same one-at-a-time gate",
+   "wayOut": "Shoot it with UP + X while it hangs (two shots; a standing shot passes under it), or keep walking or step aside: the slow laser lands where you stood, or jump it",
+   "where": "AREA 1: THE JUNGLE, one at about 880 (in place of the soldier at 820, an UP + X board just before it) and one at 1370 (in place of the soldier on the log; it waits in the canopy until the lock at 1100 is done, so it is never in that lock); one more among the camp palms at 2350",
+   "lesson": "Aim up (UP + X), the move CRATECOPTER asks for in the next area"
+  },
+  {
+   "name": "NESTGUN",
+   "look": "About 20 x 16 px: a khaki dome turret (#8c7e3e, highlight #b3a55c, shade #5e5427) on a squat steel mount, one big round lens (6 px, socket #22303c, red pupil #d62a20 that turns to the hero), short twin barrels #333333 at 28 px over the ground; it sits behind the camp's sandbag nests (decor sandbags at 1880 and 2940), so only the dome and barrels show",
+   "behaviour": "Stays put. When a hero is within about 200 px and the gun is at least 30 px inside the screen, it sweeps its lens, then fires a burst of three bullets along the ground 28 px up; rests about 150 frames. A hero on the nearby crates (32 px up) or scaffolds (40 px up) is above the burst, and DUCK! shows only to a hero the line crosses (heroHint lineY, as for the tank). It holds fire while a lock is on. hp 6.",
+   "warning": "Exactly the tank's tell, through the gate: the muzzle lights, three hisses, a red dashed sight line across the screen and DUCK! with an arrow over each hero for 44 frames",
+   "wayOut": "Duck under the burst (a crouching hero is under it), or jump it; shoot it between bursts, lob a grenade into its nest, or set off the red barrel at 1905 next to the first one",
+   "where": "AREA 2: ENEMY CAMP, the sandbag nests at 1880 (the first, met alone, with a first-time DUCK!) and 2940 (in place of the soldiers at 1828 and 2990); the nest at 2490 stays empty because it is inside CRATECOPTER's arena",
+   "lesson": "Duck (DOWN): taught on its own before IRON RAM's machine gun and CRATECOPTER's swoop ask for it in a fight"
+  },
+  {
+   "name": "BASHER",
+   "look": "The soldier's body (14 x 31 px, robot greys, red visor) carrying a tall riot shield of about 6 x 24 px: steel #5d6d7e with a light edge #95a5a6, two yellow and dark hazard stripes (#f4d03f, #2c3e50) and a narrow viewing slot with its red eye behind it",
+   "behaviour": "Walks at the hero slowly (0.5 px a frame) behind its shield and stops 50 px from him: it never pushes or pins anyone. Shots from the front clank off with sparks and CLANK! (it takes them out of the air in its own update, because the engine's shield hook cannot tell where a shot came from); grenades and barrels hurt it from any side. Every 2.5 s it plants the shield, lowers it and aims, fires one laser, then lifts the shield again. Touching it does not hurt (contact block). hp 3.",
+   "warning": "It plants the shield with a thud, lowers it, and shows the soldier's red charge and '!' for 46 frames, through the gate",
+   "wayOut": "Shoot it while the shield is down (during its aim), lob a grenade over the shield (C), or jump over it and shoot its back (in co-op the other hero can shoot its back); jump the laser. A red barrel next to it takes it out too",
+   "where": "AREA 2: ENEMY CAMP, the first at about 2150 on the ground by the C: GRENADE board, just after the supply crate of grenades lands (in place of the soldier on the scaffold at 2030), one at 2990, asleep until CRATECOPTER's lock is done (in place of the soldier at 2760 inside that arena); AREA 3: one on the bridge at 3430",
+   "lesson": "The grenade (C) and waiting for the opening; nothing in the mission asks for a grenade today"
+  },
+  {
+   "name": "BUZZWHEEL",
+   "look": "About 14 x 14 px: a dark steel disc (#3d4a57, rim #5d6d7e) with eight short spikes (#95a5a6, tips #d3dcde), a yellow hazard band (#f4d03f) and a red hub lamp (#d62a20) that turns with the wheel; dust puffs behind it as it rolls",
+   "behaviour": "Rolls in from either screen edge along the deck at 2 px a frame, straight across and off the other side. Two shots make it burst; the burst breaks nearby robots and red barrels too, so it is also a tool. Its roll-in starts through the one-at-a-time gate.",
+   "warning": "A beep and a yellow arrow with '!' at deck height on the screen edge it will come from, for 45 frames before it appears; then an arrow over each hero and JUMP! from 30 frames before it reaches him until it has passed",
+   "wayOut": "Jump over it (it is 14 px tall: a standing jump has about 20 frames to start), or duck and shoot it twice as it comes (a crouching shot flies low enough)",
+   "where": "AREA 3: THE BIG BRIDGE, three roll-ins at about 3150, 3480 (next to the BASHER at 3430: burst it beside him) and 4150 (the soldier at 3160 and the drone at 3300 make way); none inside IRON RAM's fight",
+   "lesson": "Jump with timing, the move IRON RAM's RAM and the crab's stomp and claw shot ask for"
+  }
+ ],
+ "setPieces": [
+  "SUPPLY DROP in the camp (one beat of the plane-wingman idea, built on the opening's art): a robot jammer box on top of the radio mast at x 1760 with a slow red lamp; shoot it with UP + X (4 hits) and the radio says I HEAR YOU! SUPPLIES COMING!. The yellow plane from the opening crosses the sky and a crate floats down by parachute 80 px ahead of the leading hero (never behind him) with ten grenades, just before the first BASHER. In solo the other hero flies the plane, in co-op a freed prisoner does (POW_HEAD in the cockpit). Automatic, no new key; a child who never shoots the box still has the ten grenades of the start.",
+  "Two named mini-boss fights with WARNING, the shared mini-boss tune and checkpoint: CRATECOPTER (camp, x 2460) and IRON RAM (bridge, x 3720).",
+  "Closing scene, about 7-8 s, with its own hold on G.winT (as Mission 8's rex wreck holds it) and the heroes driven by the level; Enter skips after 30 frames with ENTER: SKIP shown (in co-op the host's Enter): at the last blast a small chip with a green eye bounces out of the wreck and lands in front of the hero; the hero picks it up and holds it high, bubble A GREEN EYE?; the cages in the arena's back wall swing open and the prisoners run out to the left with THANK YOU!; the yellow plane flies over and drops a rope ladder, the radio line ROBOTS IN VIGO HILLS! COME HOME!; the hero grabs the ladder and the picture fades to MISSION COMPLETE. In co-op both heroes grab the ladder and INES: PRESS ENTER FOR VIGO HILLS comes up as today. The green eye pulses slowly (under one change a second).",
+  "Three secrets with SECRETS n / 3 on the win screen through the level's drawWinExtras hook (free in Mission 1, drawn in co-op too): shoot the mossy stone head at x 150 five times and its eyes light up steadily and it spits five coins; a golden parrot statue on a new small temple block at about x 960-1000, y 148, reached by a jump from the top of the block at 930 (40 px up; a full jump rises 53), 1000 points; shoot down the robot flag at 1660 and a heart drops. The stone head and the flag become Mission 1 props with a hit box.",
+  "Tips for a child's very first mission: painted wooden boards in the jungle's own style (the camp's board is a different painter): Z: JUMP at the first rock block (290), X: SHOOT at the first crate (470), UP + X before the first DANGLER (about 800); in the camp, with the camp's painter, C: GRENADE by the first BASHER (about 2120, alone, no second board beside it); a slow up-and-down arrow over the first prisoner until he is freed; JUMP! over the hero for the first two soldier lasers of a run and DUCK! for the first NESTGUN burst (heroHint, level1.js:322)."
+ ],
+ "scenery": [
+  "Robot base corridor x 4400-4620 and arena wall 4600-5000 (both art directors): behind a slot in the wall at mid height a conveyor of robot heads and arms slides left at 1 px a frame in two dark tones; an assembly arm moves slowly along a ceiling rail; steam puffs from two pipe joints; the status lamps on the bay numbers change slowly (at most once a second). The arena band stays dark and calm behind the fight.",
+  "Arena back wall x 4660-4860: three barred cages with prisoners (POW_HEAD) in place of two of the repeated bays, where they can be seen beside the crab; their heads duck at every stomp and cheer in act 3, and the closing scene opens them. The bay behind the blast door (x 4900-5090): the crab's cradle with dangling cables and a lit pedestal.",
+  "Bridge x 4100-4300 (the repeated last third): a robot road block with a striped boom gate, a guard hut with a lamp, two tank traps and a wrecked supply truck; the rock-tower lookout's searchlight sweeps slowly over the deck (a soft beam, no flash); one broken railing span with planks hanging.",
+  "Jungle x 300-1500: butterflies and a parrot crossing in the middle layer; the canopy vines the DANGLERS drop from, with leaves that fall when one is coming; the stone head at 150 with eyes that can light (secret).",
+  "Enemy camp: the jammer box with a slow red lamp on the radio mast (1760); the NESTGUNs' domes in the sandbag nests at 1880 and 2940; one of the four identical tents swapped for a field workshop with a half-built soldier on a bench.",
+  "Everything painted in code in the four area modules' own bake steps (level1_jungle.js, level1_camp.js, level1_bridge.js, level1_base.js) with their palettes; moving parts slow and small."
+ ],
+ "fixesIncluded": [
+  "Gift fix (medium): a freed prisoner's gift flies to the hero who freed him (flag it home in L1.update, Mission 1 only; a weapon goes to the freeing hero, not to the one with fewer hearts), so the H.M.G. at x 4480 reaches a running hero and the crab no longer lasts 36 or 60 s by luck",
+  "Orb volley at the wall (F2): an orb hurts only at its ring, as the tank shell does, and JUMP! shows while a locked ring is within 48 px of the left wall",
+  "Missile-free spot at the wall (F9): the hero's own landing spot is clamped into the screen instead of skipped",
+  "Phase-2 missiles: the row is 56 px apart so the fourth missile lands and act 2 differs from act 1",
+  "Stomp shadow invisible on the dark floor: a yellow dust outline on the landing zone and a steady JUMP!",
+  "No checkpoint at the tank (F8): checkpoints at 3720 (IRON RAM) and 2460 (CRATECOPTER), Mission 11 pattern, with load(cp) setting G.section from the area that holds cp",
+  "Fourth attacker in the tank fight: no escorts in IRON RAM's fight; the drone placed at 3620 moves past the lock; leftovers leave at the WARNING",
+  "Warnings overlapping in the tank fight (F11): after a machine-gun warning the gate holds until the burst has passed (MG_TELL + 80) and the tank waits for lasers in flight",
+  "Drones at jump height over platforms (F10): a drone keeps 14 px higher while the hero under it stands on a platform",
+  "The first mission never says how to play (F5): tip boards and first-time JUMP!/DUCK! hints (above)",
+  "The end is abrupt and the clue never seen (F6): the closing scene (above)",
+  "Left-overs (F13): delete the dead first crab painter (level1.js:140-211, replaced by level1_crab.js) and correct the intro: null comment",
+  "Found while designing: the tank still turns white at every hit (drawTank sets FLASH, level1.js:97; it is 2584 px2, over the 2000 px2 limit, and not in the BIG list of tools/flash/glint-test.mjs); as IRON RAM it is shot for 25 s, so it must glint (paintGlintPieces) and join that list, and so must CRATECOPTER"
+ ],
+ "keeps": [
+  "The whole picture: four areas at four times of day (morning jungle, midday camp, sunset bridge, dusk base), three parallax depths, the most motion of any on-foot mission",
+  "The parachute opening from the yellow plane with the other hero as pilot, TIME TO RUMBLE!",
+  "The fairness system: one warning at a time (the gate), rings as wide as their danger, hearts that fly to the hero (to the hero with fewer hearts in co-op), a rescue heart per area, a longer rest after an attack that hit",
+  "Area 1 nearly free (under one hit), the first lock at 1100 untouched",
+  "The MEGA CRAB's painting, WARNING! and the rising blast door, its four CRACK! hearts, its three different-looking attacks",
+  "The tank that blocks without hurting and can be jumped over (outside the RAM), CRACK! and GREAT!",
+  "Red barrels that chain-explode, prisoners tied to posts who salute and hand over a weapon, the pre-boss breather with the H.M.G. prisoner and a heart crate",
+  "Two-player online co-op for Missions 1 and 2 (the guest sees the host's picture, so no network code changes as long as the new tune is a TRACKS entry and every new sound goes through Snd)"
+ ],
+ "thingsToKnow": [
+  "Length and difficulty: about 25 s more for the test bot (135 to about 160 s) and 11-12 hits with area 1 under one; the hits move out of the boss room into the camp and the bridge. The 170-210 s and 12-14 hits of the Mission 11 upgrade are not the target here: the first mission must stay below Mission 2 (161.7 s today, 172-178 s in its own proposal) and Mission 3 (210 s). The campaign ramp (Mission 1 below Mission 2 below Mission 3) is measured on the same 8 seeds before it ships; if Mission 2's upgrade is not built, Mission 1 is held to 155-160 s by the CRATECOPTER and IRON RAM dials.",
+  "Robot count: about 37 robots beaten (39 today) in six kinds instead of three; the new kinds take the soldiers' places rather than being added, so area 1 stays under one hit.",
+  "Co-op: every new robot and both mini-bosses aim with nearestPlayer and missionPlayers and put JUMP!/DUCK! over each hero; IRON RAM's RAM, CRATECOPTER's swoop and the crab's CLAW SHOT must pass both heroes, the checkpoints work for both, and in the closing scene both heroes grab the ladder. The guest plays music by TRACKS name and hears effects relayed from Snd.tone / Snd.noise (src/online-room.js): the mini-boss tune must be a TRACKS entry and no new sound may bypass Snd. tools/coop/campaign-test.mjs and rescue-test.mjs must step through the new scene (the win screen comes 7-8 s later unless Enter skips) and still see INES: PRESS ENTER FOR VIGO HILLS.",
+  "Shared code: PROP_TYPES.crate and barrel are also used by Missions 2, 3, 6 and 7, so CRATECOPTER's supply crate, the stone head, the flag and the jammer box are new Mission 1 prop kinds and the crates of other missions are not touched; the gift fix is a flag set in L1.update, not an engine change.",
+  "Checkpoints between area starts: the engine's loadLevel finds G.section only at an area start, so a continue at 2460 or 3720 would show AREA 1's name and move the checkpoint back; load(cp) must set G.section (Mission 8 does it, level8.js:136).",
+  "Story and campaign: the closing scene uses Enter only, ignores the first 30 frames and never ends on the key that closes the next screen; re-run tools/audit/story-test.mjs and tools/campaign/campaign-test.mjs. Co-op still skips the opening scene (unchanged).",
+  "No flashing: IRON RAM and CRATECOPTER glint and go into tools/flash/glint-test.mjs; the RAM chevrons and stop line, the CLAW SHOT floor line, the searchlight and the status lamps are steady or change at most once a second.",
+  "Names: the Mission 9 proposal has a robot called PEEPER and the Mission 2 proposal a charging robot boar called TUSKER, so this proposal's PEEPER is NESTGUN and its IRON TUSK is IRON RAM (with a ram, not tusks). BUZZWHEEL is the same ask as Mission 11's rolly and Mission 10's Skid (jump a thing that rolls at you); it is kept because the second reviewer asked for a roller here and the jump lesson comes before three fights that need it, and it is made its own by the burst that clears nearby robots and barrels.",
+  "Risk: Mission 1 is about 7,700 lines and has no test of its own. Part of the effort is a tools/m1/m1-test.mjs like Mission 10's: every new warning and both ways out, the RAM's 12-frame jump window and stop line, both mini-bosses, the three acts, the gift and the scene.",
+  "What I chose not to do: the camp jeep ride (Mission 2's tractor comes one mission later), the plane's flare and air strike (C + UP would give the grenade key a second meaning in a first mission; only the supply drop is kept), a fifth robot (the carrier drone's rope trick lives on in CRATECOPTER), changing MISSION 1 START! on a continue (a recorded choice), a tune of its own for each mini-boss (one shared tune, as Mission 11's two share 'reefboss').",
+  "If you want a smaller first step: step 1 (about 3 days) is the fixes with the glint, NESTGUN and BUZZWHEEL, IRON RAM, the crab's three acts, the closing scene and tools/m1/m1-test.mjs; step 2 (about 2 days) is DANGLER, BASHER, CRATECOPTER, the supply drop, the secrets, the tip boards, the scenery and the balance on 8 seeds with the co-op checks. CRATECOPTER is the piece I would drop first.",
+  "Nothing is built yet; after your go: a branch, the picture sheet painted in the real engine, then the build, the checks above and the 8-seed balance before and after."
+ ],
+ "effortDays": 5,
+ "pictures": [
+  {
+   "key": "camp",
+   "x": 2560,
+   "shows": "AREA 2: ENEMY CAMP at hot midday, after CRATECOPTER's lock, camera x 2560 (screen = world 2560-3040). Left: the coin crate (2600, screen 40) and the freed H.M.G. prisoner running off to the left (screen about 70). At screen x about 150 (world 2710), just left of the plank scaffold (2720-2800): the hero crouching, DUCK! with its arrow over the head, a grenade in the air arcing to the right. At screen x about 280 (world 2840) on the ground in front of the tent (2830) and beside the red barrel (2870): a BASHER walking left behind its striped riot shield, two earlier shots clanking off it with sparks and CLANK!. At screen x about 380 (world 2940): a NESTGUN dome turret in its sandbag nest, lit muzzle, its red dashed sight line 28 px over the ground running left across the screen over the crouching hero. The BRIDGE sign at the right edge (3020). Camp fence, radar dish and the far ROBOT BASE smoke behind; HUD as in the game with the H.M.G. and grenades.",
+   "title": "NEW ROBOTS IN THE ENEMY CAMP",
+   "caption1": "NESTGUN WATCHES FROM ITS NEST. A RED LINE AND DUCK!: GET DOWN UNDER IT.",
+   "caption2": "BASHER HIDES BEHIND A SHIELD. LOB A GRENADE OVER IT, OR SHOOT WHEN IT AIMS."
+  },
+  {
+   "key": "ram",
+   "x": 3720,
+   "shows": "AREA 3: THE BIG BRIDGE at sunset inside the locked screen, camera x 3720. Top: a boss bar IRON RAM at about 45 %. Right at screen x about 360: IRON RAM facing left with its striped steel ram on the front, the engine plate gone (steady red-orange glow), black exhaust puffs, about to RAM. Yellow chevrons slide along the deck from the tank toward the hero; a steady yellow dashed stop line on the deck at screen x about 90. Centre-left at screen x about 170: the hero standing, JUMP! with an up arrow over the head; a CRACK! heart flying toward the hero from the tank. No prisoner in the frame: the heart prisoner at 3820 was freed on the way in. Behind: the arches, lanterns, the waterfall, the rock tower with its lookout and the low sun.",
+   "title": "MINI-BOSS: IRON RAM ON THE BIG BRIDGE",
+   "caption1": "WARNING, A NAME BAR AND A BOSS TUNE. SHELLS ON RINGS, A MACHINE GUN: DUCK!",
+   "caption2": "AFTER CRACK! IT REVS AND RAMS: ARROWS RUN ALONG THE DECK. JUMP OVER IT!"
+  }
+ ],
+ "changes": [
+  "IRON TUSK's RAM could not be jumped by a child standing still: at 3 px a frame a 68 px tank under a 12 px hero needs 27 frames of clear feet and a full jump keeps the feet 30 px up for 27 frames (engine jump -5.4, gravity 0.26), a window of under one frame. Now it drives at 4.5 px a frame and hurts only feet lower than 24 px (the hull's top): about 12 frames to start a standing jump, more when jumping toward it.",
+  "The RAM's 'bumped once and pushed aside, never pinned' is not what the engine's block contact does (it pushes along x and clamps at the screen edge, so a hero at the wall would be squeezed under a tank that drives to the far edge). Now the RAM never pushes (contact none, its own hurt test) and stops with its front 90 px from the left edge behind a steady dashed stop line: a second way out, as Mission 10's GLOVE line.",
+  "Warnings brought up to Missions 10 and 11: RAM 50 to 60 frames with JUMP! 30 frames before contact (the King's GLOVE: 56 and 30), CLAW SHOT 44 to 56, SWOOP 50 to 60 with DUCK! for the last 36 (the King's SWING). BUZZWHEEL's and CLAW SHOT's JUMP! now come 30 frames before contact: 50 frames early, as written, a child jumps and lands before the danger arrives.",
+  "DOUBLE STOMP: 70 frames apart left about 29 frames on the ground after a 41-frame jump, not 'a full second'; now 100 frames landing to landing.",
+  "Renamed PEEPER to NESTGUN: the Mission 9 proposal already has a robot called PEEPER.",
+  "Renamed IRON TUSK to IRON RAM with a ram instead of tusks: the Mission 2 proposal has TUSKER, a robot boar that charges across the screen, the same name and the same ask one mission later.",
+  "Renamed SKYHOOK to CRATECOPTER: Sky-Hook is a well-known device of another game (BioShock Infinite); the house rule is original names.",
+  "CRATECOPTER's crates are not solid props: 'a box to stand on' would need a new moving platform. Now each lands as a Mission 1 supply crate to break (coin, or a heart for a hero on his last), never solid, so it cannot box anyone in. It is its own prop kind because PROP_TYPES.crate is shared with Missions 2, 3, 6 and 7.",
+  "CRATECOPTER's swoop could not be ducked by a hero on the camp scaffolds (the scaffolds are 40-42 px up, GROUND 232, so a crouching hero on one is in its path); it now swoops only while every hero is on the ground and the hook is reeled in first.",
+  "CRATECOPTER's arena was not clear: the placed soldier at 2760, the nest at 2940 (it wakes 30 px past the right edge) and leftovers from before the lock would all join the fight. The 2760 soldier becomes a BASHER at 2990 (asleep during the lock), NESTGUNs hold fire while a lock is on, and leftovers leave at the WARNING. The same leftover rule applies to IRON RAM, which now has no escorts at all (the proposal left escorts open after half health).",
+  "DANGLER placement: one at 1080 would follow the hero into the first lock at 1100 (the proposal said never in that lock). Now one at 880 (in place of the soldier at 820, with the UP + X board just before), and the one at 1370 waits in the canopy until that lock is done; DANGLERs stay up during any lock.",
+  "NESTGUN holds fire until it is 30 px inside the screen (it wakes 30 px beyond the edge) and while a lock is on; DUCK! shows only for a hero its line crosses (a hero on the crates or scaffolds near the nests is above it).",
+  "BASHER: a block-contact robot walking into the hero could pin him at the screen edge; it now stops 50 px away. The engine's shield hook cannot tell a front shot from a back shot, so the shield takes shots out of the air in its own update. The first one moved from the scaffold at 2030 to the ground at about 2150, so a grenade can be lobbed over it, with the C: GRENADE board at about 2120.",
+  "Secret parrot statue: a block reached 'from the block at 860' (22 px up; a jump tops out at y 157) cannot be high enough to sit above the block at 930 (44 px up); now it is reached from the top of the block at 930.",
+  "The cages moved from the bay behind the blast door to the arena's back wall (x 4660-4860): the crab stands in front of the bay for the whole fight, so ducking and cheering prisoners there could not be seen. This also replaces two of the repeated wall bays the art directors named.",
+  "Hearts in the crab fight made explicit: four as today, two moved to the act breaks; the proposal's act-break hearts read as extra hearts on top of the four.",
+  "The gift fix sends a weapon to the hero who freed the prisoner: the hearts' rule (the hero with fewer hearts) would give the H.M.G. to the wrong hero in co-op.",
+  "After: 'robotKinds 7' listed six kinds; corrected to six robot kinds plus two mini-bosses, and the robot count (about 37 beaten, 39 today) stated.",
+  "Time target: kept at about 160 s and 11-12 hits rather than the 170-210 s and 12-14 of the Mission 11 upgrade (the first mission stays under Mission 2 and Mission 3), but tied to Mission 2's own proposal (172-178 s) instead of today's 161.7 s, with the dial to use if Mission 2 is not upgraded.",
+  "One shared mini-boss tune instead of two new ones (Mission 11's two mini-bosses share 'reefboss'); it must be a TRACKS entry, because the co-op guest plays music by name.",
+  "New things to know: a continue at a mid-area checkpoint resets G.section to AREA 1 unless load(cp) sets it; the tank's white flash verified (drawTank sets FLASH, 2584 px2).",
+  "Supply crate lands 80 px ahead of the leading hero, never behind (the second reviewer's condition), and the jammer box is shot with UP + X, using the jungle's lesson.",
+  "Picture 2: the heart prisoner at 3820 cannot still be tied mid-fight: the lock starts when the camera reaches 3720, with the hero at about 3920, past him. He is gone from the frame; the RAM's stop line is added. Picture 1: the BASHER moved from under the scaffold (world 2790, where its shield would cut into the planks) to 2840 beside the tent and the barrel.",
+  "Effort 3.5 to 5 days: four robots, a new flying mini-boss and a reworked one, a third act with a new attack, a level-driven closing scene, a supply drop, secrets, tip boards, scenery in four modules, thirteen fixes, a first test file for a 7,700-line mission without tests, and the co-op, story, campaign, glint and 8-seed checks. The second reviewer already rated the robots L and the scene, the tips and the crab M each; Missions 2 and 9 ask 2.5 days for less.",
+  "Picture 2 caption: ITS OWN TUNE became A BOSS TUNE, since both mini-bosses share one tune."
+ ]
+}

@@ -1,0 +1,19 @@
+{
+  "out": "proposal-sheet-1-upgrades.png",
+  "title": "PLAY UPGRADES: MISSIONS 1, 2 AND 9",
+  "sub": "MOCK FRAMES PAINTED BY THE REAL GAME ENGINE. NOTHING IS BUILT YET.",
+  "rows": [
+    [
+      { "frame": "proposals/next-steps/shots/upgrade-m1-camp.png", "tag": "MISSION 1", "title": "NEW ROBOTS IN THE ENEMY CAMP", "lines": ["NESTGUN SWEEPS A RED LINE: DUCK! BASHER HIDES BEHIND A SHIELD: LOB A GRENADE OVER IT.", "TODAY 28 OF 39 ROBOTS ARE THE SAME SOLDIER. AFTER: 6 KINDS, A NEW ONE IN EVERY AREA."] },
+      { "frame": "proposals/next-steps/shots/upgrade-m1-ram.png", "tag": "MISSION 1", "title": "MINI-BOSS: IRON RAM ON THE BIG BRIDGE", "lines": ["THE BRIDGE TANK GETS A NAME, A WARNING, A TUNE AND A CHECKPOINT. AFTER CRACK! IT RAMS: JUMP!", "ALSO A SECOND MINI-BOSS (CRATECOPTER, IN THE CAMP) AND THE MEGA CRAB IN THREE ACTS."] }
+    ],
+    [
+      { "frame": "proposals/next-steps/shots/upgrade-m2-farm.png", "tag": "MISSION 2", "title": "NEW ROBOTS AT THE FARM, IN THE RAIN", "lines": ["DIGGER POPS UP INSIDE A RING: DRIVE OFF IT. SCAREBOT HOPS TWO RINGS, THEN STICKS: SHOOT IT!", "4 NEW KINDS, ONE PER PLACE (SQUIRREL, OWL, MOLE, SCARECROW). THE ROBO BEAR BECOMES A REAL MINI-BOSS."] },
+      { "frame": "proposals/next-steps/shots/upgrade-m2-club.png", "tag": "MISSION 2", "title": "MEGA BEAR, ACT 3: THE CHERRY-TREE CLUB", "lines": ["IT TEARS UP A CHERRY TREE. WHERE THE SHADOW LIES, THE CLUB SLAMS: STEP OUT!", "THE SLAMS SHAKE CHERRIES LOOSE: HEARTS IN THE FIGHT. THREE LAMPS SHOW THE ACT."] }
+    ],
+    [
+      { "frame": "proposals/next-steps/shots/upgrade-m9-springfin.png", "tag": "MISSION 9", "title": "SPRINGFIN BOINGS OUT OF THE LAVA", "lines": ["A RING, THEN IT BOINGS UP TWICE: WAIT TILL THE RING GOES OUT. THE LEAP THE CHILDREN LOVE, NEW TWIST.", "4 WIND-UP ROBOTS OF ITS OWN, A NEW ORGAN MINI-BOSS, THE EGG CHASE LASTS TO THE TUNNEL."] },
+      { "frame": "proposals/next-steps/shots/upgrade-m9-photo.png", "tag": "MISSION 9", "title": "PHOTO FINISH, ACT 2: ACTION SHOTS", "lines": ["THE CAMERA NOW HAS THREE ACTS. IN ACT 2 IT TAKES TWO PICTURES IN A ROW.", "TODAY THE LAST FIGHT IS 16 SECONDS. AFTER: ABOUT 45, AND A CROWD THAT CHEERS EVERY RING."] }
+    ]
+  ]
+}

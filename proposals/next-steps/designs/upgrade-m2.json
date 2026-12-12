@@ -1,0 +1,253 @@
+{
+ "mission": 2,
+ "name": "Vigo Hills: four new robots, a real Robo Bear, the Mega Bear in three acts",
+ "pitch": "Vigo Hills is still the best-painted early mission, but it has only three kinds of robot, a Robo Bear that falls in four seconds with no warning or tune of its own, and a Mega Bear whose second half ends before its jump attack fires; two thirds of the hits come in the last area, and nothing before the boss teaches DUCK. The upgrade adds four robots, each tied to a place (a squirrel in the trees from the first cherry tree on, an owl in the chestnut woods, a mole in the farm field and a scarecrow in the rain). The Robo Bear becomes a real mini-boss with WARNING, tune, checkpoint and a tree-shaking attack, the Mega Bear gets a third act in which it swings a cherry tree it has torn out, and a short scene at the end shows the freed animals coming back and the dog finding the star map. The children get a new robot in every area, robots the tractor driver can squash or shoot out of the trees, cherries that fall as hearts in the boss fight, and a mission that still plays in co-op and stays shorter than Mission 3.",
+ "now": {
+  "robotKinds": "3 kinds (wolf, eagle, bear) plus the ROBO BEAR, which is the bear's code at 1.25 size; nothing new after the first bear at x 3440. Beaten per run: wolf 29, eagle 13, bear 5. Nothing in the mission asks a child to duck before the MEGA BEAR's HIGH laser.",
+  "bossFights": "2: ROBO BEAR mid-boss (hp 45, no WARNING, tune, checkpoint or attack of its own, falls in 4-5 s with the rockets, and its lock ends with two wolves) and MEGA BEAR (hp 480, two phases, 48.5 s; phase 2 lasts about 20 s and its LOW laser usually never fires; no heart in the fight).",
+  "botHits": "11 (9-16) per run; per area 0.3 / 2.1 / 1 / 0.4 / 7.5 (68 % in the final area). About 6 of the 11 land on the tractor's armour (4.6 of them in the final area: rocks, shockwaves, toss), so the hero loses about 5 hearts, none in Areas 3 and 4.",
+  "botSeconds": "161.7 (153.8-170.6) s; the orchard is a 16.6 s stroll; the boss fight lasts 48.5 s.",
+  "scenery": "At the bar (art directors 9/10, reviewers 8). Only the Chestnut Woods middle layer at x 1650-2700 repeats with nothing moving (motion 0.6-1.6 %). The farm sky at x 3150 is a flat blue band (honest sky). The arena's three big cherry trees give it no landmark of its own."
+ },
+ "after": {
+  "robotKinds": "7 kinds (wolf, eagle, bear, ZIPTAIL, HOOTBOT, DIGGER, SCAREBOT), each new kind arriving in its own place, plus the ROBO BEAR mini-boss and the MEGA BEAR. The new kinds mostly replace wolves (about 29 a run down to about 20), so the mission gets richer rather than much longer.",
+  "bossFights": "2 real fights: ROBO BEAR as a mini-boss (WARNING, its own tune, a checkpoint, a tree-shake attack, wolves at its half health and a heart from its chest plate; about 16-20 s with the rockets, about 35 s with the pistol), and the MEGA BEAR in three acts with three lamps under its bar (about 48-52 s, as today), with a heart cherry at each act change and up to two from the club slams.",
+  "botHits": "About 12-13 (range about 10-16 over 8 seeds): Area 1 about 0.5-1 (it stays the warm-up of a second mission), Areas 2-4 at least 1 each (about 2.5-3 / 2-2.5 / 1-1.5), the final area about 6 (today 7.5). The final area cannot go under 5 for this bot: it never hops, so the shockwave hop and the fair warnings do not help it. Hearts lost are counted separately from tractor armour: about 6-7 hearts lost, spread over the run.",
+  "botSeconds": "About 175 s median over 8 seeds (spread about 165-190 s, median held under 180), against Mission 1's 135 s and Mission 3's 210 s, so the campaign's ramp holds. The 7 s closing scene comes on top, and Enter skips it.",
+  "scenery": "Woods: falling leaves, a fallen mossy log with mushrooms, a deer in the far mist, an old stone water mill at the stream, claw marks before the Robo Bear. Farm: swallows in the sky, two more rain curtains, hens under the cart, a flattened swath through the corn with paw prints. Before the arena: paw prints and a scratched signpost. Arena: one giant old cherry tree with a rope swing as its landmark."
+ },
+ "miniBosses": [
+  {
+   "name": "ROBO BEAR",
+   "look": "The existing golden-brown robot bear (src/level2_enemies.js, palette RB #c98f2e / RBL #f4ca68 / RBD #8b5b17, helmet and cyan core) at 1.25 size with its own boss bar; two new poses: hugging a chestnut trunk with both paws, and a half-health roar with its chest plate cracked open.",
+   "where": "The Chestnut Woods lock at camera x 2250 (the locked screen is world x 2250-2730: chestnut trees at 2370, 2560 and 2690, the boulder at 2440 and the stump at 2620; the pony with the rockets at 2300). WARNING (G.warnT 160) and its own short tune (TRACKS.robobear, a fast gaita reel in a minor key, new and original) when the lock starts; the checkpoint at the lock during the fight and just past it once beaten, as Mission 11's SCORPIO and KING COIL do (src/level11.js:147-158).",
+   "hp": "about 90 (today 45): about 16-20 s with the rockets handed out on its screen (today 45 hp fall in 4-5 s), about 35 s with the pistol (measured: 45 hp in 14.7 s); M11's minis take 10 and 20 s.",
+   "why": "Today the mid-boss is the ordinary bear made bigger: no WARNING, no tune, no checkpoint, no attack of its own, dead in 4-5 s with the rockets, and its lock ends with two wolves, not with the bear. Area 2 is where the children first meet a boss bar; it should feel like a fight and show its whole routine (THROW, SHAKE, CHARGE, THROW, then the half-health ROAR) before it can fall.",
+   "attacks": [
+    {
+     "name": "THROW (boulder or log)",
+     "warning": "It lifts the rock or log over its head for 38 frames; new: blinking brackets and a growing shadow where it will land, as the Mega Bear's rocks have.",
+     "wayOut": "Walk off the mark, or shoot the boulder or log out of the air; jump the log if it rolls."
+    },
+    {
+     "name": "CHARGE",
+     "warning": "44 frames of scraping with steam and flaring red eyes; new: a dashed lane on the ground shows how far it will run (140 px).",
+     "wayOut": "Jump over it (head down, its box is 30 px tall), stand beyond the lane, or stand on the boulder at x 2440 or the stump at x 2620 (both on its screen)."
+    },
+    {
+     "name": "TREE SHAKE (new)",
+     "warning": "It walks to the nearest chestnut tree, hugs the trunk and shakes it: the canopy sways with a creak, a red ! shows and three dashed rings blink slowly on the ground under the canopy for 60 frames (1 s); then three dead branches crack off and fall onto the rings.",
+     "wayOut": "Step into a gap between the rings or out from under the tree. It cannot move while it shakes, so shoot it. The burrs that fall with the branches only bonk robots, as everywhere in the mission; only the branches hurt."
+    },
+    {
+     "name": "SWIPE (only at a hero who stands close)",
+     "warning": "It rears up on its hind legs, paw cocked, roaring, for 36 frames.",
+     "wayOut": "Step back or jump over it."
+    },
+    {
+     "name": "HALF-HEALTH ROAR",
+     "warning": "ROAR! and slow rings, the screen shakes, its chest plate cracks and a heart pops out near the hero (CRACK!); two wolves run in from both edges.",
+     "wayOut": "Beat the wolves as usual: while a wolf lives the Robo Bear only throws (no charge or shake), as the Mega Bear holds its laser while wolves live. When it falls, any wolf left runs off, so the lock ends with the bear."
+    }
+   ]
+  }
+ ],
+ "bossActs": [
+  {
+   "act": "Act 1: THE BEAR (hp 100-66 %, about 16 s with the intro)",
+   "whatChanges": "As today: tremors, WARNING, the crash through the petals, ROAR, then boulder toss and ground pound in turn, the swipe at a hero on foot who comes close. New: three lamps under its bar (the first lit), and a fair hop over the shockwave for a rider (the wave hurts a ride only under its middle 16 px), with a Z: HOP! cue over a rider during the 54-frame wind-up. At 66 % the giant cherry tree sheds a heart cherry near the hero with the fewest hearts.",
+   "attacks": [
+    {
+     "name": "BOULDER TOSS",
+     "warning": "It digs granite out of the ground; blinking brackets, a dotted drop line and a red ! mark each landing spot 1.25-1.5 s ahead.",
+     "wayOut": "Step or drive off the marks, or shoot the rocks."
+    },
+    {
+     "name": "GROUND POUND",
+     "warning": "It rears to full height with a rising sound for 54 frames (0.9 s); Z: HOP! over a rider.",
+     "wayOut": "Jump the rolling ridge of earth; a rider hops it with a fair quarter-second window."
+    }
+   ]
+  },
+  {
+   "act": "Act 2: THE CORE (hp 66-33 %, about 14 s)",
+   "whatChanges": "The plates and the chest hatch blow off, the cyan core shows (x2) and the eyes turn red, as in today's phase 2. New order so that every attack is seen: laser HIGH, pound, laser LOW, roar, toss (three rocks), pound. The LOW laser comes before the roar on purpose: a laser waits its turn while a wolf lives (src/level2_boss.js:798), so a LOW laser placed after the roar would still wait. The second lamp lights. At 33 % a second heart cherry falls from the giant tree.",
+   "attacks": [
+    {
+     "name": "CHEST LASER HIGH",
+     "warning": "0.9 s of red dashes along the lane 30 px over the ground, a whine, DUCK! over a hero on foot.",
+     "wayOut": "Crouch (on foot; the move the HOOTBOT taught in the woods); a rider takes it on the armour, as the spec decided."
+    },
+    {
+     "name": "CHEST LASER LOW (now third, before the wolves come)",
+     "warning": "The 0.9 s aim line 8 px over the ground with an up arrow; JUMP! and a ding 22 frames before the ball arrives.",
+     "wayOut": "Jump the rolling ball of light."
+    },
+    {
+     "name": "ROAR",
+     "warning": "ROAR! and rings, then two wolves run in from both edges.",
+     "wayOut": "Beat the wolves; no laser comes while one lives."
+    }
+   ]
+  },
+  {
+   "act": "Act 3: THE CHERRY-TREE CLUB (hp 33-0 %, about 18 s)",
+   "whatChanges": "It stomps back, grabs the big cherry tree behind it (x 6136, where it prowls at screen x 360-452) and tears it out with its roots in a burst of petals (about 2 s, it cannot be hurt meanwhile; no screen flash). It swings the snapped tree (trunk and lower crown, about 110 px, so it stays under the boss bar) as a club. The core stays open (x2). Order: SLAM, TOSS, SLAM, POUND, with the SWEEP slipped in when a hero on foot stands within its reach, never twice in a row. Each slam shakes a cherry out of the club (a heart, only while a hero has fewer than 3, at most two in the act). The third lamp lights. No lasers in this act, so it looks and plays differently. Death and blast as today, with the club tree crashing down too.",
+   "attacks": [
+    {
+     "name": "CLUB SLAM (new)",
+     "warning": "It heaves the tree over its head with a creak. A dark shadow about 64 px wide lies on the ground where it will land: it follows the nearest hero for 30 frames, then stays fixed with a red ! and a blinking dashed edge for 60 frames (1.5 s in all, the slam after the fixed second). A hero near the left edge is never pinned: there the shadow lies so that a step to the right clears it.",
+     "wayOut": "Step or drive out of the shadow once it stops: a hero on foot needs about 38 px (23 frames), a tractor from standing about 56 px, and covers about 78 px in that second (top speed 1.6 px a frame after 23 frames). The slam shakes the ground but hurts only inside the shadow."
+    },
+    {
+     "name": "CLUB SWEEP (new, only at a hero on foot)",
+     "warning": "It drags the trunk back low; a dashed line on the ground shows how far the sweep reaches (about 140 px in front of the bear) and JUMP! shows over a hero inside it, for 66 frames (the bar: M10's GLOVE 56, SWING 60).",
+     "wayOut": "Jump the trunk, or stand beyond the line. The trunk passes over a tractor's roof with a CLONK and never hurts a ride, as today's claw swipe never targets a rider."
+    },
+    {
+     "name": "BOULDER TOSS and GROUND POUND",
+     "warning": "As in act 1, with their marks and the Z: HOP! cue for a rider.",
+     "wayOut": "As in act 1."
+    }
+   ]
+  }
+ ],
+ "newRobots": [
+  {
+   "name": "ZIPTAIL",
+   "look": "Robot squirrel, 16x14 px: orange-red tin body (#d9692e, light #f29a52, dark #8a3a18) with a white belly plate, one cyan lamp eye (WC #38d0ff), and a big tail made of a coiled steel spring (MET / METL) with an orange tuft; it holds a steel nut bomb (a 6 px grey ball, METL, with a steady orange fuse tip). In a canopy only its spring tail and eye show. Steel and orange, never brown, so it cannot be mixed up with the real red squirrel that lives in a trunk hollow.",
+   "behaviour": "Sits in a tree top. When a hero comes within about 120 px it chatters and drops a steel nut bomb into a ring on the ground: a small pop of 12 px. Reloads for 2 s, at most four drops (two at the first tree), then scampers off. One shot into the canopy knocks it out (hp 1): it tumbles down in pieces. The tree itself works as today (cherries or burrs after its usual shots), so the friendly tree trick and the robot never mix.",
+   "warning": "A red ! over the canopy and a dashed ring (28 px) on the ground at the hero's feet: it follows for 20 frames, then stays put for 50 frames before the bomb drops, which takes about 20 frames more to land (about 70 frames fixed in all; M11's pterodrone warns 44 frames, M10's Bobble 50 plus a 25-frame fall).",
+   "wayOut": "Step or drive off the ring (a tractor from standing needs about 38 px and covers about 90 px in those 70 frames), or shoot the tree top: a jump shot, Up to aim, or the tractor's gun swung up.",
+   "where": "The first one in the cherry tree at x 300 in Area 1, with the new SHOOT THE TREE! tip there (two drops at most); the first chestnut tree at x 1480 (the second tip); the orchard's cherry trees at x 4690 and 5130 and the tree at 4880 inside the ambush lock. Not in the trees on the Robo Bear's screen (2370, 2560, 2690).",
+   "lesson": "Look up and shoot the tree: the same move that shakes hearts out of the cherry trees."
+  },
+  {
+   "name": "HOOTBOT",
+   "look": "Robot owl, 18x16 px perched, 30x12 px gliding: a round moss-green tin body (#5d6b4a, light #8a9a6a, dark #3a4530) with riveted wing plates, a pale face disc (#c9b98a), two big round amber lamp eyes (#ffb000, steady, dark rims), a small steel hook beak (METL) and two bent bolts for ear tufts (MET). Green and steel keep it apart from the brown real animals and the bears.",
+   "behaviour": "Perches on a low branch of a chestnut tree. When a hero on the ground comes within about 220 px in front of it, it hunches and hoots twice, then glides off its branch, drops to head height (its box from 26 to 38 px over the ground) and swoops 180 px along the ground at 3 px a frame, then flaps up to the next tree. At most three swoops, then it flies off. hp 3. It hurts only in the swoop, and only a hero who is standing: a ducking hero (box 24 px tall) is never hit, a rule in its update as M10's walnut has, not a matter of pixels.",
+   "warning": "Its eyes light amber with two hoots and a red ! for 54 frames, while a dashed line at head height runs from its branch 180 px towards the hero; DUCK! stands over each hero inside the line for the last 36 frames (M10's SWING: 60 frames with DUCK! for the last 36; M11's helicobot 54).",
+   "wayOut": "Duck; or shoot it on its branch (a jump shot or Up + X, as the SHOOT THE TREE! tip teaches); or step back beyond the end of the line.",
+   "where": "Chestnut Woods only, on foot before the tractor: the trees at x 1700 and 1940 (the wolf at 1880 moves back to about 1800, so owl and wolf do not warn together). Not on the Robo Bear's screen.",
+   "lesson": "Duck under something at head height: the only DUCK the mission asks before the Mega Bear's HIGH laser, which flies along the same 30 px lane."
+  },
+  {
+   "name": "DIGGER",
+   "look": "Robot mole, 24x18 px: round slate body (#4a4f5a, light #6a7080, dark #2e323a), a brass drill-cone nose (#ffc533, dark #c47f0f), two big steel shovel paws (METL), small round amber eyes (#ffb000) under a steel brow plate. Underground it is a travelling mound, 28x8 px of brown earth (#6b4a2e, #8a6a44) with grass tufts (#4f8a3a) and crumbs flying.",
+   "behaviour": "A mound of earth travels under the field towards the nearest hero at 1 px a frame and stops; it pops up inside a ring (hurts for 8 frames), stays up for 1.2 s, when it can be shot (hp 4), then digs down and comes again, three times at most, then leaves (it never follows into a lock it was not part of, nor into the boss arena). A tractor that rolls over the moving mound squashes it: SQUASH!",
+   "warning": "When the mound stops: a dashed red-and-yellow ring (36 px) blinks slowly on the ground with a red ! for 60 frames (1 s) before it pops.",
+   "wayOut": "Step or drive out of the ring (a tractor from standing needs about 42 px and covers about 78 px in that second), shoot it while it is up, or drive over the mound before it stops.",
+   "where": "The farm field in place of the wolf at x 3190, right after the tractor's GET IN! (with the tip DRIVE OVER IT!), two in the farm lock at x 3500 in place of the wolves at d 160 and 560, and in the orchard grass at x 4760 and 5060 (clear of the goat's cage at 4600).",
+   "lesson": "Step off a marked ring before it bursts, and see that a rider can strike first: the Mega Bear's marked rocks and its club shadow ask the same."
+  },
+  {
+   "name": "SCAREBOT",
+   "look": "Robot scarecrow, 24x44 px: a floppy straw hat (#e8c48c, dark #bf8f58) dripping in the rain, a tin-can head with two lamp eyes (dark asleep, steady yellow #ffe066 awake), a patched blue-check shirt (#3a6fb0, light #6fa0d8, patch #c0392b), rake-tine hands (METL), straw tufts at the cuffs, one steel pole leg with a spring foot (MET).",
+   "behaviour": "Stands still on its post like a painted scarecrow until a hero comes within 160 px. Then it pole-hops to two marked spots in turn towards the hero (a thud and a splash each). After the second landing its spring sticks in the mud for 60 frames: STUCK!, head drooping, and every hit counts double while it is stuck (as SCORPIO's dazed spell; no separate head zone). Then it warns and hops again. Shots on its body clank and count; hp 8.",
+   "warning": "Its eyes light up yellow with a creak and a red ! over the hat, and two dashed rings (30 px, 50 px apart) blink on the path for 60 frames (1 s) before the first hop; the second hop waits 30 frames on the first ring.",
+   "wayOut": "Stay off both rings (walk or drive back: a tractor needs about 39 px and has 90 frames), then shoot it while it is stuck; the tractor's cannon works too.",
+   "where": "Two, in the heavy rain at the farm: the painted scarecrow at x 3618 (on the farm lock's screen, 3500-3980) comes alive in the lock's second half in place of the wolf at d 460; the second waits by the hay bale at x 3880 in place of the wolf at 3960.",
+   "lesson": "Read two marks in a row and hit back while it recovers: the Mega Bear's three-rock toss and its club slam ask the same."
+  }
+ ],
+ "setPieces": [
+  "The tractor gets new jobs: squash DIGGER mounds before they stop (SQUASH!), swing the gun up to knock ZIPTAILs out of the orchard trees, hop the Mega Bear's shockwave with a fair window and a Z: HOP! cue. A key strip (X GUN, UP AIM, C CANNON, Z HOP) beside the armour bar for the first 10 s of the first ride.",
+  "SHOOT THE TREE! with an up arrow at the first cherry tree (x 300) and the first chestnut tree (x 1480), until the tree is shot once: the cherries-for-hearts and burrs-that-bonk tricks finally explained, and a ZIPTAIL in each of those trees makes the move matter. Every new tip stands at least 100 frames (Mission 10's TIP_READ) and waits for the MISSION 2 START! band.",
+  "One danger at a time: the new kinds share a per-hero warning gate (a new warning near a hero waits while another robot's warning or attack is under way at that hero), as the Mission 1 review asks of its new robots. It matters in the farm lock (eagles, bear, two DIGGERs and a SCAREBOT) and in the orchard ambush.",
+  "The Robo Bear's tree shake and the Mega Bear's cherry-tree club: both bosses now use the trees the mission is named after.",
+  "Closing scene, about 7 s, Enter skips (ENTER: SKIP, the key ignored for the first 30 frames): after MEGA BEAR DOWN! the level holds the win timer itself; the animals actually freed (from G.freed) trot in from the left; the dog with the H noses in the wreck (if the dog was not freed, the hero finds it), pulls out a paper scrap and drops it at the hero's feet; a bubble A STAR MAP... WITH A VOLCANO!; the hero turns to the ria and a ferry sounds its horn; then the win screen and its STAR MAP SCRAP clue. Some wreck pieces stay for it. In co-op both heroes stand in it, handled as the opening does (src/level2.js:753-793).",
+  "Opening, two seconds more: one of the two robot eagles carries the hen's cage across the sky (CLUCK! HELP!), so the child sees why we are here; WHAT A VIEW! stays up 1.5 s instead of 0.8.",
+  "A spare tractor with 3 armour parked by the checkpoint on a continue at x 4400 or 5450, so a child who loses a life near the end is not sent into the boss on foot."
+ ],
+ "scenery": [
+  "Chestnut Woods x 1650-2700 (both art directors): chestnut leaves drifting down across the middle layer (moves), a fallen mossy log with a ring of red mushrooms and chestnut husks at about x 1800, more ferns, a deer silhouette in the far mist at x 2100 that lifts its head every few seconds (moves).",
+  "An old granite water mill with a turning wheel by the stream at x 2070: the woods' landmark (the second reviewer's pick).",
+  "Claw marks on the trunks and a broken stump at x 2150-2240, just before the Robo Bear's screen.",
+  "Farm sky at x 3150: two swallows looping over the farmhouse roof (moves).",
+  "Heavy rain x 3500-4000: two more rain curtains drifting at different speeds, real hens huddled under the cart at x 3270, a flattened swath through the corn with big paw prints near x 3700 (the bears came this way).",
+  "Before the arena x 5480-5700: giant paw prints in the path, a scratched signpost, a tipped-over picnic basket, petals falling harder.",
+  "The arena's landmark: one giant old cherry tree at the left of the arena (about world x 5740-5830, in place of the big tree at 5792), the tallest and widest tree in the mission (trunk about 1.5 times the arena trees', silver-grey banded cherry bark kept apart from the brown bear), the canopy running off the top of the screen, a rope swing with a wooden seat and ribbons on a low branch. It sheds petals at every pound and the two act-change cherries. The tree at x 6136 is the one the bear tears out in act 3, leaving roots and a crater.",
+  "Not added, because it is already there: turning turbines, puddle rings, far cows, the red squirrel in its hollow, the three big arena trees. No live squirrel running up trunks and no real owl, so a child never confuses a real animal with a ZIPTAIL or a HOOTBOT."
+ ],
+ "fixesIncluded": [
+  "MEGA BEAR: the LOW laser moves to third place in the act-2 order, before the roar (src/level2_boss.js:795), so JUMP! is seen in every fight (F3).",
+  "Hearts during the boss fight: a cherry at 66 % and at 33 % from the giant tree, and up to two from the club slams in act 3 (F6).",
+  "Landing marks (blinking brackets and a growing shadow) for the bears' and the Robo Bear's boulder and log (F7).",
+  "SHOOT THE TREE! tips at x 300 and x 1480 (F8).",
+  "A fair hop over the shockwave for a rider: the wave hurts a ride only under its middle 16 px, with a Z: HOP! cue during the wind-up (F5, the part the second reviewer judged sound).",
+  "Tractor key strip in screen space beside the armour bar for the first 10 s of the first ride; on a continue at the Farm the tractor's hello texts wait until the MISSION 2 START! band has gone (F12 and the missed item).",
+  "A spare tractor on a continue at x 4400 or 5450 (F13).",
+  "A tied cage opens when a hero's box overlaps it at any height, done in Mission 2's own update (calling the engine's freePow) so no other mission changes (F14).",
+  "The ROBO BEAR's lock ends with the bear: its wolves come at its half health and any left run off when it falls (missed item).",
+  "A steady 0.1 glow instead of the 15-per-second flicker before the final blast (src/level2_boss.js:1013, missed item).",
+  "The hero is drawn over the fallen wreck pieces, and some wreckage stays for the closing scene (missed item).",
+  "WHAT A VIEW! stays on screen about 1.5 s (missed item).",
+  "docs/level2-spec.md: the wolf crouch line says 26 frames; the AGENTS.md bar line updated to the new numbers in the same change."
+ ],
+ "keeps": [
+  "The opening at the family house (door, WHAT A VIEW!, the sparrows fleeing the eagles) and the day turning from morning to rain to a rainbow.",
+  "Every painted layer: the ria with the bridge, the city and the boats, the woods' light shafts, the farm, the orchard.",
+  "The battle tractor as it is (armour plates that fly off, the gun that swings up, the cannon, BAIL OUT!), and that either hero can drive it in co-op.",
+  "The wolf, the eagle and the bear with their wind-ups; the eagle's red aim line and reticle stay the model for the new kinds. The wolf's crouch stays 26 frames (a longer one would make the mission easier).",
+  "The burrs from a shot chestnut tree only ever hurt robots; no new robot or attack changes that rule.",
+  "The MEGA BEAR's character: marked landing spots with a red !, the rising pound, DUCK! and JUMP!, x2 on the open core, no laser while wolves are about, a longer rest after the hero is hit, its voice lines, the 480 hp and a fight of about 50 s.",
+  "The seven animals with their sounds and thanks and the weapons handed out in a planned order (the pony's rockets stay on the Robo Bear's screen, the dog's H before the Mega Bear).",
+  "Pacing without dead air (longest quiet 2.8 s) and the calm checkpoint before the boss.",
+  "Continues that the never-dodging bot can win, and two-player online co-op on one shared screen: every new robot takes the nearest hero as its target, as the wolf does, and DUCK!/JUMP! stand over each hero."
+ ],
+ "thingsToKnow": [
+  "Length: about 13 s longer (to about 175 s median) and about 12-13 hits instead of 11, spread over Areas 2-5 instead of 68 % at the end. I keep it under 180 s on purpose: Mission 2 is the second mission a child plays and the written bar in AGENTS.md; 190-200 s would put it level with Mission 3 and break the ramp (Mission 1 135 s, Mission 3 210 s). The new robots mostly replace wolves rather than add to them. The bot's spread over 8 seeds is about 17 s today, so single runs above 180 s will happen; the median is the target.",
+  "Only one mini-boss. Mission 11 has two, Mission 10 has none (its review lists that as its biggest gap); a second mini-boss here would push the mission past 180 s, and the one candidate (THE HARVESTER) was judged unfair to a rider. The orchard, today's weakest stretch (16.6 s, 0.4 hits), gets ZIPTAILs in its trees, DIGGERs in its grass and a stronger ambush lock instead.",
+  "Why an owl and not the boar first suggested: the boar's warning (scraping with steam) and its way out (jump the low charge or stand on a stump) are the bear's CHARGE again, the Robo Bear charges the same way, and Mission 1's upgrade already brings a robot that rolls straight across the screen to be jumped (BUZZWHEEL) and a tank called IRON TUSK. Nothing in Mission 2 teaches DUCK before the boss's HIGH laser; the HOOTBOT does.",
+  "Co-op: there is still one tractor, so one child drives and the other walks; the walker now has ZIPTAILs to shoot out of the trees and DIGGERs that come at them too. A second ride, the garrano pony from the orchard gate, would fix that properly, but it needs new rideable art and its own rules (about 1.5 days): I offer it as a later step, not part of this one. The co-op Vigo combat, campaign and rescue tests run after every step, and the campaign and rescue tests must now step through the closing scene (or skip it with Enter) and still see the Mission 3 prompt; tools/audit/story-test.mjs too.",
+  "Rider fairness: every new ground attack is a ring or shadow of 28-64 px that stays fixed for at least 60 frames, which a tractor from standing can drive out of (it needs at most 56 px and covers about 78 px in 60 frames); the HOOTBOT lives only where there is no tractor yet; the club sweep never hurts a ride. The HIGH laser still hits a rider on the armour, as the spec decided (aiming it over the tractor would also make it miss a hero on foot in co-op).",
+  "Not doing, because the second reviewer judged them not sound as written: THE HARVESTER (its reel sweep is unfair to a rider), the golden chestnuts (two of the three hiding places cannot be reached), the lamprey at the stream (the stream is only about 3 s of play), a HIGH beam aimed over the tractor, and the 190-200 s retune.",
+  "The Robo Bear: the pony with the rockets stays on its screen, so its health goes from 45 to about 90 to give a fight of 16-20 s that shows its whole routine; a child who skipped the pony fights about 35 s with the pistol, with the checkpoint right there. A tied cage that now opens at any height makes skipping the pony rarer.",
+  "No flashing: the Robo Bear and the Mega Bear with its club glint and go into tools/flash/glint-test.mjs; rings blink slowly on small areas; tearing out the tree is petals and dust, no screen flash.",
+  "Effort about 3.5 days, not 2.5: about 2.5 days of building (four robots in a second cast file as in Missions 10 and 11, with the warning gate; the Robo Bear's poses, attack, tune and checkpoint; the Mega Bear's act changes, the club poses and two new telegraphs, which the second reviewer judged more than M; the closing scene and the eagle in the opening; the scenery pass; thirteen fixes and the tips) and about a day of checks: a tools/m2/m2-test.mjs like Mission 10's (every new warning and its ways out, for a hero on foot and a rider; Mission 2 has no test of its own today), eight seeds before and after, the co-op, story and campaign tests, the glint test and the other missions' harness runs. For scale: Mission 10's comparable step (five robots and a three-act King) took a full day of building and tuning, and this one adds a mini-boss, two scenes, a scenery pass and the fixes; Mission 1's comparable plan is 3.5 days. Best done straight after Mission 1's upgrade, so both co-op missions share one co-op test pass and one check of the ramp.",
+  "If you want a smaller first step (about 2 days): the four robots, the Robo Bear and the boss fixes (LOW laser, cherries, hop, landing marks). Second step (about 1.5 days): the third act, the closing scene, the opening's eagle and the scenery.",
+  "Story: Mission 3's briefing already talks about the star map; the closing scene makes it something the children saw. No TALES card is added (the campaign keeps those for chapter openings).",
+  "Nothing goes live without your go: first a picture sheet painted in the real engine, then a branch, then your yes."
+ ],
+ "effortDays": 3.5,
+ "pictures": [
+  {
+   "key": "farm",
+   "x": 3760,
+   "shows": "Area 3, the farm in the heavy rain (render --x 3760, camera at about world x 3558, the farm lock at 3500 already done): dark storm clouds, rain curtains, puddle rings on the path, corn on the left with the empty post (screen x about 60) where the painted scarecrow stood; the barrel at 3720 already blown up. Ines drives the red battle tractor at screen x about 150 (world 3710), facing right, the nose gun swung up 20 degrees towards the SCAREBOT. Just in front of the tractor's front wheel a DIGGER's mound has stopped and its dashed red-and-yellow ring (36 px) blinks on the path at screen x about 205, with a red ! over it and earth crumbs flying: the one danger in the frame. Further right, at screen x about 280 (world about 3840), the SCAREBOT stands STUCK! in the mud on its second, fading ring, hat dripping, head drooping, eyes lit steady yellow; the empty hay bale at world 3880 (screen x about 322-354) behind it, where it stood. An eagle circles small in the top right. HUD as in the game (INES, hearts, TRACTOR armour, SCORE); no key strip (it shows only in the first 10 s of the ride, long gone here).",
+   "title": "NEW ROBOTS AT THE FARM, IN THE RAIN",
+   "caption1": "DIGGER POPS UP INSIDE A RING: DRIVE OFF IT, OR SQUASH ITS MOUND FIRST.",
+   "caption2": "SCAREBOT HOPS ONTO TWO RINGS, THEN STICKS IN THE MUD: SHOOT IT NOW!"
+  },
+  {
+   "key": "club",
+   "x": 5960,
+   "shows": "The boss arena under the rainbow and the bridge over the ria (render --x 5960, camera locked at world 5720). Left: the new giant old cherry tree (world about 5740-5830, screen x 20-110), silver-grey banded trunk, the widest in the mission, pink canopy running off the top of the screen, a rope swing with a wooden seat and two ribbons on a low branch, petals drifting; a heart cherry from the last slam lies in the grass under it. Ines on foot at screen x about 190 (world 5910), looking up. MEGA BEAR on the right (feet at world about 6116, screen x about 396), plates off, cyan core open, red eyes, rearing with the snapped cherry tree held over its head like a club: pink crown, grey trunk, roots with clods of earth dangling, all under the boss bar; behind it a crater with torn roots where the tree at x 6136 stood. On the ground around the hero a dark shadow about 64 px wide (screen x 158-222), now fixed, with a blinking dashed edge and a red ! over it. Boss bar at the top: MEGA BEAR at about 30 %, with three small lamps under it, all three lit.",
+   "title": "MEGA BEAR, ACT 3: THE CHERRY-TREE CLUB",
+   "caption1": "IT TEARS UP A CHERRY TREE. WHERE THE SHADOW LIES, THE CLUB SLAMS: STEP OUT!",
+   "caption2": "SLAMS SHAKE CHERRIES LOOSE: HEARTS IN THE FIGHT. THREE LAMPS SHOW THE ACT."
+  }
+ ],
+ "changes": [
+  "I replaced TUSKER (the robot boar) with HOOTBOT (a robot owl). The boar copied the bear's CHARGE: the same warning (scraping with steam) and the same way out (jump the low charge or stand on a stump). The Robo Bear charges that way too. Mission 1's upgrade already adds BUZZWHEEL (rolls across the screen, jump it) and IRON TUSK, a name too close to TUSKER. Nothing in Mission 2 teaches DUCK before the Mega Bear's HIGH laser (the only DUCK! is at src/level2_boss.js:1168). The owl teaches it along the same 30 px lane (hero box 32 px standing, 24 px crouching, src/engine.js:220).",
+  "CLUB SLAM: the shadow followed the hero for 36 frames and stayed fixed for only 24, so a child could start moving just 0.4 s before the slam. From standing, a tractor covers about 20 px in 24 frames (top speed 1.6, speed-up 0.07 a frame, src/vehicle.js:453 and 536) but needed about 59 px. A hero on foot needed all 24 frames, with no time to react. Now the shadow follows for 30 frames and stays fixed for 60. It is 64 px wide and never pins a hero at the left edge. For comparison, Mission 10's POP! follows for 90 frames and warns for 60.",
+  "ZIPTAIL: the ring followed for 30 frames and stayed only 30. That is shorter than Mission 11's pterodrone (44) and Mission 10's Bobble (50 plus a 25-frame fall). From standing, a tractor covers about 30 px in 30 frames and needed 38. Now the ring follows for 20 frames and stays 50, plus the fall (about 70 frames fixed in all).",
+  "ZIPTAIL drops a steel nut bomb, not a spiky chestnut. The mission's rule, which the new SHOOT THE TREE! tip teaches, is that burrs from a tree only hurt robots; a chestnut that hurts the hero would teach the opposite. Its health also contradicted itself ('one shot' but hp 2); it is now hp 1.",
+  "ROBO BEAR's tree shake drops three dead branches onto the rings instead of burrs, for the same reason. Burrs stay friendly and still bonk wolves.",
+  "ROBO BEAR's CHARGE named the stump at x 2190 as a way out, but that stump is off its locked screen. A lock's 'at' is the camera's left edge (src/engine.js:701), so the screen is x 2250-2730. Now the ways out are the boulder at 2440 and the stump at 2620.",
+  "ROBO BEAR's half-health heart came from 'a chestnut tree', but chestnut trees drop burrs, not hearts. Now it pops out of its cracked chest plate (CRACK!), as Mission 1's tank does. While a wolf lives the Robo Bear only throws, so a wolf never overlaps a charge or a shake.",
+  "ROBO BEAR with the pistol: about 35 s, not 30. The pistol was measured at 45 hp in 14.7 s, about 3 hp a second, against 90 hp.",
+  "MEGA BEAR act 2 order changed from 'laser HIGH, roar, laser LOW' to 'laser HIGH, pound, laser LOW, roar, toss, pound'. A laser waits its turn while a wolf lives (src/level2_boss.js:798). A LOW laser right after the roar would wait behind the wolves again, which is fault F3, the fault the change was meant to fix.",
+  "Tractor speed: '96 px in that second' assumed top speed from a standstill. From standing, a tractor covers about 78 px in 60 frames (the second reviewer measured 77 px reversing). I re-checked every ring and shadow number against 78.",
+  "DIGGER: I removed the red miner's lamp on its head, because a mole with a miner's lamp is a stock look from other games and cartoons. Its orchard spots moved from x 4600 (the goat's cage) and 5000 to 4760 and 5060. The farm spots now name the wolves they replace.",
+  "SCAREBOT: the painted scarecrow at x 3618 stands on the farm lock's screen (3500-3980), so 'one at 3618' plus 'one in the farm lock' meant two on one screen. Now the 3618 scarecrow is the lock's one, plus one by the hay bale at 3880 (in place of the wolf at 3960). Hits now count double on the whole robot while it is stuck, as SCORPIO's dazed spell does; the engine has no separate head zone.",
+  "Added a per-hero warning gate for the new kinds, and moved the wolf at 1880 back to about 1800. Without the gate, the farm lock would put two DIGGER rings, a SCAREBOT's two rings, a bear and eagles on one screen. The proposal's own farm picture showed a DIGGER ring and a SCAREBOT ring 45 px apart on the rider's path.",
+  "Removed the ZIPTAIL from the tree at x 2560: that tree is on the Robo Bear's locked screen, so it would drop bombs during the boss fight. The first ZIPTAIL now sits in the cherry tree at x 300 with the new tip, so Area 1 still gets a new robot now that the boar is gone.",
+  "Targets: 'under 5 hits in the final area' cannot be reached for the never-dodging bot. Of its 7.5 hits there, 4.6 are rocks, shockwaves and the toss on the tractor, and it never hops, so the hop fix does not help it. Now the target is about 6 there and about 12-13 in all. 'Never over 180 s' cannot hold with a 17 s spread over 8 seeds; the target is now a median of about 175 s. 'At least 1 hit in every area' is dropped for Area 1 (about 0.5-1), the warm-up of the second mission.",
+  "thingsToKnow said Mission 10's bar is one mini-boss plus a three-act King. Mission 10 has no mini-boss (finding F1 of its review); corrected.",
+  "Effort raised from 2.5 to 3.5 days. The plan has four robots, a mini-boss treatment with new poses and a tune, a third act the second reviewer rated more than M, two scenes, a scenery pass, thirteen fixes and a warning gate. Mission 2 also has no test of its own, so a tools/m2/m2-test.mjs is added. Mission 10's comparable step took a full day of building and tuning (commits of 8-9 December), and Mission 1's comparable plan is 3.5 days. A smaller first step is offered.",
+  "Farm picture: I removed the key strip. It shows only in the first 10 s of the first ride; at x 3760 the ride began at 2950, and the 17.6 s farm lock is already behind it. The two overlapping warnings became one DIGGER ring and a SCAREBOT stuck in the mud. The barrel at 3720, where the tractor stands, is noted as already blown up.",
+  "Club picture and the arena tree: I removed the cherry tumbling from the club during the heave, because cherries fall at the slam; a cherry from the last slam now lies on the grass. The shadow is 64 px and fixed. 'Trunk three times as wide' would be about 170 px (the arena trunks are 56 px, by the second reviewer's measure) and did not fit the 90 px the picture stages; it is now about 1.5 times. The club is the snapped tree, about 110 px, so it stays under the boss bar.",
+  "Added four rules. Every new tip stands at least 100 frames and waits for the start band (Mission 10's TIP_READ; Mission 11 was faulted for tips replaced after 1.7 s). New robots never follow into a lock or the boss arena (Mission 10 was faulted for a Whirly that outlived its King). The co-op campaign and rescue tests and the story test must step through the closing scene. Both bosses go into the glint test."
+ ]
+}

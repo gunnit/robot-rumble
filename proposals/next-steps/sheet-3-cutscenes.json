@@ -1,0 +1,27 @@
+{
+  "out": "proposal-sheet-3-cutscenes.png",
+  "title": "LITTLE CUT SCENES BETWEEN THE MISSIONS",
+  "sub": "FOUR OF THE TWELVE, PAINTED BY THE REAL ENGINE. EACH IS 6 TO 9 SECONDS, ENTER SKIPS IT.",
+  "rows": [
+    [
+      { "frame": "proposals/next-steps/shots/today-m1-m2.png", "tag": "TODAY", "tagColor": "#4a5070", "title": "TODAY, BETWEEN MISSION 1 AND MISSION 2", "lines": ["THE CRAB BLOWS UP, A WIN SCREEN, A TYPED CARD, THEN THE HOUSE. THE STORY IS READ, NOT SHOWN,", "AND THE FIRE BUTTON SKIPS ALL OF IT."] },
+      { "frame": "proposals/next-steps/shots/cut-m1-m2-1.png", "tag": "1 > 2", "title": "A GREEN EYE?", "lines": ["THE CRAB'S CHIP FLIES TO THE HERO IN THE REAL ARENA, RIGHT AFTER THE FIGHT."] }
+    ],
+    [
+      { "frame": "proposals/next-steps/shots/cut-m1-m2-2.png", "tag": "1 > 2", "title": "WE FLY HOME THROUGH THE NIGHT", "lines": ["THE YELLOW PLANE FROM THE OPENING TAKES THEM HOME."] },
+      { "frame": "proposals/next-steps/shots/cut-m1-m2-3.png", "tag": "1 > 2", "title": "HOME AT SUNRISE. BUT LOOK UP THERE!", "lines": ["ROBOT EAGLES OVER THE HOUSE. THIS LAST PICTURE IS THE NEW BRIEFING: ENTER: GO!"] }
+    ],
+    [
+      { "frame": "proposals/next-steps/shots/cut-m5-m6-1.png", "tag": "5 > 6", "title": "HE GOT AWAY!", "lines": ["TODAY THE WEAKEST LINK: THE STORY IS ONLY READ. NOW THE LITTLE CAPTAIN ESCAPES IN A POD."] },
+      { "frame": "proposals/next-steps/shots/cut-m5-m6-3.png", "tag": "5 > 6", "title": "THE ENGINE FELL ON A MOUNTAIN", "lines": ["RED EYES OPEN IN THE CAVE. THE HERO AND THE COWS FLY DOWN IN THE MINI UFO."] }
+    ],
+    [
+      { "frame": "proposals/next-steps/shots/cut-m8-m9-1.png", "tag": "8 > 9", "title": "CASE CLOSED! THE ROBOTS ARE ASLEEP.", "lines": ["THE ENDING, CASE CLOSED AND THE DERBY BRIEFING BECOME ONE 8.5-SECOND SCENE."] },
+      { "frame": "proposals/next-steps/shots/cut-m8-m9-2.png", "tag": "8 > 9", "title": "CAPTAIN OGGLE MINDS THE EGGS NOW", "lines": ["EVERY CHILD SEES THE BABYSITTER, AND THE WIND-UP KEYS SAY WHY ROBOTS STILL RACE."] }
+    ],
+    [
+      { "frame": "proposals/next-steps/shots/cut-m10-m11-1.png", "tag": "10 > 11", "title": "CHAPTER 3: SPRING. THE RADIO CRACKLES...", "lines": ["TODAY NOTHING LINKS THE TOY WORKS TO THE LOST ISLAND."] },
+      { "frame": "proposals/next-steps/shots/cut-m10-m11-2-held.png", "tag": "10 > 11", "title": "LIGHTNING WAKES AN OLD OGGLE LAB!", "lines": ["ROBOT CRABS CAGE A BABY TURTLE. THEN MISSION 11 GETS ITS FIRST OPENING: PADDLES RISES."] }
+    ]
+  ]
+}
