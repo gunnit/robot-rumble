@@ -1,4 +1,4 @@
-STATUS: December 7, 2026. TOPS joins at Fern Fork. The course includes the restless egg, the on-foot Egg Cam and the rock tunnel mouths alongside the revised ticket inspector, photographer and dock recovery for missed pennants.
+STATUS: December 12, 2026: upgraded (Ticket Punch with four holes, BELLOWS, Photo Finish in three acts, four new robots, catch after BELLOWS); see `tools/review2/notes.md`, "Step 2: Mission 9 upgrade as built". The text below describes the course before that upgrade. Earlier: December 7, 2026. TOPS joins at Fern Fork. The course includes the restless egg, the on-foot Egg Cam and the rock tunnel mouths alongside the revised ticket inspector, photographer and dock recovery for missed pennants.
 
 ## The course
 

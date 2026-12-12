@@ -101,7 +101,8 @@ const DerbyArt = (() => {
     ctx.restore();
   }
   function camera(e) {
-    const x=e.x, y=e.y, active=e.phase==='open', bob=e.phase==='walk'? Math.sin(e.t/5)*3 : 0;
+    const x=e.x, y=e.y, active=e.phase==='open', tall=e.max-e.hp>=5?20:0;
+    const bob=(e.phase==='walk'? Math.sin(e.t/5)*3 : 0)-tall;
     ctx.save();ctx.translate(x,y);
     for(const side of [-1,1]) {
       const dx=side*30, step=e.phase==='walk'?Math.sin(e.t/5+side)*8:0;
@@ -111,16 +112,16 @@ const DerbyArt = (() => {
     }
     ctx.translate(0,bob); RO(-35,-92,71,45,teal); R(-32,-89,65,6,'#80c6a9');
     // Three film windows fill as the exposures are taken.
-    for(let i=0;i<3;i++) {
-      RO(5+i*8,-83,7,10,'#174958');
-      R(7+i*8,-81,3,6,i<e.max-e.hp?cream:'#417572');
+    for(let i=0;i<e.max;i++) {
+      RO(1+i*5,-83,5,10,'#174958');
+      R(2+i*5,-81,3,6,i<e.max-e.hp?cream:'#417572');
     }
     for(let i=0;i<3;i++)R(12,-68+i*4,15,2,'#184f56');
     wheel(-16,-98,12,e.t/12); wheel(14,-98,12,e.t/12); key(35,-67,e.t);
     disk(-29,-68,20,ink); disk(-29,-68,17,brass); disk(-29,-68,13,'#264456');
     disk(-29,-68,active?3:9,active?ink:mint); R(-34,-74,4,4,cream);
-    if(e.phase==='aim' || e.phase==='strike') {
-      const gap=e.phase==='strike'?1:Math.round(9-7*e.clock/72);
+    if(e.phase==='aim') {
+      const gap=Math.max(1,Math.round(9-7*(e.clock%72)/72));
       for(const side of [-1,1]) {
         const dx=-29+side*(gap+4);
         line(dx,-76,dx-side*4,-61,3,'#477478');
@@ -132,16 +133,16 @@ const DerbyArt = (() => {
     R(10,-100+head,14,9,'#a5cf95');R(7,-96+head,9,5,'#c7e4a6');
     R(13,-98+head,3,3,ink);R(13,-98+head,1,1,cream);
     line(7,-102,23,-104,3,red);
-    const extend=e.phase==='aim'?Math.min(11,e.clock/5):e.phase==='strike'?11:2;
+    const extend=e.phase==='aim'?Math.min(11,e.clock/5):2;
     for(let i=0;i<extend;i+=3) R(-44-i,-76,3,15,i%2?ink:'#5c777c');
     RO(-46-extend,-78,5,19,brass);
     R(-12,-47,24,4,ink);R(-10,-47,20,1,cream);
     ctx.restore();
-    line(x,y-43,x,y-28,3,ink);bellDoor(x,y-22,e);
+    line(x,y-43-tall,x,y-28,3,ink);bellDoor(x,y-22,e);
   }
   function punch(e) {
     const x=e.x,y=e.y,jaw=x-48,bed=groundAt(jaw);
-    const lift=e.phase==='strike'?Math.max(0,40-e.clock*7):
+    const lift=e.phase==='aim'&&e.shot==='stamp'&&e.clock>=66?Math.max(0,40-(e.clock-66)*7):
       e.phase==='open'&&e.shot==='stamp'?Math.min(40,e.clock*3):40;
     // Wheels and a counterweight carry the overhanging die clear of the player.
     for(const dx of [-13,25]) wheel(x+dx,y-6,8,e.x/7);
@@ -154,15 +155,16 @@ const DerbyArt = (() => {
     for(let j=0;j<5;j++)line(jaw-23+j*9,bed-lift-5,jaw-17+j*9,bed-lift-13,3,brass);
     RO(jaw-34,bed-4,66,5,cream);
     for(let j=0;j<7;j++)R(jaw-29+j*9,bed-3,1,2,wood);
-    // Two numbered validations hang from the inspector's peaked cap.
+    // The ticket on its chest has four numbered holes, punched one by one.
     RO(x-12,y-86,43,35,teal);R(x-9,y-82,37,8,'#193946');
-    for(const dx of [-4,16]) R(x+dx,y-80,5,e.phase==='strike'?1:4,cream);
+    for(const dx of [-4,16]) R(x+dx,y-80,5,e.phase==='aim'&&e.clock>=72?1:4,cream);
     shape([[x-17,y-88],[x-8,y-99],[x+19,y-102],[x+30,y-91],[x+33,y-87]],ink);
     line(x-16,y-88,x+29,y-89,3,brass);disk(x+7,y-96,3,brass);
-    for(let i=0;i<2;i++){
-      const tx=x-9+i*19;RO(tx,y-69,17,14,cream);
-      if(i<e.max-e.hp) disk(tx+8,y-62,4,ink);
-      else text(String(i+1),tx+8,y-66,wood,1,'center',null);
+    RO(x-11,y-70,42,16,cream);R(x-9,y-56,38,1,wood);
+    for(let i=0;i<4;i++){
+      const tx=x-6+i*10;
+      if(i<e.max-e.hp) disk(tx+2,y-62,3,ink);
+      else text(String(i+1),tx+2,y-66,wood,1,'center',null);
     }
     key(x+27,y-70,e.t);bellDoor(x+18,y-25,e);
   }

@@ -39,16 +39,21 @@ const DerbyTunnel = (() => {
     return M8.px.bake(b);
   });
   let played=[];
+  // BELLOWS (level9_bellows.js) quiets the grate in front of it during its fight and makes it a real lift at HIGH NOTE.
+  const hooks={mute:()=>false,lift:()=>false};
   function load() { played=vents.map(()=>-160); }
   function play() {
     const p=G.p;
     if(p.dead || p.x<entrance || p.x>exit) return;
     vents.forEach((v,i)=>{
-      if(Math.abs(p.x-v)>13 || G.time-played[i]<90) return;
+      if(hooks.mute(i)) return;
+      const lift=hooks.lift(i);
+      if(Math.abs(p.x-v)>13 || G.time-played[i]<(lift?60:90)) return;
       played[i]=G.time;
       const charging=p.ride && p.ride.charge>0;
       if(!charging && p.y>groundAt(v)-19) {
         p.onGround=false;p.onPlat=null;p.vy=-5.4;
+        if(lift) p.steamLift=22;
       }
       const note=i?392:293.66;
       Snd.tone('triangle',note*0.8,note,0.28,0.12);
@@ -139,5 +144,5 @@ const DerbyTunnel = (() => {
       }
     });
   }
-  return {entrance,length,exit,terrain,load,play,backdrop,whistles};
+  return {entrance,length,exit,terrain,load,play,backdrop,whistles,hooks};
 })();
