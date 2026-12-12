@@ -27,6 +27,7 @@ const heroes = () => missionPlayers().filter(p => !p.dead);
 // The arenas: WARNING, the tune and the checkpoint (Mission 11's minis() pattern); robots left from before the lock leave
 // ---------------------------------------------------------------------------------------------------------------------
 const MINIS = [COPTER_AT, RAM_AT], on = {};
+const LEAVE = { soldier: 'left', basher: 'left', drone: 'up', dangler: 'up' };   // who leaves when a mini-boss's WARNING sounds, and which way
 L1M.load = () => { for (const k of MINIS) on[k] = false; };
 L1M.fight = () => G.locks.some(l => MINIS.includes(l.at) && l.active && !l.done);
 L1M.update = function () {
@@ -39,7 +40,7 @@ L1M.update = function () {
       if (!on[at]) {
         on[at] = true; G.warnT = 160; Music.play('reefboss'); Snd.noise(1.5, 0.3, 300);
         // the robots still about from before the lock go: soldiers run off to the left, drones rise away
-        for (const e of G.enemies) if (!e.dead && e.active && e.x < at + W + 20 && !ENEMY_TYPES[e.type].boss && (e.type === 'soldier' || e.type === 'drone')) e.leaving = e.type === 'drone' ? 'up' : 'left';
+        for (const e of G.enemies) if (!e.dead && e.active && e.x < at + W + 20 && !ENEMY_TYPES[e.type].boss && LEAVE[e.type]) e.leaving = LEAVE[e.type];
       }
     } else if (lk.done && on[at]) {
       on[at] = false;
@@ -317,7 +318,7 @@ PROP_TYPES.supplycrate = {
 }
 
 // robots that leave when a mini-boss's WARNING sounds do nothing else on the way out
-for (const k of ['soldier', 'drone']) {
+for (const k of Object.keys(LEAVE)) {
   const t = ENEMY_TYPES[k], up = t.update, c0 = t.contact;
   t.update = function (e) { if (e.leaving) return; return up.call(this, e); };
   t.contact = e => e.leaving ? 'none' : typeof c0 === 'function' ? c0(e) : c0 || 'hurt';

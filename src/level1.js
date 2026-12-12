@@ -946,14 +946,16 @@ const L1 = {
     { x: 3520, y: 184, w: 48, t: 'crates' }
   ],
   spawns: [
-    { t: 'soldier', x: 540 }, { t: 'soldier', x: 590, y: 198 }, { t: 'soldier', x: 820 },
-    { t: 'soldier', x: 960, y: 188 }, { t: 'soldier', x: 1080 }, { t: 'soldier', x: 1370, y: 200 },
-    { t: 'soldier', x: 1760 }, { t: 'soldier', x: 1828, y: 200 }, { t: 'drone', x: 1960 },
-    { t: 'soldier', x: 2030, y: 192 }, { t: 'soldier', x: 2215, y: 184 }, { t: 'soldier', x: 2320 },
+    // (2026-12 upgrade: DANGLER, NESTGUN, BASHER and BUZZWHEEL, level1_robots.js, took the places of some soldiers)
+    { t: 'soldier', x: 540 }, { t: 'soldier', x: 590, y: 198 }, { t: 'dangler', x: 880 },
+    { t: 'soldier', x: 960, y: 188 }, { t: 'soldier', x: 1080 }, { t: 'dangler', x: 1370, wait: 1100 },
+    { t: 'soldier', x: 1760 }, { t: 'nestgun', x: 1880 }, { t: 'drone', x: 1960 },
+    { t: 'basher', x: 2150 }, { t: 'soldier', x: 2215, y: 184 }, { t: 'soldier', x: 2320 }, { t: 'dangler', x: 2350 },
     { t: 'drone', x: 2380 }, { t: 'soldier', x: 2435, y: 198 },
-    { t: 'soldier', x: 2990 }, { t: 'drone', x: 3060 },
-    { t: 'soldier', x: 3160 }, { t: 'soldier', x: 3236, y: 200 }, { t: 'drone', x: 3300 },
-    { t: 'soldier', x: 3430 }, { t: 'soldier', x: 3544, y: 184 }, { t: 'drone', x: 4060 },
+    { t: 'nestgun', x: 2940 }, { t: 'basher', x: 2990, sleep: 2460 }, { t: 'drone', x: 3060 },
+    { t: 'buzzwheel', x: 3150, side: 1 }, { t: 'soldier', x: 3236, y: 200 },
+    { t: 'basher', x: 3430 }, { t: 'buzzwheel', x: 3480, side: -1 }, { t: 'soldier', x: 3544, y: 184 }, { t: 'drone', x: 4060 },
+    { t: 'buzzwheel', x: 4150, side: 1 },
     { t: 'soldier', x: 4260 }, { t: 'drone', x: 4330 }, { t: 'soldier', x: 4380 }
   ],
   pows: [
@@ -988,7 +990,7 @@ const L1 = {
     { t: 'gate', x: 4400 }, { t: 'pipes', x: 4440 }, { t: 'wall', x: 4600 }
   ],
   // drawBG / drawBehind / drawGround / drawPlat / drawFront / preview: the painted scenery, set by level1_art.js
-  load() { G.door = 0; gateT = 0; rescueSec = -1; if (typeof L1M !== 'undefined') L1M.load(); },
+  load() { G.door = 0; gateT = 0; rescueSec = -1; if (typeof L1M !== 'undefined') L1M.load(); if (L1R_load) L1R_load(); },
   // the MEGA CRAB's three lamps under its name: which act is on (Mission 10's King pattern)
   drawHUD() {
     const e = G.enemies.find(o => o.type === 'crab' && !o.dead && o.state !== 'intro' && o.state !== 'dying');
@@ -1010,6 +1012,6 @@ const L1 = {
 };
 LEVELS.push(L1);
 // for level1_minis.js (the mini-bosses and the new robots of the 2026-12 upgrade)
-globalThis.L1K = { gateOpen, gate, MG_TELL, TANK_CD, drawTank, drawDrone, drawSoldier, heroHint, hintArrow, landRing, throwHeart, impact, rescueHeart, surfaceBelow, RING_R, RING_Y, L1 };
+globalThis.L1K = { SOLDIER_AIM, GATE_SOLDIER, gateOpen, gate, MG_TELL, TANK_CD, drawTank, drawDrone, drawSoldier, heroHint, hintArrow, landRing, throwHeart, impact, rescueHeart, surfaceBelow, RING_R, RING_Y, L1 };
 
 }
