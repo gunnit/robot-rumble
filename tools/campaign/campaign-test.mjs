@@ -55,13 +55,13 @@ title();key('enter');key('enter');G.intro=false;
 G.level=8;g('LV=LEVELS[8]');C.running()&&g('startMission')(8);e.step(1);
 if(S.briefing())key('enter');
 toWinScreen();key('enter');
-ok(G.state==='play'&&G.level===9&&C.tale()&&C.tale().i===9&&S.briefing()&&S.briefing().i===9,'the derby win: Chapter 2, then the Toy Works briefing');
+ok(G.state==='play'&&G.level===9&&!C.tale()&&S.scene()&&S.scene().i===9,'the derby win: the scene into the Toy Works (it opens Chapter 2; no tale)');
 ok(save().level===9&&save().cp===0,'saved at Mission 10');
-e.step(60);e.shot(out+'8-chapter2-1.png');key('enter');e.step(100);e.shot(out+'9-chapter2-2.png');key('enter');e.step(30);e.shot(out+'10-chapter2-3.png');ok(C.tale(),'Chapter 2 waits on its last line');
-key('enter');ok(!C.tale()&&S.briefing(),'Enter: the briefing');key('enter');
+e.step(60);e.shot(out+'8-chapter2-1.png');key('enter');ok(S.scene()&&S.scene().shot===1,'Enter: the last shot (the train)');e.step(100);e.shot(out+'9-chapter2-2.png');
+key('enter');ok(!S.briefing()&&G.intro,'Enter: Mission 10 with its opening');
 // the last mission's win: TO BE CONTINUED, then CONTINUE waits for a new mission
 toWinScreen();ok(save().level===10&&save().cp===0,'the Toy Works win saves Mission 11 as next');
-key('enter');ok(G.state==='play'&&G.level===10&&S.briefing()&&S.briefing().i===10&&!C.tale(),'then the Mission 11 briefing (no chapter card)');key('enter');
+key('enter');ok(G.state==='play'&&G.level===10&&S.scene()&&S.scene().i===10&&!C.tale(),'then the scene into Mission 11 (no chapter card)');e.step(40);key('enter');e.step(40);key('enter');
 toWinScreen();ok(save().level===11&&save().cp===0,'Prehistoric Seas saves the parade as next');
 key('enter');ok(G.state==='play'&&G.level===11&&S.briefing()?.i===11,'Sky Dragon Parade briefing');key('enter');
 ok(N===12&&G.level===N-1,'Mission 12 is the last mission');toWinScreen();ok(save().level===N,'the last win saves past the end');

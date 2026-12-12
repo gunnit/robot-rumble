@@ -44,6 +44,11 @@ opening in three beats and the egg-cup trophy. Run `node tools/review2/m9-upgrad
 Missions 8, 10 and 11 have more picture detail (2026-12) in `src/level8_detail.js`, `src/level10_detail.js` and
 `src/level11_detail.js`; they only paint. Run `node tools/review2/detail-test.mjs`.
 
+Link scenes (2026-12, batch 1) play in place of the briefing card before Missions 6, 10 and 11 (`src/scenes.js`; the
+scene into Mission 10 now opens Chapter 2). Missions 10 and 11 have openings (`src/level10_opening.js`,
+`src/level11_opening.js`) and Mission 5 a HE GOT AWAY! moment after the boss (`src/level5_escape.js`). Scenes never end
+on fire keys before their last shot; Enter skips. Run `node tools/audit/scenes-test.mjs`; notes in `tools/review2/notes.md`.
+
 Robot Jungle and Vigo Hills support two-computer co-op from **2 players online** on the title screen.
 Ines hosts and Mathias joins by invite or code. Ines presses Enter after Mission 1 to take both heroes
 and their team score into Mission 2 in the same room. Either hero can drive the farm tractor.
@@ -92,8 +97,8 @@ The original eight clues are unchanged. Campaign checkpoints support optional `L
 
 Campaign (`src/campaign.js`, notes and checks in `tools/campaign/`): the title screen offers NEW GAME (Mission 1 onwards,
 with a prologue), CONTINUE (the saved checkpoint or mission, localStorage `robotRumbleCampaign`) and CHOOSE MISSION (the
-free mission select, which never touches the save). Story cards between chapters are `TALES` there (Chapter 2 opens
-before Winter Toy Works). A new mission needs no change in it: a finished campaign's CONTINUE picks the new mission up
+free mission select, which never touches the save). Story cards between chapters are `TALES` there (a mission with a
+link scene skips its tale: Chapter 2 now opens in the scene before Winter Toy Works). A new mission needs no change in it: a finished campaign's CONTINUE picks the new mission up
 by itself. A test that goes from the title to the mission select presses Right twice (to CHOOSE MISSION) before Enter.
 Run `node tools/campaign/campaign-test.mjs` and `node tools/campaign/browser-check.mjs`.
 

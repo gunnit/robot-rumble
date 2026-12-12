@@ -3,9 +3,10 @@
 STATUS: [2026-12-12] Review DONE; the owner approved the whole plan ("proceed", "lets merge everything"). Step 1, the
 fixes, is merged (PR 13; check: `node tools/review2/fixes-test.mjs`). Step 2: the upgrades of Missions 1, 2 and 9 are
 merged (PR 14-16; `node tools/review2/m1-upgrade-test.mjs`, `m2-upgrade-test.mjs`, `m9-upgrade-test.mjs`). Step 3, picture
-detail for Missions 11, 8 and 10, is built (branch `detail-pictures`, see "Step 3: picture detail as built" at the end;
-`node tools/review2/detail-test.mjs`). Next: the cut scenes (batch 1). To resume: read
-`proposals/next-steps/proposal.md`, then the end of this file.
+detail for Missions 11, 8 and 10, is merged (PR 17; `node tools/review2/detail-test.mjs`). Step 4, cut scenes batch 1,
+is built (branch `cutscenes-1`, see "Step 4: cut scenes batch 1 as built" at the end; `node tools/audit/scenes-test.mjs`).
+Next: the children watch batch 1, then batch 2 (Mission 1's clue moment and the other links). To resume: read
+`proposals/next-steps/proposal.md` and `proposals/next-steps/designs/cutscenes.json`, then the end of this file.
 
 The owner's ask (2026-12-11): "lets review it again", then "lets check if we should improve any other mission or
 connect the missions with little cut scenes" and "we should also add more detail to some missions that are lacking
@@ -159,3 +160,31 @@ Check: `node tools/review2/detail-test.mjs` (no errors at 16 spots, under 4 ms a
 `RR_BEFORE=<index.html of main before step 3>` it also checks that the new detail covers a good part of the screen).
 Not done from the designs' own weak points: the far long-necks' heads, the cave's rounded rock-face end, and the waterfall
 that slides at half speed over the floor's tide pool.
+
+## Step 4: cut scenes batch 1 as built (2026-12-12)
+
+Owner choices in `cutscenes.json`, taken as recommended: clue moments for Missions 1 and 5 only (Mission 1's is batch 2),
+NORMAL pace.
+
+- **The scene player** (`src/scenes.js`, global `SCENES`): a link scene takes the place of the briefing card over the
+  paused mission (`STORY.briefing()` stays truthy, `STORY.scene()` gives `{i, shot, t, f, held}`). Two shots, then the
+  last one holds with the old briefing's MISSION n card and guide strip and the gold order line. Keys: nothing for 30
+  frames; an Enter held over from the screen before is ignored until released; Enter jumps to the START of the last shot,
+  and on the last shot starts the mission after 30 frames; X, Z and Space only start once the last shot has played
+  (a child mashing fire never skips the story). `STORY.scenes = false` brings back the old briefing card.
+- **Scenes**: into Mission 6 (after Mission 5: the CAPTAIN'S LOG close up, the ship's engine falling on the mountain),
+  into Mission 10 (after the derby: the winter room with the finish photo on the sill and CHAPTER 2: NEW ADVENTURES,
+  then the toy train with the presents, a caged puppy and the King laughing; it replaces Chapter 2's tale card) and into
+  Mission 11 (after Mission 10: spring room and the radio, then the lightning-lit Oggle lab). Captions: at most 44
+  characters, two lines, white words at most frames / 30.
+- **Openings**: Mission 10 (`src/level10_opening.js`: the cabin door opens, the hero steps out, the train's lights slide
+  into the Toy Works, HEY! OUR PRESENTS!) and Mission 11 (`src/level11_opening.js`: Mission 1's plane drop, refactored
+  into `L1I.dropIntro` in `src/level1_intro.js`, with PADDLES rising from the surf, WE'LL FREE THEM, PADDLES!). Enter
+  skips both; the hero ends on the normal start spot.
+- **Mission 5's clue moment** (`src/level5_escape.js`, hooked in `src/level5_boss.js`): after MEGA OGGLE DOWN! (cut to
+  60 frames) the hatch pops, CAPTAIN OGGLE flies off in his pod, the log clatters into the hero's hand, HE GOT AWAY!.
+  It plays inside the win timer (160 frames longer), so nothing can hurt the hero.
+- `drawHero` takes `empty: true` (hands at the sides) for the story rooms; Chapter 1's tale uses it too.
+- Checks: `node tools/audit/scenes-test.mjs` (83: keys from the win and from CHOOSE MISSION, one loadLevel, captions,
+  same pixels twice, no flashing, both openings played and skipped, Mission 5's timing). `story-test` and
+  `campaign-test` now pass through the scenes.

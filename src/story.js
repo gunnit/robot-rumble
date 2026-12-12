@@ -38,6 +38,8 @@ const STORY = (() => {
   const ENDING = ['THE MASTER SWITCH IS OFF!', 'EVERY ROBOT IN THE VALLEY FALLS ASLEEP.', 'THE DINOSAURS HAVE THEIR VALLEY BACK!'];
 
   let on = true;      // STORY.enabled = false: the old flow, for the engine's own flow tests
+  let scenesOn = true; // STORY.scenes = false: today's briefing card in place of every link scene (src/scenes.js)
+  const sceneFor = i => scenesOn && typeof SCENES !== 'undefined' && SCENES.has(i);
   let brief = null;   // { i, t }: the briefing before mission i, shown over a paused mission start
   let card = null;    // { mode: 'bridge' | 'ending' | 'epilogue', t } while G.state === 'story'
   let collecting = false;  // a win in this mission can supply the last missing clue
@@ -280,7 +282,7 @@ const STORY = (() => {
 
   startMission = function (i) {
     baseStartMission(i);
-    if (on && LEVELS[i] === LV && BRIEF[i]) { brief = { i, t: 0 }; G.fade = 1; }
+    if (on && LEVELS[i] === LV && BRIEF[i]) { brief = { i, t: 0, sc: sceneFor(i) ? SCENES.start(i) : null }; G.fade = 1; }
   };
 
   update = function () {
@@ -298,6 +300,11 @@ const STORY = (() => {
         else if (card.mode === 'epilogue' && G.level === FINAL-1) showBridge();
         else startMission(G.level+1);
       }
+      return;
+    }
+    if (G.state === 'play' && brief && brief.sc) {
+      idle(); brief.t++;
+      if (SCENES.update(brief.sc)) { brief = null; G.fade = 1; Snd.select(); }
       return;
     }
     if (G.state === 'play' && brief) {
@@ -332,7 +339,7 @@ const STORY = (() => {
       return;
     }
     if (G.state === 'play' && brief) {
-      drawBrief();
+      if (brief.sc) SCENES.draw(brief.sc); else drawBrief();
       if (G.fade > 0) { ctx.fillStyle = 'rgba(0,0,0,' + G.fade.toFixed(2) + ')'; ctx.fillRect(0, 0, W, H); }
       return;
     }
@@ -357,5 +364,8 @@ const STORY = (() => {
     } catch (err) { errorOnce(err); }
   };
 
-  return { get enabled() { return on; }, set enabled(v) { on = !!v; if (!on) { brief = null; card = null; } }, CLUES, BRIEF, count, full, briefing: () => brief, card: () => card, clueIcon };
+  return { get enabled() { return on; }, set enabled(v) { on = !!v; if (!on) { brief = null; card = null; } },
+    get scenes() { return scenesOn; }, set scenes(v) { scenesOn = !!v; },
+    sceneFor, scene: () => brief && brief.sc ? SCENES.state(brief.sc) : null,
+    CLUES, BRIEF, count, full, briefing: () => brief, card: () => card, clueIcon };
 })();

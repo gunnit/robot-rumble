@@ -1341,6 +1341,9 @@ function stepDying(e) {
     G.big = { s: 'MEGA OGGLE DOWN!', t: 130 };
     if (G.p && G.p.dead && G.lives <= 1) G.lives = 2;
     bossDefeated(e);
+    // HE GOT AWAY!: the captain escapes and his log hops into the hero's hand (src/level5_escape.js) before the win
+    // (MEGA OGGLE DOWN! is cut short so the pod's flight is not under it)
+    if (typeof L5Escape !== 'undefined') { e.escT = e.t + 40; G.winT += 160; G.big.t = 60; }
   }
 }
 
@@ -1506,6 +1509,7 @@ EB_TYPES.mofx = {
     if (!e) return;
     if (e.dead) drawBoss(e);
     drawFront(e);
+    if (e.dead && typeof L5Escape !== 'undefined') L5Escape.draw(e);
   }
 };
 
