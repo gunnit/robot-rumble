@@ -360,7 +360,8 @@ L11.drawBehind = function (cx) {
   if (cx + W > LAGOON) for (const [x, k] of [[6420, 0], [6600, 2], [7060, 1]]) if (on(x, 50)) img(BEACHROCK[k](), x, groundAt(x) + 5);
   // the cave: fossils in the wall behind, crystals on the ledges glowing
   if (cx + W > CAVE0 && cx < CAVE1) {
-    for (const [x, y, k] of [[4760, 120, 0], [5150, 104, 1], [5620, 90, 0], [5980, 96, 1]]) if (on(x, 80)) img(FOSSIL[k](), x, y);
+    // (x 5150 is the mosasaur's rock face now, src/level11_detail.js)
+    for (const [x, y, k] of [[4760, 120, 0], [5620, 90, 0], [5980, 96, 1]]) if (on(x, 80)) img(FOSSIL[k](), x, y);
     for (const [x, k] of [[4620, 0], [4990, 1], [5260, 2], [5480, 0], [5810, 1], [6060, 2]]) if (on(x, 40)) {
       const gy = groundAt(x) + 3; img(CRYSTAL[k](), x, gy);
       glow(x, gy - 18, 26, k === 1 ? '#a070f0' : '#3ab0e0', 0.35 + 0.08 * Math.sin(G.t / 20 + x));

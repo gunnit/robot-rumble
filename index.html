@@ -65080,6 +65080,502 @@ L8.card = function (x, y, w, h) {
 }
 </script>
 <script>
+// ---- src/level8_detail.js ----
+'use strict';
+// Mission 8 (DINOSAUR VALLEY): more picture detail for the Robo Hatchery (x 5700-7100) and the launch pad (x 7100-7860)
+// (step 3 of the 2026-12 plan; design proposals/next-steps/designs/detail-m8.json, first painted as the mock
+// proposals/next-steps/detail/m8.js). It only paints; nothing here plays.
+//   - A5.live (the hatchery's back wall, parallax 0.5): tubes with four sleepers that bob and one cracked tube, the egg
+//     line under the pipes, the window onto the volcano, the OGGLE REX blueprint, eye signs whose pupil follows the
+//     hero, cables
+//   - A6.layers (the pad's far picture): the far volcano (0.04) and a far searchlight (0.13)
+//   - A6.live: real pterosaurs crossing the night sky
+//   - L8.drawBehind: the fuel farm behind the fence, its searchlight, the fuel line and hose, the gantry's lamps and
+//     floodlight, steam at the rocket's foot
+//   - L8.drawGround: the pad's edge lights (they chase slowly), joints, stains and stencils on the slab's face
+// Deterministic: hsh(), stable noise and G.t only. Nothing is painted in front of the play lane.
+{
+const Math = globalThis.Math;
+const { NONE, buf, put, get, rect, shape, oval, poly, line, capsule, tube, bez, outline, form, stamp, mk, blit } = M8.px;
+const I = M8.I, P = M8.P, memo = M8.memo, fbm = M8.fbm, mixI = M8.mixI, K0 = M8.art.K0, K1 = M8.art.K1;
+const { md, pick, rampOf, cloudPuff, halo, bay } = L8.paint;
+const A5 = L8.AREAS[4], A6 = L8.AREAS[5], X4 = L8.GATE_X + 14, X5 = L8.EXIT_X + 14;
+const WALLC = P('#141a30', '#1c2440', '#283252', '#364468', '#4c5c84', '#6c7ea8');
+const GL = P('#0a2a1c', '#145a30', '#2c9a44', '#62d64f', '#b6ff9a');
+const NSTEEL = P('#121a36', '#1c2748', '#2a3860', '#3e4e7c', '#5a6a9c', '#8292c0');
+const CON = P('#22243a', '#30334a', '#44485e', '#5c6078', '#7c8198', '#a0a5b8', '#c8cdda');
+const GRN = M8.PAL.GRN, HAZ = [I('#e2b21c'), I('#16141e')];
+const px = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
+const dawn = () => L8.dawnK ? L8.dawnK() : 0;
+
+// =====================================================================================================================
+// THE HATCHERY
+// =====================================================================================================================
+// a tube's glass, as the wall paints it (31 x 94, origin: its top middle)
+const GLASS = [0, 1, 2].map(s => memo(() => {
+  const b = buf(31, 94, 15, 0);
+  for (let y = 0; y < 94; y++) for (let k = -15; k <= 15; k++) {
+    const e = Math.abs(k) / 15, v = (1 - e * e) * 0.75 + (fbm(k * 0.2, (y + 66) * 0.07, 60 + s * 120) - 0.5) * 0.3 - y / 94 * 0.25;
+    put(b, k, y, Math.abs(k) === 15 ? WALLC[5] : pick(GL, clamp(v, 0, 1), 60 + k, y + 66, 1));
+  }
+  rect(b, -11, 2, 2, 88, GL[4]); rect(b, 9, 6, 1, 60, GL[3]);
+  return mk(b, false);
+}));
+// the sleepers: dark shapes curled up in the light, one bright eye each (origin: the middle of the body)
+function sleeper(f) {
+  return memo(() => {
+    const b = buf(31, 52, 15, 26), D = GL[0];
+    const eye = f(b, D);
+    for (let y = -26; y < 26; y++) for (let x = -15; x <= 15; x++) if (get(b, x, y) === D && get(b, x - 1, y) === NONE && get(b, x, y - 1) === NONE) put(b, x, y, GL[1]);
+    put(b, eye[0], eye[1], GL[4]); put(b, eye[0] + 1, eye[1], GL[4]);
+    return mk(b, false);
+  });
+}
+const SLEEP = {
+  raptor: sleeper((b, D) => {                              // the one the wall has today
+    oval(b, 0, 0, 7, 9, D); oval(b, 3, -10, 5, 4, D); tube(b, bez([[-4, 6], [-10, 12], [-3, 16]], 6), 2, 0.7, D);
+    rect(b, 5, -10, 5, 2, D); rect(b, -2, 7, 2, 6, D); rect(b, 2, 7, 2, 5, D);
+    return [4, -11];
+  }),
+  ptero: sleeper((b, D) => {                               // wings folded like a cloak, a long beak, a crest
+    poly(b, [[-2, -8], [-10, -4], [-11, 6], [-6, 17], [-1, 9]], D); poly(b, [[2, -8], [9, -4], [10, 5], [6, 16], [1, 9]], D);
+    oval(b, 0, 1, 5, 9, D);
+    line(b, -10, -4, -12, -13, D); line(b, 9, -4, 11, -11, D);
+    oval(b, 1, -12, 4.5, 3.6, D);
+    poly(b, [[3, -15], [14, -7], [3, -9]], D); poly(b, [[0, -15], [-10, -22], [-3, -10]], D);
+    rect(b, -3, 10, 2, 7, D); rect(b, 1, 10, 2, 7, D); rect(b, -4, 17, 3, 1, D); rect(b, 1, 17, 3, 1, D);
+    return [3, -13];
+  }),
+  clubtail: sleeper((b, D) => {                            // a round armoured back with studs, the club over its head
+    oval(b, 0, 4, 11, 7.5, D);
+    for (let i = -8; i <= 8; i += 4) { const y = 4 - 7.5 * Math.sqrt(1 - (i / 11) ** 2); poly(b, [[i - 2.5, y + 2], [i, y - 3.5], [i + 2.5, y + 2]], D); }
+    oval(b, 9.5, 8, 4, 3, D); rect(b, 11, 7, 3, 3, D);
+    rect(b, -7, 10, 3, 5, D); rect(b, -2, 11, 3, 4, D); rect(b, 4, 11, 3, 4, D);
+    tube(b, bez([[-8, 2], [-13, -7], [-6, -13]], 8), 3, 1.6, D);
+    oval(b, -4, -14, 4.2, 3.4, D); rect(b, -1, -16, 2, 2, D); rect(b, -2, -12, 2, 2, D);
+    return [10, 7];
+  }),
+  rex: sleeper((b, D) => {                                 // a head too big for it, two tiny arms
+    tube(b, bez([[-4, 10], [-12, 14], [-3, 20]], 8), 3.2, 0.8, D);
+    oval(b, -1, 6, 6.5, 9, D); oval(b, 0, -6, 4, 5, D);
+    oval(b, 2, 12, 4.5, 4, D); rect(b, 3, 14, 2, 5, D); rect(b, 3, 18, 6, 2, D);
+    poly(b, [[-4, -16], [7, -17], [12, -13], [12, -9], [2, -8], [-4, -10]], D);
+    poly(b, [[0, -7], [10, -5], [8, -2], [0, -4]], D);
+    line(b, 5, 1, 9, 3, D); line(b, 5, 4, 8, 6, D);
+    return [5, -14];
+  })
+};
+// which tube holds what (n = its number along the wall; its middle is at wall x 60 + 120 n)
+const KINDS = ['raptor', 'raptor', 'clubtail', 'ptero', 'crack', 'rex', 'clubtail', 'raptor', 'ptero'];
+const kindOf = n => KINDS[md(n, KINDS.length)];
+// the cracked tube: the glass gone dark, a hole with bright edges, what is left of the green at the bottom
+const CRACK = memo(() => {
+  const b = buf(31, 94, 15, 0), DK = P('#06140e', '#0a2018', '#103024', '#18402c'), hole = [[-9, 16], [-3, 9], [2, 17], [7, 10], [12, 22], [9, 35], [13, 47], [5, 53], [0, 45], [-6, 57], [-12, 43], [-8, 31], [-13, 23]];
+  for (let y = 0; y < 94; y++) for (let k = -15; k <= 15; k++) {
+    const e = Math.abs(k) / 15, n = fbm(k * 0.2, y * 0.07, 17);
+    let c = pick(DK, clamp((1 - e * e) * 0.6 + (n - 0.5) * 0.5, 0, 1), k + 60, y, 1);
+    if (y > 70 + Math.round(Math.sin(k * 0.5) * 0.8)) c = pick(GL, clamp((1 - e * e) * 0.5 + (n - 0.5) * 0.3 - (y - 70) / 60, 0, 0.62), k + 60, y, 1);
+    if (y === 70 || y === 71) c = y === 70 ? GL[3] : GL[2];
+    if (Math.abs(k) === 15) c = WALLC[4];
+    put(b, k, y, c);
+  }
+  rect(b, -11, 60, 2, 30, GL[2]); rect(b, -11, 2, 1, 6, WALLC[4]);
+  poly(b, hole, I('#020806'));
+  for (const x of [-5, 4]) { rect(b, x, 12, 2, 44, I('#0a1a14')); }                                   // the frame inside, seen through the hole
+  for (let i = 0; i < hole.length; i++) { const p = hole[i], q = hole[(i + 1) % hole.length]; line(b, p[0], p[1], q[0], q[1], i % 3 === 0 ? I('#e6ffd8') : GL[4]); }
+  // cracks running from the hole
+  for (const [x0, y0, x1, y1, x2, y2] of [[5, 53, 9, 60, 7, 68], [-6, 57, -9, 63, -8, 69], [-9, 16, -12, 9, -10, 3], [7, 10, 9, 5, 12, 2], [13, 47, 14, 52, 13, 58]]) { line(b, x0, y0, x1, y1, GL[3]); line(b, x1, y1, x2, y2, GL[2]); }
+  // green running down the glass from the hole's lowest tooth
+  rect(b, -7, 57, 2, 13, GL[3]); rect(b, -7, 57, 1, 13, GL[4]); rect(b, 4, 53, 1, 9, GL[3]);
+  return mk(b, false);
+});
+// what ran out of it: down the pedestal and the dark wall, to a little pool where the wall meets the floor
+const GOO = memo(() => {
+  const b = buf(40, 70, 20, 0);
+  rect(b, -8, 0, 3, 16, GL[2]); rect(b, -8, 0, 1, 16, GL[4]); rect(b, -7, 16, 2, 30, GL[2]); rect(b, -7, 16, 1, 30, GL[3]);
+  rect(b, 4, 0, 2, 9, GL[2]); rect(b, 4, 9, 1, 5, GL[3]); rect(b, -2, 0, 9, 2, GL[3]); rect(b, -10, 0, 6, 1, GL[4]);
+  rect(b, -7, 46, 1, 6, GL[2]);
+  return mk(b, false);
+});
+// the eye signs: the white and the pupil, so that the pupil can follow whoever walks by
+const EYEW = memo(() => { const b = buf(18, 18, 9, 9); oval(b, 0, 0, 7.5, 7.5, I('#f6fbff')); return mk(b, false); });
+const PUPIL = memo(() => { const b = buf(10, 10, 5, 5); oval(b, 0, 0, 3.6, 3.6, I('#e0302a')); oval(b, 0, 0, 1.6, 1.6, I('#1a0a12')); return mk(b, false); });
+// the round window: a bolted steel ring, the volcano of REX RUN at dusk behind the glass
+const WIN_R = 23;
+const WINDOW = memo(() => {
+  const b = buf(64, 64, 32, 32), SKY = rampOf(['#120f2a', '#2a1846', '#5a2250', '#a0323e', '#e2622e', '#ffa53a', '#ffc860'], 12);
+  const VR = P('#170f28', '#24163a', '#3a1e4a', '#5e2850'), LAVA = P('#b02818', '#ff6a1e', '#ffb43a', '#fff0a0'), VX = 2;
+  oval(b, 0, 0, 29.5, 29.5, WALLC[0]);
+  shape(b, -29, -29, 29, 29, (x, y) => Math.hypot(x, y) <= 28.5, (x, y) => { const d = (x + y) / 40; return d < -0.3 ? WALLC[5] : d < 0.25 ? WALLC[4] : WALLC[2]; });
+  shape(b, -29, -29, 29, 29, (x, y) => { const r = Math.hypot(x, y); return r <= 26.5 && r > 25.5; }, WALLC[3]);
+  oval(b, 0, 0, WIN_R + 1.5, WIN_R + 1.5, WALLC[0]);
+  for (let i = 0; i < 12; i++) { const a = (i + 0.5) / 12 * Math.PI * 2, x = Math.round(Math.cos(a) * 26.6 - 0.5), y = Math.round(Math.sin(a) * 26.6 - 0.5); put(b, x, y, I('#c8d4f0')); put(b, x + 1, y + 1, WALLC[0]); put(b, x, y + 1, WALLC[1]); }
+  const topAt = x => { const d = Math.abs(x - VX) / 27; return Math.max(-9, 17 - 27 * Math.max(0, 1 - d) ** 1.7 - (fbm(x * 0.3, 2.5, 9) - 0.5) * 2); };
+  shape(b, -WIN_R, -WIN_R, WIN_R, WIN_R, (x, y) => Math.hypot(x, y) <= WIN_R, (x, y) => pick(SKY, clamp((y + 30) / 50, 0, 1), Math.floor(x) + 64, Math.floor(y) + 64, 1.2));
+  // smoke standing over the crater, lit from below
+  const PL = rampOf(['#140c22', '#2a1638', '#4a1e44', '#8a2c40', '#e0562c'], 6), tmp = buf(64, 64, 32, 32);
+  for (let i = 0; i < 7; i++) { const u = i / 6; cloudPuff(tmp, VX + 1 + u * u * 15 + Math.sin(i * 2.1) * 2, -11 - u * 12, 2.5 + u * 5.5, PL, 40 + i, { lx: -0.2, ly: 0.95, amb: 0.36 }); }
+  for (let y = -WIN_R; y < WIN_R; y++) for (let x = -WIN_R; x < WIN_R; x++) { const c = get(tmp, x, y); if (c !== NONE && Math.hypot(x + 0.5, y + 0.5) <= WIN_R) put(b, x, y, c); }
+  // the cone, lava down its sides, fire in the crater
+  shape(b, -WIN_R, -WIN_R, WIN_R, WIN_R, (x, y) => Math.hypot(x, y) <= WIN_R && y >= topAt(Math.floor(x)), (x, y) => {
+    const n = fbm(x * 0.22, y * 0.3, 31), side = x < VX ? 1 : 0;
+    return VR[clamp(Math.round(side + n * 1.6 + (y < -4 ? 1 : 0) + (bay(Math.floor(x), Math.floor(y)) - 0.5) * 0.8), 0, 3)];
+  });
+  for (const [dx, y1, s] of [[-0.42, 15, 1], [0.1, 10, 2], [0.5, 17, 3]]) { let x = VX + dx * 3; for (let y = -8; y < y1; y++) { x += dx + (fbm(y * 0.3, s * 2.7, 5) - 0.5) * 1.1; if (Math.hypot(x, y) < WIN_R - 1) { put(b, x, y, y < -4 ? LAVA[3] : y < 3 ? LAVA[2] : y < 10 ? LAVA[1] : LAVA[0]); if (y < 0) put(b, x + 1, y, LAVA[1]); } } }
+  rect(b, VX - 3, -10, 7, 2, LAVA[3]); rect(b, VX - 2, -11, 5, 1, LAVA[2]);
+  // the black ridge and burnt trees in front
+  shape(b, -WIN_R, 10, WIN_R, WIN_R, (x, y) => Math.hypot(x, y) <= WIN_R && y >= 17 - fbm(x * 0.2, 0.5, 77) * 4, I('#0c0814'));
+  for (const [x, h] of [[-13, 9], [11, 7], [17, 10]]) { line(b, x, 17, x + 1, 17 - h, I('#0c0814')); line(b, x + 1, 17 - h * 0.6, x + 4, 14 - h * 0.7, I('#0c0814')); line(b, x, 17 - h * 0.4, x - 3, 14 - h * 0.6, I('#0c0814')); }
+  // the glass: a cross bar and two streaks of light
+  rect(b, -1, -WIN_R, 2, WIN_R * 2, WALLC[0]); rect(b, -WIN_R, -1, WIN_R * 2, 2, WALLC[0]);
+  for (let y = -WIN_R; y < WIN_R; y++) if (Math.hypot(-1, y) < WIN_R) put(b, -1, y, WALLC[3]);
+  for (let x = -WIN_R; x < WIN_R; x++) if (Math.hypot(x, -1) < WIN_R) put(b, x, -1, WALLC[3]);
+  for (let i = 0; i < 26; i++) for (const o of [0, 5]) { const x = -18 + i + o, y = 6 - i - (o ? 1 : 0); if (Math.hypot(x, y) < WIN_R - 1 && (o === 0 || i % 2) && get(b, x, y) !== WALLC[0] && get(b, x, y) !== WALLC[3]) put(b, x, y, mixI(get(b, x, y), I('#ffffff'), 0.3)); }
+  outline(b);
+  return mk(b, false);
+});
+// the blueprint board: OGGLE REX drawn in light on a dark screen, a ring round its eye, READY underneath
+const PLAN = memo(() => {
+  const b = buf(66, 66, 33, 33), SCR = I('#071a36'), GRID = I('#0e2c54'), FILL = I('#0f3866'), CY = I('#6fe8ff'), DIM = I('#2f8ec8');
+  rect(b, -31, -31, 62, 62, WALLC[1]); rect(b, -31, -31, 62, 1, WALLC[5]); rect(b, -31, -31, 1, 62, WALLC[4]); rect(b, 30, -31, 1, 62, WALLC[0]); rect(b, -31, 30, 62, 1, WALLC[0]);
+  rect(b, -28, -28, 56, 50, WALLC[0]); rect(b, -27, -27, 54, 48, SCR);
+  for (let y = -27; y < 21; y++) for (let x = -27; x < 27; x++) if (md(x + 27, 9) === 4 || md(y + 27, 9) === 4) put(b, x, y, GRID);
+  rect(b, -27, -18, 54, 1, DIM);
+  const r = buf(66, 50, 33, 25);
+  tube(r, bez([[-10, 1], [-17, -1], [-25, -5]], 8), 3.4, 0.8, FILL);
+  oval(r, -3, 3, 9, 6, FILL); capsule(r, 3, 0, 8, -6, 4, 3.5, FILL);
+  poly(r, [[6, -13], [18, -13], [22, -10], [22, -7], [11, -6], [6, -8]], FILL); poly(r, [[9, -5], [20, -3], [18, 0], [9, -2]], FILL);
+  capsule(r, -6, 6, -5, 12, 3, 2, FILL); capsule(r, -5, 12, -7, 16, 1.6, 1.2, FILL); rect(r, -8, 16, 6, 2, FILL);
+  capsule(r, -1, 6, 1, 12, 3.5, 2.2, FILL); capsule(r, 1, 12, -1, 16, 1.8, 1.4, FILL); rect(r, -1, 16, 7, 2, FILL);
+  capsule(r, 5, 3, 8, 6, 1.2, 1, FILL);
+  outline(r, CY);
+  for (let x = -6; x <= 4; x += 5) put(r, x, 3, CY);                                                  // rivets, a jaw hinge
+  put(r, 10, -6, CY);
+  stamp(b, r, -1, -1);
+  // measuring lines
+  rect(b, -26, 18, 49, 1, DIM); rect(b, -26, 16, 1, 4, DIM); rect(b, 22, 16, 1, 4, DIM);
+  rect(b, 25, -15, 1, 33, DIM); rect(b, 24, -15, 3, 1, DIM); rect(b, 24, 17, 3, 1, DIM);
+  // the foot of the board: READY and three lamps (the third is painted live)
+  rect(b, -28, 22, 56, 8, WALLC[0]); rect(b, -27, 23, 54, 6, I('#06140e'));
+  rect(b, 13, 25, 3, 2, I('#ffcf3a')); rect(b, 18, 25, 3, 2, I('#3fd15a'));
+  outline(b);
+  return mk(b, false);
+});
+// a cable sagging from one tube's cap to the next
+const CABLE = memo(() => {
+  const b = buf(84, 14, 0, 2);
+  for (let x = 0; x <= 82; x++) { const u = x / 82, y = Math.round(9 * 4 * u * (1 - u)); put(b, x, y, WALLC[4]); put(b, x, y + 1, WALLC[0]); if (x % 21 === 10) { rect(b, x - 1, y - 1, 3, 4, WALLC[0]); put(b, x, y, WALLC[5]); } }
+  return mk(b, false);
+});
+
+// a wall fan in the dado (it takes the place of a louvre, 22 x 30): a plate, a dark round hole, three blades (six poses)
+const FANP = memo(() => {
+  const b = buf(24, 32, 0, 0);
+  rect(b, 0, 0, 22, 30, WALLC[1]); rect(b, 0, 0, 22, 1, WALLC[3]); rect(b, 0, 29, 22, 1, WALLC[0]);
+  oval(b, 11, 14, 10, 10, WALLC[0]); oval(b, 11, 14, 9, 9, WALLC[4]); oval(b, 11, 14, 8, 8, I('#0a0e1c'));
+  for (const [x, y] of [[2, 2], [19, 2], [2, 26], [19, 26]]) { put(b, x, y, WALLC[5]); put(b, x + 1, y + 1, WALLC[0]); }
+  return mk(b, false);
+});
+const FANB = [0, 1, 2, 3, 4, 5].map(f => memo(() => {
+  const b = buf(18, 18, 9, 9);
+  for (let i = 0; i < 3; i++) {
+    const a = f / 6 * (Math.PI * 2 / 3) + i * Math.PI * 2 / 3, c = Math.cos(a), s = Math.sin(a), q = (u, v) => [u * c - v * s, u * s + v * c];
+    poly(b, [q(1, -1), q(7.5, -3), q(7.5, 1.5), q(1, 1.5)], WALLC[3]);
+    const e = q(7, -2.5); put(b, e[0], e[1], WALLC[5]);
+  }
+  oval(b, 0, 0, 2.2, 2.2, WALLC[5]); put(b, 0, 0, WALLC[2]);
+  return mk(b, false);
+}));
+function hatcheryLive(cx) {
+  const sh = Math.floor((cx - X4 + 240) * 0.5), t = G.t;
+  const hx = G.p ? G.p.x - cx : W / 2, hy = G.p ? G.p.y - 16 : 200;
+  // cables under the pipes
+  for (let n = -1; n <= 10; n++) { const sx = 60 + 120 * n + 19 - sh; if (sx > -90 && sx < W + 10) blit(CABLE(), sx, 60); }
+  // the egg line: a rail under the pipes, carriers running toward the launch pad, a robot egg in most of them
+  px(-10, 31, W + 20, 1, '#6c7ea8'); px(-10, 32, W + 20, 2, '#283252'); px(-10, 34, W + 20, 1, '#141a30');
+  for (let u = Math.floor(sh / 120) * 120; u < sh + W + 20; u += 120) { px(u - sh - 1, 28, 3, 4, '#141a30'); px(u - sh, 28, 1, 4, '#4c5c84'); }
+  const run = t * 0.3, off = md(run, 48), turn = Math.floor(run / 48);
+  for (let j = Math.floor((sh - 20) / 48); j * 48 + off < sh + W + 20; j++) {
+    const sx = Math.round(j * 48 + off) - sh, id = j - turn, sw = Math.round(Math.sin(t / 22 + id * 1.9) * 1);
+    px(sx - 3, 30, 7, 4, '#141a30'); px(sx - 2, 31, 5, 1, '#6c7ea8'); px(sx - 2, 33, 1, 1, '#9aa8cc'); px(sx + 2, 33, 1, 1, '#9aa8cc');
+    px(sx, 34, 1, 5, '#4c5c84');
+    px(sx - 5 + sw, 39, 11, 2, '#141a30'); px(sx - 4 + sw, 39, 9, 1, '#6c7ea8'); px(sx - 6 + sw, 40, 2, 5, '#141a30'); px(sx + 5 + sw, 40, 2, 5, '#141a30'); px(sx - 5 + sw, 41, 1, 3, '#4c5c84'); px(sx + 5 + sw, 41, 1, 3, '#4c5c84');
+    if (hsh(id * 7.31) > 0.16) M8.egg(sx + sw, 47, 0);
+  }
+  // the tubes
+  for (let n = -1; n <= 10; n++) {
+    const u = 60 + 120 * n, sx = u - sh, kind = kindOf(n);
+    if (sx < -40 || sx > W + 40) continue;
+    if (kind === 'crack') {
+      blit(CRACK(), sx, 66); blit(GOO(), sx, 174);
+      for (let i = 0; i < 3; i++) px(sx - 14 + i * 12, 167, 4, 3, i === 1 && Math.floor(t / 40) % 2 ? '#7a1c18' : '#ff3b30');
+      const ph = md(t * 0.45, 64);                                                                    // one drop at a time, down the trail
+      if (ph < 46) px(sx - 7, 176 + ph, 2, 3, '#b6ff9a');
+      const d2 = md(t * 0.6 + 20, 80); if (d2 < 10) px(sx + 4, 128 + d2, 1, 2, '#b6ff9a');
+      M8.glow(sx, 146, 26, '#62d64f', 0.1);
+      continue;
+    }
+    blit(GLASS[md(n, 3)](), sx, 66);
+    blit(SLEEP[kind](), sx, 121 + md(n, 2) * 4 + Math.round(Math.sin(t / 46 + n * 1.7) * 2));
+    for (let i = 0; i < 5; i++) { const ph = md(t * (0.5 + hsh(u + i) * 0.4) + hsh(u * 3 + i) * 90, 90); px(sx - 11 + Math.round(hsh(u + i * 7) * 22 + Math.sin(ph / 6 + i) * 1.5), 156 - Math.round(ph), 1 + (i === 0 ? 1 : 0), 1 + (i === 0 ? 1 : 0), i % 2 ? '#e6ffd8' : '#b6ff9a'); }
+    M8.glow(sx, 112, 44, '#62d64f', 0.16 + 0.07 * Math.sin(t / 31 + u));
+  }
+  // the dado under the hazard line: every third louvre is a slow fan that breathes a little warm steam up the wall
+  for (let j = Math.floor((sh - 40) / 48); 12 + 48 * j - sh < W + 30; j++) {
+    const lx = 12 + 48 * j - sh;
+    if (md(j, 3) !== 1) continue;
+    blit(FANP(), lx, 186); blit(FANB[Math.floor(t / 7) % 6](), lx + 11, 200);
+    for (let i = 0; i < 5; i++) {
+      const ph = md(t * 0.35 + i * 9 + j * 7, 44), r = 1 + Math.floor(ph / 9), a = clamp(1 - ph / 44, 0, 1) * 0.3;
+      ctx.fillStyle = 'rgba(200,236,214,' + a.toFixed(2) + ')';
+      ctx.fillRect(Math.round(lx + 11 + Math.sin(ph / 7 + i * 2) * 3 + ph * 0.15) - r, Math.round(188 - ph * 0.4) - r, r * 2, r * 2);
+    }
+  }
+  // between the tubes: the eye signs (they watch the hero), the window, the blueprint
+  for (let m = 0; m <= 9; m++) {
+    const u = 120 * m, sx = u - sh;
+    if (sx < -40 || sx > W + 40) continue;
+    if (m % 2) {
+      const dx = hx - sx, dy = hy - 102, d = Math.hypot(dx, dy) || 1;
+      blit(EYEW(), sx, 102); blit(PUPIL(), sx + 1 + Math.round(dx / d * 3), 102 + Math.round(dy / d * 3)); px(sx - 3, 98, 1, 1, '#ffffff');
+    } else if (u === 480) {
+      blit(WINDOW(), sx, 104);
+      M8.glow(sx + 2, 94, 9, '#ffb040', 0.55 + 0.2 * Math.sin(t / 23));
+      for (let i = 0; i < 3; i++) { const ph = md(t * 0.22 + i * 17, 51); if (ph < 16) px(sx + 2 + Math.round(Math.sin(ph / 4 + i * 2) * 3 + (i - 1) * 2), 93 - Math.round(ph), 1, 1, ph < 9 ? '#fff0a0' : '#ff6a1e'); }
+      M8.glow(sx, 106, 50, '#ff7a1e', 0.13 + 0.04 * Math.sin(t / 37));
+    } else if (u === 720) {
+      blit(PLAN(), sx, 104);
+      text('OGGLE REX', sx, 78, '#6fe8ff', 1, 'center', null);
+      text('READY', sx - 26, 127, '#3fd15a', 1, 'left', null);
+      const on = Math.floor(t / 45) % 2;
+      px(sx + 23, 129, 3, 2, on ? '#b6ff9a' : '#145a30'); if (on) M8.glow(sx + 24, 130, 6, '#62d64f', 0.5);
+      px(sx + 9, 93, 5, 1, '#ff3b30'); px(sx + 9, 97, 5, 1, '#ff3b30'); px(sx + 8, 94, 1, 3, '#ff3b30'); px(sx + 14, 94, 1, 3, '#ff3b30');      // the ring round its eye
+      M8.glow(sx + 11, 95, 7, '#ff3b30', 0.3 + 0.2 * Math.sin(t / 20));
+      const sy = 79 + md(Math.floor(t / 3), 46);
+      ctx.fillStyle = 'rgba(111,232,255,0.2)'; ctx.fillRect(sx - 27, sy, 54, 1);
+      M8.glow(sx, 100, 44, '#3fb0e8', 0.09);
+    }
+  }
+}
+A5.live = hatcheryLive;
+
+// =====================================================================================================================
+// THE LAUNCH PAD
+// =====================================================================================================================
+// the far volcano (the one of REX RUN, small on the horizon): its smoke, the cone, lava threads, fire in the crater
+const FARVOLC = memo(() => {
+  const b = buf(250, 132, 110, 124), PL = rampOf(['#0c1030', '#171a46', '#33204e', '#74294a', '#cf4e2c'], 6);
+  const VR = P('#101538', '#181c48', '#26245c', '#4a2a5c'), LAVA = P('#a02a2a', '#ff6a1e', '#ffb43a', '#fff0a0'), HZ = I('#22387c');
+  for (let i = 0; i < 11; i++) { const u = i / 10; cloudPuff(b, 2 + u * u * 66 + Math.sin(i * 2.3) * 3, -64 - u * 40 + Math.sin(i * 1.7) * 3, 4 + u * 12, PL, 90 + i, { lx: -0.25, ly: 0.95, amb: 0.3 }); }
+  const topAt = x => Math.max(-62 - (fbm(x * 0.4, 0.5, 3) - 0.5) * 2, -70 * Math.max(0, 1 - Math.abs(x) / 104) ** 1.55 - (fbm(x * 0.12, 1.5, 19) - 0.5) * 4);
+  for (let x = -106; x < 106; x++) {
+    const ty = topAt(x);
+    for (let y = Math.ceil(ty); y < 8; y++) {
+      const dep = y - ty, sl = topAt(x - dep * 0.4 + 3) - topAt(x - dep * 0.4 - 3), n = fbm(x * 0.1, y * 0.17, 23, 2);
+      let c = sl < -0.4 ? (n > 0.6 ? VR[1] : VR[2]) : sl > 0.4 ? (n > 0.62 ? VR[1] : VR[0]) : VR[1];
+      if (dep < 1.2 && sl < 0.4) c = VR[3];
+      const k = clamp((y + 34) / 40, 0, 1); if (k > 0) c = mixI(c, HZ, Math.min(0.9, Math.floor(k * 4 + bay(x + 200, y + 200)) / 4));
+      put(b, x, y, c);
+    }
+  }
+  for (let s = 0; s < 3; s++) {
+    let x = (s - 1) * 3, dir = (s - 1) * 0.36 + 0.04;
+    for (let y = -61; y < -14 - s * 9; y++) { x += dir + (fbm(y * 0.12, s * 3.1, 23) - 0.5) * 1.2; if (get(b, x, y) !== NONE) { put(b, x, y, y < -50 ? LAVA[3] : y < -38 ? LAVA[2] : y < -24 ? LAVA[1] : LAVA[0]); if (y < -44) put(b, x + 1, y, LAVA[1]); } }
+  }
+  halo(b, 0, -62, 30, I('#ffb040'), 0.9, 6, 1.5);
+  rect(b, -5, -63, 11, 2, LAVA[3]); rect(b, -4, -64, 9, 1, LAVA[2]);
+  return mk(b, false);
+});
+const VOLC_X = 390, BEAM_X = 548;                          // where they stand in their layers' tiles
+const gBlit = (g, s, x, y) => g.drawImage(s.img, Math.round(x) - s.ox, Math.round(y) - s.oy);
+// one searchlight beam from (x, y), ang from straight up (radians, + = to the right)
+function beam(g, x, y, ang, len, w1, a) {
+  const dx = Math.sin(ang), dy = -Math.cos(ang), nx = -dy, ny = dx;
+  g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = '#b8c8ff';
+  for (const [k, al] of [[1, a], [0.5, a * 0.8]]) {
+    g.globalAlpha = al;
+    g.beginPath(); g.moveTo(x - nx * 1.5, y - ny * 1.5); g.lineTo(x + nx * 1.5, y + ny * 1.5); g.lineTo(x + dx * len + nx * w1 * k, y + dy * len + ny * w1 * k); g.lineTo(x + dx * len - nx * w1 * k, y + dy * len - ny * w1 * k); g.fill();
+  }
+  g.restore();
+}
+A6.layers.splice(1, 0,
+  { k: 0.04, draw(g, x0) {
+    const k = dawn(), x = x0 + VOLC_X, t = G.t;
+    if (x < -260 || x > W + 120) return;
+    gBlit(g, FARVOLC(), x, 206);
+    if (g !== ctx || k >= 1) return;
+    M8.glow(x, 144, 24, '#ffb040', (0.5 + 0.16 * Math.sin(t / 26)) * (1 - k));
+    M8.glow(x + 6, 150, 78, '#ff5a1e', (0.13 + 0.04 * Math.sin(t / 41)) * (1 - k));
+    for (let i = 0; i < 4; i++) { const ph = md(t * 0.16 + i * 13, 52); if (ph < 22) px(x + Math.round((i - 1.5) * 2 + Math.sin(ph / 5 + i * 2) * 3 + ph * 0.3), 142 - Math.round(ph * 0.9 - ph * ph * 0.012), 1, 1, ph < 12 ? '#fff0a0' : '#ff6a1e'); }
+  } },
+  { k: 0.13, draw(g, x0) {
+    const k = dawn();
+    if (k >= 1) return;
+    beam(g, x0 + BEAM_X, 204, -0.5 + 0.42 * Math.sin(G.t / 170 + 1.2), 250, 17, 0.07 * (1 - k));
+  } }
+);
+// real pterosaurs, far off, crossing the night sky
+const live6 = A6.live;
+A6.live = function (cx, a) {
+  live6.call(A6, cx, a);
+  if (dawn() >= 1) return;
+  ctx.fillStyle = '#060a1e';
+  for (let i = 0; i < 3; i++) {
+    const x = Math.round(md(G.t * 0.17 + i * 15 + 60, W + 80) - 40), y = Math.round(104 + (i % 2) * 9 - i * 3 + Math.sin(G.t / 50 + i) * 3), f = Math.floor(G.t / 16 + i) % 2 ? 1 : -1;
+    ctx.fillRect(x - 1, y, 4, 1); ctx.fillRect(x + 3, y - 1, 2, 1); ctx.fillRect(x - 4, y - f, 3, 1); ctx.fillRect(x - 6, y - f * 2, 2, 1); ctx.fillRect(x + 1, y + f, 1, 1);
+  }
+};
+
+// the fuel farm behind the fence: two standing tanks, a ball tank on legs, pipes (origin: the ground under its middle)
+const FARM = memo(() => {
+  const b = buf(140, 90, 66, 84);
+  for (const [x0, y0, x1, y1] of [[20, -18, 18, 0], [34, -14, 34, 0], [48, -18, 50, 0], [20, -8, 48, -8]]) line(b, x0, y0, x1, y1, NSTEEL[1], 2);
+  line(b, 19, -1, 34, -13, NSTEEL[1]); line(b, 49, -1, 34, -13, NSTEEL[1]);
+  shape(b, -54, -70, -22, 0, (x, y) => Math.abs(x + 38) < 14 && (y > -60 || ((x + 38) / 14) ** 2 + ((y + 60) / 8) ** 2 <= 1), K0);
+  shape(b, -20, -56, 8, 0, (x, y) => Math.abs(x + 6) < 12 && (y > -46 || ((x + 6) / 12) ** 2 + ((y + 46) / 7) ** 2 <= 1), K0);
+  form(b, K0, NSTEEL, { depth: 9, amb: 0.48, gain: 0.9, dither: 0.5 });
+  oval(b, 34, -31, 17, 17, K1); form(b, K1, NSTEEL, { depth: 13, amb: 0.5, gain: 0.95, dither: 0.6 });
+  // bands: Oggle green on the tall one, a hazard foot, belts
+  for (let y = -52; y < -47; y++) for (let x = -52; x < -24; x++) { const i = NSTEEL.indexOf(get(b, x, y)); if (i >= 0) put(b, x, y, GRN[Math.min(4, Math.max(1, i))]); }
+  for (let x = -51; x < -25; x++) for (let j = 0; j < 4; j++) if (get(b, x, -9 + j) !== NONE) put(b, x, -9 + j, HAZ[((x + j + 80) >> 2) % 2]);
+  for (const y of [-36, -14]) { rect(b, -18, y, 24, 2, NSTEEL[1]); rect(b, -18, y, 24, 1, NSTEEL[4]); }
+  rect(b, 17, -32, 34, 2, NSTEEL[1]); rect(b, 18, -32, 32, 1, NSTEEL[4]);
+  oval(b, -38, -30, 5.5, 5.5, I('#16141e')); oval(b, -38, -30, 4.5, 4.5, I('#dfe6f4')); oval(b, -37, -30, 2.2, 2.2, I('#e0302a')); oval(b, -37, -30, 0.9, 0.9, I('#1a0a12'));
+  // a ladder, the pipes between them and along the ground, two valve wheels
+  rect(b, -27, -58, 1, 58, NSTEEL[4]); rect(b, -24, -58, 1, 58, NSTEEL[4]); for (let y = -56; y < 0; y += 4) rect(b, -26, y, 2, 1, NSTEEL[3]);
+  rect(b, -24, -24, 7, 3, NSTEEL[3]); rect(b, -24, -24, 7, 1, NSTEEL[5]); rect(b, 6, -20, 13, 3, NSTEEL[3]); rect(b, 6, -20, 13, 1, NSTEEL[5]);
+  rect(b, -60, -7, 118, 3, NSTEEL[3]); rect(b, -60, -7, 118, 1, NSTEEL[5]); rect(b, -60, -5, 118, 1, NSTEEL[1]);
+  for (let x = -56; x < 58; x += 16) rect(b, x, -4, 2, 4, NSTEEL[1]);
+  for (const x of [-14, 14]) { rect(b, x - 2, -10, 5, 1, I('#c8342c')); rect(b, x, -11, 1, 4, I('#c8342c')); }
+  // the searchlight's stand on the tall tank, a rail round its top
+  rect(b, -48, -71, 20, 1, NSTEEL[4]); for (let x = -48; x <= -29; x += 6) rect(b, x, -71, 1, 4, NSTEEL[3]);
+  rect(b, -40, -74, 5, 6, NSTEEL[2]); rect(b, -40, -74, 5, 1, NSTEEL[5]);
+  outline(b);
+  return mk(b, false);
+});
+// the control bunker at the pad's far end: a low concrete block, two lit windows, the countdown board on a mast
+const BUNKER = memo(() => {
+  const b = buf(70, 84, 35, 80);
+  rect(b, -25, -27, 50, 27, CON[1]); rect(b, -27, -31, 54, 4, CON[3]); rect(b, -27, -31, 54, 1, CON[5]); rect(b, -25, -27, 50, 1, CON[0]);
+  for (let y = -26; y < 0; y++) for (let x = -24; x < 25; x++) { const n = fbm(x * 0.2, y * 0.2, 71); if (n > 0.62) put(b, x, y, CON[2]); else if (n < 0.3 && bay(x, y) < 0.4) put(b, x, y, CON[0]); }
+  rect(b, -25, -1, 50, 1, CON[0]); rect(b, 24, -27, 1, 27, CON[0]); rect(b, -25, -27, 1, 27, CON[3]);
+  for (const x of [-19, 5]) { rect(b, x - 1, -21, 15, 9, CON[0]); rect(b, x, -20, 13, 7, I('#ffcf6a')); rect(b, x, -16, 13, 3, I('#ffb040')); rect(b, x + 6, -20, 1, 7, CON[0]); }
+  rect(b, -4, -10, 8, 10, CON[0]); rect(b, -3, -9, 6, 9, NSTEEL[2]); put(b, 1, -5, NSTEEL[5]);
+  rect(b, -1, -58, 2, 27, NSTEEL[3]); rect(b, -1, -58, 1, 27, NSTEEL[5]);                                  // the mast
+  rect(b, -23, -77, 46, 19, NSTEEL[0]); rect(b, -23, -77, 46, 1, NSTEEL[5]); rect(b, -23, -77, 1, 19, NSTEEL[4]);
+  rect(b, -21, -75, 42, 15, I('#0a0612'));
+  outline(b);
+  return mk(b, false);
+});
+const BUNKER_X = 7822;
+const FARM_X = 7708, GANTRY_X = 7482, ROCKET_X = 7528;
+const padY = () => 227;
+function lampCone(x, y, x1, y1, hw, col, a) {
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a; ctx.fillStyle = col;
+  ctx.beginPath(); ctx.moveTo(x - 2, y); ctx.lineTo(x + 2, y); ctx.lineTo(x1 + hw, y1); ctx.lineTo(x1 - hw, y1); ctx.fill();
+  ctx.restore();
+}
+function padBehind(cx) {                                    // before the fence and the rocket are painted
+  const gy = padY(), k = dawn(), t = G.t;
+  if (FARM_X > cx - 90 && FARM_X < cx + W + 90) {
+    blit(FARM(), FARM_X, gy);
+    if (k < 1) {
+      const lx = FARM_X - 38, ly = gy - 75, ang = -0.62 + 0.5 * Math.sin(t / 150);
+      beam(ctx, lx, ly, ang, 230, 15, 0.075 * (1 - k));
+      px(lx - 2, ly - 2, 5, 4, '#1c2748'); px(lx - 1, ly - 1, 3, 2, '#f4f8ff'); M8.glow(lx, ly, 9, '#b8c8ff', 0.7 * (1 - k));
+      for (const [dx, dy] of [[-6, -54], [34, -50]]) { px(FARM_X + dx, gy + dy, 2, 2, '#ffcf3a'); M8.glow(FARM_X + dx + 1, gy + dy + 1, 7, '#ffcf3a', 0.45 * (1 - k)); }
+    }
+  }
+  if (BUNKER_X > cx - 60 && BUNKER_X < cx + W + 60) {
+    blit(BUNKER(), BUNKER_X, gy + 1);
+    const s = 59 - md(Math.floor(t / 60), 60);                                                       // the countdown: one step a second
+    text('T-0:' + (s < 10 ? '0' : '') + s, BUNKER_X + 1, gy - 71, k < 1 ? '#ff6a3a' : '#a04a30', 1, 'center', null);
+    if (k < 1) { M8.glow(BUNKER_X, gy - 68, 22, '#ff5a1e', 0.18 * (1 - k)); for (const x of [-12, 12]) M8.glow(BUNKER_X + x, gy - 16, 12, '#ffcf6a', 0.3 * (1 - k)); }
+  }
+  // the fuel line from the farm to the rocket, along the foot of the fence
+  const x0 = ROCKET_X + 30, x1 = FARM_X - 60;
+  if (x1 > cx - 10 && x0 < cx + W + 10) { px(x0, gy - 8, x1 - x0, 3, '#3e4e7c'); px(x0, gy - 8, x1 - x0, 1, '#8292c0'); px(x0, gy - 6, x1 - x0, 1, '#1c2748'); for (let x = x0 + 6; x < x1; x += 18) { px(x, gy - 5, 2, 5, '#1c2748'); px(x - 1, gy - 9, 4, 1, '#121a36'); } }
+}
+function padAfter(cx) {                                     // over the gantry and the rocket, still behind the play
+  const gy = padY(), k = dawn(), t = G.t;
+  if (GANTRY_X < cx - 120 || GANTRY_X > cx + W + 60) return;
+  // the hose from the fuel line up to the rocket's side
+  const pts = bez([[ROCKET_X + 31, gy - 7], [ROCKET_X + 34, gy - 30], [ROCKET_X + 15, gy - 38]], 14);
+  for (const p of pts) px(p[0], p[1], 2, 2, '#121a36');
+  for (const p of pts) px(p[0], p[1], 1, 1, '#3e4e7c');
+  px(ROCKET_X + 12, gy - 41, 4, 5, '#121a36'); px(ROCKET_X + 13, gy - 40, 2, 3, '#ffcf3a');
+  // work lamps sitting on the gantry's three arms, at the tower's side, aimed down onto the rocket
+  for (const y of [-150, -96, -44]) {
+    const lx = GANTRY_X + 18, ly = gy + y - 3;
+    if (k < 1) lampCone(lx + 3, ly + 1, ROCKET_X - 1, ly + 36, 11, '#fff0b0', 0.17 * (1 - k));
+    px(lx - 3, ly - 2, 7, 5, '#121a36'); px(lx - 2, ly - 1, 4, 3, '#3e4e7c'); px(lx - 2, ly - 1, 4, 1, '#8292c0');
+    px(lx + 2, ly - 1, 2, 3, k < 1 ? '#fff6c8' : '#8292c0');
+    if (k < 1) M8.glow(lx + 3, ly, 7, '#fff0b0', 0.6 * (1 - k));
+  }
+  if (k < 1) {
+    // small red lamps up the tower: one glows brighter and climbs, slowly
+    const up = Math.floor(t / 40) % 4;
+    for (let i = 0; i < 4; i++) { const y = gy - 30 - i * 40; px(GANTRY_X - 15, y, 2, 2, i === up ? '#ff8a7a' : '#c8342c'); M8.glow(GANTRY_X - 14, y + 1, i === up ? 8 : 5, '#ff3b30', (i === up ? 0.6 : 0.35) * (1 - k)); }
+    // red lamps on every other fence post; their glow swells and fades in a slow wave along the fence
+    for (let n = 0, x = L8.EXIT_X + 14 + 34; x < 7900; x += 48, n++) {
+      if (n % 2 || x < cx - 10 || x > cx + W + 10) continue;
+      const a = 0.5 + 0.5 * Math.sin(t / 45 - n * 0.9);
+      px(x, gy - 42, 3, 3, '#3a0e10'); px(x + 1, gy - 41, 1, 1, a > 0.5 ? '#ff8a7a' : '#c8342c');
+      M8.glow(x + 1, gy - 41, 4 + a * 4, '#ff3b30', (0.2 + 0.35 * a) * (1 - k));
+    }
+  }
+  // steam at the rocket's foot
+  for (const s of [-1, 1]) for (let i = 0; i < 5; i++) {
+    const ph = md(t * 0.3 + i * 9 + (s > 0 ? 4 : 0), 45), r = 2 + Math.floor(ph / 8), a = clamp(1 - ph / 45, 0, 1) * 0.42;
+    const x = Math.round(ROCKET_X + s * (10 + ph * 0.7) + Math.sin(ph / 8 + i * 2) * 2), y = Math.round(gy - 4 - ph * 0.35);
+    ctx.fillStyle = 'rgba(205,215,240,' + a.toFixed(2) + ')';
+    ctx.fillRect(x - r, y - r + 1, r * 2, r * 2 - 2); ctx.fillRect(x - r + 1, y - r, r * 2 - 2, r * 2);           // a puff with its corners cut
+  }
+}
+// the slab's face under the hazard stripe: joints, cracks, stains, a drain, the pad's name (world x 7060 to 7860)
+const SLAB = memo(() => {
+  const b = buf(800, 27, 0, 0);
+  for (let x = 0; x < 800; x++) {
+    const wx = x + X5;
+    if (md(wx, 80) === 0) { for (let y = 0; y < 27; y++) { put(b, x, y, CON[0]); put(b, x + 1, y, CON[3]); } }
+  }
+  for (let i = 0; i < 9; i++) {                             // stains: dithered dark patches
+    const cx = 40 + i * 88 + Math.round(hsh(i * 3.7) * 40), cy = 9 + Math.round(hsh(i * 5.1) * 9), rx = 9 + hsh(i * 9.3) * 12, ry = 3 + hsh(i * 2.9) * 4;
+    shape(b, cx - rx, cy - ry, cx + rx, cy + ry, (x, y) => { const d = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2; return d <= 1 && bay(Math.floor(x), Math.floor(y)) > d * 0.9 - 0.1; }, CON[0]);
+  }
+  for (let i = 0; i < 7; i++) {                             // cracks
+    let x = 70 + i * 108 + Math.round(hsh(i * 7.7) * 50), y = 0;
+    while (y < 6 + hsh(i * 4.3) * 18) { put(b, x, y, CON[0]); if (hsh(x + y * 3.1 + i) > 0.5) put(b, x + 1, y, CON[3]); x += Math.round((hsh(x * 1.3 + y * 7.1 + i) - 0.5) * 2.4); y++; }
+  }
+  for (const x of [250, 610]) { rect(b, x, 6, 20, 7, CON[0]); for (let i = 0; i < 6; i++) rect(b, x + 2 + i * 3, 8, 1, 4, CON[3]); rect(b, x, 13, 20, 1, CON[4]); }
+  return mk(b, false);
+});
+function padGround(cx) {
+  const gy = 226, k = dawn(), t = G.t;
+  const s = SLAB(); ctx.drawImage(s.img, X5 - s.ox, gy + 18 - s.oy);
+  for (const x of [7140, 7700]) if (x > cx - 140 && x < cx + W) { text('OGGLE PAD 8', x, gy + 23, '#585c74', 2, 'left', null); }
+  // yellow chevrons point to the rocket
+  for (let i = 0; i < 5; i++) for (const d of [-1, 1]) { const x = ROCKET_X + d * (70 + i * 13); for (let j = 0; j < 5; j++) px(x + d * Math.abs(j - 2) * 1, gy + 22 + j * 2, 3, 2, '#8a7420'); }
+  // lights set in the pad's edge: one in six is bright, and the bright one runs toward the rocket
+  if (k < 1) for (let x = Math.ceil(Math.max(cx - 10, X5 + 10) / 40) * 40 + 31; x < cx + W + 10; x += 40) {
+    const n = Math.floor(x / 40), dir = x < ROCKET_X ? 1 : -1, on = md(n * dir - Math.floor(t / 22), 6) === 0;
+    px(x - 1, gy + 3, 4, 2, '#16141e'); px(x, gy + 3, 2, 1, on ? '#eaf6ff' : '#4a78c0');
+    M8.glow(x + 1, gy + 3, on ? 7 : 3, '#8fd0ff', (on ? 0.7 : 0.35) * (1 - k));
+  }
+}
+const behind0 = L8.drawBehind, ground0 = L8.drawGround;
+L8.drawBehind = function (cx) {
+  if (cx + W > X5) padBehind(cx);
+  behind0(cx);
+  if (cx + W > X5) padAfter(cx);
+};
+L8.drawGround = function (cx) {
+  ground0(cx);
+  if (cx + W > X5) padGround(cx);
+};
+}
+</script>
+<script>
 // ---- src/level8_music.js ----
 'use strict';
 // =====================================================================================================================
@@ -70894,6 +71390,7 @@ const descent = cx => clamp((cx - S0) / (S1 - S0 - W), 0, 1);
 function outdoors(cx) {
   const d = descent(cx);
   img(SKY(), 0, 0);
+  if (L10.afterSky) L10.afterSky(cx);                     // the aurora (src/level10_detail.js)
   glow(96, 58, 40, '#c8dcff', 0.35);
   RIDGE.draw(cx * 0.08, -8 - d * 16);
   HILL.draw(cx * HILL_P, 4 - d * 34);
@@ -70905,7 +71402,7 @@ function outdoors(cx) {
   for (let i = Math.floor((off - 40) / 46); i < (off + W + 40) / 46; i++) {
     if (nz(i, 60) < 0.3) continue;
     const sx = i * 46 + Math.floor(nz(i, 61) * 30) - off, wx = cx + sx;
-    if (wx > ROOM_X - 40) continue;
+    if (wx > ROOM_X - 40 || (L10.pineHidden && L10.pineHidden(sx, cx))) continue;
     img(PINES[Math.floor(nz(i, 62) * 5)](), sx, Math.min(224, groundAt(wx)) - 6 + Math.floor(nz(i, 63) * 6));
   }
 }
@@ -70922,7 +71419,8 @@ function hall(cx) {
   ctx.save(); ctx.beginPath(); ctx.rect(x0, 0, W - x0, H); ctx.clip();
   const wall = HALL().img, first = HALL_X + Math.floor((cx - HALL_X) / W) * W;
   for (let wx = first; wx < cx + W; wx += W) {
-    ctx.drawImage(wall, Math.round(wx - cx), 0);
+    ctx.drawImage(L10.hallWall ? L10.hallWall() : wall, Math.round(wx - cx), 0);
+    if (L10.hallLive) L10.hallLive(Math.round(wx - cx));   // the music box, gears, clock (src/level10_detail.js)
     for (const lx of [112, 240, 404]) {                                                        // hanging lamps
       const sx = Math.round(wx - cx + lx);
       if (sx < -80 || sx > W + 80) continue;
@@ -71085,6 +71583,402 @@ L10.card = function (x, y, w, h) {
   ctx.restore();
   L10.bakeSome(typeof STORY !== 'undefined' && STORY.briefing && STORY.briefing() ? 10 : 5);
 };
+}
+</script>
+<script>
+// ---- src/level10_detail.js ----
+'use strict';
+// Mission 10 (WINTER TOY WORKS): more picture detail (step 3 of the 2026-12 plan; design
+// proposals/next-steps/designs/detail-m10.json, first painted as the mock proposals/next-steps/detail/m10.js). It only paints.
+//   the Sled Run (x 2120-5200): an aurora, a ski lift with toy gondolas, a log cabin with smoke, a frozen pond with
+//     wind-up penguins skating under a string of fairy lights, sled ruts in the snow
+//   the Music Box Hall (x 8300-8900): the four brass gears turn, a music-box cylinder with steel pins that pluck a comb,
+//     rising notes, a wind-up dancer turning on top, a wall clock with a swinging pendulum and moving hands
+// It plugs into src/level10_scenery.js through L10.afterSky, L10.pineHidden, L10.hallWall and L10.hallLive.
+// Deterministic: noise tables, hsh and G.t only.
+var M10D = {};
+{
+const Math = globalThis.Math;
+const PX = M8.px, { NONE, buf, put, rect, shape, oval, poly, line, capsule, bake } = PX;
+const I = M8.I, P = M8.P, fbm = M8.fbm, nz = M8.nz, mixI = M8.mixI, glow = M8.glow, OUTI = M8.OUTI, memo = M8.memo;
+const { PAL, ramp, lit, sprite, layer, bay } = M10;
+const SN = PAL.SNOW, TIN = PAL.TIN, NIGHT = PAL.NIGHT, WOOD = PAL.WOOD, GOLD = PAL.GOLD;
+const S0 = L10.S0, S1 = L10.S1, ROOM_X = L10.ROOM_X, HALL_X = L10.HALL_X, FLOOR = GROUND;
+const css = c => '#' + (c | 0).toString(16).padStart(6, '0');
+const img = (s, x, y) => ctx.drawImage(s.img, Math.round(x) - s.ox, Math.round(y) - s.oy);
+const R4 = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
+const TAU = Math.PI * 2;
+
+// =====================================================================================================================
+// THE SLED RUN
+// =====================================================================================================================
+// --------------------------------------------------------------------------------------------------------- the aurora
+// Two baked strips of dithered rays (teal at the foot, violet at the top), 960 px wide and seamless. Per frame they
+// are blitted in 8 px slices that ride a slow wave, lighter over the sky, before the mountains are drawn.
+const AW = 960, AH = 112;
+function auroraStrip(seed, lean) {
+  const per = (x, sc, s, o = 2) => { const v = fbm(x / sc, 0, s, o); return x < AW - 96 ? v : v + (fbm((x - AW) / sc, 0, s, o) - v) * (x - (AW - 96)) / 96; };
+  const b = buf(AW + 8, AH, 0, 0);
+  for (let X = 0; X < AW + 8; X++) {
+    const x = X % AW;
+    const foot = 92 - 16 * per(x, 70, seed) - 7 * Math.sin(x / AW * TAU * 5 + seed), tall = 30 + 58 * per(x, 23, seed + 1);
+    const env = clamp((per(x, 120, seed + 2, 3) - 0.36) * 4.2, 0, 1), ray = 0.3 + 0.7 * clamp((per(x + lean, 5.5, seed + 3) - 0.25) * 1.9, 0, 1);
+    for (let y = Math.max(0, Math.floor(foot - tall)); y <= foot; y++) {
+      const u = (foot - y) / tall, v = env * ray * Math.pow(1 - u, 1.25) * (u < 0.07 ? 1.25 : 1), f = clamp(v, 0, 1) * 3, i = Math.floor(f);
+      const lv = Math.min(3, i + (f - i > bay(X, y) ? 1 : 0));
+      if (!lv) continue;
+      const band = u + (bay(X + 2, y + 1) - 0.5) * 0.22;
+      const tones = band < 0.34 ? [0, PAL.TEAL[2], PAL.TEAL[3], I('#7ae0b4')] : band < 0.62 ? [0, mixI(PAL.TEAL[1], PAL.PURP[2], 0.5), mixI(PAL.TEAL[3], PAL.PURP[3], 0.45), PAL.TEAL[3]] : [0, PAL.PURP[1], PAL.PURP[2], PAL.PURP[3]];
+      put(b, X, y, tones[lv]);
+    }
+  }
+  return bake(b);
+}
+const AUR = [memo(() => auroraStrip(301, 0)), memo(() => auroraStrip(331, 40))];
+function aurora(cx) {
+  const t = G.t, breathe = 0.86 + 0.14 * Math.sin(t / 150);
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  for (let k = 0; k < 2; k++) {
+    const strip = AUR[k](), off = Math.floor((((cx - S0) * 0.03 + t * (k ? -0.035 : 0.05) + k * 380) % AW + AW) % AW);
+    for (let sx = 136; sx < W; sx += 8) {
+      const src = (sx + off) % AW, dy = Math.round(4 * Math.sin(t / 110 + sx / 64 + k * 2) + (k ? 10 : 0));
+      ctx.globalAlpha = (k ? 0.34 : 0.6) * breathe * clamp((sx - 128) / 70, 0, 1);            // none over the moon
+      ctx.drawImage(strip, src, 0, 8, AH, sx, 4 + dy, 8, AH);
+    }
+  }
+  ctx.restore();
+}
+
+// ------------------------------------------------------------------------------------------------- the middle distance
+// Everything here scrolls with the mid pines (parallax 0.5) and, like them, stands on the slope's line on the screen.
+const MID_P = 0.5;
+const gyM = (cx, sx) => cx >= S0 && cx <= S1 - W ? L10.TOP + L10.K * sx : Math.min(224, groundAt(cx + sx));
+// a pine, as the scenery paints it (src/level10_scenery.js)
+function pine(b, x, base, h, w, dark = 0) {
+  const tiers = Math.max(3, Math.round(h / 10));
+  rect(b, x - 1, base - 5, 3, 5, WOOD[dark ? 0 : 1]);
+  for (let i = 0; i < tiers; i++) {
+    const ty = base - 3 - h + i * (h / tiers) * 0.86, th = (h / tiers) * 1.7, tw = w * (0.3 + 0.7 * (i + 1) / tiers);
+    shape(b, x - tw / 2, ty, x + tw / 2, ty + th, (px, py) => Math.abs(px - x) <= (py - ty) / th * tw / 2 + (nz(px | 0, i) > 0.6 ? 1 : 0), (px, py) => {
+      const v = (py - ty) / th, e = Math.abs(px - x) / ((py - ty) / th * tw / 2 + 0.01);
+      if (v < 0.5 + 0.25 * nz((px / 2) | 0, i + 7) - (px > x ? 0.18 : 0) && !dark) return px < x + 1 ? (v < 0.2 ? SN[5] : SN[4]) : SN[2];
+      if (dark) return v < 0.35 && px < x ? SN[dark > 1 ? 0 : 1] : PAL.PINE[dark > 1 ? 0 : 1];
+      return ramp(PAL.PINE, (px < x ? 0.75 : 0.35) - v * 0.2 + (e > 0.85 ? -0.1 : 0), px, py);
+    });
+  }
+}
+// THE SKI LIFT: a steel pylon (origin: its foot on the slope's line), 108 px to the arm
+const PYL_H = 108, PYL_D = 260, PYL_0 = 1124, PYL_N = 7;
+const PYLON = memo(() => sprite(44, 160, 22, 124, b => {
+  const half = y => 2.2 + (y + PYL_H) / PYL_H * 5.2;
+  for (let y = -PYL_H + 4; y < 34; y++) { const w = half(y); put(b, -w, y, TIN[2]); put(b, -w + 1, y, TIN[1]); put(b, w, y, TIN[0]); put(b, w - 1, y, TIN[1]); }
+  for (let y = -PYL_H + 8; y < 30; y += 13) { const w0 = half(y), w1 = half(y + 13); line(b, -w0 + 1, y, w1 - 1, y + 13, TIN[0]); line(b, w0 - 1, y, -w1 + 1, y + 13, TIN[1]); rect(b, Math.round(-w0), y, Math.round(w0 * 2) + 1, 1, TIN[1]); }
+  rect(b, -2, -PYL_H - 2, 5, 8, TIN[1]); rect(b, -2, -PYL_H - 2, 1, 8, TIN[3]);                  // the head
+  line(b, -8, -PYL_H - 5, 8, -PYL_H + 3, TIN[0], 3); line(b, -8, -PYL_H - 6, 8, -PYL_H + 2, TIN[2], 1);   // the arm, far end up left
+  for (const [ex, ey] of [[-8, -PYL_H - 3], [8, -PYL_H + 5]]) { rect(b, ex - 3, ey - 1, 7, 3, NIGHT[1]); put(b, ex - 2, ey, TIN[3]); put(b, ex + 2, ey, TIN[3]); }
+  rect(b, -9, -PYL_H - 8, 8, 2, SN[5]); rect(b, -3, -PYL_H - 5, 7, 2, SN[5]); rect(b, 3, -PYL_H - 1, 7, 1, SN[4]); rect(b, -2, -PYL_H - 4, 5, 1, SN[4]);
+  rect(b, -1, -PYL_H + 7, 3, 3, I('#fff0b0')); rect(b, -2, -PYL_H + 6, 5, 1, NIGHT[1]);                 // a small lamp
+  for (let y = -PYL_H + 30; y < 20; y += 26) rect(b, -1, y, 3, 1, SN[4]);                             // snow on the braces
+}, { noOut: true }));
+// a toy gondola hanging from the cable (origin: the cable). dim = on the far cable
+const GCOL = [PAL.RED, PAL.TEAL, PAL.GOLD];
+const GONDOLA = [0, 1, 2, 3, 4, 5].map(k => memo(() => sprite(26, 30, 13, 3, b => {
+  const dim = k >= 3, col = GCOL[k % 3].map(c => dim ? mixI(c, NIGHT[2], 0.5) : mixI(c, NIGHT[2], 0.12)), warm = dim ? I('#c89848') : I('#ffd060');
+  rect(b, -3, -1, 7, 2, dim ? TIN[0] : TIN[1]); put(b, -2, -1, TIN[3]); put(b, 2, -1, TIN[3]);
+  rect(b, 0, 1, 1, 6, dim ? TIN[0] : TIN[2]); rect(b, -4, 6, 9, 1, dim ? TIN[0] : TIN[2]);
+  lit(b, col, 3, m => { rect(b, -7, 8, 15, 12, m); rect(b, -8, 10, 17, 8, m); }, { amb: 0.55 });
+  rect(b, -6, 7, 13, 1, dim ? SN[2] : SN[5]); rect(b, -7, 8, 15, 1, dim ? SN[1] : SN[4]);
+  rect(b, -6, 10, 13, 5, col[0]); rect(b, -5, 11, 5, 3, warm); rect(b, 1, 11, 5, 3, warm);
+  if (!dim) { rect(b, -5, 11, 5, 1, I('#fff0b0')); rect(b, 1, 11, 5, 1, I('#fff0b0')); }
+  rect(b, -8, 16, 17, 1, dim ? mixI(PAL.CREAM[3], NIGHT[2], 0.5) : PAL.CREAM[3]);
+})));
+function pylonTop(cx, k, far) { const sx = PYL_0 + k * PYL_D - cx * MID_P, y = gyM(cx, sx) - PYL_H; return far ? [sx - 8, y - 4] : [sx + 8, y + 4]; }
+function cableAt(cx, lx, far) {                                   // the cable's point over layer x lx
+  const k = Math.floor((lx - PYL_0) / PYL_D), u = (lx - PYL_0) / PYL_D - k, a = pylonTop(cx, k, far), z = pylonTop(cx, k + 1, far);
+  return [a[0] + (z[0] - a[0]) * u, a[1] + (z[1] - a[1]) * u + 9 * 4 * u * (1 - u)];
+}
+function liftCable(cx, far) {
+  const off = cx * MID_P, a = Math.max(PYL_0, off - 20), z = Math.min(PYL_0 + PYL_N * PYL_D - 1, off + W + 20);
+  ctx.fillStyle = far ? '#46507a' : '#1c2444';
+  for (let lx = Math.floor(a / 2) * 2; lx < z; lx += 2) { const q = cableAt(cx, lx, far); ctx.fillRect(Math.round(q[0]), Math.round(q[1]), 2, 1); }
+  const gap = 104, v = far ? -0.42 : 0.42, first = Math.floor((a - 40 - G.t * v) / gap);
+  for (let j = first; j * gap + G.t * v < z + 40; j++) {
+    const lx = j * gap + G.t * v + (far ? 52 : 0);
+    if (lx < PYL_0 + 6 || lx > PYL_0 + PYL_N * PYL_D - 6) continue;
+    const q = cableAt(cx, lx, far), sway = Math.round(Math.sin(G.t / 34 + j * 1.9) * 1.2), kind = ((j % 3) + 3) % 3 + (far ? 3 : 0);
+    img(GONDOLA[kind](), q[0] + sway, q[1]);
+    if (!far) glow(q[0] + sway, q[1] + 13, 11, '#ffd060', 0.28);
+  }
+}
+function liftPylons(cx) {
+  const off = cx * MID_P;
+  for (let k = 0; k <= PYL_N; k++) { const sx = PYL_0 + k * PYL_D - off; if (sx < -30 || sx > W + 30) continue; const y = gyM(cx, sx); img(PYLON(), sx, y); glow(sx, y - PYL_H + 9, 9, '#ffd880', 0.4); }
+}
+
+// THE SKATERS' POND: a snow shelf behind the track (origin: the middle of the pond), a log cabin on its knoll
+const ICE = P('#35588e', '#4672aa', '#5c8cc2', '#7eb4de', '#a8dcf4');
+const POND = { rx: 58, ry: 9, x: 12, y: 1 }, CABIN_X = -104;
+const rim = x => -13 - 9 * Math.exp(-(((x - CABIN_X) / 36) ** 2)) + 3 * fbm(x / 13, 0, 411) + Math.max(0, Math.abs(x + 12) - 122) ** 2 / 26 + Math.max(0, x - 84) * L10.K;   // downhill on the right, as the slope
+const SHELF = memo(() => sprite(330, 130, 170, 64, b => {
+  for (const [px, ph, pw] of [[-150, 30, 17], [-62, 34, 18], [-38, 24, 15], [34, 30, 17], [58, 22, 14], [96, 36, 19], [118, 24, 15]]) pine(b, px, rim(px) + 4, ph, pw, 1);
+  // the terrace fades into the hillside at both ends (dithered), so it never ends in a cliff
+  const fade = x => clamp(Math.min((x + 168) / 46, (158 - x) / 46), 0, 1);
+  shape(b, -168, -40, 158, 64, (x, y) => y >= rim(x) && bay(x, y) < Math.min(fade(x) * 1.05, (rim(x) + 40 - y) / 16), (x, y) => { const d = y - rim(x), e = fade(x) > 0.75; return d < 1 && e ? SN[4] : d < 2.5 && e ? SN[3] : ramp([SN[1], SN[2], SN[3]], 0.2 + d / 90 + (fbm(x / 17, y / 5, 412) - 0.5) * 0.55, x, y, 0.8); });
+  // the ice: dark and glassy, its far edge in the bank's shadow, a snow lip in front, the moon's streak, skate tracks
+  const inP = (x, y, g = 0) => ((x - POND.x) / (POND.rx + g)) ** 2 + ((y - POND.y) / (POND.ry + g * 0.5)) ** 2 <= 1;
+  shape(b, -60, -12, 84, 14, (x, y) => inP(x, y, 2), (x, y) => y < POND.y ? SN[1] : SN[4]);
+  shape(b, -60, -12, 84, 14, (x, y) => inP(x, y), (x, y) => {
+    const v = (y - POND.y) / POND.ry, far = !inP(x, y - 1.6), streak = fbm(x / 9, y * 1.7, 413) > 0.62;
+    if (far) return ICE[0];
+    if (Math.abs(x - 40 - v * 3) < 2.2 + v * 0.8 && bay(x, y * 2) > 0.3) return ICE[4];
+    return ramp(ICE, 0.3 + v * 0.16 + (streak ? 0.22 : 0), x, y, 0.7);
+  });
+  for (let a = 0; a < 200; a++) { const th = a / 200 * TAU, x = POND.x + Math.cos(th) * 40, y = POND.y + 0.5 + Math.sin(th) * 5; if (nz(a >> 2, 414) > 0.3) put(b, x, y, ICE[3]); }
+  for (let a = 0; a < 90; a++) { const th = a / 90 * TAU, x = POND.x - 6 + Math.sin(th) * 22, y = POND.y + Math.sin(th * 2) * 3.2; if (nz(a >> 1, 415) > 0.35) put(b, x, y, ICE[3]); }
+  // two posts for the fairy lights, a bench, a pair of rocks under snow
+  for (const px of [-46, 74]) { const y = rim(px); rect(b, px, y - 17, 2, 19, WOOD[2]); rect(b, px, y - 17, 1, 19, WOOD[4]); rect(b, px - 1, y - 19, 4, 2, SN[5]); }
+  { const y = rim(-30) + 5; rect(b, -37, y - 4, 12, 2, WOOD[3]); rect(b, -37, y - 5, 12, 1, SN[5]); rect(b, -36, y - 2, 2, 3, WOOD[1]); rect(b, -28, y - 2, 2, 3, WOOD[1]); }
+  for (const [rx, ry, rr] of [[86, 6, 5], [94, 9, 3]]) { lit(b, PAL.ROCK, 3, m => oval(b, rx, ry, rr, rr * 0.7, m)); oval(b, rx - 1, ry - rr * 0.5, rr * 0.8, 1.5, SN[4]); }
+}, { noOut: true }));
+// the log cabin (origin: the middle of its floor): logs, a thick snow roof with icicles, a warm window, a red door
+const CABIN = memo(() => sprite(84, 70, 40, 60, b => {
+  const w = 46, h = 21, x0 = -23, rh = 17, ax = 0, ay = -h - rh, edge = px => ay + Math.abs(px - ax) / (w / 2 + 7) * (rh + 2);
+  rect(b, 12, -h - rh - 3, 7, 16, I('#6a3a34')); for (let j = 0; j < 16; j += 4) rect(b, 12, -h - rh - 3 + j, 7, 1, I('#4a2428')); rect(b, 11, -h - rh - 5, 9, 2, SN[5]); rect(b, 12, -h - rh - 6, 6, 1, SN[5]);
+  shape(b, x0, -h, x0 + w, 0, () => true, (px, py) => { const r = ((py % 4) + 4) % 4; return r === 0 ? WOOD[0] : ramp(WOOD, (r === 1 ? 0.62 : r === 2 ? 0.46 : 0.3) - (px - x0) / w * 0.14 + (nz(px / 9 | 0, py / 4 | 0) - 0.5) * 0.1, px, py, 0.5); });
+  for (let y = -h; y < 0; y += 4) { rect(b, x0 - 2, y + 1, 2, 2, WOOD[4]); put(b, x0 - 2, y + 2, WOOD[2]); rect(b, x0 + w, y + 1, 2, 2, WOOD[2]); put(b, x0 + w + 1, y + 2, WOOD[0]); }
+  poly(b, [[x0 - 6, -h + 2], [ax, ay], [x0 + w + 6, -h + 2]], WOOD[1]);
+  for (let y = -h - 9; y < -h + 1; y += 3) rect(b, x0 + 4, y, w - 8, 1, WOOD[0]);
+  oval(b, 0, -h - 6, 3, 3, WOOD[0]); oval(b, 0, -h - 6, 2, 2, I('#ffd060')); put(b, 0, -h - 7, I('#fff0b0'));       // the loft's round window
+  shape(b, x0 - 9, ay - 8, x0 + w + 9, -h + 6, (px, py) => { const e = edge(px), th = 6 + 2.5 * fbm(px / 8, 1, 421); return py >= e - th && py <= e + 1 + (nz(px | 0, 3) > 0.7 ? 1 : 0) && Math.abs(px - ax) <= w / 2 + 8; },
+    (px, py) => { const d = edge(px) - py; return d < 1 ? SN[1] : d < 2.5 ? (px < ax ? SN[3] : SN[2]) : px < ax ? ramp([SN[4], SN[5]], 0.6, px, py) : ramp([SN[2], SN[3]], 0.5, px, py); });
+  for (let px = x0 - 6; px < x0 + w + 6; px += 4) if (nz(px, 422) > 0.4) { const n = 1 + Math.floor(nz(px, 5) * 3); for (let k = 0; k < n; k++) put(b, px, edge(px) + 2 + k, k < n - 1 ? SN[4] : SN[2]); }
+  rect(b, x0 + 5, -16, 11, 11, WOOD[0]); shape(b, x0 + 6, -15, x0 + 14, -7, () => true, (px, py) => ramp(P('#f0a030', '#ffd060', '#fff0b0'), 0.85 - (py + 15) / 14, px, py)); rect(b, x0 + 10, -15, 1, 9, WOOD[0]); rect(b, x0 + 6, -11, 9, 1, WOOD[0]); rect(b, x0 + 4, -5, 13, 1, SN[4]);
+  rect(b, 1, -16, 10, 16, WOOD[0]); rect(b, 2, -15, 8, 15, PAL.RED[2]); rect(b, 2, -15, 2, 15, PAL.RED[3]); put(b, 8, -8, GOLD[4]); oval(b, 6, -12, 2, 2, PAL.PINE[3]); put(b, 6, -12, PAL.RED[4]);
+  rect(b, 14, -13, 2, 3, I('#fff0b0')); rect(b, 13, -14, 4, 1, NIGHT[1]); rect(b, 14, -10, 2, 1, NIGHT[1]);       // the porch lantern
+  line(b, 17, -1, 20, -17, PAL.TEAL[3]); line(b, 19, -1, 22, -16, PAL.RED[3]); put(b, 20, -18, PAL.TEAL[4]); put(b, 22, -17, PAL.RED[4]);   // skis against the wall
+  for (let j = 0; j < 2; j++) for (let i = 0; i < 4 - j; i++) { const lx2 = x0 + w + 4 + i * 4 + j * 2, ly = -3 - j * 3; rect(b, lx2, ly, 3, 3, WOOD[3]); put(b, lx2 + 1, ly + 1, WOOD[1]); }
+  rect(b, x0 + w + 5, -8, 11, 2, SN[5]); rect(b, x0 + w + 3, -5, 2, 1, SN[5]);                                       // firewood under snow
+  rect(b, x0 - 4, -1, w + 24, 2, SN[4]);
+}, { noOut: true }));
+// a wind-up skater penguin, about a third of SKID's size (painted facing left, origin between its skates)
+const SCARF = [PAL.RED, PAL.GOLD, PAL.TEAL];
+const SKATER = [0, 1, 2].map(c => [0, 1, 2].map(pose => memo(() => sprite(18, 18, 9, 15, b => {
+  const lean = pose === 2 ? 0 : -1;
+  lit(b, PAL.BLUE, 2, m => { oval(b, 0, -6, 3.6, 4.6, m); oval(b, lean, -11, 2.8, 2.6, m); }, { amb: 0.6 });
+  oval(b, -1, -5.5, 2, 3.2, PAL.CREAM[4]); rect(b, lean - 2, -12, 3, 2, PAL.CREAM[4]); put(b, lean - 2, -12, I('#6fe8ff'));
+  rect(b, lean - 4, -11, 2, 1, GOLD[3]);
+  rect(b, -3, -9, 6, 1, SCARF[c][3]); rect(b, 2, -8, 1, 3, SCARF[c][2]);
+  rect(b, 4, -7, 2, 1, GOLD[3]); rect(b, 5, -8, 1, 3, GOLD[4]);                                  // the key
+  if (pose === 0) { rect(b, -4, -1, 4, 1, TIN[4]); rect(b, 1, -2, 4, 1, TIN[4]); put(b, 3, -8, PAL.BLUE[1]); put(b, 4, -9, PAL.BLUE[1]); }
+  else if (pose === 1) { rect(b, -3, -2, 4, 1, TIN[4]); rect(b, 0, -1, 4, 1, TIN[4]); put(b, -4, -7, PAL.BLUE[2]); put(b, -5, -8, PAL.BLUE[2]); }
+  else { rect(b, -3, -1, 6, 1, TIN[4]); put(b, -4, -9, PAL.BLUE[2]); put(b, -5, -10, PAL.BLUE[2]); put(b, 4, -9, PAL.BLUE[1]); put(b, 5, -10, PAL.BLUE[1]); }
+}))));
+const BULB = ['#ff5a4a', '#ffe066', '#5ad0ff', '#8be0a8', '#ff8ad0'];
+const POND_LX = 2147;                                           // the pond's middle in the mid layer (one landmark of several)
+function pondScene(cx) {
+  const sx = POND_LX - cx * MID_P;
+  if (sx < -190 || sx > W + 190) return;
+  const t = G.t, oy = Math.round(gyM(cx, sx) - 21), ox = Math.round(sx);
+  img(SHELF(), ox, oy);
+  // the cabin: smoke first (it drifts with the run's wind), then the house and its lights
+  const kx = ox + CABIN_X, ky = oy + Math.round(rim(CABIN_X)) + 4;
+  for (let i = 0; i < 7; i++) { const u = (t / 210 + i / 7) % 1, r = 1.5 + u * 4, x = kx + 15 - u * 24 - Math.sin(u * 5 + i) * 2, y = ky - 44 - u * 30; ctx.fillStyle = 'rgba(206,216,244,' + (0.5 * (1 - u)).toFixed(2) + ')'; ctx.fillRect(Math.round(x - r), Math.round(y - r + 1), Math.round(r * 2), Math.round(r * 2 - 2)); ctx.fillRect(Math.round(x - r + 1), Math.round(y - r), Math.round(r * 2 - 2), Math.round(r * 2)); }
+  img(CABIN(), kx, ky);
+  glow(kx - 13, ky - 11, 15, '#ffb040', 0.4); glow(kx + 15, ky - 12, 8, '#ffd880', 0.45); glow(kx, ky - 27, 6, '#ffd060', 0.3);
+  for (let i = 0; i < 10; i++) R4(kx - 20 + hsh(i * 3.1) * 16 - i * 0.6, ky + 2 + i % 5, 2, 1, 'rgba(255,196,110,0.33)');     // the window's light on the snow
+  // fairy lights between the two posts, and their colours on the ice
+  { const x0 = ox - 45, x1 = ox + 75, y0 = oy + Math.round(rim(-46)) - 16, y1 = oy + Math.round(rim(74)) - 16, n = 20;
+    for (let i = 0; i <= n; i++) { const u = i / n, x = x0 + u * (x1 - x0), y = y0 + (y1 - y0) * u + Math.sin(u * Math.PI) * 7; R4(x, y, 6, 1, '#1a1a26'); if (i % 2 === 0 && i > 0 && i < n) { const c = BULB[(i / 2) % 5 | 0], on = (Math.floor(t / 40) + i) % 5 !== 0; if (on) { glow(x + 1, y + 2, 5, c, 0.45); ctx.globalAlpha = 0.4; R4(x, oy + POND.y - 5 + (i % 4), 2, 2, c); ctx.globalAlpha = 1; } R4(x, y + 1, 2, 2, on ? c : '#5a5a6a'); } } }
+  // three skaters: two go round the pond, one draws an eight in the middle; the nearer one is painted last
+  const sk = [];
+  for (let i = 0; i < 2; i++) { const a = t / 150 * TAU / 2.2 + i * Math.PI * 0.94; sk.push([POND.x + Math.cos(a) * 42, POND.y + 0.5 + Math.sin(a) * 5.2, -Math.sin(a) < 0 ? -1 : 1, i, Math.floor(t / 22 + i * 1.5) % 2]); }
+  { const a = t / 170 * TAU / 2; sk.push([POND.x - 6 + Math.sin(a) * 22, POND.y + Math.sin(a * 2) * 3.2, Math.cos(a) < 0 ? -1 : 1, 2, Math.abs(Math.cos(a)) < 0.2 ? 2 : Math.floor(t / 26) % 2]); }
+  sk.sort((p, q) => p[1] - q[1]);
+  for (const [x, y, f, c, pose] of sk) {
+    R4(ox + x - 4, oy + y + 1, 8, 1, 'rgba(20,34,80,0.5)');
+    for (let k = 1; k < 5; k++) R4(ox + x - f * (4 + k * 3), oy + y + 1, 2, 1, 'rgba(200,236,255,' + (0.5 - k * 0.1).toFixed(2) + ')');
+    M10.put(SKATER[c][pose](), ox + x, oy + y + 1, f);
+  }
+}
+function sledMid(cx) {
+  if (cx + W < S0 - 200 || cx > S1 + 200) return;
+  liftCable(cx, true); liftPylons(cx); pondScene(cx); liftCable(cx, false);
+}
+// ruts of earlier sleds in the track's snow (world space, on the ground, under everybody)
+function ruts(cx) {
+  const a = Math.max(S0 + 80, Math.floor(cx / 4) * 4 - 4), z = Math.min(S1 - 40, cx + W + 4);
+  for (let x = a; x < z; x += 4) {
+    const gy = Math.round(groundAt(x + 2));
+    for (let k = 0; k < 2; k++) { if (nz(x >> 5, 430 + k) < 0.22) continue; const y = gy + 6 + k * 6 + Math.round(Math.sin(x / 130 + k * 2) * 1.2); R4(x, y, 4, 1, '#a8bee4'); R4(x, y + 1, 4, 1, '#f4f9ff'); }
+  }
+}
+
+// =====================================================================================================================
+// THE MUSIC BOX HALL (tile coordinates: one screen wide, repeated from HALL_X, as the game's own wall picture)
+// =====================================================================================================================
+const GC = P('#3a2412', '#5a3a16', '#80581c', '#a87c26', '#c8a03a');
+// the gears: [tile x, y, radius, teeth, windows, turn per frame (radians), the angle at frame 0]
+const SPIN = TAU / 720;                                                        // the big gear: one turn in 12 seconds
+const GEARS = [
+  [60, 96, 46, 15, 5, SPIN, 0.2], [132, 62, 26, 9, 3, -SPIN * 15 / 9, 0],        // a pair in mesh: 15 teeth drive 9
+  [430, 66, 38, 12, 4, -SPIN * 1.2, 0.1], [376, 36, 20, 8, 4, SPIN * 1.2 * 12 / 8, 0]
+];
+// the small gear of each pair starts where its teeth sit in the big one's gaps
+for (const [a, bq] of [[0, 1], [2, 3]]) { const A = GEARS[a], B = GEARS[bq], phi = Math.atan2(B[1] - A[1], B[0] - A[0]); B[6] = (Math.PI - A[3] * (phi + A[6]) - B[3] * (phi + Math.PI)) / B[3]; }
+const gearPics = {};
+function gearPic(g, step, steps) {                                           // `steps` pictures cover one window-to-window turn
+  const key = g[0] + ':' + step;
+  if (gearPics[key]) return gearPics[key];
+  const R = g[2], n = g[3], k = g[4], rot = step / steps * TAU / k;
+  return gearPics[key] = sprite(R * 2 + 14, R * 2 + 14, R + 7, R + 7, b => {
+    shape(b, -R - 5, -R - 5, R + 5, R + 5, (x, y) => { const d = Math.hypot(x, y), a = Math.atan2(y, x) + rot; return d <= R + (Math.sin(a * n) > 0.1 ? 4 : 0) && d > R * 0.2 && !(d > R * 0.42 && d < R * 0.74 && Math.sin(a * k) > 0.25); },
+      (x, y) => { const d = Math.hypot(x, y); return ramp(GC, 0.55 - (x + y) / (R * 3.2) + (d > R * 0.9 ? -0.12 : 0) + (d > R * 0.78 && d < R * 0.82 ? -0.14 : 0) + (d < R * 0.3 ? 0.12 : 0), x, y, 0.6); });
+  }, { noOut: true });
+}
+const STEPS = 24;
+function gearAngle(g, t) { return g[6] + g[5] * t; }
+function drawGear(g, dx) {
+  const per = TAU / g[4], a = ((gearAngle(g, G.t) % per) + per) % per, step = Math.floor(a / per * STEPS) % STEPS;
+  img(gearPic(g, step, STEPS), dx + g[0], g[1]);
+}
+// the wall without its gears: the game's own brick, windows, belt and posts (src/level10_scenery.js), then what is new
+const CYL = { x: 352, y: 130, L: 118, R: 13 }, PEND = { x: 160, y: 96, L: 28 }, NTOOTH = 30;
+const WALL2 = memo(() => layer(W, FLOOR, b => {
+  shape(b, 0, 0, W, FLOOR, () => true, (x, y) => { const row = Math.floor(y / 8), bx = (x + (row % 2) * 9) % 18; return bx < 1 || y % 8 < 1 ? NIGHT[0] : ramp(P('#1c1640', '#281e54', '#342868', '#40327c'), 0.42 + (nz((x + (row % 2) * 9) / 18 | 0, row) - 0.5) * 0.5 - y / 900, x, y, 0.5); });
+  // each gear throws a shadow on the brick and turns on an iron axle
+  for (const o of [0, -W, W]) for (const g of GEARS) {
+    const gx = g[0] + o, gy = g[1], R = g[2];
+    shape(b, gx - R - 4, gy - R - 4, gx + R + 12, gy + R + 12, (x, y) => { const d = Math.hypot(x - gx - 4, y - gy - 5); return (d < R + 3 && d > R * 0.72 || d < R * 0.42) && bay(x, y) < 0.56; }, NIGHT[0]);
+    oval(b, gx, gy, R * 0.2 + 1.5, R * 0.2 + 1.5, NIGHT[1]); oval(b, gx, gy, R * 0.2 - 0.5, R * 0.2 - 0.5, TIN[0]); oval(b, gx - 1, gy - 1, Math.max(1.5, R * 0.09), Math.max(1.5, R * 0.09), TIN[2]); put(b, gx - 1, gy - 2, TIN[4]);
+  }
+  for (const wx of [184, 244, 304]) {
+    shape(b, wx - 3, 44, wx + 37, 152, (x, y) => y > 64 || (x - wx - 17) ** 2 + (y - 64) ** 2 <= 400, NIGHT[0]);
+    shape(b, wx, 47, wx + 34, 149, (x, y) => y > 64 || (x - wx - 17) ** 2 + (y - 64) ** 2 <= 289, (x, y) => y > 132 - 6 * fbm(x / 9, 0, wx) ? SN[1 + (y > 138 ? 1 : 0)] : ramp(NIGHT.concat([PAL.SKY[3], PAL.SKY[4]]), (y - 40) / 110, x, y));
+    for (let i = 0; i < 9; i++) put(b, wx + 2 + nz(i, wx) * 30, 52 + nz(i, wx + 1) * 70, 0xffffff);
+    rect(b, wx + 16, 47, 2, 102, NIGHT[0]); rect(b, wx, 96, 34, 2, NIGHT[0]); rect(b, wx - 5, 149, 44, 4, SN[4]);
+  }
+  rect(b, 0, 172, W, 6, TIN[1]); rect(b, 0, 172, W, 1, TIN[3]); for (let x = 4; x < W; x += 12) rect(b, x, 174, 6, 2, TIN[0]);
+  for (let x = 20; x < W; x += 86) { rect(b, x, 178, 4, 54, NIGHT[1]); rect(b, x, 178, 1, 54, TIN[1]); }
+  // the music box: the cylinder's shadow, its two iron stands on the belt's rail, the comb's back plate
+  const c = CYL;
+  shape(b, c.x - 4, c.y - c.R + 3, c.x + c.L + 10, c.y + c.R + 5, (x, y) => bay(x, y) < 0.6, NIGHT[0]);
+  for (const ex of [c.x - 7, c.x + c.L + 2]) { rect(b, ex, c.y - 5, 6, 172 - c.y + 5, NIGHT[1]); rect(b, ex, c.y - 5, 1, 172 - c.y + 5, TIN[1]); rect(b, ex - 2, 169, 10, 3, TIN[0]); rect(b, ex - 2, 169, 10, 1, TIN[2]); rect(b, ex - 1, c.y - 28, 2, 24, NIGHT[1]); }
+  rect(b, c.x - 8, c.y - c.R - 15, c.L + 17, 3, NIGHT[1]); rect(b, c.x - 8, c.y - c.R - 15, c.L + 17, 1, TIN[1]);
+  // the wall clock: a brass case with a cream face (the hands and the pendulum are painted per frame)
+  { const x = PEND.x, y = PEND.y;
+    shape(b, x - 10, y + 6, x + 14, y + PEND.L + 14, (px, py) => bay(px, py) < 0.5 && Math.abs(px - x - 3) < 9 && py > y + 10, NIGHT[0]);   // the case's shadow
+    rect(b, x - 8, y + 8, 16, PEND.L + 2, GC[0]); rect(b, x - 7, y + 9, 14, PEND.L, NIGHT[1]); rect(b, x - 8, y + 8, 1, PEND.L + 2, GC[2]); rect(b, x + 7, y + 8, 1, PEND.L + 2, GC[1]);
+    rect(b, x - 9, y + PEND.L + 9, 18, 3, GC[2]); rect(b, x - 9, y + PEND.L + 9, 18, 1, GC[4]);
+    oval(b, x + 2, y + 3, 14, 14, NIGHT[0]); oval(b, x, y, 13, 13, GC[1]);
+    shape(b, x - 13, y - 13, x + 13, y + 13, (px, py) => Math.hypot(px - x, py - y) <= 12, (px, py) => ramp(GC, 0.75 - (px - x + py - y) / 30, px, py, 0.6));
+    shape(b, x - 10, y - 10, x + 10, y + 10, (px, py) => Math.hypot(px - x, py - y) <= 9.5, (px, py) => ramp(PAL.CREAM, 0.95 - Math.max(0, px - x + py - y) / 26, px, py, 0.5));
+    for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, r = i % 3 ? 8 : 7.5; put(b, x + Math.cos(a) * r, y + Math.sin(a) * r, i % 3 ? PAL.CREAM[0] : NIGHT[1]); if (!(i % 3)) put(b, x + Math.cos(a) * (r - 1), y + Math.sin(a) * (r - 1), NIGHT[1]); }
+    rect(b, x - 2, y - 15, 5, 2, GC[3]); put(b, x, y - 16, GC[4]); }
+}));
+const BUNT = memo(() => layer(W, 56, b => { for (let x = 0; x < W; x += 16) { const y = 40 - Math.round(Math.sin(x / 480 * Math.PI) * 10); poly(b, [[x, y], [x + 14, y], [x + 7, y + 11]], [PAL.RED[3], GOLD[4], PAL.TEAL[3], PAL.CREAM[4]][(x / 16) % 4]); rect(b, x, y - 1, 16, 1, NIGHT[0]); } }));
+// the cylinder (origin: its left end on the axis): brass, lit from above, a ring at each end
+const GCY = GC.concat([GOLD[4]]);
+const CYLPIC = memo(() => sprite(CYL.L + 16, CYL.R * 2 + 12, 8, CYL.R + 6, b => {
+  const R = CYL.R, L = CYL.L;
+  shape(b, 0, -R, L, R, () => true, (x, y) => { const v = y / R; return ramp(GCY, 0.86 - Math.abs(v + 0.42) * 0.78 - (x < 3 || x > L - 4 ? 0.2 : 0) + (v > 0.82 ? 0.14 : 0), x, y, 0.7); });
+  for (const ex of [-5, L]) { shape(b, ex, -R - 3, ex + 5, R + 3, () => true, (x, y) => ramp(GC, 0.7 - Math.abs(y / (R + 3) + 0.4) * 0.7, x, y, 0.6)); rect(b, ex, -R - 3, 1, R * 2 + 6, GC[4]); rect(b, ex + 4, -R - 3, 1, R * 2 + 6, GC[0]); }
+  rect(b, -8, -2, 3, 4, TIN[1]); rect(b, L + 5, -2, 3, 4, TIN[1]);
+}, { noOut: true }));
+// the comb: a steel bar, thicker where the teeth are short (high notes on the right), the teeth are painted per frame
+const COMB = memo(() => sprite(CYL.L + 16, 20, 8, 0, b => {
+  for (let x = -6; x < CYL.L + 7; x++) { const th = 4 + Math.round((x + 6) / (CYL.L + 12) * 5); for (let y = 0; y < th; y++) put(b, x, y, y === 0 ? TIN[4] : y === th - 1 ? TIN[0] : ramp([TIN[1], TIN[2], TIN[3]], 0.7 - y / 9, x, y)); }
+  for (let x = 2; x < CYL.L; x += 22) { put(b, x, 2, NIGHT[1]); put(b, x + 1, 2, TIN[5]); }
+}, { noOut: true }));
+const BOB = memo(() => sprite(16, 16, 8, 8, b => { lit(b, GC.concat([GOLD[4], GOLD[5]]), 4, m => oval(b, 0, 0, 5, 5, m), { amb: 0.55 }); oval(b, 0, 0, 1.6, 1.6, GC[1]); }));
+// pins: three or four round every tooth's ring, a pin plucks its tooth when it comes over the top
+const CYL_W = TAU / 420;                                                       // one turn in 7 seconds
+const PINS = [];
+for (let c = 0; c < NTOOTH; c++) { const m = 2 + (nz(c, 500) > 0.45 ? 1 : 0) + (nz(c, 503) > 0.8 ? 1 : 0); for (let j = 0; j < m; j++) PINS.push({ c, ph: Math.floor((j + nz(c * 7 + j, 501)) / m * 28) / 28 * TAU, note: nz(c * 7 + j, 502) > 0.74 }); }
+const NOTE = ['..##.', '..#.#', '..#..', '..#..', '###..', '###..'];
+function musicBox(dx) {
+  const t = G.t, c = CYL, x0 = dx + c.x, top = c.y - c.R, pluck = new Array(NTOOTH).fill(99);
+  img(CYLPIC(), x0, c.y);
+  // seams turning with the barrel, the end rings' teeth
+  for (let i = 0; i < 2; i++) { const ps = ((t * CYL_W + i * Math.PI) % TAU + TAU) % TAU; if (ps < Math.PI) R4(x0 + 3, c.y - (c.R - 1) * Math.cos(ps), c.L - 6, 1, 'rgba(58,36,18,0.55)'); }
+  for (let i = 0; i < 10; i++) { const ps = ((t * CYL_W + i / 10 * TAU) % TAU + TAU) % TAU; if (ps < Math.PI) { const y = c.y - (c.R + 2) * Math.cos(ps); R4(x0 - 5, y, 5, 1, '#3a2412'); R4(x0 + c.L, y, 5, 1, '#3a2412'); } }
+  const notes = [];
+  for (const p of PINS) {
+    const ps = ((t * CYL_W + p.ph) % TAU + TAU) % TAU, x = x0 + 4 + p.c * 3.9, age = ps / CYL_W;
+    if (age < pluck[p.c]) pluck[p.c] = age;
+    if (p.note && age < 96) notes.push([x, age, p.c]);
+    if (ps >= Math.PI) continue;
+    const y = c.y - (c.R - 1) * Math.cos(ps), mid = Math.sin(ps);
+    R4(x, y, 2, mid > 0.5 ? 2 : 1, mid > 0.75 ? '#ffffff' : mid > 0.4 ? '#dce4ee' : '#8490a8');
+    if (mid > 0.3) R4(x, y + (mid > 0.5 ? 2 : 1), 2, 1, '#3a2412');
+  }
+  // the comb and its teeth: a plucked tooth springs up and shines for a moment
+  img(COMB(), x0, top - 13);
+  for (let i = 0; i < NTOOTH; i++) {
+    const x = x0 + 4 + i * 3.9, y0 = top - 13 + 4 + Math.round((i * 3.9 + 10) / (c.L + 12) * 5), a = pluck[i], up = a < 5 ? 2 : a < 10 ? 1 : 0;
+    R4(x, y0, 2, top - y0 - up, a < 10 ? '#ffffff' : '#b0bccc'); R4(x, y0, 1, top - y0 - up, a < 10 ? '#ffffff' : '#dce4ee'); R4(x, top - 1 - up, 2, 1, '#5a6480');
+  }
+  // notes rise from the plucked teeth and fade
+  for (const [x, age, col] of notes) {
+    const nx = Math.round(x + Math.sin(age / 15 + col) * 3) - 2, ny = Math.round(top - 22 - age * 0.3), al = age < 56 ? 1 : age < 76 ? 0.62 : 0.3;
+    ctx.globalAlpha = al;
+    for (let j = 0; j < 6; j++) for (let i = 0; i < 5; i++) if (NOTE[j][i] === '#') { R4(nx + i + 1, ny + j + 1, 1, 1, '#1e1040'); }
+    for (let j = 0; j < 6; j++) for (let i = 0; i < 5; i++) if (NOTE[j][i] === '#') R4(nx + i, ny + j, 1, 1, col % 3 === 0 ? '#fff6c0' : col % 3 === 1 ? '#b8f0dc' : '#ffc2a4');
+    ctx.globalAlpha = 1;
+  }
+}
+function pendulum(dx) {
+  const t = G.t, T = 144, a = 0.3 * Math.sin(t / T * TAU), px = dx + PEND.x, py = PEND.y;
+  // the pendulum swings in the case (one swing in 1.2 s) ...
+  const qy = py + 10, bx = px + Math.sin(a) * PEND.L * 0.85, by = qy + Math.cos(a) * (PEND.L - 4);
+  M10.pxLine(px, qy, bx, by, 1, '#c8a03a');
+  img(BOB(), bx, by); glow(bx - 1, by - 1, 6, '#ffe066', 0.2);
+  // ... and the hands go round the face (the long one in 20 s, the short one in 4 min)
+  const m = t / 1200 * TAU - Math.PI / 2, h = t / 14400 * TAU + 1.9;
+  M10.pxLine(px, py, px + Math.cos(h) * 4.5, py + Math.sin(h) * 4.5, 2, '#10163a');
+  M10.pxLine(px, py, px + Math.cos(m) * 7, py + Math.sin(m) * 7, 1, '#10163a');
+  R4(px, py, 1, 1, '#b82a34');
+}
+// a wind-up dancer on a turntable at the music box's left end: four views (front, side, back, side) as she turns
+const SKIN = PAL.CREAM[4], TUTU = [PAL.RED[4], PAL.RED[5]];
+const DANCER = [0, 1, 2, 3].map(v => memo(() => sprite(24, 30, 12, 27, b => {
+  const side = v % 2 === 1, back = v === 2;
+  rect(b, 0, -9, 2, 9, SKIN); rect(b, 1, -9, 1, 9, PAL.CREAM[2]); rect(b, 0, -1, 2, 1, PAL.RED[3]);             // the leg on its toe
+  if (side) { line(b, 0, -9, -6, -13, SKIN); line(b, 0, -8, -6, -12, PAL.CREAM[2]); put(b, -7, -13, PAL.RED[3]); }   // the other leg back
+  oval(b, 0.5, -10, side ? 5 : 6.5, 2.2, TUTU[0]); rect(b, side ? -4 : -5, -12, side ? 10 : 12, 1, TUTU[1]); rect(b, side ? -3 : -4, -9, side ? 8 : 10, 1, PAL.RED[3]);
+  rect(b, -1, -16, 4, 5, PAL.RED[3]); rect(b, back ? 1 : -1, -16, 1, 5, PAL.RED[4]);
+  rect(b, 0, -17, 2, 1, SKIN); oval(b, 0.5, -19.5, 2.4, 2.4, back ? PAL.WOOD[2] : SKIN);
+  rect(b, -1, -22, 4, 1, PAL.WOOD[2]); if (!back) { put(b, side ? 2 : 1, -19, PAL.RED[2]); put(b, -2, -20, PAL.WOOD[2]); put(b, 3, -20, PAL.WOOD[2]); }
+  oval(b, side ? -1.5 : 0.5, -23, 1.4, 1.4, PAL.WOOD[3]);
+  if (side) { line(b, 2, -15, 7, -17, SKIN); line(b, -1, -15, -5, -17, SKIN); }
+  else for (const [x, y] of [[-2, -15], [-3, -16], [-4, -18], [-4, -20], [-3, -22], [-2, -23], [-1, -24], [2, -24], [3, -23], [4, -22], [5, -20], [5, -18], [4, -16], [3, -15]]) put(b, x, y, SKIN);
+}, { noOut: true })));
+function dancer(dx) {
+  const x = dx + CYL.x + 12, y = CYL.y - CYL.R - 16, v = Math.floor(G.t / 15) % 4;
+  R4(x - 8, y, 17, 3, '#80581c'); R4(x - 8, y, 17, 1, '#c8a03a'); R4(x - 7 + (Math.floor(G.t / 15) * 4) % 15, y + 1, 2, 1, '#fff6c0'); R4(x - 1, y + 3, 3, 1, '#3a2412');
+  M10.put(DANCER[v](), x, y, v === 3 ? 1 : -1);
+  glow(x, y - 12, 14, '#ffd880', 0.2);
+}
+function hallLive(dx) {
+  for (const g of GEARS) { const sx = dx + g[0]; if (sx > -60 && sx < W + 60) drawGear(g, dx); }
+  if (dx + PEND.x > -40 && dx + PEND.x < W + 40) pendulum(dx);
+  if (dx + CYL.x < W + 20 && dx + CYL.x + CYL.L > -20) { musicBox(dx); dancer(dx); }
+  ctx.drawImage(BUNT().img, dx, 0);
+}
+
+// =====================================================================================================================
+// Into the mission's layers
+// =====================================================================================================================
+L10.afterSky = cx => aurora(cx);
+// the mid pines that would stand inside the skaters' terrace are left out (the terrace has its own row)
+L10.pineHidden = (sx, cx) => { const mx = sx - (POND_LX - cx * MID_P); return mx > -176 && mx < 166; };
+L10.hallWall = () => WALL2().img;
+L10.hallLive = hallLive;
+const LV10 = LEVELS[9];
+const bg0 = LV10.drawBG;
+LV10.drawBG = function (cx) { bg0(cx); if (cx < ROOM_X) sledMid(cx); };
+const gr0 = LV10.drawGround;
+LV10.drawGround = function (cx) { gr0(cx); if (cx + W > S0 && cx < S1) ruts(cx); };
+M10D.ready = true;
 }
 </script>
 <script>
@@ -74028,7 +74922,8 @@ L11.drawBehind = function (cx) {
   if (cx + W > LAGOON) for (const [x, k] of [[6420, 0], [6600, 2], [7060, 1]]) if (on(x, 50)) img(BEACHROCK[k](), x, groundAt(x) + 5);
   // the cave: fossils in the wall behind, crystals on the ledges glowing
   if (cx + W > CAVE0 && cx < CAVE1) {
-    for (const [x, y, k] of [[4760, 120, 0], [5150, 104, 1], [5620, 90, 0], [5980, 96, 1]]) if (on(x, 80)) img(FOSSIL[k](), x, y);
+    // (x 5150 is the mosasaur's rock face now, src/level11_detail.js)
+    for (const [x, y, k] of [[4760, 120, 0], [5620, 90, 0], [5980, 96, 1]]) if (on(x, 80)) img(FOSSIL[k](), x, y);
     for (const [x, k] of [[4620, 0], [4990, 1], [5260, 2], [5480, 0], [5810, 1], [6060, 2]]) if (on(x, 40)) {
       const gy = groundAt(x) + 3; img(CRYSTAL[k](), x, gy);
       glow(x, gy - 18, 26, k === 1 ? '#a070f0' : '#3ab0e0', 0.35 + 0.08 * Math.sin(G.t / 20 + x));
@@ -74162,6 +75057,524 @@ L11.card = function (x, y, w, h) {
   FLASH = F;
   ctx.restore();
   L11.bakeSome(typeof STORY !== 'undefined' && STORY.briefing && STORY.briefing() ? 10 : 5);
+};
+}
+</script>
+<script>
+// ---- src/level11_detail.js ----
+'use strict';
+// Mission 11 (PREHISTORIC SEAS): more picture detail (step 3 of the 2026-12 plan; design proposals/next-steps/designs/detail-m11.json,
+// first painted as the mock proposals/next-steps/detail/m11.js). It only paints; nothing here plays.
+// THE SEA RIDE (x 1992-4440). Depth is read from the waterline: the higher it sits in the sea band, the slower it goes.
+//   0.22  a far herd of long-necks by the horizon: their necks dip in turn
+//   0.40  a pod of ichthyosaurs leaping in a row (real animals, kept small and far)
+//   0.45  an arched sea stack with pterosaur nests; pterosaurs circle it
+//   0.70  just behind the ride: a reef breaking the surface with foam, a giant old ammonite shell afloat
+//   0.80  under the surface: a reef with fans and kelp, a fish school, a giant turtle's shadow
+// THE SEA CAVE (x 4456-6300):
+//   0.50  a middle layer: a rock roof with stalactites, pillars, roof holes with sky, a light shaft with drifting motes,
+//         a thin waterfall
+//   1.00  a hanging rock face with a mosasaur skeleton (the small fossil that stood at x 5150 is gone), glow-worm
+//         threads, tide pools with glowing anemones, small fossils in the floor's face
+// Nothing is painted in front of the play lane; nothing has an outline (robots do). Deterministic: nz, hsh and G.t only.
+{
+const Math = globalThis.Math;
+const { buf, put, rect, shape, oval, poly, line, capsule, tube, bez } = M8.px;
+const I = M8.I, P = M8.P, fbm = M8.fbm, nz = M8.nz, mixI = M8.mixI, glow = M8.glow, memo = M8.memo;
+const { PAL, ramp, sprite, layer } = M11;
+const { SEA0, SEA1, SEA_Y, CAVE0, CAVE1 } = L11;
+const NO = { noOut: true };
+const img = (s, x, y) => ctx.drawImage(s.img, Math.round(x) - s.ox, Math.round(y) - s.oy);
+const imgF = (s, x, y, f) => { if (f >= 0) { img(s, x, y); return; } ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.scale(-1, 1); ctx.drawImage(s.img, -s.ox, -s.oy); ctx.restore(); };
+const F = (x, y, w, h) => ctx.fillRect(Math.round(x), Math.round(y), w, h);
+// where a piece of a slow layer is on the screen: it is in the middle of the screen when the camera's middle is at `at`
+const lay = (cx, at, par) => W / 2 + (at - cx - W / 2) * par;
+const ease = k => k * k * (3 - 2 * k);
+
+// =====================================================================================================================
+// THE SEA
+// =====================================================================================================================
+// ------------------------------------------------------------------------------------------- the far herd (live)
+const HERD = '#2c4862', HERD_HI = '#7ea2b6';
+function longNeck(x, wy, s, dip, f) {
+  x = Math.round(x);
+  const bw = Math.round(12 * s), bh = Math.round(5 * s), e = ease(dip);
+  ctx.fillStyle = 'rgba(22,72,98,0.5)';                             // its reflection
+  for (let j = 0; j < 3; j++) F(x - bw + 2 + j * 2 + Math.sin(G.t / 16 + j + x) * 1.2, wy + 2 + j * 2, bw * 2 - 4 - j * 5, 1);
+  ctx.fillStyle = HERD;
+  for (let i = -bw; i <= bw; i++) { const h = Math.round(bh * Math.sqrt(Math.max(0, 1 - (i / bw) ** 2))); if (h > 0) F(x + i, wy - h, 1, h + 1); }
+  F(x - f * (bw + 5) - 1, wy - 1, 4, 1);                            // the tail's tip
+  ctx.fillStyle = HERD_HI; F(x - bw * 0.5, wy - bh, Math.round(bw * 0.8), 1);
+  const x0 = x + f * bw * 0.55, y0 = wy - bh * 0.8, L = 27 * s;
+  const hx = x0 + f * (6 + 13 * e) * s, hy = wy - L + (L - 3) * e;
+  const mx = x0 + f * (1 + 11 * e) * s, my = wy - L * (0.55 + 0.5 * e);
+  const n = 30, th = s > 0.8 ? 3 : 2;
+  for (let i = 0; i <= n; i++) {
+    const t = i / n, u = 1 - t, px = u * u * x0 + 2 * u * t * mx + t * t * hx, py = u * u * y0 + 2 * u * t * my + t * t * hy, w = t < 0.22 ? th + 1 : t < 0.55 ? th : th - 1;
+    ctx.fillStyle = HERD; F(px - (f > 0 ? w - 1 : 0), py, w, 2);
+    if (i % 2 === 0) { ctx.fillStyle = HERD_HI; F(px - (f > 0 ? w - 1 : 0), py, 1, 1); }
+  }
+  ctx.fillStyle = HERD;                                              // the small head
+  const hw = s > 0.8 ? 6 : 4;
+  F(hx - (f > 0 ? 1 : hw - 1), hy - 1 + Math.round(e), hw, 2); F(hx - (f > 0 ? 1 : hw - 1), hy - 2 + Math.round(e), 3, 1); F(hx + (f > 0 ? hw - 2 : -hw + 1), hy + Math.round(e), 2, 1);
+  if (e > 0.85) {                                                    // it drinks: rings on the water
+    ctx.fillStyle = 'rgba(226,246,244,0.8)';
+    const r = 2 + (G.t >> 3) % 5; F(hx + f * 3 - r, wy + 1, 2, 1); F(hx + f * 3 + r, wy + 1, 2, 1); F(hx + f * 3 - 1, wy + 2 + (r >> 1), 3, 1);
+  }
+}
+function herd(x, wy) {
+  // one at a time lowers its head to drink, the others keep watch
+  const dipOf = i => { const ph = (G.t + i * 173) % 520; return clamp((ph - 300) / 60, 0, 1) - clamp((ph - 420) / 60, 0, 1); };
+  longNeck(x - 36, wy - 1, 0.86, dipOf(1), 1);
+  longNeck(x, wy, 1, dipOf(0), 1);
+  longNeck(x + 30, wy + 1, 0.58, dipOf(2), 1);                       // the little one
+}
+
+// -------------------------------------------------------------------------------------- pterosaurs (three wing beats)
+const PT_D = I('#26344c'), PT_M = I('#51688a'), PT_L = I('#8098b4'), PT_C = I('#c0541c');
+const PTERO = [0, 1, 2].map(k => memo(() => sprite(26, 22, 12, 11, b => {
+  if (k === 0) { poly(b, [[-2, 0], [-7, -8], [-3, -8], [4, 0]], PT_M); line(b, -2, 0, -7, -8, PT_D); line(b, -6, -8, -3, -8, PT_L); }
+  else if (k === 1) { poly(b, [[-3, 0], [-10, -3], [-6, 1], [4, 1]], PT_M); line(b, -3, 0, -10, -3, PT_D); }
+  else { poly(b, [[-2, 1], [-6, 7], [-3, 7], [4, 1]], PT_M); line(b, -2, 1, -6, 7, PT_D); }
+  rect(b, -4, 0, 8, 2, PT_D); rect(b, 4, -1, 3, 2, PT_D); line(b, 7, 0, 10, 1, PT_D);       // body, head, beak
+  put(b, 4, -2, PT_C); put(b, 3, -3, PT_C); put(b, -5, 1, PT_D);                              // the crest
+}, NO)));
+const PERCH = memo(() => sprite(14, 14, 6, 12, b => {               // one that sits: wings folded, looking right
+  poly(b, [[-2, 0], [-3, -6], [0, -8], [2, -5], [1, 0]], PT_M); line(b, -3, -6, -2, 0, PT_D);
+  rect(b, 0, -10, 3, 2, PT_D); line(b, 3, -9, 6, -8, PT_D); put(b, 0, -11, PT_C); put(b, -1, -12, PT_C);
+  put(b, -1, 0, PT_D); put(b, 1, 0, PT_D);
+}, NO));
+function ptero(x, y, f, i) { const q = (Math.floor(G.t / 7) + i * 2) % 6; imgF(PTERO[[0, 1, 2, 2, 1, 0][q]](), x, y, f); }
+
+// ------------------------------------------------------------------------------------------- the arched sea stack
+const STK = P('#1a323c', '#2a4e58', '#42707a', '#669698', '#98c0b8', '#d2e6d2');
+function fernTuft(b, x, y, s, seed) {
+  for (let k = 0; k < 7; k++) {
+    const a = -Math.PI / 2 + (k - 3) * 0.42, L = (5 + nz(k, seed) * 4) * s;
+    tube(b, bez([[x, y], [x + Math.cos(a) * L * 0.6, y + Math.sin(a) * L * 0.6 - 2], [x + Math.cos(a) * L, y + Math.sin(a) * L + 3 * s]], 6), 0.8, 0.5, k % 2 ? I('#2e5e3c') : I('#3f7c48'));
+  }
+}
+function nest(b, x, y) {
+  oval(b, x, y - 1, 5, 2, PAL.BRONZE[1]); rect(b, x - 5, y - 2, 10, 1, PAL.BRONZE[3]); put(b, x - 6, y - 3, PAL.BRONZE[2]); put(b, x + 5, y - 3, PAL.BRONZE[2]);
+  rect(b, x - 2, y - 4, 2, 2, PAL.CREAM[4]); rect(b, x + 1, y - 4, 2, 2, PAL.CREAM[3]);
+  rect(b, x - 1, y + 1, 1, 6, STK[5]); rect(b, x + 2, y + 1, 1, 4, STK[4]);                    // white streaks under it
+}
+const ARCH = memo(() => sprite(150, 124, 64, 106, b => {
+  const seed = 153, H0 = 92, Wd = 40;
+  const topAt = px => -H0 + 7 * fbm(px / 9, 0, seed + 2) + Math.max(0, px - 12) * 0.5 + Math.max(0, -px - 20) * 1.1;
+  const holeAt = (px, py) => ((px - 7) / 15) ** 2 + ((py - 4) / 52) ** 2 + (fbm(px / 5, py / 6, seed + 3) - 0.5) * 0.22;
+  shape(b, -62, -H0 - 10, 60, 4, (px, py) => {
+    if (py > 3 || py < topAt(px)) return false;
+    const k = (py + H0) / H0, half = Wd * (0.74 + 0.26 * k * k) + (fbm(px / 5, py / 8, seed) - 0.5) * 7;
+    return Math.abs(px - 2) < half && holeAt(px, py) >= 1;
+  }, (px, py) => {
+    const band = Math.floor((py + fbm(px / 26, 0, seed + 5) * 12) / 6);
+    let v = 0.55 - (px - 2) / (Wd * 2.4) + (fbm(px / 4, py / 3, seed + 1) - 0.5) * 0.3 + (band % 2 ? 0.05 : -0.05);
+    const d = holeAt(px, py);
+    if (d < 1.45 && px > 7) v -= 0.2; else if (d < 1.3 && px <= 7) v += 0.1;                    // inside the arch
+    if (py - topAt(px) < 3) v += 0.22;                                                        // the sunlit top
+    if (py > -5) v -= 0.22;                                                                   // its wet foot
+    return ramp(STK, v, px, py);
+  });
+  // a second, small stack beside it
+  shape(b, 44, -40, 70, 4, (px, py) => py <= 3 && py > -36 + 3 * fbm(px / 5, 0, 91) && Math.abs(px - 57) < 6 + 4 * ((py + 36) / 36) + (fbm(px / 4, py / 6, 92) - 0.5) * 4,
+    (px, py) => ramp(STK, 0.55 - (px - 57) / 22 + (fbm(px / 4, py / 3, 93) - 0.5) * 0.3 - (py > -5 ? 0.22 : 0) + (py < -31 ? 0.2 : 0), px, py));
+  // ledges, nests, ferns
+  for (const [x, y, w] of [[-34, -60, 11], [-22, -34, 12], [26, -48, 10], [-12, -72, 9], [30, -22, 9]]) { rect(b, x, y, w, 1, STK[5]); rect(b, x, y + 1, w, 1, STK[4]); rect(b, x + 1, y + 2, w, 2, STK[0]); }
+  nest(b, -28, -61); nest(b, -16, -35); nest(b, 31, -49);
+  fernTuft(b, -22, -90, 1, 1); fernTuft(b, 0, -88, 1.2, 2); fernTuft(b, 20, -83, 0.9, 3); fernTuft(b, 57, -36, 0.8, 4); fernTuft(b, -7, -73, 0.7, 5);
+  for (let i = 0; i < 16; i++) { const x = -34 + nz(i, 161) * 70, y = -H0 + 12 + nz(i, 162) * 70; if (holeAt(x, y) > 1.5) rect(b, x, y, 2 + (i % 3), 1, STK[i % 2 ? 4 : 0]); }
+  for (let i = 0; i < 9; i++) { const x = -36 + i * 9 + nz(i, 163) * 4; if (holeAt(x, 0) > 1.2) rect(b, x, -3 - (i % 2), 2, 2, I('#2a6a52')); }   // weed at the tide line
+}, NO));
+function archAt(x, wy) {
+  const cy = wy - 86;
+  const birds = [0, 1, 2, 3, 4].map(i => { const a = G.t / (96 + i * 9) + i * 1.9; return { i, x: x + 2 + Math.cos(a) * (40 + i * 5), y: cy - 6 + Math.sin(a) * (8 + i) - i * 5 + (i === 4 ? 26 : 0), back: Math.sin(a) < 0, f: -Math.sin(a) >= 0 ? 1 : -1 }; });
+  for (const q of birds) if (q.back) ptero(q.x, q.y, q.f, q.i);
+  ctx.fillStyle = 'rgba(16,58,72,0.4)';                             // its reflection
+  for (let j = 0; j < 5; j++) { const o = Math.sin(G.t / 18 + j * 1.3) * 1.5; F(x - 36 + j * 2 + o, wy + 3 + j * 2, 28 - j * 3, 1); F(x + 23 + o, wy + 3 + j * 2, 20 - j * 3, 1); if (j < 3) F(x + 51 + o, wy + 3 + j * 2, 12 - j * 3, 1); }
+  img(ARCH(), x, wy);
+  img(PERCH(), x + 4, wy - 92); imgF(PERCH(), x - 30, wy - 62, -1);
+  ctx.fillStyle = '#e8f8f4';                                        // foam round its feet
+  for (const [a, z] of [[-40, -8], [22, 44], [49, 66]]) for (let xx = a; xx < z; xx += 5) { const o = Math.sin(G.t / 14 + xx * 0.7); F(x + xx + o * 1.5, wy + 1 + (o > 0.3 ? 1 : 0), 3, 1); }
+  ctx.fillStyle = 'rgba(232,248,244,0.6)';
+  for (let j = 0; j < 4; j++) { const u = ((G.t + j * 23) % 92) / 92; F(x - 44 - u * 8, wy + 2 + j, 4, 1); F(x + 68 + u * 8, wy + 2 + j, 4, 1); }
+  for (const q of birds) if (!q.back) ptero(q.x, q.y, q.f, q.i);
+}
+
+// ---------------------------------------------------------------------------------------- the leaping ichthyosaurs
+const ICH = PAL.ICHTHY;
+const ICHS = [-3, -2, -1, 0, 1, 2, 3].map(k => memo(() => sprite(34, 34, 17, 17, b => {
+  const a = k * 0.34, c = Math.cos(a), s = Math.sin(a), T = (u, v) => [u * c - v * s, u * s + v * c];
+  const cap = (p, q, r0, r1, col) => capsule(b, p[0], p[1], q[0], q[1], r0, r1, col), ln = (p, q, col) => line(b, p[0], p[1], q[0], q[1], col);
+  poly(b, [T(-2, -2), T(-4, -7), T(2, -3)], ICH[1]);                                    // the back fin
+  cap(T(-10, 0), T(-5, 0), 1, 2.4, ICH[1]); ln(T(-10, 0), T(-14, -4), ICH[1]); ln(T(-10, 0), T(-13, 4), ICH[1]); ln(T(-11, 0), T(-14, -3), ICH[1]);
+  cap(T(-5, 0), T(5, 0), 2.6, 3, ICH[1]); cap(T(5, 0), T(13, 1), 2, 0.6, ICH[1]);       // body, long snout
+  ln(T(-6, 2), T(6, 2), ICH[4]); ln(T(-3, 3), T(4, 3), ICH[5]);                         // pale belly
+  ln(T(-5, -2), T(5, -2), ICH[2]); ln(T(1, 3), T(-1, 6), ICH[1]);                       // back sheen, a flipper
+  const e = T(6, -1); put(b, e[0], e[1], ICH[5]);
+}, NO)));
+function leaper(x0, wy, i, dir) {
+  const ph = (G.t + 87 - i * 24) % 150, T = 54, span = 30, top = 15;
+  const wx = x0 + i * 15 * dir;
+  ctx.fillStyle = '#eefaf6';
+  if (ph < T) {
+    const u = ph / T, x = wx + dir * span * u, y = wy - top * 4 * u * (1 - u) + 2;
+    const sl = Math.atan2(-top * 4 * (1 - 2 * u), span), k = clamp(Math.round(sl / 0.34), -3, 3);
+    if (y < wy + 3) { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, wy + 2); ctx.clip(); imgF(ICHS[k + 3](), x, y, dir); ctx.restore(); }
+    if (ph < 14) for (let j = 0; j < 5; j++) F(wx + (nz(j, i) - 0.5) * 10, wy - (ph * (0.5 + nz(j, i + 9) * 0.7)) + ph * ph * 0.045, 1, 1);   // spray where it left the water
+  }
+  if (ph >= T - 6 && ph < T + 16) { const q = ph - T + 6; for (let j = 0; j < 6; j++) F(wx + dir * span + (nz(j, i + 3) - 0.5) * 12, wy - (q * (0.5 + nz(j, i + 5) * 0.8)) + q * q * 0.05, 1, 1); }
+  if (ph < 40) { const r = 3 + ph * 0.25; ctx.fillStyle = 'rgba(232,248,244,' + (0.8 - ph / 50).toFixed(2) + ')'; F(wx - r, wy + 1, 3, 1); F(wx + r - 2, wy + 1, 3, 1); }
+  if (ph >= T && ph < T + 40) { const q = ph - T, r = 3 + q * 0.25; ctx.fillStyle = 'rgba(232,248,244,' + (0.8 - q / 50).toFixed(2) + ')'; F(wx + dir * span - r, wy + 1, 3, 1); F(wx + dir * span + r - 2, wy + 1, 3, 1); }
+}
+
+// -------------------------------------------------------------------- just behind the ride: the reef, the old shell
+const REEFC = P('#17343e', '#27525a', '#3f787c', '#6aa09a', '#a4cabc');
+const CORAL = [mixI(PAL.SHELL[2], PAL.SEA[4], 0.25), mixI(PAL.SHELL[3], PAL.SEA[5], 0.2), mixI(PAL.SHELL[4], PAL.SEA[6], 0.15), mixI(PAL.CLAM[3], PAL.SEA[4], 0.2)];
+const REEF = memo(() => sprite(150, 34, 72, 18, b => {
+  // the shallows over it: paler water, dithered out
+  shape(b, -70, -1, 72, 12, (x, y) => { const d = (x / 70) ** 2 + ((y - 4) / 8) ** 2; return y >= 1 && d < 1 && ((x | 0) + (y | 0) * 3) % 4 < (d < 0.45 ? 3 : d < 0.75 ? 2 : 1); }, (x, y) => (((x | 0) + (y | 0)) & 1) ? PAL.SEA[6] : PAL.SEA[5]);
+  for (const [cx, w, h, sd] of [[-40, 15, 6, 1], [-12, 20, 11, 2], [18, 14, 7, 3], [42, 11, 5, 4], [-58, 6, 3, 5]])
+    shape(b, cx - w, -h - 2, cx + w, 2, (x, y) => y < 2 && ((x - cx) / w) ** 2 + (y / h) ** 2 + (fbm(x / 4, y / 3, sd) - 0.5) * 0.7 < 1,
+      (x, y) => ramp(REEFC, 0.62 - (x - cx) / (w * 2.4) - y / h * 0.1 + (fbm(x / 3, y / 2, sd + 9) - 0.5) * 0.4 - (y > -2 ? 0.25 : 0), x, y));
+  for (let i = 0; i < 16; i++) {                                    // corals and sponges on top, small
+    const x = -52 + nz(i, 171) * 104, cxs = [-40, -12, 18, 42], k = cxs.reduce((m, c, j) => Math.abs(x - c) < Math.abs(x - cxs[m]) ? j : m, 0), hs = [6, 11, 7, 5][k], ws = [15, 20, 14, 11][k];
+    const y = -hs * Math.sqrt(Math.max(0, 1 - ((x - cxs[k]) / ws) ** 2)) + 1;
+    if (y > -1) continue;
+    const c = CORAL[i % 4];
+    if (i % 3 === 0) { rect(b, x, y - 3, 1, 4, c); put(b, x - 1, y - 3, c); put(b, x + 1, y - 2, c); put(b, x - 2, y - 4, c); put(b, x + 2, y - 3, c); }
+    else { rect(b, x, y - 1, 3, 2, c); put(b, x + 1, y - 2, mixI(c, 0xffffff, 0.35)); }
+  }
+}, NO));
+function reefAt(x, wy) {
+  img(REEF(), x, wy);
+  ctx.fillStyle = '#eefaf6';
+  for (let i = 0; i < 12; i++) { const xx = -56 + i * 10 + nz(i, 181) * 4, o = Math.sin(G.t / 12 + i * 1.7); F(x + xx + o * 2, wy + (o > 0 ? 0 : 1), o > 0.5 ? 5 : 3, 1); }
+  ctx.fillStyle = 'rgba(238,250,246,0.55)';
+  for (let i = 0; i < 6; i++) { const u = ((G.t + i * 31) % 120) / 120; F(x - 60 + i * 24 - u * 6, wy + 3 + (i % 3) * 2, 6 - Math.round(u * 3), 1); }
+  const sp = (G.t + 20) % 160;                                       // now and then a wave breaks on its tallest rock
+  if (sp < 26) for (let j = 0; j < 8; j++) F(x - 24 + (nz(j, 183) - 0.5) * 12 - sp * 0.2, wy - 6 - sp * (0.3 + nz(j, 184) * 0.6) + sp * sp * 0.035, 1 + (j % 2), 1);
+}
+const AMM = P('#54483f', '#7c6a56', '#a89270', '#ccb890', '#e8dab4', '#f8f0d4');
+const OLDSHELL = memo(() => sprite(60, 46, 30, 34, b => {
+  // stands on its rim, two thirds out of the water: whorls rounded like tubes, a dark seam between them, ribs across
+  const R0 = 19, cy = -13, PITCH = 6.4;
+  shape(b, -R0 - 1, cy - R0 - 1, R0 + 1, 2, (x, y) => y < 1 && x * x + (y - cy) ** 2 < R0 * R0, (x, y) => {
+    const dx = x, dy = y - cy, r = Math.sqrt(dx * dx + dy * dy), a = Math.atan2(dy, dx);
+    const w = (((r / PITCH - a / (Math.PI * 2)) % 1) + 1) % 1;                             // where across its whorl
+    let v = 0.5 - (dx * 0.5 + dy * 0.8) / R0 * 0.24 + 0.34 * Math.sin(Math.PI * w) - 0.12 + (fbm(x / 3, y / 3, 191) - 0.5) * 0.12;
+    if (r > 4) { const rib = Math.sin(a * (r > 12 ? 26 : 16) - r * 0.1); if (rib > 0.62) v += 0.12; else if (rib < -0.7) v -= 0.12; }
+    if (w < 0.1 || w > 0.93) v -= 0.4;                                                        // the seam
+    if (r < 2.2) v -= 0.35;
+    if (r > R0 - 1.2) v -= 0.12;                                                              // the rim, in its own shade
+    if (y > -2) return ((x | 0) & 1) ? I('#2a6a52') : I('#1f5444');                           // weed at its waterline
+    return ramp(AMM, v, x, y);
+  });
+  shape(b, 9, -9, 20, 1, (x, y) => y < 0 && ((x - 14) / 5) ** 2 + ((y + 3) / 6) ** 2 < 1 && x * x + (y - cy) ** 2 < R0 * R0, AMM[0]);   // its dark mouth
+  for (const [x, y] of [[-10, -26], [-15, -17], [-3, -29], [-12, -22]]) rect(b, x, y, 2, 1, AMM[5]);                                      // wet glints
+  for (let i = 0; i < 7; i++) { const a = 2.4 + i * 0.32; rect(b, Math.cos(a) * (R0 - 1.5), cy + Math.sin(a) * (R0 - 1.5), 2, 2, I('#e8e0c8')); }   // barnacles on its rim
+  rect(b, 4, -30, 3, 2, AMM[0]); put(b, 5, -31, AMM[0]);                                                                                    // a chip out of it
+}, NO));
+function shellAt(x, wy) {
+  const bob = Math.round(Math.sin(G.t / 26) * 1.2);
+  ctx.fillStyle = 'rgba(16,58,72,0.4)';
+  for (let j = 0; j < 4; j++) F(x - 18 + j * 3 + Math.sin(G.t / 15 + j) * 1.5, wy + 2 + j * 2, 36 - j * 7, 1);
+  img(OLDSHELL(), x, wy + bob);
+  imgF(PERCH(), x - 3, wy + bob - 32, -1);
+  ctx.fillStyle = '#eefaf6';
+  for (let i = 0; i < 5; i++) { const o = Math.sin(G.t / 13 + i * 2.1); F(x - 22 + i * 10 + o * 1.5, wy + 1, 4, 1); }
+}
+
+// ---------------------------------------------------------------------------- under the surface (the bottom band)
+const DEEP = P('#03182c', '#052038', '#082c48', '#0c3c5c', '#125072');
+const UH = 46;
+const uprof = x => 10 + 5 * Math.sin(x / W * Math.PI * 6 + 1) + 4 * Math.sin(x / W * Math.PI * 14) + 3 * Math.sin(x / W * Math.PI * 26 + 2) + 2 * Math.sin(x / W * Math.PI * 58 + 4);
+const UREEF = memo(() => layer(W, UH, b => {
+  shape(b, 0, 0, W, UH, (x, y) => y > UH - uprof(x), (x, y) => { const d = y - (UH - uprof(x)); return d < 1.5 ? PAL.SEA[3] : d < 3 && ((x | 0) & 1) ? PAL.SEA[2] : ramp(DEEP, 0.8 - d * 0.045 + (fbm(x / 6, y / 4, 201) - 0.5) * 0.4, x, y); });
+  for (let i = 0; i < 13; i++) {                                    // sea fans and tube sponges
+    const x = 10 + i * 36 + nz(i, 203) * 14, y = UH - uprof(x), c = [mixI(PAL.SHELL[2], PAL.SEA[1], 0.45), mixI(PAL.CLAM[2], PAL.SEA[2], 0.35), mixI(PAL.ORANGE[2], PAL.SEA[1], 0.5)][i % 3], c2 = mixI(c, PAL.SEA[5], 0.35);
+    if (i % 2) { for (let k = -2; k <= 2; k++) { const L = 6 + nz(i, k + 9) * 5; line(b, x, y, x + k * 2.2, y - L, k % 2 ? c2 : c); } }
+    else { rect(b, x - 2, y - 6, 2, 7, c); rect(b, x + 1, y - 4, 2, 5, c); put(b, x - 2, y - 7, c2); put(b, x + 1, y - 5, c2); }
+  }
+  for (const [x, r] of [[96, 5], [318, 6], [430, 4]]) {            // ammonite shells lying on it
+    const y = UH - uprof(x) - r + 1;
+    for (let a = 0; a < 12; a += 0.06) { const q = r - a * 0.5; if (q < 0.6) break; put(b, x + Math.cos(a) * q, y + Math.sin(a) * q, PAL.SEA[4]); }
+  }
+}));
+function tileX(t, off, y) { const o = ((off % t.w) + t.w) % t.w; ctx.drawImage(t.img, -Math.round(o), y); if (t.w - o < W) ctx.drawImage(t.img, Math.round(t.w - o), y); }
+function underSea(cx) {                                             // screen space
+  const off = cx * 0.8, y0 = H - UH;
+  ctx.save(); ctx.globalAlpha = 0.9; tileX(UREEF(), off, y0); ctx.restore();
+  // kelp swaying up from the reef
+  for (let i = Math.floor((off - 20) / 52); i * 52 < off + W + 20; i++) {
+    if (nz(i, 211) < 0.3) continue;
+    const lx = i * 52 + Math.floor(nz(i, 212) * 30), x = lx - off, base = H - uprof(((lx % W) + W) % W), n = 4 + Math.floor(nz(i, 213) * 4);
+    for (let j = 0; j < n; j++) {
+      const sx = x + Math.sin(G.t / 34 + j * 0.7 + i) * (1 + j * 0.5), sy = base - j * 4 - 3;
+      if (sy < SEA_Y + 5) break;
+      ctx.fillStyle = j % 2 ? '#1c6a58' : '#2a7c68'; F(sx, sy, 2, 4);
+      if (j % 2) { ctx.fillStyle = '#3c9478'; F(sx + (j % 4 === 1 ? 2 : -2), sy + 1, 2, 1); }
+    }
+  }
+  // a school of small fish, turning together
+  const gx = (((900 - G.t * 0.35 - off) % (W + 160)) + W + 160) % (W + 160) - 80, gy = 244 + Math.sin(G.t / 60) * 3;
+  for (let i = 0; i < 14; i++) {
+    const x = gx + (nz(i, 221) - 0.5) * 54 + Math.sin(G.t / 40 + i) * 2, y = gy + (nz(i, 222) - 0.5) * 16 + Math.sin(G.t / 23 + i * 2) * 1.5;
+    ctx.fillStyle = i % 3 ? 'rgba(150,226,220,0.8)' : 'rgba(214,246,240,0.9)'; F(x, y, 3, 1); F(x + 3, y - 1 + (Math.floor(G.t / 6 + i) % 2) * 2, 1, 1);
+  }
+  // a giant turtle gliding by, a dark shape
+  const tx = (((520 + G.t * 0.12 - off) % (W + 200)) + W + 200) % (W + 200) - 100, ty = 242 + Math.round(Math.sin(G.t / 50) * 2), fl = Math.sin(G.t / 22);
+  ctx.fillStyle = 'rgba(5,30,52,0.62)';
+  for (let i = -13; i <= 13; i++) { const h = Math.round(5 * Math.sqrt(1 - (i / 13.5) ** 2)); F(tx + i, ty - h, 1, h * 2); }
+  F(tx + 13, ty - 2, 5, 3); F(tx + 17, ty - 1, 2, 2); F(tx - 16, ty, 3, 1);
+  for (let k = 0; k < 7; k++) { F(tx + 6 - k, ty + 3 + k * fl * 0.9 + (fl > 0 ? k * 0.4 : -k * 0.4) + 1, 3, 2); if (k < 4) F(tx - 9 - k, ty + 3 + k * 0.7, 2, 2); }
+  ctx.fillStyle = 'rgba(58,168,184,0.5)'; F(tx - 8, ty - 5, 14, 1); F(tx - 3, ty - 3, 6, 1); F(tx + 4, ty - 2, 4, 1); F(tx - 9, ty - 2, 4, 1);
+}
+
+// -------------------------------------------------------------------------------------- where it all is at sea
+// [kind, the world x it is abreast of, its waterline's y]; one near piece about every 500 px of the ride
+const SEA_SET = [
+  ['herd', 2200, 146], ['herd', 3900, 146],
+  ['arch', 3030, 172], ['arch', 4120, 170],
+  ['pod', 2550, 162], ['pod', 3560, 164],
+  ['shell', 2462, 206], ['reef', 2950, 207], ['shell', 3420, 205], ['reef', 3880, 207], ['reef', 2130, 207]
+];
+const PAR = { herd: 0.22, pod: 0.4, arch: 0.45, shell: 0.7, reef: 0.7 };
+function seaLife(cx) {
+  const mid = cx + W / 2, a = clamp((mid - SEA0 - 60) / 240, 0, 1) * clamp((SEA1 - 450 - mid) / 400, 0, 1);
+  if (a <= 0) return;
+  ctx.save(); ctx.globalAlpha = a;
+  for (const k of ['herd', 'pod', 'arch', 'reef', 'shell']) for (const [kind, at, wy] of SEA_SET) {
+    if (kind !== k) continue;
+    const x = Math.round(lay(cx, at, PAR[k]));
+    if (x < -120 || x > W + 120) continue;
+    if (k === 'herd') herd(x, wy);
+    else if (k === 'arch') archAt(x, wy);
+    else if (k === 'pod') for (let i = 0; i < 3; i++) leaper(x, wy, i, 1);
+    else if (k === 'reef') reefAt(x, wy);
+    else shellAt(x, wy);
+  }
+  ctx.restore();
+}
+
+// =====================================================================================================================
+// THE SEA CAVE
+// =====================================================================================================================
+const MIDC = P('#0e1626', '#141e32', '#1a2a40', '#223650', '#2c4662', '#3a5a78');
+// ---------------------------------------------------------------------------- the middle layer (0.5): roof, pillars
+const MROOF = memo(() => layer(W, 22, b => {
+  shape(b, 0, 0, W, 22, (x, y) => y < 9 + 5 * Math.sin(x / W * Math.PI * 10) + 4 * Math.sin(x / W * Math.PI * 22 + 1) + 2 * Math.sin(x / W * Math.PI * 46), (x, y) => ramp(MIDC, 0.3 + y * 0.012 + (fbm(x / 6, y / 4, 231) - 0.5) * 0.4, x, y));
+}));
+const STAL = [26, 38, 52, 68, 86].map((h, k) => memo(() => sprite(26, 96, 13, 0, b => {
+  const w = 5 + k * 1.3;
+  shape(b, -12, 0, 12, h, (x, y) => Math.abs(x + Math.sin(y / 9 + k) * 1.2) < w * Math.pow(1 - y / h, 0.8) * (0.75 + 0.25 * fbm(y / 5, k, 233)) + 0.3,
+    (x, y) => ramp(MIDC, 0.46 - x / w * 0.28 + (fbm(x / 3, y / 5, 234 + k) - 0.5) * 0.3 + (y > h - 5 ? 0.12 : 0), x, y));
+  if (k % 2) put(b, 0, h - 1, I('#5af0c8'));
+}, NO)));
+const PILLAR = [0, 1].map(k => memo(() => sprite(84, 250, 42, 0, b => {
+  const half = y => 9 + k * 3 + 24 * Math.pow(Math.abs(y - (112 + k * 16)) / 124, 2.2) + (fbm(y / 14, k, 241) - 0.5) * 6;
+  shape(b, -42, 0, 42, 248, (x, y) => Math.abs(x - Math.sin(y / 50 + k * 2) * 3) < half(y), (x, y) => {
+    const hw = half(y), u = (x - Math.sin(y / 50 + k * 2) * 3) / hw;
+    let v = 0.5 - u * 0.3 + (fbm(x / 5, y / 9, 243 + k) - 0.5) * 0.34;
+    if (u < -0.78) v += 0.16;                                        // a rim of light on the side of the roof hole
+    if (Math.floor((y + fbm(x / 20, 0, 245) * 8) / 11) % 3 === 0) v -= 0.05;
+    return ramp(MIDC, v, x, y);
+  });
+  for (let i = 0; i < 7; i++) { const y = 40 + nz(i, 247 + k) * 150, x = (nz(i, 249 + k) - 0.5) * half(y) * 1.2; rect(b, x, y, 2, 2, i % 2 ? I('#3ad0b0') : I('#3a9ae0')); }
+}, NO)));
+// the roof hole: sky, the lit inside of the hole, ferns and a vine over its edge
+const SKYC = P('#4a88c0', '#6ea8d8', '#a0cce8', '#d8eef8');
+const LITC = P('#1c2c42', '#2c4660', '#46688a', '#6a8eac', '#9cbcd0', '#d4e8ee');
+const HOLE = memo(() => sprite(96, 84, 48, 30, b => {
+  const edge = (x, y, rx, ry, sd) => (x / rx) ** 2 + (y / ry) ** 2 + (fbm(x / 6, y / 5, sd) - 0.5) * 0.3;
+  shape(b, -42, -26, 42, 26, (x, y) => edge(x, y, 36, 21, 251) < 1, (x, y) => { const d = edge(x, y, 36, 21, 251); return ramp(LITC, 0.25 + (y < 0 ? -y / 21 * 0.5 : 0.05) + (d > 0.86 ? -0.18 : 0) + (fbm(x / 4, y / 3, 252) - 0.5) * 0.25, x, y); });
+  // the sky, looked up at: palest in the middle of the hole, deeper blue at its edge
+  shape(b, -34, -16, 34, 24, (x, y) => edge(x, y - 5, 29, 14.5, 253) < 1, (x, y) => ramp(SKYC, 0.78 - edge(x, y - 5, 29, 14.5, 253) * 0.62 + (fbm(x / 14, y / 5, 254) - 0.5) * 0.16, x, y));
+  for (const [cx, cy, rx] of [[-11, 1, 8], [11, 9, 6]]) shape(b, cx - rx, cy - 3, cx + rx, cy + 3, (x, y) => ((x - cx) / rx) ** 2 + ((y - cy) / 2.6) ** 2 < 1, (x, y) => y < cy ? 0xffffff : I('#dce8f0'));   // clouds
+  // moss on the near rim, ferns spilling over it into the cave, vines hanging in
+  for (let x = -30; x < 32; x += 3) { const y = 19.5 * Math.sqrt(Math.max(0, 1 - (x / 34) ** 2)) + 4; if (fbm(x / 5, 0, 257) > 0.42) rect(b, x, y - 1, 3, 2, (x & 2) ? I('#2a8a58') : I('#4aa860')); }
+  for (const [x, s, sd] of [[-24, 0.9, 1], [-4, 1, 2], [17, 0.8, 3]]) {
+    const y = 19.5 * Math.sqrt(Math.max(0, 1 - (x / 34) ** 2)) + 3;
+    for (let k = 0; k < 6; k++) { const a = Math.PI / 2 + (k - 2.5) * 0.45, L = (6 + nz(k, sd + 255) * 4) * s; tube(b, bez([[x, y], [x + Math.cos(a) * L * 0.8, y - 2], [x + Math.cos(a) * L * 1.1, y + Math.sin(a) * L * 0.8]], 7), 0.9, 0.5, k % 2 ? I('#1f4a2c') : I('#3c8244')); }
+  }
+  for (const [x, y] of [[-30, -6], [-14, -15], [8, -16], [27, -8]]) { rect(b, x, y, 4, 1, I('#2a6a44')); rect(b, x + 1, y - 1, 2, 1, I('#4aa860')); }   // grass tufts on the far rim
+  for (const [x, L] of [[-18, 24], [22, 30], [3, 16]]) for (let j = 0; j < L; j += 2) { const xx = x + Math.sin(j / 5 + x) * 1.6; rect(b, xx, 18 + j, 1, 2, j % 4 ? I('#2a7a48') : I('#1f5a3a')); if (j % 6 === 4) put(b, xx + (j % 12 ? 1 : -1), 18 + j, I('#58b464')); }
+}, NO));
+function shaft(x, y, gy) {                                           // the light that falls through the hole
+  const g = (xa, xb, xc, xd, al) => { ctx.fillStyle = 'rgba(200,232,244,' + al + ')'; ctx.beginPath(); ctx.moveTo(x + xa, y + 16); ctx.lineTo(x + xb, y + 16); ctx.lineTo(x + xd, gy); ctx.lineTo(x + xc, gy); ctx.closePath(); ctx.fill(); };
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  g(-26, 26, 0, 96, 0.07); g(-18, 18, 14, 82, 0.07); g(-8, 10, 30, 64, 0.06);
+  ctx.restore();
+  glow(x + 48, gy - 2, 40, '#bfe8ff', 0.22);
+  for (let i = 0; i < 16; i++) {                                    // motes drifting down in it
+    const u = ((G.t * (0.0016 + nz(i, 261) * 0.0014) + nz(i, 262)) % 1), v = nz(i, 263) + Math.sin(G.t / 47 + i * 1.3) * 0.08;
+    const yy = y + 18 + u * (gy - y - 22), xx = x + (-22 + 44 * v) + u * (48 + (v - 0.5) * 40);
+    ctx.fillStyle = 'rgba(244,250,232,' + (0.35 + 0.5 * Math.abs(Math.sin(G.t / 31 + i))).toFixed(2) + ')'; F(xx, yy, 1, 1);
+  }
+}
+// ----------------------------------------------------------------- the near rock face (1.0) with the mosasaur in it
+const NEARC = P('#0e1626', '#131d30', '#1a273d', '#22334c', '#2c425e', '#3a5874');
+const BONE = P('#3a4a62', '#5a6c84', '#8296ac', '#aabccc', '#d0dce4');
+const FW = 330, FH = 150;
+const faceBot = x => 44 - 150 * Math.pow(Math.max(0, (Math.abs(x) - 118) / 46), 2.2) + (fbm(x / 16, 0, 271) - 0.5) * 14 + Math.max(0, 7 - Math.abs((((x + 400) % 41) + 41) % 41 - 20) * 1.4) * (nz(Math.floor((x + 400) / 41), 272) > 0.4 ? 1.6 : 0.3);
+const FACE = memo(() => sprite(FW + 10, FH + 12, FW / 2 + 5, 108, b => {
+  shape(b, -FW / 2, -108, FW / 2, 60, (x, y) => y < faceBot(x), (x, y) => {
+    const d = faceBot(x) - y, bed = (x / 152) ** 2 + ((y - 2) / 27) ** 2;
+    let v = 0.4 + (fbm(x / 11, y / 7, 273) - 0.5) * 0.5 + (y < -70 ? (y + 70) * 0.004 : 0);
+    if (Math.floor((y + fbm(x / 30, 0, 274) * 14) / 9) % 2) v -= 0.05;                    // strata
+    if (d < 3) v += 0.3; else if (d < 7) v += 0.12;                                       // the under-edge catches the glow
+    if (bed < 1) v += 0.1 * (1 - bed) + 0.06;                                              // the cleaned bed round the bones
+    return ramp(NEARC, v, x, y);
+  });
+  for (let i = 0; i < 34; i++) { const x = -150 + nz(i, 275) * 300, y = -96 + nz(i, 276) * 120; if (y < faceBot(x) - 8 && (x / 150) ** 2 + ((y - 2) / 30) ** 2 > 1.1) line(b, x, y, x + 5 + nz(i, 277) * 9, y + 1 + (i % 3), NEARC[0]); }
+  for (let i = 0; i < 12; i++) { const x = -140 + nz(i, 278) * 280, y = -90 + nz(i, 279) * 100; if (y < faceBot(x) - 6 && (x / 150) ** 2 + ((y - 2) / 30) ** 2 > 1.15) rect(b, x, y, 2, 2, i % 2 ? I('#5af0c8') : I('#4ab8ff')); }
+  // small fossils in the rock round it: ammonites (a dark coil, lit on its lower lip) and a trilobite
+  for (const [fx, fy, r] of [[-62, -42, 6], [74, -40, 5], [126, -30, 4], [-98, -38, 4]]) {
+    for (let a = 0; a < 14; a += 0.05) { const q = r - a * r / 13; if (q < 0.7) break; put(b, fx + Math.cos(a) * q, fy + Math.sin(a) * q, NEARC[0]); if (Math.sin(a) > 0.4) put(b, fx + Math.cos(a) * q, fy + Math.sin(a) * q + 1, BONE[0]); }
+  }
+  for (const [fx, fy] of [[-128, -20], [30, -48]]) { oval(b, fx, fy, 4, 3, NEARC[0]); for (let x = -3; x <= 3; x += 2) { put(b, fx + x, fy - 2, BONE[0]); put(b, fx + x, fy + 3, NEARC[5]); } line(b, fx - 4, fy, fx + 4, fy, BONE[0]); line(b, fx, fy - 2, fx, fy + 2, NEARC[5]); }
+  // ---- the mosasaur, its head to the left: skull 52 px, 60 vertebrae, ribs, four paddles, the tail's down-bent fin
+  const B0 = BONE[0], B1 = BONE[1], B2 = BONE[2], B3 = BONE[3];
+  const sy = x => Math.sin((x + 80) / 46) * 3 + (x > 96 ? ((x - 96) ** 2) / 70 : 0);
+  // skull
+  poly(b, [[-140, 0], [-120, -6], [-100, -9], [-90, -8], [-86, -2], [-90, 2], [-112, 2], [-138, 2]], B2);
+  poly(b, [[-138, 5], [-112, 5], [-90, 4], [-85, 0], [-84, 6], [-92, 9], [-118, 9], [-136, 7]], B1);
+  line(b, -138, 0, -102, -9, B3); line(b, -102, -9, -91, -8, B3);
+  oval(b, -97, -4, 3, 2.5, NEARC[0]); put(b, -98, -5, B0); rect(b, -110, -5, 4, 2, NEARC[1]); rect(b, -128, -2, 2, 1, NEARC[1]);
+  for (let x = -136; x < -92; x += 4) { rect(b, x, 2, 1, 2, B3); put(b, x + 2, 4, B3); rect(b, x + 2, 3, 1, 2, B2); }       // teeth
+  // spine
+  for (let i = 0; i < 60; i++) {
+    const x = -82 + i * 3.7, y = sy(x), k = i / 60, hgt = k < 0.55 ? 4 : Math.max(2, 4 - (k - 0.55) * 5);
+    rect(b, x, y - hgt / 2, 2, hgt, i % 2 ? B2 : B1); put(b, x, y - hgt / 2, B3);
+    const sp = k < 0.6 ? 5 + Math.sin(k * 5) * 2 : 3 + (k > 0.82 ? (k - 0.82) * 20 : 0);                                   // the spines; taller on the tail fin
+    line(b, x + 1, y - hgt / 2 - 1, x + 2 + (k > 0.6 ? 1 : 0), y - hgt / 2 - sp, B0);
+    if (k > 0.72) line(b, x + 1, y + hgt / 2, x + 2, y + hgt / 2 + 2 + (k > 0.82 ? (k - 0.82) * 14 : 0), B0);
+    if (i > 2 && i < 26 && i % 2 === 0) {                                                                                 // ribs
+      const L = 20 - Math.abs(i - 12) * 0.9, pts = bez([[x + 1, y + 2], [x + 4, y + L * 0.6], [x + 8 + L * 0.25, y + L]], 9);
+      for (let j = 0; j < pts.length - 1; j++) line(b, pts[j][0], pts[j][1], pts[j + 1][0], pts[j + 1][1], j < 5 ? B1 : B0);
+    }
+  }
+  // paddles: an arm bone, then rows of small finger bones fanning back
+  for (const [px, s] of [[-66, 1], [10, 0.72]]) {
+    const py = sy(px) + 4;
+    line(b, px, py, px + 3 * s, py + 9 * s, B2, 2);
+    for (let f = 0; f < 5; f++) { const a = 1.05 - f * 0.2; for (let j = 0; j < 6 - (f === 0 || f === 4 ? 1 : 0); j++) { const d = (11 + j * 4) * s; rect(b, px + 3 * s + Math.cos(a) * d * 0.9 - 1, py + 3 * s + Math.sin(a) * d, 2, 2, j % 2 ? B1 : B2); } }
+  }
+}, NO));
+function threads(x0, y0, n, seed) {                                  // glow-worm threads: beads of light, a slow wave
+  for (let i = 0; i < n; i++) {
+    const x = x0 + i * 7 + Math.floor(nz(i, seed) * 4), L = 8 + Math.floor(nz(i, seed + 1) * 15), top = y0 + Math.floor(nz(i, seed + 2) * 5);
+    ctx.fillStyle = 'rgba(90,200,190,0.22)'; F(x, top, 1, L);
+    for (let j = 2; j < L; j += 3) {
+      const k = 0.5 + 0.5 * Math.sin(G.t / 26 - j * 0.35 + i * 1.7);
+      ctx.fillStyle = k > 0.75 ? '#d8fff0' : k > 0.4 ? '#5af0c8' : '#2a8a78'; F(x, top + j, 1, 1);
+    }
+    const e = 0.5 + 0.5 * Math.sin(G.t / 26 - L * 0.35 + i * 1.7);
+    ctx.fillStyle = e > 0.5 ? '#d8fff0' : '#5af0c8'; F(x, top + L, 1, 2); F(x - 1, top + L, 3, 1);
+  }
+  glow(x0 + n * 3.5, y0 + 18, 30, '#5af0c8', 0.13 + 0.04 * Math.sin(G.t / 26));
+}
+const FACE_AT = 5122, FACE_Y = 104, HOLES = [[4676, 64, 7], [5610, 62, 0]], PILLARS = [[4610, 0], [5460, 1], [6040, 0]];
+function caveBack(cx) {                                              // screen space, over the cave's far wall
+  const a = Math.max(0, Math.round(CAVE0 + 60 - cx)), z = Math.min(W, Math.round(CAVE1 - 20 - cx));
+  if (z <= a) return;
+  ctx.save(); ctx.beginPath(); ctx.rect(a, 0, z - a, H); ctx.clip();
+  const off = cx * 0.5, holeLx = HOLES.map(h => h[0] * 0.5 + W / 4);
+  tileX(MROOF(), off, 0);
+  for (let i = Math.floor((off - 20) / 23); i * 23 < off + W + 20; i++) {
+    if (nz(i, 281) < 0.22) continue;
+    const lx = i * 23 + Math.floor(nz(i, 282) * 12);
+    if (holeLx.some(h => Math.abs(lx - h) < 44)) continue;
+    img(STAL[Math.floor(nz(i, 283) * nz(i, 284) * 5.4) % 5](), lx - off, 3);
+  }
+  for (const [at, y] of HOLES) {
+    const x = lay(cx, at, 0.5);
+    if (x < -160 || x > W + 60) continue;
+    img(HOLE(), x, y);
+    const u = ((G.t + at) % 420) / 420, bx = x - 34 + u * 68, by = y - 2 + Math.sin(u * 9) * 3;       // a pterosaur crossing the sky outside
+    if (u > 0.08 && u < 0.92) { ctx.fillStyle = '#2c4460'; const up = Math.floor(G.t / 8) % 2; F(bx - 3, by - up, 3, 1); F(bx + 1, by - up, 3, 1); F(bx, by, 2, 1); }
+  }
+  for (const [at, k] of PILLARS) { const x = lay(cx, at, 0.5); if (x > -50 && x < W + 50) img(PILLAR[k](), x, 0); }
+  for (const [at, y, fall] of HOLES) { const x = lay(cx, at, 0.5); if (x > -160 && x < W + 60) { shaft(x, y, 214); if (fall) waterfall(x + fall, y + 18, Math.round(groundAt(cx + x + fall))); } }
+  // the near rock face and its skeleton, at the play plane's speed like the mission's other fossils
+  const fx = FACE_AT - cx;
+  if (fx > -FW && fx < W + FW) {
+    img(FACE(), fx, FACE_Y);
+    threads(fx - 2, FACE_Y + 40, 11, 291);
+    threads(fx - 128, FACE_Y + 36, 5, 295);
+  }
+  ctx.restore();
+}
+// --------------------------------------------------------------------------- world space, behind the hero: waterfall
+function waterfall(x, y0, gy) {                                      // pours over the roof hole's near rim (the middle layer)
+  x = Math.round(x);
+  ctx.fillStyle = 'rgba(96,180,200,0.30)'; ctx.fillRect(x - 2, y0, 5, gy - y0);
+  ctx.fillStyle = 'rgba(150,220,226,0.35)'; ctx.fillRect(x - 1, y0, 2, gy - y0);
+  ctx.fillStyle = 'rgba(216,246,244,0.8)'; ctx.fillRect(x - 3, y0, 7, 1);
+  for (let j = 0; j < 26; j++) {
+    const y = y0 + (j * 37 + G.t * (2.6 + (j % 3) * 0.5)) % (gy - y0 + 10) - 10, L = 5 + (j % 4) * 3;
+    ctx.fillStyle = j % 3 ? 'rgba(216,246,244,0.75)' : 'rgba(255,255,255,0.9)'; ctx.fillRect(x - 2 + (j % 5), Math.round(y), 1, Math.max(0, Math.min(L, gy - Math.round(y), Math.round(y) + L - y0)));
+  }
+  ctx.fillStyle = 'rgba(226,248,244,0.8)';                           // spray where it lands
+  for (let j = 0; j < 10; j++) { const q = (G.t + j * 5) % 24, dx = (nz(j, 301) - 0.5) * 2 * (3 + q * 0.5); ctx.fillRect(Math.round(x + dx), Math.round(gy - 1 - q * 0.9 + q * q * 0.04), 1, 1); }
+  glow(x, gy - 4, 16, '#8ae0e8', 0.25);
+}
+// ------------------------------------------------------------ world space, on the floor: tide pools, floor fossils
+const POOLS = [[4856, 17], [5066, 12], [5236, 9], [5540, 13], [5760, 17], [5900, 11]];
+function pool(x, w, i) {
+  const gy = Math.round(groundAt(x));
+  ctx.fillStyle = '#0a1422'; ctx.fillRect(x - w - 1, gy, w * 2 + 2, 5);
+  ctx.fillStyle = '#0e4a5c'; ctx.fillRect(x - w, gy, w * 2, 4);
+  ctx.fillStyle = '#16788a'; ctx.fillRect(x - w + 1, gy + 1, w * 2 - 2, 2);
+  ctx.fillStyle = '#8ae8e0';
+  for (let k = 0; k < 3; k++) { const u = ((G.t * 0.25 + k * 9 + i * 5) % (w * 2 - 5)); ctx.fillRect(Math.round(x - w + 1 + u), gy + 1 + (k % 2), 3, 1); }
+  for (let k = 0; k < 3; k++) {                                      // anemones glowing at its edge
+    const ax = x - w + 3 + k * (w - 3), c = (k + i) % 2 ? '#ff8ac0' : '#7af0d0', up = Math.floor(G.t / 20 + k + i) % 2;
+    ctx.fillStyle = c; ctx.fillRect(ax, gy - 1 - up, 1, 2 + up); ctx.fillRect(ax - 1, gy - 2 - up, 1, 1); ctx.fillRect(ax + 1, gy - 2 - up, 1, 1);
+    glow(ax, gy - 1, 7, c, 0.3 + 0.1 * Math.sin(G.t / 24 + k + i));
+  }
+}
+const FBONE = [I('#33475e'), I('#496078'), I('#647c94')];
+const FLOORFOS = [
+  memo(() => sprite(18, 12, 9, 6, b => { oval(b, 0, 0, 7, 4, FBONE[0]); for (let x = -5; x <= 5; x += 2) line(b, x, -3, x, 3, FBONE[1]); line(b, -6, 0, 6, 0, FBONE[2]); oval(b, -6, 0, 2, 3, FBONE[1]); }, NO)),   // a trilobite
+  memo(() => sprite(16, 16, 8, 8, b => { for (let a = 0; a < 14; a += 0.05) { const r = 6.5 - a * 0.48; if (r < 0.8) break; put(b, Math.cos(a) * r, Math.sin(a) * r, a < 6.3 ? FBONE[2] : FBONE[1]); } for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2; put(b, Math.cos(a) * 5, Math.sin(a) * 5, FBONE[0]); } }, NO)),   // an ammonite
+  memo(() => sprite(16, 10, 8, 8, b => { for (let j = -3; j <= 3; j++) line(b, 0, 0, j * 2, -6 + Math.abs(j), j % 2 ? FBONE[1] : FBONE[2]); rect(b, -2, 0, 5, 1, FBONE[1]); }, NO)),   // a fan shell
+  memo(() => sprite(22, 8, 11, 4, b => { for (let i = 0; i < 6; i++) { rect(b, -9 + i * 3, -1 + Math.round(Math.sin(i) * 1), 2, 3, i % 2 ? FBONE[1] : FBONE[2]); } poly(b, [[-10, -2], [-10, 2], [-6, 0]], FBONE[1]); }, NO))   // a row of backbones
+];
+function caveFloor(cx) {
+  for (const [x, w] of POOLS) if (x > cx - 40 && x < cx + W + 40) pool(x, w, x % 7);
+  for (let i = Math.floor((cx - 20) / 58); i * 58 < cx + W + 20; i++) {
+    const x = i * 58 + Math.floor(nz(i, 311) * 30);
+    if (x < CAVE0 + 80 || x > CAVE1 - 80 || nz(i, 312) < 0.25) continue;
+    const gy = Math.max(groundAt(x - 8), groundAt(x + 8));
+    img(FLOORFOS[Math.floor(nz(i, 313) * 4)](), x, Math.round(gy) + 13 + Math.floor(nz(i, 314) * 22));
+  }
+  // glowing algae where the tide wets the rock
+  const ty = Math.round(L11.tideY ? L11.tideY() : 268);
+  for (let i = Math.floor(cx / 9); i * 9 < cx + W; i++) {
+    if (nz(i, 321) < 0.45) continue;
+    const x = i * 9 + Math.floor(nz(i, 322) * 5), k = 0.5 + 0.5 * Math.sin(G.t / 30 + i);
+    if (x < CAVE0 + 70 || x > CAVE1 - 40) continue;
+    ctx.fillStyle = k > 0.6 ? '#5af0c8' : '#2a8a78'; ctx.fillRect(x, ty - 2 - Math.floor(nz(i, 323) * 7), 2, 1);
+  }
+}
+
+// =====================================================================================================================
+// the hooks
+// =====================================================================================================================
+const bg0 = L11.drawBG, ground0 = L11.drawGround;
+L11.drawBG = function (cx) {
+  bg0(cx);
+  if (cx + W > SEA0 - 100 && cx < SEA1) seaLife(cx);
+  if (cx + W > CAVE0 && cx < CAVE1) caveBack(cx);
+};
+L11.drawGround = function (cx) {
+  ground0(cx);
+  if (cx + W > CAVE0 && cx < CAVE1) caveFloor(cx);
+  if (cx + W > SEA0 && cx < SEA1) {                                   // under the surface, only where the sea is
+    const a = Math.max(0, Math.round(SEA0 + 20 - cx)), z = Math.min(W, Math.round(SEA1 - 10 - cx));
+    if (z > a) { ctx.save(); ctx.translate(Math.round(cx), 0); ctx.beginPath(); ctx.rect(a, SEA_Y + 3, z - a, H - SEA_Y); ctx.clip(); underSea(cx); ctx.restore(); }
+  }
 };
 }
 </script>

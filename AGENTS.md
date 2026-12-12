@@ -41,6 +41,9 @@ Whistle Works (`src/level9_bellows.js`), the PHOTO FINISH in three acts (`src/le
 robots (CORNY, SHUTTERBUG, SPRINGFIN, PEEPER in `src/level9_robots.js`), a cart that can be caught only after BELLOWS, an
 opening in three beats and the egg-cup trophy. Run `node tools/review2/m9-upgrade-test.mjs`.
 
+Missions 8, 10 and 11 have more picture detail (2026-12) in `src/level8_detail.js`, `src/level10_detail.js` and
+`src/level11_detail.js`; they only paint. Run `node tools/review2/detail-test.mjs`.
+
 Robot Jungle and Vigo Hills support two-computer co-op from **2 players online** on the title screen.
 Ines hosts and Mathias joins by invite or code. Ines presses Enter after Mission 1 to take both heroes
 and their team score into Mission 2 in the same room. Either hero can drive the farm tractor.
