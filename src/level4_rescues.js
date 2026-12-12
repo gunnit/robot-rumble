@@ -103,7 +103,8 @@ L4.hitWaterProp = function(b,o) {
     if (friend) {
       const reward=friend.item;
       friend.item=null; friend.winchReleased=true; freePow(friend);
-      if (reward) dropItem(reward,bow+88,146,0);
+      // review 2026-12: the pearl is the prize after the INK CAPTAIN (lock 4000), not the weapon that ended him in 3 s
+      if (reward) L4.pearlDue=reward;
     }
     sparks(o.x,o.y,8,'#ffe184'); L4SND.play('hatch');
     G.texts.push({x:o.x,y:o.y-25,s:'HATCH OPEN!',t:75,c:'#ffdc70'});
@@ -170,6 +171,8 @@ L4.rescueHint = function() {
   if (fish && Math.abs(p.x-fish.x)<220) return 'DIVE TO THE FISH   X: OPEN CAGE';
   const net=G.props.find(o=>o.k==='kelpnet' && !o.dead);
   if (net && p.x>net.x-185 && p.x<net.x+38) return p.ride?.type==='minisub'?'DRIVE THROUGH THE NET':'SWIM OVER THE NET';
+  const boss=G.enemies.find(e=>e.type==='megaoctopus'&&!e.dead&&!e.dying);
+  if (boss) return 'AIM AT THE GLASS DOME: x2';
   const wreck=G.props.find(o=>o.k==='wreckwinch');
   if (wreck && p.x>stern-128 && p.x<bow+125) {
     if (wreck.open) return dolphin()?'FOLLOW THE DOLPHIN':'';
