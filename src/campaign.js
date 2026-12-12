@@ -162,7 +162,8 @@ const CAMPAIGN = (() => {
     baseStartMission(i);
     if (!on || LEVELS[i] !== LV) return;
     if (run && !G.p2) store(i, 0, G.score, G.score);
-    if (TALES[i] && i > 0 && (chained || resuming)) { tale = { i, t: 0 }; G.fade = 1; }
+    // a mission whose link scene opens the chapter (src/scenes.js) has no tale of its own
+    if (TALES[i] && i > 0 && (chained || resuming) && !STORY.sceneFor(i)) { tale = { i, t: 0 }; G.fade = 1; }
   };
 
   // ---- the tales: a picture, the chapter's name, one line at a time ----
@@ -173,7 +174,7 @@ const CAMPAIGN = (() => {
   function heroPair(xa, xb, y, sc, faceIn) {
     for (let k = 0; k < 2; k++) {
       ctx.save(); ctx.translate(k ? xb : xa, y); ctx.scale(sc, sc);
-      drawHero(HEROES[k], 0, 0, faceIn ? (k ? -1 : 1) : (k ? 1 : -1), { pose: 'idle', t: G.t + k * 16, aim: 'fwd', muzzle: 0 });
+      drawHero(HEROES[k], 0, 0, faceIn ? (k ? -1 : 1) : (k ? 1 : -1), { pose: 'idle', t: G.t + k * 16, aim: 'fwd', muzzle: 0, empty: true });
       ctx.restore();
     }
   }
@@ -203,7 +204,7 @@ const CAMPAIGN = (() => {
     const k = slideAt(TALES[0].lines, t);
     if (k >= 1 && blink(8)) { for (let j = 0; j < 3; j++) { R(rx + 18 + j * 4, ry - 6 - j * 4, 2, 2, GOLD); R(rx - 4 - j * 4, ry - 6 - j * 4, 2, 2, GOLD); } }
   }
-  function artWinter(t) {
+  function artWinter(t, sill) {
     // a room at night: the window full of falling snow, the derby trophy on the sill, both heroes looking out
     const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#2b2140'); g.addColorStop(1, '#171126');
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
@@ -227,7 +228,7 @@ const CAMPAIGN = (() => {
     ctx.restore();
     R(wx + ww / 2 - 1, wy, 3, wh, '#5a3e2a'); R(wx, wy + wh / 2 - 1, ww, 3, '#5a3e2a');
     RO(wx - 14, wy + wh + 6, ww + 28, 7, '#7a5236'); R(wx - 14, wy + wh + 6, ww + 28, 1, '#a9743f');   // the sill
-    ctx.save(); ctx.translate(wx + 34, wy + wh + 6); ctx.scale(1.5, 1.5); trophy(0, 0); ctx.restore();
+    if (sill) sill(wx, wy + wh + 6); else { ctx.save(); ctx.translate(wx + 34, wy + wh + 6); ctx.scale(1.5, 1.5); trophy(0, 0); ctx.restore(); }
     if (G.t % 70 < 8) { R(wx + 26, wy + wh - 26, 1, 4, '#ffffff'); R(wx + 25, wy + wh - 25, 3, 1, '#ffffff'); }
     R(0, GROUND, W, H - GROUND, '#3a2a20'); R(0, GROUND, W, 2, '#5a4030');
     heroPair(W / 2 - 124, W / 2 + 124, GROUND, 3, true);
@@ -289,7 +290,7 @@ const CAMPAIGN = (() => {
 
   return {
     get enabled() { return on; }, set enabled(v) { on = !!v; if (!on) { tale = null; ask = null; pending = null; run = false; } },
-    drawMenu, TALES, KEY,
+    drawMenu, TALES, KEY, art: { winter: artWinter, heroPair, trophy },
     save: () => save, running: () => run, tale: () => tale, menu: () => ({ pick, ask: !!ask }),
     reload: () => { save = null; load(); pick = null; }
   };

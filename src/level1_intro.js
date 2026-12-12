@@ -365,7 +365,10 @@ function robotIcon(x, y) {
   R(x - 1, y + 5, 4, 2, '#3e9a46'); R(x, y + 3, 2, 2, '#6fd36f'); R(x + 9, y + 6, 4, 2, '#3e9a46'); R(x + 11, y + 4, 2, 2, '#6fd36f');
 }
 
-L.intro = {
+// The plane-and-parachute opening, for any mission (Mission 11 lands on Turtle Beach with it, src/level11_opening.js):
+// Lv's startText, startSay and first section; o = { say, caption, icon(x, y), update(t), draw(t) } (draw: screen space,
+// before the bars)
+function dropIntro(Lv, o) { return {
   start() {
     const p = G.p, s = newScene(p);
     p.hidden = true; p.facing = 1; G.introKeys = {};
@@ -386,8 +389,9 @@ L.intro = {
       if (t === IT.open + 5) pop();
       if (t === IT.land) { show(); thump(); puff(s.lx, s.ly); swish(); }
     }
-    if (t === IT.go) { G.big = { s: L.startText, t: 130 }; say(L.startSay); }
-    if (t === IT.banner) G.banner = { s: L.sections[0].name, t: 200 };
+    if (o.update) o.update(t, s.skipped);
+    if (t === IT.go) { G.big = { s: Lv.startText, t: 130 }; say(Lv.startSay); }
+    if (t === IT.banner) G.banner = { s: Lv.sections[0].name, t: 200 };
     // knees bent on touchdown, then up
     G.introKeys = { down: !s.skipped && t >= IT.land && t < IT.land + 12 };
     if (t < IT.end) return false;
@@ -396,13 +400,15 @@ L.intro = {
   },
   draw() {
     const s = S, t = s.t, p = G.p;
+    if (o.draw) { ctx.save(); try { o.draw(t, s.skipped); } finally { ctx.restore(); ctx.globalAlpha = 1; } }
     // the hero: "TIME TO RUMBLE!"
     if (!s.skipped && t >= IT.say && t < IT.go + 2 && !p.hidden) {
       const bx = Math.round(p.x - G.cam.x) + 6, by = Math.round(p.y) - 58 + (t < IT.say + 4 ? IT.say + 4 - t : 0);
-      RO(bx - 48, by, 97, 13, '#ffffff'); R(bx - 48, by + 12, 97, 1, '#d8dce6');
+      const hw = Math.ceil((o.say.length * 6 + 7) / 2);
+      RO(bx - hw, by, hw * 2 + 1, 13, '#ffffff'); R(bx - hw, by + 12, hw * 2 + 1, 1, '#d8dce6');
       R(bx - 10, by + 13, 4, 1, '#ffffff'); R(bx - 9, by + 14, 2, 1, '#ffffff');
       R(bx - 11, by + 13, 1, 1, OUT); R(bx - 6, by + 13, 1, 1, OUT); R(bx - 10, by + 14, 1, 1, OUT); R(bx - 7, by + 14, 1, 1, OUT); R(bx - 9, by + 15, 2, 1, OUT);
-      text('TIME TO RUMBLE!', bx + 1, by + 3, '#2a3a6a', 1, 'center', null);
+      text(o.say, bx + 1, by + 3, '#2a3a6a', 1, 'center', null);
     }
     // letterbox bars: in at the start, out at the end; the place in the bottom bar, then the skip hint
     const k = t < 10 ? ease(t / 10) : t > IT.out ? 1 - ease((t - IT.out) / (IT.end - IT.out)) : 1;
@@ -413,9 +419,9 @@ L.intro = {
     const ca = Math.min(1, (t - 16) / 14, (150 - t) / 14);
     if (ca > 0) {
       ctx.globalAlpha = ca;
-      const tx = W / 2 - 80, ty = H - bh + 13;
-      robotIcon(tx, ty);
-      text('DEEP IN THE ROBOT JUNGLE', tx + 18, ty, '#f4e2b8', 1, 'left', null);
+      const tx = W / 2 - Math.round((o.caption.length * 6 + (o.icon ? 18 : 0)) / 2), ty = H - bh + 13;
+      if (o.icon) o.icon(tx, ty);
+      text(o.caption, tx + (o.icon ? 18 : 0), ty, '#f4e2b8', 1, 'left', null);
       ctx.globalAlpha = 1;
     }
     const sa = s.skipped ? 0 : Math.min(1, (t - 156) / 12, (IT.go - t) / 8);
@@ -425,7 +431,8 @@ L.intro = {
       ctx.globalAlpha = 1;
     }
   }
-};
-// the plane, for the closing scene (level1_ending.js)
-globalThis.L1I = { PLANE, POX, POY, DOOR, PROPS, FARPROP, propeller };
+}; }
+L.intro = dropIntro(L, { say: 'TIME TO RUMBLE!', caption: 'DEEP IN THE ROBOT JUNGLE', icon: robotIcon });
+// the plane, for the closing scene (level1_ending.js); the whole opening, for Mission 11's
+globalThis.L1I = { PLANE, POX, POY, DOOR, PROPS, FARPROP, propeller, dropIntro, IT };
 }

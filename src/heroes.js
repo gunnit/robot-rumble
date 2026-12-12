@@ -97,7 +97,9 @@ function drawHero(h, x, y, facing, o) {
   RO(-9, ty + 1, 4, 7, h.pack); R(-9, ty + 1, 4, 1, h.packL); R(-8, ty + 4, 2, 1, OUT);
   if (h.tail) spr(h.tail, -13, ty - 11 + (o.pose === 'run' ? Math.floor(o.t / 6) % 2 : 0) - (o.pose === 'jump' ? 1 : 0));
   // rear arm: its hand steadies the gun
-  if (!o.knife && o.aim === 'fwd') { RO(-2, ty + 4, 8, 2, h.outD); RO(6 - r, ty + 4, 2, 2, SKIND); }
+  // (o.empty: empty hands, arms at the sides, for the story's rooms)
+  if (o.empty) { RO(-4, ty + 2, 3, 7, h.outD); RO(-4, ty + 9, 3, 2, SKIND); }
+  else if (!o.knife && o.aim === 'fwd') { RO(-2, ty + 4, 8, 2, h.outD); RO(6 - r, ty + 4, 2, 2, SKIND); }
   // hips + torso
   RO(-5, -13 + dy, 10, 2, h.pants);
   RO(-5, ty, 10, 9, h.out);
@@ -111,7 +113,8 @@ function drawHero(h, x, y, facing, o) {
   if (crouch) { RO(-1, -7, 7, 3, h.pants); RO(4, -5, 3, 3, h.pants); RO(3, -3, 6, 3, BOOT); R(3, -1, 6, 1, SOLE); R(4, -3, 4, 1, BOOTL); }
   else heroLeg(h, legs[1][0], legs[1][1], false);
   // front arm + weapon
-  if (o.knife > 0) {
+  if (o.empty) { RO(1, ty + 2, 3, 7, h.out); R(1, ty + 2, 3, 1, h.outL); RO(1, ty + 9, 3, 2, SKIN); }
+  else if (o.knife > 0) {
     RO(-1, ty + 2, 5, 3, h.out); RO(4, ty + 3, 5, 2, SKIN);
     RO(9, ty + 2, 8, 2, '#dfe6e9'); R(9, ty + 3, 8, 1, '#95a5a6'); RO(7, ty + 2, 2, 3, '#5b3a1e');
     ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 2;

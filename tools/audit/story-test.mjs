@@ -48,15 +48,17 @@ ok(G.state==='play'&&G.level===8&&S.briefing()?.i===8,'the next morning opens th
 const finishX=g('LEVELS[8].end')-100;
 g('devStart')({level:9,x:finishX,god:true});g('toWin')();e.step(130);e.shot(out+'story-finish-photo.png');enter();
 ok(G.state==='play'&&G.level===9&&S.briefing()?.i===9,'derby win opens the Toy Works briefing');
-// Chapter 2 (campaign.js) plays first, one line at a time, over the waiting briefing
+// the link scene into the Toy Works (src/scenes.js) opens Chapter 2 in its first shot: no tale of its own any more
 const C=g('typeof CAMPAIGN==="undefined"?null:CAMPAIGN');
-if(C){ok(C.tale()?.i===9,'the derby win plays Chapter 2 first');for(let k=0;k<3&&C.tale();k++){e.step(30);enter();}ok(!C.tale()&&S.briefing()?.i===9,'Enter through Chapter 2: the Toy Works briefing');}
-e.step(260);e.shot(out+'story-brief10-after-derby.png');enter();ok(!S.briefing(),'Enter: Mission 10 starts');
+ok(!(C&&C.tale())&&S.scene()?.i===9,'the derby win plays the scene into Mission 10 (CHAPTER 2 in it, no tale)');
+// passScene: Enter after the first 30 frames jumps to the last shot, Enter 31 frames later starts the mission
+const passScene=()=>{for(let n=0;n<6&&S.scene();n++){e.step(31);enter();}};
+e.step(260);e.shot(out+'story-brief10-after-derby.png');passScene();ok(!S.briefing()&&G.intro,'the scene ends: Mission 10 starts with its opening');
 // Mission 10 (an adventure of its own, no clue) leads to Mission 11's briefing (its three keys, like Mission 10's)
 g('devStart')({level:10,x:g('LEVELS[9].end')-100,god:true});g('toWin')();e.step(130);e.shot(out+'story-win10.png');
 ok(G.state==='win'&&G.rec[9]?.stars>0,'Mission 10 win saves its stars');
 enter();ok(G.state==='play'&&G.level===10&&S.briefing()?.i===10,'Mission 10 win opens the Mission 11 briefing');
-e.step(260);e.shot(out+'story-brief11.png');enter();ok(!S.briefing(),'Enter: Mission 11 starts');
+e.step(260);e.shot(out+'story-brief11.png');passScene();ok(!S.briefing()&&G.intro,'the scene ends: Mission 11 starts with its opening');
 g('toWin')();e.step(130);e.shot(out+'story-win11.png');
 ok(G.state==='win'&&G.rec[10]?.stars>0,'Mission 11 win saves its stars');
 enter();ok(G.state==='play'&&G.level===11&&S.briefing()?.i===11,'Mission 11 win opens the Mission 12 briefing');
