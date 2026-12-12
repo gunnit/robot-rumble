@@ -44,12 +44,19 @@ try{
   await press('Enter');
   await page.waitForFunction(()=>!G.intro&&G.time>30);
   await page.keyboard.down('ArrowRight');await page.keyboard.down('x');
-  await page.waitForFunction(()=>G.freed.size>0);
+  await page.waitForFunction(()=>G.p.x>=302);
   assert.equal(await page.evaluate(()=>Snd.ac?.state),'running');
   await page.keyboard.up('ArrowRight');await page.keyboard.up('x');
-  await press('p');assert.equal(await page.evaluate(()=>G.state),'pause');await press('p');
+  await press('Enter');
+  await page.waitForFunction(()=>L12.s.room?.id===0);
+  await press('p');assert.equal(await page.evaluate(()=>G.state),'pause');
+  await page.screenshot({path:out+'/map.png'});
+  await press('p');
   assert.equal(await page.evaluate(()=>G.state),'play');
-  console.log('PASS title, mission card, Mathias, briefing, intro, play, first note, sound, pause');
+  await page.keyboard.down('ArrowDown');await page.waitForFunction(()=>L12.s.room.y>177);
+  await page.keyboard.up('ArrowDown');await press('Enter');
+  assert.equal(await page.evaluate(()=>!L12.s.room&&!G.freed.size),true);
+  console.log('PASS title, mission card, Mathias, briefing, intro, door, swim, pause, return, sound');
   await page.close();
   // Replay the harness pilot with the real renderer and real Web Audio at every update.
   const seed=1,hero=0;
@@ -101,6 +108,12 @@ try{
         tunes.add(L12.s.mode);
         const b=G.enemies.find(e=>e.active&&ENEMY_TYPES[e.type].boss);
         const visible=!G.big&&!G.warnT&&!G.intro&&!G.banner&&!G.p.dead&&!G.p.inv;
+        const room=L12.s.room;
+        if(room){
+          if(room.t===[92,70,80,89,101,64][room.id])shot('route'+room.id);
+          continue;
+        }
+        if(!G.intro&&G.time>63&&G.p.x>182&&G.section===0&&!G.freed.size)shot('street');
         if(visible&&b?.state==='tell')shot(b.type+'-'+b.act);
         if(visible&&!b&&G.state==='play'&&!G.winT)shot('scene'+G.section);
         if(G.winT===102)shot('free');
@@ -110,7 +123,8 @@ try{
   const stat=await p.evaluate(()=>({state:G.state,score:G.score,hits,found:G.freed.size,tones,tunes:[...tunes]}));
   console.log(stat);
   assert.equal(stat.state,'win');assert.equal(stat.score,result.score);assert.deepEqual(stat.hits,result.hitsBySection);
-  assert.equal(stat.found,result.freed);assert.ok(stat.tones>0);assert.equal(stat.tunes.length,7);
+  assert.equal(stat.found,6);assert.equal(stat.found,result.freed);assert.ok(stat.tones>0);assert.equal(stat.tunes.length,7);
+  assert.equal(await p.evaluate(()=>Object.keys(shots).filter(k=>k.startsWith('route')).length),6);
   for(const [k,v] of Object.entries(await p.evaluate(()=>shots)))fs.writeFileSync(out+'/'+k+'.png',Buffer.from(v.split(',')[1],'base64'));
   assert.deepEqual(errors,[]);
   console.log('PASS built game, Ines replay, six sections and rescue, all '+input.frames+' frames');

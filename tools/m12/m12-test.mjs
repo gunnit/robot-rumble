@@ -1,5 +1,6 @@
 import {boot} from '../mission4/runtime.mjs';
 import assert from 'node:assert/strict';
+import {sideKeys} from './pilot.mjs';
 const e=boot(13,process.env.RR_HTML),g=e.get,G=g('G'),m=g('L12'),S=m.s,lv=m.level;
 let checks=0;
 function check(v,label){assert.ok(v,label);console.log('ok',++checks,label);}
@@ -69,6 +70,62 @@ for(let act=0;act<3;act++){
 }
 until(()=>G.state==='win',370);
 check(G.freed.size===0&&G.rec[11].stars>=1,'a child can save the dragon with missed notes');
+function solve(){
+  const local={},keys=g('keys'),pressed=g('pressed');
+  for(let i=0;i<1800&&S.room;i++){
+    const k=sideKeys(S.room,local);
+    for(const c in keys)if(!k[c])keys[c]=false;
+    for(const c in k)if(!keys[c])keys[c]=pressed[c]=true;
+    local.KeyZ=k.KeyZ;
+    g('update')();for(const c in pressed)delete pressed[c];
+    if(i%45===0)e.run('draw()');
+  }
+  jump(false);step();
+}
+// Walk through the whole district, return from the closed gate and do the far door first.
+for(const d of m.districts){
+  startAt(d.left);G.enemies=[];
+  const walk=(x,dir)=>{
+    for(let i=0;i<1600&&(dir==='right'?G.p.x<x:G.p.x>x);i++)step(1,[dir]);
+  };
+  walk(d.gate,'right');
+  check(S.block&&G.freed.size===0&&G.p.x<d.gate,'running right cannot bypass gate '+d.i);
+  const cx=G.cam.x;
+  for(const o of d.doors.slice().reverse()){
+    walk(o.x,'left');step(1,['enter']);step(6);
+    check(S.room?.id===o.id&&G.cam.x<cx,'return to '+o.name+' on foot');
+    const before=S.room.t;
+    step(1,['pause']);step(9);
+    check(G.state==='pause'&&S.room.t===before,'pause freezes the room');
+    step(1,['pause']);step();step(1,['enter']);step();
+    check(!S.room&&!G.freed.has(o.id),'an unfinished room awards nothing');
+    step(1,['enter']);solve();
+    check(!S.room&&G.freed.has(o.id)&&m.open(d),'complete '+o.name+' by keyboard');
+    step(1,['enter']);step();check(!S.room,'no duplicate reward');
+  }
+  check(m.complete(d),'both routes enable a duet');
+  walk(d.end+205,'right');until(()=>!!boss(),100);
+  check(boss()?.duet,'the boss acknowledges both stamps');
+}
+for(const d of m.districts.slice().reverse()){
+  e.start(12,d.cat-333,0,true);G.enemies=[];
+  const path=d.i===1?[-272,-43]:[-277,-167,-48];
+  for(const dx of path){
+    for(let i=0;i<140&&G.p.x<d.cat+dx;i++)step(1,['right']);
+    jump(true);step(dx===-272?45:40,['right']);jump(false);step(1,['right']);
+    for(let i=0;i<50&&!G.p.onGround;i++)step(1,['right']);
+  }
+  check(S.cats.has(d.i),'jump to the lucky cat in district '+d.i);
+  const saved=lv.saveProgress();
+  startAt(d.end);lv.restoreProgress(saved);
+  until(()=>boss()?.state==='tell',300);
+  check(S.catGuard,'cat shield restored for '+boss().type);step(72);
+  check(!S.catGuard&&!S.wind&&!G.eb.length&&boss().state==='rest','shield blocks opening attack');
+  until(()=>boss()?.state==='tell',210);
+  check(!S.catGuard,'second attack is unshielded');
+}
+startAt(0);lv.restoreProgress([0,2,4,0,12,-2]);
+check(G.freed.size===3&&!S.cats.size,'old note array works, fresh run clears cats');
 // An old save pointing one past Prehistoric Seas must lead to the new briefing.
 const C=g('CAMPAIGN'),story=g('STORY');
 const key=()=>{step(1,['enter']);step();};
@@ -76,10 +133,10 @@ e.storage[C.KEY]=JSON.stringify({v:1,level:11,cp:0,hero:1,score:1234,score0:1234
 C.reload();G.state='title';step(2);key();key();
 check(story.briefing()?.i===11&&G.hero===1&&G.score===1234,'old completed campaign unlocks the parade');
 step(235);key();step(250);
-g('freePow')(G.pows[0]);G.checkpoint=708;step(2);
-check(C.save().progress?.[0]===0,'checkpoint saves the instrument');
+G.enemies=[];G.p.x=320;step(1,['enter']);solve();
+check(C.save().progress?.notes[0]===0,'checkpoint saves the instrument');
 const save=JSON.stringify(C.save());
 C.reload();G.state='title';step(2);key();key();
-check(G.checkpoint===708&&G.freed.has(0)&&!G.pows.some(o=>o.id===0),'resume restores the band without duplicate notes');
+check(G.checkpoint===140&&G.freed.has(0)&&!G.pows.some(o=>o.id===0),'resume restores the band without duplicate notes');
 check(JSON.stringify(C.save())===save,'resuming alone does not rewrite the save');
 check(!e.errors.length&&!e.warnings.length,'no errors or warnings '+e.errors.join(' ')+e.warnings.join(' '));

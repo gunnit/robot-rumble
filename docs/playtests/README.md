@@ -12,4 +12,4 @@ These reports, screenshots and sound samples were shared during development on M
 | Clockfang Cavern | [Mission gallery](level6/clockfang-cavern.png) |
 | The Last Lighthouse | [November playability audit](level7/2026-11-24-lighthouse-audit.md) · [Mission gallery](level7/the-last-lighthouse.png) |
 | Great Eggcup Derby | [TOPS chasing the cart](level9/tops-chase.png) · [Whistle Works](level9/whistle-works.png) · [Mathias’s finish photo](level9/mathias-derby-finish.png) |
-| Sky Dragon Parade | [Six gameplay frames from Ines's run](level12/sky-dragon-parade.png) |
+| Sky Dragon Parade | [Six new door challenges](level12/six-doors.png) · [Original linear course](level12/sky-dragon-parade.png) |

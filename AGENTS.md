@@ -67,12 +67,15 @@ jellybot, helicobot, belemnobot) is in `src/level11_more.js`. The boss is the RO
 (`MG` in `src/level11_boss.js`: leaps, then a torpedo rack, then a storm with double leaps). Run `bash tools/m11/seeds.sh 1 48` for balance (the bot on 48 seeds) and
 `node tools/m11/browser-check.mjs` for the built file in Chromium with sound. Numbers and dials: `tools/m11/notes.md`.
 
-Sky Dragon Parade (Mission 12) follows Prehistoric Seas. Hold Z by a turquoise lantern to swing, release to fly.
-The six notes add instruments. The route and moving dragon are in `src/level12.js`, art in the Parade namespace,
-14 robots in `src/level12_enemies.js` and Boompaw, Fanfare and Brassjaw in `src/level12_boss.js`.
-Run `node tools/m12/m12-test.mjs`, `node tools/m12/seeds.mjs 48` and `node tools/m12/browser-check.mjs`.
+Sky Dragon Parade (Mission 12) follows Prehistoric Seas. Each district scrolls both ways until its boss.
+Press Enter near a door and win a note at either of the two challenges to open the gate. Both give a damage
+bonus. Climb for a lucky cat shield. Hold Z at a lantern to swing. P opens the route map. Street movement,
+doors and rewards live in `src/level12_districts.js`, the six challenges in `src/level12_routes.js` and the map
+and route art in `src/level12_festival.js`. The 14 robots are in `src/level12_enemies.js` and Boompaw, Fanfare
+and Brassjaw in `src/level12_boss.js`. See `tools/m12/notes.md` for routes and balance. Run
+`node tools/m12/m12-test.mjs`, `node tools/m12/seeds.mjs 48` and `node tools/m12/browser-check.mjs`.
 The original eight clues are unchanged. Campaign checkpoints support optional `LV.saveProgress()` and
-`LV.restoreProgress(data)` hooks for a level's own progress, currently the rescued notes.
+`LV.restoreProgress(data)` hooks. Mission 12 stores notes and lucky cats and accepts old note arrays.
 
 Campaign (`src/campaign.js`, notes and checks in `tools/campaign/`): the title screen offers NEW GAME (Mission 1 onwards,
 with a prologue), CONTINUE (the saved checkpoint or mission, localStorage `robotRumbleCampaign`) and CHOOSE MISSION (the

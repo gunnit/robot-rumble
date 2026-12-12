@@ -6,6 +6,7 @@ import { createRequire } from 'module';
 import fs from 'fs';
 import path from 'path';
 import vm from 'vm';
+import {makeParadePilot} from '../m12/pilot.mjs';
 
 const require = createRequire(import.meta.url);
 const { createCanvas, loadImage } = require('@napi-rs/canvas');
@@ -378,6 +379,8 @@ function makeBot(env) {
   const seenHp = new WeakMap();
   const LVd = g('LV'), hops = LVd && Array.isArray(LVd.lava) && LVd.lava.length ? makeHops(env, LVd) : null;
   const lighthouse = LVd && LVd.mission === 'MISSION 7' && env.has('L7Signal') ? makeLighthousePilot(env) : null;
+  const parade = LVd?.mission === 'MISSION 12' && env.has('L12') && g('L12').district ?
+    makeParadePilot(g('L12'), G, keys, opt.parade) : null;
   const controls = Object.values(K);
   if (lighthouse) controls.push('KeyV');
   const set = want => {
@@ -391,6 +394,7 @@ function makeBot(env) {
     if (G.state === 'over') { if (G.overT < 560 && f % 20 === 0) want[K.ok] = true; set(want); return; }
     if (G.state !== 'play' || !G.p) { set(want); return; }
     const p = G.p, cam = G.cam.x;
+    if (parade && parade(want, p)) { set(want); return; }
     if (lighthouse && lighthouse(want, p, f)) { set(want); return; }
     if (noRideT > 0) noRideT--;
     if (leaveT > 0) {

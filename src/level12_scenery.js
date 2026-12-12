@@ -6,7 +6,7 @@ const Math=globalThis.Math;
 const {floor,round,abs,sin,cos,PI}=Math;
 const {px,nz,glow,memo}=M8;
 const {s:S,level:lv,BEAT,SWING,FAN,DASH,MASK,anchors,clamps,sprite}=L12;
-const {sky,hills,town,pagoda,roof,lantern,garland,floats,bridge,blossoms,stall,drum,launch,roofWalk,
+const {sky,hills,town,pagoda,roof,lantern,garland,floats,bridge,blossoms,drum,launch,
   picture,paint,ink,cream,mint,red,sun,gold,ruby,jade}=Parade;
 const {blit,blitF}=px;
 const layer=(w,h,paint,ox=0,oy=0)=>memo(()=>px.mk(picture(w,h,ox,oy,paint,false),false));
@@ -28,12 +28,10 @@ const blossom=layer(184,248,p=>{
   p.arc(ink,19,12,[15,165],[9,115],[0,98]);
   blossoms(p,0,0,1);
 },30,51);
-const stallArt=layer(151,115,p=>stall(p,0,0,60,0xb52136),74,109);
 const span=layer(490,122,p=>garland(p,-5,9,485,9,55,14,5));
 const redDeck=layer(290,108,p=>bridge(p,0,288,0,0xac3930,false),0,30);
 const rail=layer(290,108,p=>bridge(p,0,288,0,0xac3930),0,30);
 const blueDeck=layer(290,108,p=>bridge(p,0,288,0,0x256282,true),0,30);
-const arch=layer(124,115,p=>roofWalk(p,0,0,110),6,1);
 const hook=layer(72,73,p=>launch(p,0,0),36,1);
 const drumPost=layer(106,234,p=>{
   p.box(-7,0,14,221,ink);p.box(-5,0,10,220,0x9e2131);p.box(-3,0,3,220,red);
@@ -74,6 +72,7 @@ function skyPass(k,cx){
     }
   }
   if(k===0||k===1)blit(span(),0,0);
+  L12.arena(k);
   if(k===0){
     for(let i=0;i<5;i++){
       const x=round(i*390-local*.64);
@@ -112,9 +111,7 @@ function drawBG(cx){
   R(0,0,480,32,'rgba(12,13,38,.68)');
 }
 function drawBehind(cx){
-  if(cx<BEAT)for(const x of [18,507,963,1415]){
-    if(x>cx-80&&x<cx+565)blit(stallArt(),x,218);
-  }
+  L12.festival(cx);
   if(cx+W>BEAT-40&&cx<BEAT+520){
     blit(drumPost(),BEAT+16,0);blitF(drumPost(),BEAT+464,0,-1);
   }
@@ -171,12 +168,6 @@ function drawGround(cx){
     }
   }
 }
-L12.noteDraw=o=>{
-  const y=round(o.y-17-(o.state==='tied'?0:o.t));
-  if(o.state==='tied'||o.t<23){
-    blit(coin(),o.x,y);glow(o.x,y,26,'#ffb337',.24);
-  }
-};
 function friend(){
   // Wick's big friend, with the lock and the red faceplate gone.
   return picture(148,106,76,51,p=>{
@@ -207,8 +198,9 @@ function ending(){
     const a=t*.033+i*PI/3;
     blit(coin(),x-144+round(97*cos(a)),y+round(52*sin(a)));
   }
+  L12.curtain(t);
   if(t>54)M8.bubble(x-21,y-40,'THANK YOU!','#196e68');
-  text(G.freed.size===6?'ALL SIX NOTES!  PLAY IT AGAIN!':'THE DRAGON IS FREE!',240,191,'#ffed91',2,'center');
+  text(G.freed.size===6?'FULL BAND!  ENCORE!':'THE DRAGON IS FREE!',240,191,'#ffed91',2,'center');
 }
 function front(cx){
   const p=G.p;
@@ -216,19 +208,24 @@ function front(cx){
   if(p.dead||G.intro)return;
   const x=clamp(round(p.x-cx)-42,21,450),y=round(p.y-57+sin(G.time*.073)*4);
   blit(wick(),x,y);
-  if(S.tt>0&&!G.warnT&&!G.big){
-    const w=S.tip.length*6+19;
+  if(S.catGuard)M8.px.blit(L12.cat(),clamp(round(p.x-cx)+27,20,456),round(p.y-8));
+  const help=L12.guidance()||(S.tt>0?S.tip:'');
+  if(help&&!G.warnT&&(!G.big||S.near)){
+    const w=help.length*6+19;
     R(floor((W-w)/2),246,w,17,'rgba(13,10,39,.91)');
-    text(S.tip,240,251,'#fff09c',1,'center');
+    text(help,240,251,'#fff09c',1,'center');
   }
 }
 function hud(){
   if(G.intro)return;
   panel(234,4,138,28);
-  text('PARADE BAND',241,8,'#ffe495');
+  const d=L12.district();
+  text(d?(L12.open(d)?'GATE OPEN':'NOTE / P MAP'):'PARADE BAND',241,8,'#ffe495');
   for(let j=0;j<6;j++){
     const x=241+j*21;
-    R(x,20,18,6,'#182240');R(x+1,21,16,4,j<G.freed.size?'#69ffce':'#565375');
+    const c=G.freed.has(j)?'#69ffce':d&&d.i===floor(j/2)?'#ffd769':'#565375';
+    R(x,20,17,6,'#182240');R(x+1,21,15,4,c);
+    if(!G.freed.has(j))R(x+2,22,13,2,'#262140');
   }
   text(G.freed.size+'/6',365,8,'#fffada',1,'right');
 }
@@ -255,12 +252,12 @@ const intro={
     if(t>57)M8.bubble(x,y-19,t<137?'THE SONG IS GONE!':'SAVE OUR DRAGON!','#9f2b38');
     R(0,0,480,37,'#100d26');R(0,227,480,43,'#100d26');
     text('SKY DRAGON PARADE',240,11,'#ffd564',2,'center');
-    text(t<125?'PADDLES BRINGS A LITTLE FISH ASHORE.':'WICK WHISTLES. NO ONE ANSWERS.',240,235,'#fff6cb',1,'center');
+    text(t<125?'WICK WHISTLES. NO ONE ANSWERS.':'WIN A NOTE AT EITHER DOOR. P OPENS YOUR MAP.',240,235,'#fff6cb',1,'center');
     text('ENTER TO SKIP',240,252,'#aff3eb',1,'center');
   }
 };
 Object.assign(lv,{
-  menuBG:menu,drawBG,drawBehind,drawGround,drawPlat:pl=>blit(arch(),pl.x,pl.y),drawFront:front,drawHUD:hud,intro,
+  menuBG:menu,drawBG,drawBehind,drawGround,drawPlat:L12.ledge,drawFront:front,drawHUD:hud,intro,
   preview(x,y,w,h){
     ctx.drawImage(horizon[5]().img,52,48,186,141,x,y,w,h);
     const s=sprite('brassjaw',Parade.head);

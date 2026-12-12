@@ -32,12 +32,12 @@ L12.musicStep=(found,mode)=>{
     const m=tune[i],run=mode==='dash'||mode==='boss';
     note(fight?'square':'triangle',m,free&&i===12?6:2.2,fight ? .095 : .25);
     if(j===0||j===4||(run&&j%2===0))Snd.tone('sine',155,47,.23,.47,d,bus);
-    if(found>=1&&(j%2===0||j===3||run))note('triangle',root+[0,0,7,12,0,7,12,7][j],2,.35);
-    if(found>=2&&(j===2||j===6||fight&&j===7))Snd.tone('triangle',230,83,.17,.25,d,bus);
-    if(found>=3&&m&&(j===0||j===3||j===6))note('sine',m+12,3,.105,.5);
-    if(found>=4&&j%2)note('square',root+(j===3?19:12),1.4,.046);
-    if(found>=5&&j%2)Snd.tone('triangle',1180,560,.055,.12,d+dt*.5,bus);
-    if(found>=6&&j>=4)note('sawtooth',tune[i-4]?tune[i-4]-12:0,2.4,.072);
+    if(found.has(0)&&(j%2===0||j===3||run))note('triangle',root+[0,0,7,12,0,7,12,7][j],2,.35);
+    if(found.has(1)&&(j===2||j===6||fight&&j===7))Snd.tone('triangle',230,83,.17,.25,d,bus);
+    if(found.has(2)&&m&&(j===0||j===3||j===6))note('sine',m+12,3,.105,.5);
+    if(found.has(3)&&j%2)note('square',root+(j===3?19:12),1.4,.046);
+    if(found.has(4)&&j%2)Snd.tone('triangle',1180,560,.055,.12,d+dt*.5,bus);
+    if(found.has(5)&&j>=4)note('sawtooth',tune[i-4]?tune[i-4]-12:0,2.4,.072);
     step++;next+=dt;
   }
 };

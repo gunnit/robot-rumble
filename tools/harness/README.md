@@ -179,3 +179,17 @@ node $H/harness.mjs sim --level 7 --frames 1 --extra $H/fixtures/lighthouse-chec
 Mission 8 (DINOSAUR VALLEY) plays with the keyboard bot: `node $H/harness.mjs sim --level 8 --seed 1`. Its
 `hitsBySection` has 6 entries (the fourth is the chase on TOPS: hits there cost her pips, not hearts). Three test
 players, the reference numbers and what the bot's constant hopping does to them: `tools/m8/notes.md`.
+
+## Sky Dragon Parade
+
+The Mission 12 pilot in `tools/m12/pilot.mjs` presses Enter near each door and plays the six side routes
+with ordinary inputs. The regular bot still fights the robots. Choose a door plan with `--parade`.
+
+```bash
+node $H/harness.mjs sim --level 12 --seed 1                    # both doors, near first
+node $H/harness.mjs sim --level 12 --seed 2 --parade reverse   # walk back from the far door
+node $H/harness.mjs sim --level 12 --seed 3 --parade first     # near doors only
+node $H/harness.mjs sim --level 12 --seed 4 --parade second    # far doors only
+```
+
+See `tools/m12/notes.md` for the focused checks, boss glints and browser replay.

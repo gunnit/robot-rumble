@@ -8,15 +8,15 @@ const go=(e,state)=>{e.state=state;e.st=0;};
 const order={
   boompaw:[['beat','drop'],['drop','beat'],['double','beat','drop']],
   fanfare:[['gust','feather'],['rain','gust'],['feather','gust','rain']],
-  brassjaw:[['bite','beat'],['gust','rain'],['double','bite','rain']]
+  brassjaw:[['bite','beat'],['gust','rain'],['wheel','double','bite','rain']]
 };
 const messages={
   beat:'JUMP THE WAVE!',double:'TWO WAVES! JUMP TWICE!',
   drop:'MOVE OFF THE RING!',rain:'STEP BETWEEN THE RINGS!',
   gust:'HOLD Z TO HANG ON OR RUN RIGHT!',feather:'DUCK UNDER THE FEATHERS!',
-  bite:'JUMP OVER THE SNAP!'
+  wheel:'JUMP THE LOW RING. DUCK UNDER THE HIGH ONE!',bite:'JUMP OVER THE SNAP!'
 };
-const times={beat:50,double:98,drop:46,rain:61,gust:98,feather:66,bite:66};
+const times={wheel:174,beat:50,double:98,drop:46,rain:61,gust:98,feather:66,bite:66};
 function prepare(e){
   const list=order[e.type][e.act];
   e.move=list[e.turn++%list.length];
@@ -25,9 +25,12 @@ function prepare(e){
   if(e.move==='rain'){
     const x=e.targets[0];e.targets.push(x+(x-cam<152?111:-111));
   }
-  e.delay=e.move==='double'?68:65-e.act*4;
+  e.delay=e.move==='double'||e.move==='wheel'?68:65-e.act*4;
   S.wind=e.move==='gust'?1:0;
   go(e,'tell');ping();tip(messages[e.move]);
+  if(e.act===0&&e.turn===1&&S.cats.has(e.district)){
+    e.guarded=true;S.catGuard=true;tip('LUCKY CAT BLOCKS THE FIRST ATTACK!');
+  }
 }
 function step(e,id){
   const cam=G.cam.x,p=G.p,mask=id==='brassjaw',floor=groundAt(cam+330);
@@ -51,7 +54,7 @@ function step(e,id){
   const act=e.hp<=e.max/3?2:e.hp<=2*e.max/3?1:0;
   if(act>e.act){
     e.act=act;e.turn=0;
-    S.wind=0;heart();ping();go(e,'ready');
+    S.wind=0;S.catGuard=e.guarded=false;heart();ping();go(e,'ready');
     if(mask){
       mark(cam+210,100,act===1?'LOCK 1 OFF!  WIND STORM!':'LAST LOCK!  ONE MORE!');
       tip('GRAB THE BLUE LANTERN FOR A HIGH SHOT!');
@@ -63,6 +66,10 @@ function step(e,id){
   }else if(e.state==='tell'){
     if(e.st===e.delay-28||e.st===e.delay-12)ping();
     if(e.st>=e.delay){
+      if(e.guarded){
+        e.guarded=S.catGuard=false;S.wind=0;Snd.freed();sparks(e.x-60,floor-63,18,'#ffb945');
+        go(e,'rest');tip('CAT SHIELD! FIRE NOW!');return;
+      }
       go(e,'attack');
       if(['rain','drop'].includes(e.move)){
         for(const x of e.targets)G.eb.push({k:'drop12',x,y:42,vx:0,vy:4.7,life:50});
@@ -73,6 +80,10 @@ function step(e,id){
     }
   }else if(e.state==='attack'){
     const t=e.st;
+    if(e.move==='wheel'&&(t===1||t===72)){
+      G.eb.push({k:'hoop12',x:e.x-70,y:floor-(t===1?10:34),vx:-3.35,vy:0,life:110});
+      if(t===72)tip('DUCK UNDER THE HIGH RING!');
+    }
     if(e.move==='double'&&t===51)beat(e.x-57,-3.26);
     if(e.move==='feather'&&(t===1||t===23||t===45))fire(e.x-80,floor-31,cam,floor-31,3);
     if(e.move==='gust'&&!S.swing&&!p.dead){
@@ -95,6 +106,17 @@ function step(e,id){
     e.y+=clamp(target-e.y,-4,4);
   }
 }
+EB_TYPES.hoop12={
+  r:8,
+  draw(b){
+    const x=Math.round(b.x),y=Math.round(b.y);
+    for(let i=0;i<18;i++){
+      const a=i*Math.PI/9-G.time*.085;
+      RO(x+Math.round(9*Math.cos(a))-1,y+Math.round(9*Math.sin(a))-1,3,3,i%3?'#fa5337':'#fff377');
+    }
+    M8.glow(x,y,16,'#ff613a',.43);
+  }
+};
 EB_TYPES.drop12={
   r:8,shootable:true,
   draw(b){
@@ -139,7 +161,7 @@ function draw(e,id){
   if(tell){
     warn(x-(mask?114:lion?79:105),mask?y-24:y-109);
     if(e.move==='rain'||e.move==='drop')for(const u of e.targets)ring(u);
-    if(e.move==='bite'||e.move==='feather'){
+    if(e.move==='bite'||e.move==='feather'||e.move==='wheel'){
       const yy=groundAt(e.x)-(e.move==='feather'?31:10);
       for(let u=G.cam.x+14;u<x-76;u+=10)RO(u,yy,7,3,'#ff4834');
     }
@@ -151,7 +173,9 @@ for(const [id,hp,home] of [['boompaw',74,351],['fanfare',76,353],['brassjaw',96,
   ENEMY_TYPES[id]={
     hp,boss:true,bossName:id.toUpperCase(),armored:true,contact:'none',edge:70,
     make(e){
-      Object.assign(e,{home,y:mask?137:groundAt(e.x),act:0,turn:0,inv:true});
+      const district=mask?2:id==='boompaw'?0:1;
+      Object.assign(e,{home,y:mask?137:groundAt(e.x),act:0,turn:0,inv:true,district,
+        duet:L12.complete(L12.districts[district])});
       go(e,'intro');
     },
     box:e=>mask?{x:e.x-34,y:e.y-22,w:76,h:65}:{x:e.x-41,y:e.y-103,w:82,h:103},
@@ -163,11 +187,11 @@ for(const [id,hp,home] of [['boompaw',74,351],['fanfare',76,353],['brassjaw',96,
       if(mask&&e.state!=='rest'&&!S.swing)return 0;
       if(mask&&e.state==='attack'&&e.move==='bite')return 0;
       const finish=mask||e.state==='attack'||e.state==='rest'||e.turn>1;
-      return Math.min(e.hp-limit-(finish?0:1),d*(mask&&(S.swing||e.state==='rest')?2:1));
+      return Math.min(e.hp-limit-(finish?0:1),d*(e.duet?1.4:1)*(mask&&(S.swing||e.state==='rest')?2:1));
     },
     update:e=>step(e,id),draw:e=>draw(e,id),
     onKill(e,x,y){
-      S.wind=0;G.eb=[];go(e,'dying');e.inv=true;
+      S.wind=0;S.catGuard=false;G.eb=[];go(e,'dying');e.inv=true;
       addScore(mask?5500:2400,x,y);sparks(x,y,20,'#ffc347');Snd.freed();
       if(mask)tip('THE MASK IS OFF!',130);
       return 'dying';
