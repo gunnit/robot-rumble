@@ -140,7 +140,7 @@ function drawTank(e) {
 function drawCrab(e) {
   ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y + e.oy));
   FLASH = e.hitT > 0;
-  const ph2 = e.hp < e.max / 2;
+  const ph2 = (e.act || 1) >= 2;
   const C1 = ph2 ? '#b8382c' : '#d4473b', C2 = '#8a2a20', C3 = '#ff7b6b', CD = '#5a1a14';
   const ST = '#5d6d7e', STL = '#95a5a6', STD = '#3d4a57';
   const wk = e.walk * 0.18, fy = e.oy > 0 ? -e.oy : 0;
@@ -287,7 +287,7 @@ const CRAB_VOLLEYS = 2;                    // volleys in one orb attack
 const CRAB_REST = 95, CRAB_REST2 = 75, CRAB_MERCY = 50; // walking about between two attacks (were 70 / 45), longer
                                            // after an attack that hit; its orbs and missiles land before the next one
 const JUMP_LEAD = 50;                      // JUMP! shows this many frames before the shockwave is past the hero
-const MISSILE_GAP = 72, MISSILE_FALL = 50; // landing spots left and right of the hero's; a missile comes down 50 f after its ring
+const MISSILE_GAP = 72, MISSILE_GAP2 = 56, MISSILE_FALL = 50; // landing spots left and right of the hero's; a missile comes down 50 f after its ring
 const WAVE_V = 3.4, WAVE_X = 64;           // the stomp's shockwave starts under the crab's body
 const RING_R = '#ff3b30', RING_Y = '#ffe066';
 
@@ -479,17 +479,33 @@ function updTank(e) {
 // last attack hit the hero (e.mercy; like the Mega Bear): time to get up and shoot back
 function crabToIdle(e, ph2) { e.state = 'idle'; e.st = (ph2 ? CRAB_REST2 : CRAB_REST) + (e.mercy ? CRAB_MERCY : 0); e.mercy = false; e.tx = null; }
 
+// Three acts (upgrade 2026-12, designs in proposals/next-steps/designs/upgrade-m1.json): ACT 1 missiles and orbs; ACT 2
+// (two thirds) the angry crab adds the STOMP and four missiles; ACT 3 (one third) CLAW SHOT and the double stomp,
+// the core open for double damage while the claw is out. Between two acts it backs into its bay, the shutter drops
+// half way and a CRACK! heart flies out; the other two hearts come in the middle of acts 2 and 3.
+const crabAct = e => e.hp > e.max * 2 / 3 ? 1 : e.hp > e.max / 3 ? 2 : 3;
+const CRAB_CORE = 120;                     // frames the core stays open after the claw is back
+function crabCrack(e) {
+  const x0 = e.x - 78, y0 = e.y + e.oy - 78; // over the big claw's shoulder, in front of the shell
+  throwHeart(x0, y0);
+  debris(x0, y0, 10, '#d4473b'); sparks(x0, y0, 8); boom(x0, y0, 0.8);
+  G.texts.push({ x: x0, y: y0 - 16, s: 'CRACK!', t: 60, c: '#ffe066' });
+}
 function updCrab(e) {
-  const players = missionPlayers(), p = nearestPlayer(e.x), L = G.cam.x, ph2 = e.hp < e.max / 2;
+  const players = missionPlayers(), p = nearestPlayer(e.x), L = G.cam.x;
+  if (!e.act) e.act = 1;
   for (const hero of players) if (e.state !== 'dying' && !hero.dead && hero.x > e.x - 112) hero.x = e.x - 112;
-  // a piece of armour breaks off at every fifth of its health (4 times): a heart flies out to the hero
-  if (e.state !== 'dying' && e.gift < 4 && e.hp <= e.max * (4 - e.gift) / 5) {
-    e.gift++;
-    const x0 = e.x - 78, y0 = e.y + e.oy - 78; // over the big claw's shoulder, in front of the shell
-    throwHeart(x0, y0);
-    debris(x0, y0, 10, '#d4473b'); sparks(x0, y0, 8); boom(x0, y0, 0.8);
-    G.texts.push({ x: x0, y: y0 - 16, s: 'CRACK!', t: 60, c: '#ffe066' });
+  // a new act: back into the bay (nothing new starts; missiles already up still come down)
+  if (e.state !== 'dying' && e.state !== 'intro' && e.state !== 'retreat' && crabAct(e) > e.act) {
+    e.act = crabAct(e); e.state = 'retreat'; e.st = 0; e.inv = true; e.oy = 0; e.claw = 0; e.lk = 0; e.hatch = 0;
+    if (e.aim) { e.aim.life = 0; e.aim = null; }
+    if (e.wave) { e.wave.life = 0; e.wave = null; }
+    G.eb = G.eb.filter(b => b.k !== 'l1claw');
   }
+  // the hearts in the middle of acts 2 and 3
+  if (e.state !== 'dying' && e.gift < 2 && e.hp <= e.max * (e.gift ? 1 : 3) / 6) { e.gift++; crabCrack(e); }
+  const ph2 = e.act >= 2;
+  if (e.core > 0) e.core--;
   if (ph2 && e.state !== 'dying' && e.t % 40 === 0) sparks(e.x + rand(-40, 30), e.y + e.oy - rand(40, 70), 6);
   if (ph2 && e.state !== 'dying' && e.t % 12 === 0) G.parts.push({ type: 'smoke', x: e.x + rand(-40, 30), y: e.y + e.oy - 66, vx: rand(-0.3, 0.3), vy: -0.8, life: 50, max: 50, size: 5 });
   if (e.state !== 'idle' && players.some(hero => hero.inv > 0 || hero.dead && hero.dead < 110)) e.mercy = true;
@@ -505,8 +521,9 @@ function updCrab(e) {
       if (!falling && (e.tx == null || Math.abs(e.tx - e.x) < 2)) e.tx = rand(L + 270, L + 400);
       if (e.tx != null && Math.abs(e.tx - e.x) >= 1) { e.x += Math.sign(e.tx - e.x) * (ph2 ? 0.9 : 0.6); e.walk++; }
       if (--e.st <= 0 && !falling) {
-        const pat = ph2 ? ['spread', 'stomp', 'missile', 'stomp'] : ['missile', 'spread']; // it opens with the missiles
+        const pat = e.act >= 3 ? ['claw', 'stomp', 'missile', 'claw', 'stomp'] : ph2 ? ['spread', 'stomp', 'missile', 'stomp'] : ['missile', 'spread']; // it opens with the missiles
         e.state = pat[e.atkI++ % pat.length]; e.st = 0; e.vt = 0; e.vol = 0; e.aim = null;
+        e.twice = e.act >= 3 && e.state === 'stomp';
         if (e.state === 'spread') Snd.tone('sawtooth', 110, 330, 0.5, 0.05);
       }
       break;
@@ -554,7 +571,7 @@ function updCrab(e) {
         // and clear of the crab's claws (3 missiles, phase 2: 4). Between two rings is always safe
         let n = 0;
         for (const k of [0, -1, 1, -2, 2, -3, 3, -4, 4]) {
-          const tx = p.x + k * MISSILE_GAP;
+          const tx = p.x + k * (ph2 ? MISSILE_GAP2 : MISSILE_GAP);
           if (n >= (ph2 ? 4 : 3) || tx < L + 12 || tx > e.x - 110) continue; // (the hero can't be past e.x - 112)
           G.eb.push({ k: 'l1missile', x: tx, y: -60, vx: 0, vy: 0, t: -n * 8, life: 400, ty: groundAt(tx) });
           n++;
@@ -565,7 +582,8 @@ function updCrab(e) {
       break;
     case 'stomp':
       e.st++;
-      if (e.st < 20) e.oy = Math.min(4, e.st / 4);
+      if (e.st <= 0) e.oy = 0;
+      else if (e.st < 20) e.oy = Math.min(4, e.st / 4);
       else if (e.st < 60) e.oy = -Math.sin((e.st - 20) / 40 * Math.PI) * 60;
       if (e.st === 20) Snd.noise(0.35, 0.12, 500);
       if (e.st === 30) {
@@ -580,8 +598,30 @@ function updCrab(e) {
         e.wave = null;
         for (let i = 0; i < 12; i++) G.parts.push({ type: 'smoke', x: e.x + rand(-80, 60), y: e.y - 4, vx: rand(-1, 1), vy: rand(-0.6, -0.1), life: 40, max: 40, size: 6 });
       }
+      if (e.st === 61 && e.twice) { e.twice = false; e.st = -39; }   // ACT 3: the second stomp lands 100 frames after the first
       if (e.st >= 90) crabToIdle(e, ph2);
       break;
+    case 'retreat':                                             // between two acts: into the bay and out again
+      e.st++;
+      if (e.st < 60) { e.x = Math.min(L + 470, e.x + 1.4); e.walk++; }
+      if (e.st === 30) { G.door = 0.5; G.shake = Math.max(G.shake, 6); Snd.boom(true); sparks(L + 440, e.y - 60, 10); crabCrack(e); G.texts.push({ x: L + 200, y: 130, s: 'ACT ' + e.act + ' OF 3', t: 90, c: '#ffe066' }); }
+      if (e.st >= 90 && e.st < 150) { e.x = Math.max(L + 380, e.x - 1.2); e.walk++; }
+      if (e.st >= 150) { e.inv = false; crabToIdle(e, true); e.st = 40; }
+      break;
+    case 'claw': {
+      // CLAW SHOT (act 3): the claw opens and glows, a steady red line lies along the floor to the left wall (56 f),
+      // then the claw head shoots along the floor; jump it. While it is out and CRAB_CORE frames after, the core is
+      // open: double damage
+      e.st++; e.claw = Math.min(5, e.st / 4);
+      if (e.st === 1) { Snd.tone('sawtooth', 90, 260, 0.6, 0.05); }
+      if (e.st === 56) {
+        e.shot = { k: 'l1claw', e, x: e.x - 110, y: groundAt(e.x - 110) - 4, vx: -6, vy: 0, r: 5, life: 600, back: false };
+        G.eb.push(e.shot); Snd.cannon(); G.shake = Math.max(G.shake, 4);
+      }
+      if (e.st >= 56) e.core = CRAB_CORE;
+      if (e.st > 60 && (!e.shot || e.shot.life <= 0)) { e.shot = null; e.claw = 0; crabToIdle(e, true); }
+      break;
+    }
     case 'dying':
       e.st++;
       G.shake = Math.max(G.shake, 3);
@@ -713,6 +753,40 @@ EB_TYPES.l1wave = {
   }
 };
 
+// CLAW SHOT (act 3): the claw head races along the floor to the left wall and reels back lifted (harmless). It hurts
+// only feet lower than 8 px (like the shockwave); its chain never hurts. Arrow, then JUMP! 30 frames before it arrives.
+EB_TYPES.l1claw = {
+  r: 5,
+  update(b) {
+    const e = b.e;
+    if (!e || e.dead || e.state === 'dying' || e.state === 'retreat') { b.life = 0; return; }
+    if (!b.back) {
+      b.y = groundAt(b.x) - 4;
+      if (b.x <= G.cam.x + 8) { b.back = true; b.vx = 4; b.r = -1; Snd.clank(); G.shake = Math.max(G.shake, 3); }
+      else if (G.t % 3 === 0) G.parts.push({ type: 'smoke', x: b.x + 6, y: b.y + 2, vx: 0.6, vy: -0.3, life: 16, max: 16, size: 3 });
+    } else {
+      b.vx = 4; b.y = groundAt(b.x) - 26;
+      if (b.x >= e.x - 110) b.life = 0;
+    }
+  },
+  draw(b) {
+    const e = b.e; if (!e) return;
+    const x = Math.round(b.x), y = Math.round(b.y), cx = Math.round(e.x - 104), cy = Math.round(e.y + e.oy - 44);
+    // the chain: links from the claw's arm to the head
+    const d = Math.hypot(x - cx, y - cy) || 1;
+    for (let i = 4; i < d; i += 6) R(Math.round(cx + (x - cx) * i / d) - 1, Math.round(cy + (y - cy) * i / d) - 1, 3, 3, i % 12 < 6 ? '#5d6d7e' : '#95a5a6');
+    // the claw head: two red pincers, open
+    RO(x - 9, y - 6, 14, 10, '#d4473b'); R(x - 8, y - 5, 12, 2, '#ff7b6b');
+    RO(x - 15, y - 8, 8, 5, '#d4473b'); RO(x - 15, y + 1, 8, 5, '#d4473b'); R(x - 14, y - 7, 5, 1, '#ff7b6b');
+    if (!b.back) for (const p of missionPlayers()) {
+      const left = b.x - (p.x + 11);
+      if (p.dead || left <= 0) continue;
+      if (left / 6 <= 30) heroHint(p, 'JUMP!', true, '#ffe066');
+      else if (Math.floor(G.t / 8) % 2) hintArrow(Math.round(p.x), Math.round(p.y) - (p.crouch ? 26 : 34) - 9, true, '#ffe066');
+    }
+  }
+};
+
 // ============================================================
 // Registry entries
 // ============================================================
@@ -762,7 +836,8 @@ ENEMY_TYPES.tank = {
 // the crab keeps you in front of its claws itself (see updCrab), so touching it does nothing
 ENEMY_TYPES.crab = {
   hp: 330, boss: true, bossName: 'MEGA CRAB', armored: true, edge: 110, contact: 'none',
-  make(e) { Object.assign(e, { state: 'intro', st: 0, walk: 0, oy: 0, hatch: 0, claw: 0, atkI: 0, inv: true, tx: null, vt: 0, vol: 0, lk: 0, aim: null, wave: null, gift: 0, mercy: false }); },
+  make(e) { Object.assign(e, { state: 'intro', st: 0, walk: 0, oy: 0, hatch: 0, claw: 0, atkI: 0, inv: true, tx: null, vt: 0, vol: 0, lk: 0, aim: null, wave: null, gift: 0, mercy: false, act: 1, core: 0, twice: false, shot: null }); },
+  shield: (e, d) => e.core > 0 ? d * 2 : d,   // ACT 3: the core is open while the claw is out
   update: updCrab, draw: drawCrab,
   box: e => ({ x: e.x - 102, y: e.y + e.oy - 98, w: 152, h: 72 }),
   onKill(e, cx, cy, b) {
@@ -788,6 +863,13 @@ ENEMY_TYPES.crab.tells = function (e) {
     ctx.fillStyle = lk ? (on ? '#ffffff' : '#ff3b30') : '#ff9f1c'; circ(-100, -51, r);
     ctx.fillStyle = lk ? (on ? '#ffe066' : '#ffffff') : '#fff3a0'; circ(-100, -51, r * 0.5);
     if (lk) for (let i = 0; i < 4; i++) { const dx = [-1, 0, 1, 0][i], dy = [0, -1, 0, 1][i]; R(-101 + dx * (r + 4), -52 + dy * (r + 4), 3, 3, on ? '#ffe066' : '#ffffff'); }
+  } else if (e.state === 'claw' && e.st < 56) {
+    // CLAW SHOT: the claw glows orange (steady) and a steady red line lies along the floor to the left wall
+    const k = clamp(e.st / 56, 0, 1), x0 = Math.round(G.cam.x + 4 - e.x), y0 = Math.round(-e.oy) - 2;
+    ctx.fillStyle = 'rgba(255,159,28,' + (0.3 + 0.3 * k).toFixed(2) + ')'; circ(-104, -44, 8 + k * 4);
+    ctx.fillStyle = 'rgba(20,6,6,0.7)'; ctx.fillRect(x0, y0 - 4, -110 - x0, 5);
+    ctx.fillStyle = 'rgba(255,59,48,' + (0.55 + 0.45 * k).toFixed(2) + ')'; ctx.fillRect(x0, y0 - 3, -110 - x0, 3);
+    ctx.fillStyle = '#ffe066'; ctx.fillRect(x0, y0 - 12, 3, 12);
   } else if (e.state === 'missile' && e.st < 70) {
     // launching: warning lamps blink on the pod
     for (let i = 0; i < 2; i++) R(13 + i * 20, -86, 3, 3, (G.t >> 2) % 2 === i ? '#ff3b30' : '#ffe066');
@@ -907,6 +989,14 @@ const L1 = {
   ],
   // drawBG / drawBehind / drawGround / drawPlat / drawFront / preview: the painted scenery, set by level1_art.js
   load() { G.door = 0; gateT = 0; rescueSec = -1; },
+  // the MEGA CRAB's three lamps under its name: which act is on (Mission 10's King pattern)
+  drawHUD() {
+    const e = G.enemies.find(o => o.type === 'crab' && !o.dead && o.state !== 'intro' && o.state !== 'dying');
+    if (!e || G.state === 'over') return;
+    const n = e.act || 1;
+    text('ACT ' + n + ' OF 3', 141, 55, '#ffe066');
+    for (let i = 0; i < 3; i++) { ctx.fillStyle = '#1a1020'; ctx.fillRect(212 + i * 10, 55, 7, 7); ctx.fillStyle = i < n ? '#ffe066' : '#3a3f5c'; ctx.fillRect(213 + i * 10, 56, 5, 5); }
+  },
   update() {
     giftsHome();
     flyHearts();
