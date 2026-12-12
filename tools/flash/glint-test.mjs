@@ -111,7 +111,7 @@ function hitAdds(g, i, more = {}) {
 const BIG = [[1, 'crab'], [1, 'cratecopter'], [1, 'tank'], [2, 'robobear'], [2, 'megabear'], [3, 'megawhale'], [4, 'robocuttle'], [4, 'megaoctopus'], [5, 'megaoggle'],
   [6, 'roostMatriarch'], [6, 'countClockfang'], [7, 'bellHeron'], [7, 'stormManta'], [8, 'clubtail'], [8, 'ogglerex'],
   [9, 'ticketPunch'], [9, 'photoFinish'], [10, 'jackking'], [11, 'megalodon'], [11, 'snapjaw'], [11, 'clamp11'],
-  [11, 'scorpio'], [11, 'kingcoil']];
+  [11, 'scorpio'], [11, 'kingcoil'], [12, 'boompaw'], [12, 'fanfare'], [12, 'brassjaw']];
 const FIRE = 150, GAP = 4;
 for (const [n, t] of BIG) {
   if (!on(t) && !on('robots')) continue;

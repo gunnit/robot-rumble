@@ -22,6 +22,7 @@ A side-scrolling run-and-gun HTML5 canvas game (480x270) a parent is making for 
 | 9 | GREAT EGGCUP DERBY | `src/level9*.js`, storyboard `proposals/level9/`, notes and checks `tools/m9/` |
 | 10 | WINTER TOY WORKS | `src/level10*.js`, proposals `proposals/level10/` and `proposals/level10-more/`, design `docs/superpowers/specs/2026-12-05-mission10-winter-toy-works-design.md`, notes and checks `tools/m10/` |
 | 11 | PREHISTORIC SEAS | `src/level11*.js`, proposals `proposals/level11/`, `proposals/level11-concepts/` and `proposals/level11-upgrade/`, notes and checks `tools/m11/` |
+| 12 | SKY DRAGON PARADE | `src/level12*.js`, storyboard `proposals/level12/`, notes and checks `tools/m12/` |
 
 Engine API for mission authors: `docs/engine-api.md`.
 
@@ -65,6 +66,13 @@ and KING COIL at the end of the sea ride (`SC`, `KC` in `src/level11_minis.js`);
 jellybot, helicobot, belemnobot) is in `src/level11_more.js`. The boss is the ROBO-MEGALODON in three acts
 (`MG` in `src/level11_boss.js`: leaps, then a torpedo rack, then a storm with double leaps). Run `bash tools/m11/seeds.sh 1 48` for balance (the bot on 48 seeds) and
 `node tools/m11/browser-check.mjs` for the built file in Chromium with sound. Numbers and dials: `tools/m11/notes.md`.
+
+Sky Dragon Parade (Mission 12) follows Prehistoric Seas. Hold Z by a turquoise lantern to swing, release to fly.
+The six notes add instruments. The route and moving dragon are in `src/level12.js`, art in the Parade namespace,
+14 robots in `src/level12_enemies.js` and Boompaw, Fanfare and Brassjaw in `src/level12_boss.js`.
+Run `node tools/m12/m12-test.mjs`, `node tools/m12/seeds.mjs 48` and `node tools/m12/browser-check.mjs`.
+The original eight clues are unchanged. Campaign checkpoints support optional `LV.saveProgress()` and
+`LV.restoreProgress(data)` hooks for a level's own progress, currently the rescued notes.
 
 Campaign (`src/campaign.js`, notes and checks in `tools/campaign/`): the title screen offers NEW GAME (Mission 1 onwards,
 with a prologue), CONTINUE (the saved checkpoint or mission, localStorage `robotRumbleCampaign`) and CHOOSE MISSION (the

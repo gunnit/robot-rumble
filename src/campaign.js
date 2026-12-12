@@ -46,11 +46,13 @@ const CAMPAIGN = (() => {
       const s = JSON.parse(localStorage.getItem(KEY) || 'null');
       if (s && typeof s === 'object' && Number.isInteger(s.level) && s.level >= 0) {
         save = { v: 1, level: s.level, cp: +s.cp || 0, score: +s.score || 0, score0: +s.score0 || 0, hero: s.hero ? 1 : 0 };
+        if (s.progress !== undefined) save.progress = s.progress;
       }
     } catch (e) { save = null; }
   }
   function store(level, cp, score, score0) {
     save = { v: 1, level, cp, score, score0, hero: G.hero ? 1 : 0 };
+    if (cp && LV.saveProgress) save.progress = LV.saveProgress();
     try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {}
   }
   load();
@@ -146,6 +148,7 @@ const CAMPAIGN = (() => {
       // the same path as a continue after GAME OVER: the mission rebuilt at its checkpoint, no intro
       G.level = i; LV = LEVELS[i];
       beginMission(s.cp, false);
+      if (LV.restoreProgress) LV.restoreProgress(s.progress);
       G.checkpoint = s.cp; G.score0 = s.score0;
       G.big = { s: 'WELCOME BACK!', t: 130 };
     } else {

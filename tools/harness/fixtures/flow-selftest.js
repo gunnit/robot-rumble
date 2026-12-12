@@ -1,5 +1,5 @@
 // Mission flow check (title, mission select, hero select, checkpoints, continue, next mission, intro,
-// all clear) on the real ten-mission campaign. Runs at load time and prints FLOW lines:
+// all clear) on the real twelve-mission campaign. Runs at load time and prints FLOW lines:
 //   node harness.mjs sim --level 1 --frames 1 --extra fixtures/flow-selftest.js 2>&1 | grep FLOW
 // (Before Mission 2 existed this ran with engine-selftest.js as a stand-in mission 2; with the real Mission 2 loaded
 // that stand-in would be a third mission, so the check now runs without it.)
@@ -9,7 +9,7 @@
   const last = LEVELS.length - 1;
   if (typeof STORY !== 'undefined') STORY.enabled = false; // this checks the engine flow; tools/audit/story-test.mjs checks the story
   if (typeof CAMPAIGN !== 'undefined') CAMPAIGN.enabled = false; // the old title screen; tools/campaign/campaign-test.mjs checks the campaign
-  ok(LEVELS.map(l=>l.title).join('|') === 'ROBOT JUNGLE|VIGO HILLS|VOLCANO ISLAND|CORAL KINGDOM|ALIEN MOTHERSHIP|CLOCKFANG CAVERN|THE LAST LIGHTHOUSE|DINOSAUR VALLEY|GREAT EGGCUP DERBY|WINTER TOY WORKS|PREHISTORIC SEAS', 'missions loaded: ' + LEVELS.map(l => l.title).join(', '));
+  ok(LEVELS.map(l=>l.title).join('|') === 'ROBOT JUNGLE|VIGO HILLS|VOLCANO ISLAND|CORAL KINGDOM|ALIEN MOTHERSHIP|CLOCKFANG CAVERN|THE LAST LIGHTHOUSE|DINOSAUR VALLEY|GREAT EGGCUP DERBY|WINTER TOY WORKS|PREHISTORIC SEAS|SKY DRAGON PARADE', 'missions loaded: ' + LEVELS.map(l => l.title).join(', '));
   // title -> missions -> select -> play
   G.state = 'title'; step(1, 'Enter'); ok(G.state === 'missions', 'title -> missions (' + G.state + ')');
   step(1, 'ArrowRight'); ok(G.level === 1, 'right selects mission 2 (' + G.level + ')');
@@ -115,6 +115,11 @@
   ok(G.section === 2 && !G.p.ride && G.p.onGround && L11.sea.state.landed, 'continue in the cave: on foot on the rock, Paddles gone home');
   G.checkpoint = L11.LAGOON; G.state = 'over'; G.overT = 500; step(1, 'Enter'); step(40);
   ok(G.section === 3 && !G.p.ride && G.p.onGround, 'continue at the lagoon: on foot');
+  toWin(); step(130); step(1,'Enter');
+  ok(G.level === 11 && LV === L12.level && G.hero === 1 && G.intro, 'Prehistoric Seas leads into the parade with Mathias');
+  step(260);
+  G.checkpoint = L12.DASH; G.state = 'over'; G.overT = 500; step(1, 'Enter'); step(40);
+  ok(G.section === 4 && G.p.onGround && G.p.y === groundAt(G.p.x), 'continue on the moving dragon');
   // last mission -> all clear -> title
   toWin(); step(130); step(1, 'Enter'); ok(G.state === 'allclear', 'last win -> ALL MISSIONS COMPLETE (' + G.state + ')');
   step(10, 'Enter'); ok(G.state === 'allclear', 'all clear waits before Enter works');

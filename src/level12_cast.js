@@ -98,7 +98,7 @@ function drum(p,x,y,r){
     p.arc(0xae1c32,r*.12,.3,[u,v],[x+r*.5*cos(a+.5),y+r*.5*sin(a+.5)],[x+r*.35*cos(a+1.6),y+r*.35*sin(a+1.6)]);
   }
 }
-function boompaw(){
+function boompaw(strike=false){
   return picture(184,158,92,155,p=>{
     const {orb,oval,line,poly,arc,curve,box}=p;
     // Legs and the curled cloth tail.
@@ -111,7 +111,8 @@ function boompaw(){
     }
     orb(0,-44,39,33,ruby);
     drum(p,-6,-32,26);
-    for(const [x,y,a,b] of [[-44,-41,-76,-85],[42,-43,60,-62]]){
+    const sticks=strike?[[-44,-41,-14,-32],[42,-43,4,-35]]:[[-44,-41,-76,-85],[42,-43,60,-62]];
+    for(const [x,y,a,b] of sticks){
       line(x,y,a,b,ink,7);line(x,y,a,b,0xcb7533,5);line(x-1,y,a-1,b,sun);
       orb(a,b,10,10,ruby);oval(a-2,b-2,6,5,sun);orb(x,y,13,12,gold);gear(p,x,y,8);
     }

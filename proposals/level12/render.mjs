@@ -3,7 +3,7 @@ import {fileURLToPath} from 'node:url';
 import {boot} from '../../tools/mission4/runtime.mjs';
 const dir=fileURLToPath(new URL('.',import.meta.url));
 const e=boot(12,process.env.RR_HTML);
-for(const name of ['harbour','cast','scenes','dragon'])e.run(fs.readFileSync(dir+name+'.js','utf8'));
+for(const name of ['scenes','dragon'])e.run(fs.readFileSync(dir+name+'.js','utf8'));
 const names=Object.keys(e.get('Parade.scenes'));
 const picked=process.argv.slice(2);
 const levels=e.get('LEVELS'),n=levels.length;
