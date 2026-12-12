@@ -341,6 +341,11 @@ function heartTarget(x) {
   if (G.p2 && !G.p.dead && !G.p2.dead && G.p.hearts !== G.p2.hearts) return G.p.hearts < G.p2.hearts ? G.p : G.p2;
   return nearestPlayer(x);
 }
+// Review 2026-12: a freed prisoner throws its gift backwards (the engine's rule), so a hero who runs on missed it, and
+// with it the machine gun before the crab. Here a prisoner's gift flies to the hero like a rescue heart.
+function giftsHome() {
+  for (const it of G.items) if (it.t === 1 && !it.home && G.pows.some(o => o.state === 'salute' && Math.abs(o.x - 10 - it.x) < 2)) it.home = true;
+}
 function flyHearts() {
   for (const it of G.items) {
     if (!it.home || it.t < 16) continue;
@@ -903,6 +908,7 @@ const L1 = {
   // drawBG / drawBehind / drawGround / drawPlat / drawFront / preview: the painted scenery, set by level1_art.js
   load() { G.door = 0; gateT = 0; rescueSec = -1; },
   update() {
+    giftsHome();
     flyHearts();
     // the base door rises once the crab's lock starts, shaking the screen
     if (G.door < 1 && G.locks.some(l => l.boss && l.active)) {
