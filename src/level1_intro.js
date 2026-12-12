@@ -426,4 +426,6 @@ L.intro = {
     }
   }
 };
+// the plane, for the closing scene (level1_ending.js)
+globalThis.L1I = { PLANE, POX, POY, DOOR, PROPS, FARPROP, propeller };
 }

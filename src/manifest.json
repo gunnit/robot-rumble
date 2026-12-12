@@ -15,6 +15,7 @@
   "level1_intro.js",
   "level1_robots.js",
   "level1_minis.js",
+  "level1_ending.js",
   "weapons_extra.js",
   "vehicle.js",
   "level2_enemies.js",

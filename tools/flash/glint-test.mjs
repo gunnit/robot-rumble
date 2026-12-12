@@ -108,7 +108,7 @@ function hitAdds(g, i, more = {}) {
 // the whale shark 19460, the Mega Octopus 11430, the Mega Oggle's tint 4307, the roost matriarch 4409, Count
 // Clockfang about 6400, the storm manta 5584; the Robo Bear 2342, the Ink Captain 2371, the bell heron about 2600).
 // Mission 8's two giants glinted from the start and are here to keep them so; so did Mission 10's Jack-in-the-Box King.
-const BIG = [[1, 'crab'], [2, 'robobear'], [2, 'megabear'], [3, 'megawhale'], [4, 'robocuttle'], [4, 'megaoctopus'], [5, 'megaoggle'],
+const BIG = [[1, 'crab'], [1, 'cratecopter'], [1, 'tank'], [2, 'robobear'], [2, 'megabear'], [3, 'megawhale'], [4, 'robocuttle'], [4, 'megaoctopus'], [5, 'megaoggle'],
   [6, 'roostMatriarch'], [6, 'countClockfang'], [7, 'bellHeron'], [7, 'stormManta'], [8, 'clubtail'], [8, 'ogglerex'],
   [9, 'ticketPunch'], [9, 'photoFinish'], [10, 'jackking'], [11, 'megalodon'], [11, 'snapjaw'], [11, 'clamp11'],
   [11, 'scorpio'], [11, 'kingcoil']];

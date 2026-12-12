@@ -630,7 +630,7 @@ function updCrab(e) {
         boom(e.x - 20, e.y - 50, 2.4);
         for (let i = 0; i < 6; i++) G.later.push({ t: 4 + i * 6, x: e.x + rand(-80, 40), y: e.y - rand(10, 80), s: 1.8 });
         debris(e.x - 20, e.y - 50, 24, '#d0453a');
-        bossDefeated(e);
+        if (typeof L1E !== 'undefined') L1E.start(e); else bossDefeated(e);   // the closing scene (level1_ending.js)
       }
       break;
   }
@@ -990,7 +990,7 @@ const L1 = {
     { t: 'gate', x: 4400 }, { t: 'pipes', x: 4440 }, { t: 'wall', x: 4600 }
   ],
   // drawBG / drawBehind / drawGround / drawPlat / drawFront / preview: the painted scenery, set by level1_art.js
-  load() { G.door = 0; gateT = 0; rescueSec = -1; if (typeof L1M !== 'undefined') L1M.load(); if (L1R_load) L1R_load(); },
+  load() { G.door = 0; gateT = 0; rescueSec = -1; if (typeof L1M !== 'undefined') L1M.load(); if (L1R_load) L1R_load(); if (typeof L1E !== 'undefined') L1E.load(); },
   // the MEGA CRAB's three lamps under its name: which act is on (Mission 10's King pattern)
   drawHUD() {
     const e = G.enemies.find(o => o.type === 'crab' && !o.dead && o.state !== 'intro' && o.state !== 'dying');
@@ -1012,6 +1012,6 @@ const L1 = {
 };
 LEVELS.push(L1);
 // for level1_minis.js (the mini-bosses and the new robots of the 2026-12 upgrade)
-globalThis.L1K = { SOLDIER_AIM, GATE_SOLDIER, gateOpen, gate, MG_TELL, TANK_CD, drawTank, drawDrone, drawSoldier, heroHint, hintArrow, landRing, throwHeart, impact, rescueHeart, surfaceBelow, RING_R, RING_Y, L1 };
+globalThis.L1K = { POW_HEAD, SOLDIER_AIM, GATE_SOLDIER, gateOpen, gate, MG_TELL, TANK_CD, drawTank, drawDrone, drawSoldier, heroHint, hintArrow, landRing, throwHeart, impact, rescueHeart, surfaceBelow, RING_R, RING_Y, L1 };
 
 }

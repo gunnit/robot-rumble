@@ -1832,7 +1832,7 @@ function drawTank(e) {
 function drawCrab(e) {
   ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y + e.oy));
   FLASH = e.hitT > 0;
-  const ph2 = e.hp < e.max / 2;
+  const ph2 = (e.act || 1) >= 2;
   const C1 = ph2 ? '#b8382c' : '#d4473b', C2 = '#8a2a20', C3 = '#ff7b6b', CD = '#5a1a14';
   const ST = '#5d6d7e', STL = '#95a5a6', STD = '#3d4a57';
   const wk = e.walk * 0.18, fy = e.oy > 0 ? -e.oy : 0;
@@ -1979,7 +1979,7 @@ const CRAB_VOLLEYS = 2;                    // volleys in one orb attack
 const CRAB_REST = 95, CRAB_REST2 = 75, CRAB_MERCY = 50; // walking about between two attacks (were 70 / 45), longer
                                            // after an attack that hit; its orbs and missiles land before the next one
 const JUMP_LEAD = 50;                      // JUMP! shows this many frames before the shockwave is past the hero
-const MISSILE_GAP = 72, MISSILE_FALL = 50; // landing spots left and right of the hero's; a missile comes down 50 f after its ring
+const MISSILE_GAP = 72, MISSILE_GAP2 = 56, MISSILE_FALL = 50; // landing spots left and right of the hero's; a missile comes down 50 f after its ring
 const WAVE_V = 3.4, WAVE_X = 64;           // the stomp's shockwave starts under the crab's body
 const RING_R = '#ff3b30', RING_Y = '#ffe066';
 
@@ -2171,17 +2171,33 @@ function updTank(e) {
 // last attack hit the hero (e.mercy; like the Mega Bear): time to get up and shoot back
 function crabToIdle(e, ph2) { e.state = 'idle'; e.st = (ph2 ? CRAB_REST2 : CRAB_REST) + (e.mercy ? CRAB_MERCY : 0); e.mercy = false; e.tx = null; }
 
+// Three acts (upgrade 2026-12, designs in proposals/next-steps/designs/upgrade-m1.json): ACT 1 missiles and orbs; ACT 2
+// (two thirds) the angry crab adds the STOMP and four missiles; ACT 3 (one third) CLAW SHOT and the double stomp,
+// the core open for double damage while the claw is out. Between two acts it backs into its bay, the shutter drops
+// half way and a CRACK! heart flies out; the other two hearts come in the middle of acts 2 and 3.
+const crabAct = e => e.hp > e.max * 2 / 3 ? 1 : e.hp > e.max / 3 ? 2 : 3;
+const CRAB_CORE = 120;                     // frames the core stays open after the claw is back
+function crabCrack(e) {
+  const x0 = e.x - 78, y0 = e.y + e.oy - 78; // over the big claw's shoulder, in front of the shell
+  throwHeart(x0, y0);
+  debris(x0, y0, 10, '#d4473b'); sparks(x0, y0, 8); boom(x0, y0, 0.8);
+  G.texts.push({ x: x0, y: y0 - 16, s: 'CRACK!', t: 60, c: '#ffe066' });
+}
 function updCrab(e) {
-  const players = missionPlayers(), p = nearestPlayer(e.x), L = G.cam.x, ph2 = e.hp < e.max / 2;
+  const players = missionPlayers(), p = nearestPlayer(e.x), L = G.cam.x;
+  if (!e.act) e.act = 1;
   for (const hero of players) if (e.state !== 'dying' && !hero.dead && hero.x > e.x - 112) hero.x = e.x - 112;
-  // a piece of armour breaks off at every fifth of its health (4 times): a heart flies out to the hero
-  if (e.state !== 'dying' && e.gift < 4 && e.hp <= e.max * (4 - e.gift) / 5) {
-    e.gift++;
-    const x0 = e.x - 78, y0 = e.y + e.oy - 78; // over the big claw's shoulder, in front of the shell
-    throwHeart(x0, y0);
-    debris(x0, y0, 10, '#d4473b'); sparks(x0, y0, 8); boom(x0, y0, 0.8);
-    G.texts.push({ x: x0, y: y0 - 16, s: 'CRACK!', t: 60, c: '#ffe066' });
+  // a new act: back into the bay (nothing new starts; missiles already up still come down)
+  if (e.state !== 'dying' && e.state !== 'intro' && e.state !== 'retreat' && crabAct(e) > e.act) {
+    e.act = crabAct(e); e.state = 'retreat'; e.st = 0; e.inv = true; e.oy = 0; e.claw = 0; e.lk = 0; e.hatch = 0;
+    if (e.aim) { e.aim.life = 0; e.aim = null; }
+    if (e.wave) { e.wave.life = 0; e.wave = null; }
+    G.eb = G.eb.filter(b => b.k !== 'l1claw');
   }
+  // the hearts in the middle of acts 2 and 3
+  if (e.state !== 'dying' && e.gift < 2 && e.hp <= e.max * (e.gift ? 1 : 3) / 6) { e.gift++; crabCrack(e); }
+  const ph2 = e.act >= 2;
+  if (e.core > 0) e.core--;
   if (ph2 && e.state !== 'dying' && e.t % 40 === 0) sparks(e.x + rand(-40, 30), e.y + e.oy - rand(40, 70), 6);
   if (ph2 && e.state !== 'dying' && e.t % 12 === 0) G.parts.push({ type: 'smoke', x: e.x + rand(-40, 30), y: e.y + e.oy - 66, vx: rand(-0.3, 0.3), vy: -0.8, life: 50, max: 50, size: 5 });
   if (e.state !== 'idle' && players.some(hero => hero.inv > 0 || hero.dead && hero.dead < 110)) e.mercy = true;
@@ -2197,8 +2213,9 @@ function updCrab(e) {
       if (!falling && (e.tx == null || Math.abs(e.tx - e.x) < 2)) e.tx = rand(L + 270, L + 400);
       if (e.tx != null && Math.abs(e.tx - e.x) >= 1) { e.x += Math.sign(e.tx - e.x) * (ph2 ? 0.9 : 0.6); e.walk++; }
       if (--e.st <= 0 && !falling) {
-        const pat = ph2 ? ['spread', 'stomp', 'missile', 'stomp'] : ['missile', 'spread']; // it opens with the missiles
+        const pat = e.act >= 3 ? ['claw', 'stomp', 'missile', 'claw', 'stomp'] : ph2 ? ['spread', 'stomp', 'missile', 'stomp'] : ['missile', 'spread']; // it opens with the missiles
         e.state = pat[e.atkI++ % pat.length]; e.st = 0; e.vt = 0; e.vol = 0; e.aim = null;
+        e.twice = e.act >= 3 && e.state === 'stomp';
         if (e.state === 'spread') Snd.tone('sawtooth', 110, 330, 0.5, 0.05);
       }
       break;
@@ -2246,7 +2263,7 @@ function updCrab(e) {
         // and clear of the crab's claws (3 missiles, phase 2: 4). Between two rings is always safe
         let n = 0;
         for (const k of [0, -1, 1, -2, 2, -3, 3, -4, 4]) {
-          const tx = p.x + k * MISSILE_GAP;
+          const tx = p.x + k * (ph2 ? MISSILE_GAP2 : MISSILE_GAP);
           if (n >= (ph2 ? 4 : 3) || tx < L + 12 || tx > e.x - 110) continue; // (the hero can't be past e.x - 112)
           G.eb.push({ k: 'l1missile', x: tx, y: -60, vx: 0, vy: 0, t: -n * 8, life: 400, ty: groundAt(tx) });
           n++;
@@ -2257,7 +2274,8 @@ function updCrab(e) {
       break;
     case 'stomp':
       e.st++;
-      if (e.st < 20) e.oy = Math.min(4, e.st / 4);
+      if (e.st <= 0) e.oy = 0;
+      else if (e.st < 20) e.oy = Math.min(4, e.st / 4);
       else if (e.st < 60) e.oy = -Math.sin((e.st - 20) / 40 * Math.PI) * 60;
       if (e.st === 20) Snd.noise(0.35, 0.12, 500);
       if (e.st === 30) {
@@ -2272,8 +2290,30 @@ function updCrab(e) {
         e.wave = null;
         for (let i = 0; i < 12; i++) G.parts.push({ type: 'smoke', x: e.x + rand(-80, 60), y: e.y - 4, vx: rand(-1, 1), vy: rand(-0.6, -0.1), life: 40, max: 40, size: 6 });
       }
+      if (e.st === 61 && e.twice) { e.twice = false; e.st = -39; }   // ACT 3: the second stomp lands 100 frames after the first
       if (e.st >= 90) crabToIdle(e, ph2);
       break;
+    case 'retreat':                                             // between two acts: into the bay and out again
+      e.st++;
+      if (e.st < 60) { e.x = Math.min(L + 470, e.x + 1.4); e.walk++; }
+      if (e.st === 30) { G.door = 0.5; G.shake = Math.max(G.shake, 6); Snd.boom(true); sparks(L + 440, e.y - 60, 10); crabCrack(e); G.texts.push({ x: L + 200, y: 130, s: 'ACT ' + e.act + ' OF 3', t: 90, c: '#ffe066' }); }
+      if (e.st >= 90 && e.st < 150) { e.x = Math.max(L + 380, e.x - 1.2); e.walk++; }
+      if (e.st >= 150) { e.inv = false; crabToIdle(e, true); e.st = 40; }
+      break;
+    case 'claw': {
+      // CLAW SHOT (act 3): the claw opens and glows, a steady red line lies along the floor to the left wall (56 f),
+      // then the claw head shoots along the floor; jump it. While it is out and CRAB_CORE frames after, the core is
+      // open: double damage
+      e.st++; e.claw = Math.min(5, e.st / 4);
+      if (e.st === 1) { Snd.tone('sawtooth', 90, 260, 0.6, 0.05); }
+      if (e.st === 56) {
+        e.shot = { k: 'l1claw', e, x: e.x - 110, y: groundAt(e.x - 110) - 4, vx: -6, vy: 0, r: 5, life: 600, back: false };
+        G.eb.push(e.shot); Snd.cannon(); G.shake = Math.max(G.shake, 4);
+      }
+      if (e.st >= 56) e.core = CRAB_CORE;
+      if (e.st > 60 && (!e.shot || e.shot.life <= 0)) { e.shot = null; e.claw = 0; crabToIdle(e, true); }
+      break;
+    }
     case 'dying':
       e.st++;
       G.shake = Math.max(G.shake, 3);
@@ -2282,7 +2322,7 @@ function updCrab(e) {
         boom(e.x - 20, e.y - 50, 2.4);
         for (let i = 0; i < 6; i++) G.later.push({ t: 4 + i * 6, x: e.x + rand(-80, 40), y: e.y - rand(10, 80), s: 1.8 });
         debris(e.x - 20, e.y - 50, 24, '#d0453a');
-        bossDefeated(e);
+        if (typeof L1E !== 'undefined') L1E.start(e); else bossDefeated(e);   // the closing scene (level1_ending.js)
       }
       break;
   }
@@ -2405,6 +2445,40 @@ EB_TYPES.l1wave = {
   }
 };
 
+// CLAW SHOT (act 3): the claw head races along the floor to the left wall and reels back lifted (harmless). It hurts
+// only feet lower than 8 px (like the shockwave); its chain never hurts. Arrow, then JUMP! 30 frames before it arrives.
+EB_TYPES.l1claw = {
+  r: 5,
+  update(b) {
+    const e = b.e;
+    if (!e || e.dead || e.state === 'dying' || e.state === 'retreat') { b.life = 0; return; }
+    if (!b.back) {
+      b.y = groundAt(b.x) - 4;
+      if (b.x <= G.cam.x + 8) { b.back = true; b.vx = 4; b.r = -1; Snd.clank(); G.shake = Math.max(G.shake, 3); }
+      else if (G.t % 3 === 0) G.parts.push({ type: 'smoke', x: b.x + 6, y: b.y + 2, vx: 0.6, vy: -0.3, life: 16, max: 16, size: 3 });
+    } else {
+      b.vx = 4; b.y = groundAt(b.x) - 26;
+      if (b.x >= e.x - 110) b.life = 0;
+    }
+  },
+  draw(b) {
+    const e = b.e; if (!e) return;
+    const x = Math.round(b.x), y = Math.round(b.y), cx = Math.round(e.x - 104), cy = Math.round(e.y + e.oy - 44);
+    // the chain: links from the claw's arm to the head
+    const d = Math.hypot(x - cx, y - cy) || 1;
+    for (let i = 4; i < d; i += 6) R(Math.round(cx + (x - cx) * i / d) - 1, Math.round(cy + (y - cy) * i / d) - 1, 3, 3, i % 12 < 6 ? '#5d6d7e' : '#95a5a6');
+    // the claw head: two red pincers, open
+    RO(x - 9, y - 6, 14, 10, '#d4473b'); R(x - 8, y - 5, 12, 2, '#ff7b6b');
+    RO(x - 15, y - 8, 8, 5, '#d4473b'); RO(x - 15, y + 1, 8, 5, '#d4473b'); R(x - 14, y - 7, 5, 1, '#ff7b6b');
+    if (!b.back) for (const p of missionPlayers()) {
+      const left = b.x - (p.x + 11);
+      if (p.dead || left <= 0) continue;
+      if (left / 6 <= 30) heroHint(p, 'JUMP!', true, '#ffe066');
+      else if (Math.floor(G.t / 8) % 2) hintArrow(Math.round(p.x), Math.round(p.y) - (p.crouch ? 26 : 34) - 9, true, '#ffe066');
+    }
+  }
+};
+
 // ============================================================
 // Registry entries
 // ============================================================
@@ -2454,7 +2528,8 @@ ENEMY_TYPES.tank = {
 // the crab keeps you in front of its claws itself (see updCrab), so touching it does nothing
 ENEMY_TYPES.crab = {
   hp: 330, boss: true, bossName: 'MEGA CRAB', armored: true, edge: 110, contact: 'none',
-  make(e) { Object.assign(e, { state: 'intro', st: 0, walk: 0, oy: 0, hatch: 0, claw: 0, atkI: 0, inv: true, tx: null, vt: 0, vol: 0, lk: 0, aim: null, wave: null, gift: 0, mercy: false }); },
+  make(e) { Object.assign(e, { state: 'intro', st: 0, walk: 0, oy: 0, hatch: 0, claw: 0, atkI: 0, inv: true, tx: null, vt: 0, vol: 0, lk: 0, aim: null, wave: null, gift: 0, mercy: false, act: 1, core: 0, twice: false, shot: null }); },
+  shield: (e, d) => e.core > 0 ? d * 2 : d,   // ACT 3: the core is open while the claw is out
   update: updCrab, draw: drawCrab,
   box: e => ({ x: e.x - 102, y: e.y + e.oy - 98, w: 152, h: 72 }),
   onKill(e, cx, cy, b) {
@@ -2480,6 +2555,13 @@ ENEMY_TYPES.crab.tells = function (e) {
     ctx.fillStyle = lk ? (on ? '#ffffff' : '#ff3b30') : '#ff9f1c'; circ(-100, -51, r);
     ctx.fillStyle = lk ? (on ? '#ffe066' : '#ffffff') : '#fff3a0'; circ(-100, -51, r * 0.5);
     if (lk) for (let i = 0; i < 4; i++) { const dx = [-1, 0, 1, 0][i], dy = [0, -1, 0, 1][i]; R(-101 + dx * (r + 4), -52 + dy * (r + 4), 3, 3, on ? '#ffe066' : '#ffffff'); }
+  } else if (e.state === 'claw' && e.st < 56) {
+    // CLAW SHOT: the claw glows orange (steady) and a steady red line lies along the floor to the left wall
+    const k = clamp(e.st / 56, 0, 1), x0 = Math.round(G.cam.x + 4 - e.x), y0 = Math.round(-e.oy) - 2;
+    ctx.fillStyle = 'rgba(255,159,28,' + (0.3 + 0.3 * k).toFixed(2) + ')'; circ(-104, -44, 8 + k * 4);
+    ctx.fillStyle = 'rgba(20,6,6,0.7)'; ctx.fillRect(x0, y0 - 4, -110 - x0, 5);
+    ctx.fillStyle = 'rgba(255,59,48,' + (0.55 + 0.45 * k).toFixed(2) + ')'; ctx.fillRect(x0, y0 - 3, -110 - x0, 3);
+    ctx.fillStyle = '#ffe066'; ctx.fillRect(x0, y0 - 12, 3, 12);
   } else if (e.state === 'missile' && e.st < 70) {
     // launching: warning lamps blink on the pod
     for (let i = 0; i < 2; i++) R(13 + i * 20, -86, 3, 3, (G.t >> 2) % 2 === i ? '#ff3b30' : '#ffe066');
@@ -2556,14 +2638,16 @@ const L1 = {
     { x: 3520, y: 184, w: 48, t: 'crates' }
   ],
   spawns: [
-    { t: 'soldier', x: 540 }, { t: 'soldier', x: 590, y: 198 }, { t: 'soldier', x: 820 },
-    { t: 'soldier', x: 960, y: 188 }, { t: 'soldier', x: 1080 }, { t: 'soldier', x: 1370, y: 200 },
-    { t: 'soldier', x: 1760 }, { t: 'soldier', x: 1828, y: 200 }, { t: 'drone', x: 1960 },
-    { t: 'soldier', x: 2030, y: 192 }, { t: 'soldier', x: 2215, y: 184 }, { t: 'soldier', x: 2320 },
-    { t: 'drone', x: 2380 }, { t: 'soldier', x: 2435, y: 198 }, { t: 'soldier', x: 2760, y: 190 },
-    { t: 'soldier', x: 2990 }, { t: 'drone', x: 3060 },
-    { t: 'soldier', x: 3160 }, { t: 'soldier', x: 3236, y: 200 }, { t: 'drone', x: 3300 },
-    { t: 'soldier', x: 3430 }, { t: 'soldier', x: 3544, y: 184 }, { t: 'drone', x: 3620 },
+    // (2026-12 upgrade: DANGLER, NESTGUN, BASHER and BUZZWHEEL, level1_robots.js, took the places of some soldiers)
+    { t: 'soldier', x: 540 }, { t: 'soldier', x: 590, y: 198 }, { t: 'dangler', x: 880 },
+    { t: 'soldier', x: 960, y: 188 }, { t: 'soldier', x: 1080 }, { t: 'dangler', x: 1370, wait: 1100 },
+    { t: 'soldier', x: 1760 }, { t: 'nestgun', x: 1880 }, { t: 'drone', x: 1960 },
+    { t: 'basher', x: 2150 }, { t: 'soldier', x: 2215, y: 184 }, { t: 'soldier', x: 2320 }, { t: 'dangler', x: 2350 },
+    { t: 'drone', x: 2380 }, { t: 'soldier', x: 2435, y: 198 },
+    { t: 'nestgun', x: 2940 }, { t: 'basher', x: 2990, sleep: 2460 }, { t: 'drone', x: 3060 },
+    { t: 'buzzwheel', x: 3150, side: 1 }, { t: 'soldier', x: 3236, y: 200 },
+    { t: 'basher', x: 3430 }, { t: 'buzzwheel', x: 3480, side: -1 }, { t: 'soldier', x: 3544, y: 184 }, { t: 'drone', x: 4060 },
+    { t: 'buzzwheel', x: 4150, side: 1 },
     { t: 'soldier', x: 4260 }, { t: 'drone', x: 4330 }, { t: 'soldier', x: 4380 }
   ],
   pows: [
@@ -2580,8 +2664,8 @@ const L1 = {
   // Camera locks: the screen stops scrolling until these waves are beaten
   locks: [
     { at: 1100, waves: [{ t: 'soldier', side: 1, d: 20 }, { t: 'soldier', side: 1, d: 80 }, { t: 'soldier', side: -1, d: 140 }, { t: 'soldier', side: 1, d: 200 }] },
-    { at: 2460, waves: [{ t: 'drone', side: 1, d: 10 }, { t: 'soldier', side: 1, d: 50 }, { t: 'soldier', side: -1, d: 110 }, { t: 'drone', side: 1, d: 170 }, { t: 'soldier', side: 1, d: 220 }] },
-    { at: 3720, waves: [{ t: 'tank', side: 1, d: 30 }, { t: 'soldier', side: -1, d: 260 }, { t: 'drone', side: 1, d: 420 }] },
+    { at: 2460, waves: [{ t: 'cratecopter', side: 1, d: 30 }] },   // CRATECOPTER, a mini-boss (level1_minis.js)
+    { at: 3720, waves: [{ t: 'tank', side: 1, d: 30 }] },   // IRON RAM, a mini-boss on its own (level1_minis.js)
     { at: 4620, boss: true, waves: [{ t: 'crab', side: 1, d: 60 }] }
   ],
   decor: [
@@ -2598,8 +2682,17 @@ const L1 = {
     { t: 'gate', x: 4400 }, { t: 'pipes', x: 4440 }, { t: 'wall', x: 4600 }
   ],
   // drawBG / drawBehind / drawGround / drawPlat / drawFront / preview: the painted scenery, set by level1_art.js
-  load() { G.door = 0; gateT = 0; rescueSec = -1; },
+  load() { G.door = 0; gateT = 0; rescueSec = -1; if (typeof L1M !== 'undefined') L1M.load(); if (L1R_load) L1R_load(); if (typeof L1E !== 'undefined') L1E.load(); },
+  // the MEGA CRAB's three lamps under its name: which act is on (Mission 10's King pattern)
+  drawHUD() {
+    const e = G.enemies.find(o => o.type === 'crab' && !o.dead && o.state !== 'intro' && o.state !== 'dying');
+    if (!e || G.state === 'over') return;
+    const n = e.act || 1;
+    text('ACT ' + n + ' OF 3', 141, 55, '#ffe066');
+    for (let i = 0; i < 3; i++) { ctx.fillStyle = '#1a1020'; ctx.fillRect(212 + i * 10, 55, 7, 7); ctx.fillStyle = i < n ? '#ffe066' : '#3a3f5c'; ctx.fillRect(213 + i * 10, 56, 5, 5); }
+  },
   update() {
+    if (typeof L1M !== 'undefined') L1M.update();
     giftsHome();
     flyHearts();
     // the base door rises once the crab's lock starts, shaking the screen
@@ -2610,6 +2703,8 @@ const L1 = {
   }
 };
 LEVELS.push(L1);
+// for level1_minis.js (the mini-bosses and the new robots of the 2026-12 upgrade)
+globalThis.L1K = { POW_HEAD, SOLDIER_AIM, GATE_SOLDIER, gateOpen, gate, MG_TELL, TANK_CD, drawTank, drawDrone, drawSoldier, heroHint, hintArrow, landRing, throwHeart, impact, rescueHeart, surfaceBelow, RING_R, RING_Y, L1 };
 
 }
 </script>
@@ -8922,7 +9017,7 @@ function drawEye(e, A, ex, ey, i, ph2, look, up, lid) {
 }
 
 function drawCrab(e) {
-  const ph2 = e.hp < e.max / 2, A = ART[ph2 ? 1 : 0], dying = e.state === 'dying';
+  const ph2 = (e.act || 1) >= 2, A = ART[ph2 ? 1 : 0], dying = e.state === 'dying';
   // beaten: it shakes and sinks onto its legs while the engine's explosions go off
   const sink = dying ? Math.min(6, e.st / 18) : 0, shake = dying ? Math.round((hsh(e.st * 1.3) - 0.5) * 3) : 0;
   const oy = e.oy || 0, fy = (oy > 0 ? -oy : 0) - sink, wk = e.walk * 0.18;
@@ -9423,6 +9518,824 @@ L.intro = {
       ctx.globalAlpha = 1;
     }
   }
+};
+// the plane, for the closing scene (level1_ending.js)
+globalThis.L1I = { PLANE, POX, POY, DOOR, PROPS, FARPROP, propeller };
+}
+</script>
+<script>
+// ---- src/level1_robots.js ----
+'use strict';
+// =====================================================================================================================
+// Mission 1 (ROBOT JUNGLE): four new robots (upgrade 2026-12, design proposals/next-steps/designs/upgrade-m1.json), a
+// new one to learn in every area before the crab. Every attack starts through Mission 1's one-at-a-time gate.
+//   DANGLER (jungle, hp 2, flying)  reels down a vine (the vine shakes and leaves fall first), hangs 70 px up and fires
+//            one slow laser (red charge and '!'), reels up and drops again further on, three times. UP + X.
+//   NESTGUN (camp, hp 6)  a dome turret behind sandbags: the tank's machine-gun tell (sight line, DUCK!), three bullets
+//            28 px up. DOWN.
+//   BASHER  (camp and bridge, hp 3)  a soldier with a riot shield: shots from the front clank off; every 2.5 s it plants
+//            the shield, lowers it and aims ('!'), fires, lifts it again. Grenades (C) hurt it from any side.
+//   BUZZWHEEL (bridge, hp 2)  a yellow arrow and '!' on the screen edge for 45 frames, then a spiked wheel rolls across;
+//            JUMP!, or duck and shoot it: it bursts and breaks robots and barrels near it.
+// =====================================================================================================================
+{
+const Math = globalThis.Math;
+const { SOLDIER_AIM, GATE_SOLDIER, gateOpen, gate, MG_TELL, drawSoldier, heroHint, hintArrow } = L1K;
+const heroes = () => missionPlayers().filter(p => !p.dead);
+const lockOn = () => G.locks.some(l => l.active && !l.done);
+const onScreen = (x, m = 0) => x > G.cam.x + m && x < G.cam.x + W - m;
+const NOBOX = { x: 0, y: -400, w: 0, h: 0 };
+const said = {};
+function tip(id, s, p = G.p) { if (said[id] || !p || p.dead) return; said[id] = true; G.texts.push({ x: p.x + 16, y: p.y - 60, s, t: 220, c: '#ffe066' }); }
+L1R_load = () => { for (const k in said) delete said[k]; };
+function laserAt(mx, my, p) {
+  const a = Math.atan2(p.y - (p.crouch ? 12 : 18) - my, p.x - mx);
+  G.eb.push({ k: 'laser', x: mx, y: my, vx: Math.cos(a) * 2.1, vy: Math.sin(a) * 2.1, r: 3, life: 280 });
+  Snd.laser();
+}
+function chargeDot(x, y, st) {
+  const k = clamp(1 - st / SOLDIER_AIM, 0, 1), on = st % (st < 16 ? 4 : 8) < (st < 16 ? 2 : 4), r = 2 + Math.round(k * 3);
+  ctx.fillStyle = 'rgba(255,70,50,' + (on ? 0.55 : 0.3) + ')'; circ(x, y, r + 2);
+  ctx.fillStyle = on ? '#ffffff' : '#ff8a80'; circ(x, y, r);
+  if (st % 10 < 7) text('!', Math.round(x) + 1, Math.round(y) - 20, st < 16 ? '#ffe066' : '#ff3b30', 1, 'center');
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// DANGLER
+// ---------------------------------------------------------------------------------------------------------------------
+const DG = { HANG: 70, T_SHAKE: 40, T_DROP: 30, DROPS: 3, STEP: 70 };
+ENEMY_TYPES.dangler = {
+  hp: 2, flying: true, contact: 'hurt', activateMargin: 10,
+  make(e, s) { Object.assign(e, { state: 'canopy', st: 0, cd: 30, drops: 0, y: -30, hx: e.x, wait: s.wait || 0, sway: 0 }); },
+  box: e => e.state === 'canopy' || e.state === 'shake' ? NOBOX : { x: e.x - 7, y: e.y - 9, w: 14, h: 18 },
+  update(e) {
+    const p = nearestPlayer(e.x), gy = groundAt(e.hx), hy = gy - DG.HANG;
+    if (e.state !== 'aim') e.st++;
+    e.sway = Math.sin(e.t * 0.06) * 2;
+    if (e.state === 'canopy') {
+      // up in the canopy it is out of the play (and out of the bot's sight); after its last drop it is gone
+      e.y = -30; e.inv = true; e.x = e.hx + 5000;
+      if (e.drops >= DG.DROPS) { e.dead = true; return; }
+      if (lockOn() || (e.wait && !G.locks.some(l => l.at === e.wait && l.done))) return;
+      if (--e.cd <= 0 && onScreen(e.hx, 40) && Math.abs(p.x - e.hx) < 220 && !p.dead) { e.state = 'shake'; e.st = 0; }
+    } else if (e.state === 'shake') {
+      if (e.st % 8 === 0) G.parts.push({ type: 'spark', x: e.hx + rand(-6, 6), y: rand(10, 40), vx: rand(-0.3, 0.3), vy: 0.7, g: 0.02, life: 70, max: 70, size: 2, c: e.st % 16 ? '#6fae3a' : '#4a6b2a' });
+      if (e.st >= DG.T_SHAKE) { e.state = 'drop'; e.st = 0; e.inv = false; tip('dangler', 'UP + X: SHOOT UP!', p); }
+    } else if (e.state === 'drop') {
+      e.y = -30 + (hy + 30) * Math.min(1, e.st / DG.T_DROP);
+      if (e.st >= DG.T_DROP) { e.state = 'hang'; e.st = 0; }
+    } else if (e.state === 'hang') {
+      e.y = hy; e.facing = p.x < e.x ? -1 : 1;
+      if (e.st >= 30 && gateOpen() && !p.dead) { e.state = 'aim'; e.st = SOLDIER_AIM; gate(GATE_SOLDIER); Snd.tone('square', 620, 930, 0.09, 0.035); }
+      if (e.st > 240) { e.state = 'up'; e.st = 0; }
+    } else if (e.state === 'aim') {
+      e.y = hy; e.facing = p.x < e.x ? -1 : 1;
+      if (--e.st <= 0) { laserAt(e.x + e.facing * 6, e.y + 8, p); e.state = 'after'; e.st = 0; }
+    } else if (e.state === 'after') {
+      e.y = hy; if (e.st >= 40) { e.state = 'up'; e.st = 0; }
+    } else if (e.state === 'up') {
+      e.y -= 3;
+      if (e.y <= -30) {
+        e.drops++; e.state = 'canopy'; e.st = 0; e.cd = 90;
+        e.hx = clamp(e.hx + Math.sign(p.x - e.hx || 1) * DG.STEP, G.cam.x + 50, G.cam.x + W - 50); e.x = e.hx;
+      }
+    }
+    if (e.state === 'canopy') return;
+    if (e.state !== 'aim' && e.state !== 'hang') e.x = e.hx;
+    else e.x = e.hx + e.sway;
+  },
+  draw(e) {
+    if (e.state === 'canopy') return;
+    const x = Math.round(e.x), y = Math.round(e.y);
+    // the vine, from the top of the screen
+    const vy = e.state === 'shake' ? 50 : y - 9;
+    for (let yy = 0; yy < vy; yy += 2) R(x + (e.state === 'shake' ? (G.t >> 1) % 2 : 0), yy, 1, 2, '#4a6b2a');
+    for (let yy = 8; yy < vy; yy += 14) R(x + 1, yy, 3, 2, '#6fae3a');
+    if (e.state === 'shake') return;
+    ctx.save(); ctx.translate(x, y);
+    FLASH = e.hitT > 0;
+    // grippers on the vine
+    R(-3, -11, 2, 3, METD); R(1, -11, 2, 3, METD);
+    RO(-7, -8, 14, 14, MET); R(-7, -8, 14, 3, METL); R(-7, 3, 14, 3, METD); R(-6, -6, 1, 9, METL);
+    RO(-3, -3, 6, 5, '#22303c'); R(-1 + (e.facing > 0 ? 1 : -1), -2, 2, 3, '#d62a20'); R(-1 + (e.facing > 0 ? 1 : -1), -2, 1, 1, '#ffb3a8');
+    RO(-2, 6, 4, 3, METDD); R(e.facing > 0 ? 2 : -5, 7, 3, 1, '#2c3440');
+    FLASH = false; ctx.restore();
+    if (e.state === 'aim') chargeDot(x + e.facing * 6, y + 8, e.st);
+  },
+  onKill(e, cx, cy, b) { boom(cx, cy, 0.6); debris(cx, cy, 6, MET); addScore(150, cx, b.y); L1K.rescueHeart(cx, cy); }
+};
+
+// ---------------------------------------------------------------------------------------------------------------------
+// NESTGUN
+// ---------------------------------------------------------------------------------------------------------------------
+ENEMY_TYPES.nestgun = {
+  hp: 6, armored: true, contact: 'none', activateMargin: 0,
+  make(e) { Object.assign(e, { cd: 60, mgT: 0, burst: 0, burstT: 0, look: 0 }); },
+  box: e => ({ x: e.x - 10, y: e.y - 30, w: 20, h: 16 }),
+  update(e) {
+    const p = nearestPlayer(e.x);
+    e.facing = p.x < e.x ? -1 : 1;
+    e.look += (clamp((p.x - e.x) / 40, -2, 2) - e.look) * 0.2;
+    if (e.burst > 0 && --e.burstT <= 0) {
+      G.eb.push({ k: 'mg', x: e.x + e.facing * 12, y: e.y - 28, vx: e.facing * 3, vy: 0, r: 2, life: 200 });
+      e.burst--; e.burstT = 9; Snd.shoot();
+    }
+    if (e.mgT > 0 && --e.mgT === 0) { e.burst = 3; e.burstT = 1; }
+    if (lockOn() || e.mgT > 0 || e.burst > 0) return;
+    if (--e.cd <= 0 && !p.dead && onScreen(e.x, 30) && Math.abs(p.x - e.x) < 200 && gateOpen()) {
+      e.mgT = MG_TELL; gate(MG_TELL + 60); e.cd = 150;
+      Snd.noise(0.04, 0.12, 2400); Snd.noise(0.04, 0.12, 2400, 0.12); Snd.noise(0.04, 0.12, 2400, 0.24);
+      tip('nest', 'DOWN: DUCK!', p);
+    }
+  },
+  draw(e) {
+    const x = Math.round(e.x), y = Math.round(e.y), KH = '#8c7e3e';
+    paintGlintPieces(e, () => {
+      RO(x - 7, y - 16, 14, 4, '#5d6d7e');
+      RO(x - 10, y - 28, 20, 12, KH); R(x - 9, y - 28, 18, 3, '#b3a55c'); R(x - 10, y - 19, 20, 3, '#5e5427');
+      RO(x - 3 + Math.round(e.look), y - 26, 7, 6, '#22303c'); R(x - 1 + Math.round(e.look), y - 24, 3, 3, '#d62a20');
+      RO(x + (e.facing > 0 ? 9 : -19), y - 29, 10, 2, '#333333'); RO(x + (e.facing > 0 ? 9 : -19), y - 26, 10, 2, '#333333');
+    });
+    // its sandbags in front
+    for (let i = 0; i < 3; i++) { RO(x - 14 + i * 10, y - 8, 9, 8, '#a8935c'); R(x - 13 + i * 10, y - 8, 7, 2, '#c9b47a'); }
+    RO(x - 9, y - 15, 9, 7, '#a8935c'); RO(x + 1, y - 15, 9, 7, '#a8935c');
+    const mg = e.mgT > 0 || e.burst > 0;
+    if (mg) {
+      const on = G.t % 20 < 10, mx = x + e.facing * 20, end = e.facing > 0 ? G.cam.x + W : G.cam.x;
+      R(mx - 2, y - 30, 4, 4, on ? '#ffffff' : '#ff3b30');
+      for (let i = 4 + (G.t >> 1) % 8; i < Math.abs(end - mx); i += 8) { const xx = mx + e.facing * i; R(xx - 1, y - 30, 6, 4, 'rgba(30,10,10,0.5)'); R(xx, y - 29, 4, 2, on ? '#ff3b30' : '#ffe066'); }
+    }
+    for (const p of heroes()) if (mg || G.eb.some(b => b.k === 'mg' && (p.x - b.x) * b.vx > 0)) heroHint(p, 'DUCK!', false, '#ffe066', e.y - 28);
+  },
+  onKill(e, cx, cy, b) { boom(cx, cy, 0.9); debris(cx, cy, 8, '#8c7e3e'); addScore(300, cx, b.y); }
+};
+
+// ---------------------------------------------------------------------------------------------------------------------
+// BASHER
+// ---------------------------------------------------------------------------------------------------------------------
+const BS = { V: 0.5, STOP: 50, EVERY: 150, PLANT: 12 };
+ENEMY_TYPES.basher = {
+  hp: 3, melee: true, contact: 'block',
+  make(e, s) { Object.assign(e, { state: 'walk', st: 0, cd: 90, sleep: s.sleep || 0, clankT: 0, moving: false }); },
+  box: e => ({ x: e.x - 7, y: e.y - 31, w: 14, h: 31 }),
+  update(e) {
+    const p = nearestPlayer(e.x), dx = p.x - e.x;
+    e.moving = false;
+    if (e.sleep) { e.inv = true; if (G.locks.some(l => l.at === e.sleep && l.done)) { e.sleep = 0; e.inv = false; } else return; }
+    if (e.clankT > 0) e.clankT--;
+    // shots from the front clank off the shield while it is up
+    if (e.state !== 'aim') for (const b of G.pb) {
+      if (b.life <= 0 || Math.sign(b.vx) !== -e.facing) continue;
+      const nx = b.x + b.vx, fx = e.x + e.facing * 9;
+      if ((b.x - fx) * e.facing >= -2 && (nx - fx) * e.facing <= 4 && b.y > e.y - 30 && b.y < e.y) {
+        b.life = 0; sparks(fx, b.y, 3, '#ffffff'); Snd.clank();
+        if (!e.clankT) { e.clankT = 40; G.texts.push({ x: fx, y: e.y - 40, s: 'CLANK!', t: 30, c: '#c3cdd8' }); tip('basher', 'C: THROW A GRENADE!', p); }
+      }
+    }
+    if (e.state === 'walk') {
+      e.facing = dx < 0 ? -1 : 1;
+      if (Math.abs(dx) > BS.STOP && onScreen(e.x, 10)) { e.x += Math.sign(dx) * BS.V; e.moving = true; }
+      else if (!onScreen(e.x, 10)) { e.x += (e.x < G.cam.x + W / 2 ? 1 : -1) * BS.V; e.moving = true; }
+      if (--e.cd <= 0 && onScreen(e.x, 16) && !p.dead && gateOpen()) { e.state = 'plant'; e.st = 0; Snd.noise(0.15, 0.1, 300); }
+    } else if (e.state === 'plant') {
+      if (++e.st >= BS.PLANT) { e.state = 'aim'; e.st = SOLDIER_AIM; gate(GATE_SOLDIER); Snd.tone('square', 620, 930, 0.09, 0.035); }
+    } else if (e.state === 'aim') {
+      e.facing = dx < 0 ? -1 : 1;
+      if (--e.st <= 0) { laserAt(e.x + e.facing * 19, e.y - 16, p); e.state = 'lift'; e.st = 0; }
+    } else if (e.state === 'lift') {
+      if (++e.st >= BS.PLANT) { e.state = 'walk'; e.cd = BS.EVERY; }
+    }
+    const py = e.y; e.vy = Math.min(e.vy + 0.26, 6); e.y += e.vy; land(e, py);
+  },
+  draw(e) {
+    drawSoldier(e);
+    // the riot shield: up in front, or lowered while it aims
+    const x = Math.round(e.x), y = Math.round(e.y), f = e.facing, down = e.state === 'aim' ? 1 : e.state === 'plant' || e.state === 'lift' ? 0.5 : 0;
+    const sy = Math.round(y - 29 + down * 12), sx = x + f * 9 - (f > 0 ? 0 : 6);
+    FLASH = e.hitT > 0;
+    RO(sx, sy, 6, 24, '#5d6d7e'); R(sx + (f > 0 ? 5 : 0), sy, 1, 24, '#95a5a6');
+    R(sx, sy + 15, 6, 2, '#f4d03f'); R(sx, sy + 17, 6, 1, '#2c3e50'); R(sx, sy + 19, 6, 2, '#f4d03f');
+    R(sx + 1, sy + 5, 4, 2, '#22303c'); R(sx + 2, sy + 5, 2, 1, e.sleep ? '#5a1a1a' : EVIL);
+    FLASH = false;
+    if (e.sleep) text('Z', x + 6, y - 44 - (G.t >> 4) % 3, '#c3cdd8', 1, 'center');
+  },
+  onKill(e, cx, cy, b) { boom(cx, cy, 0.7); debris(cx, cy, 7, MET); debris(cx, cy, 4, '#5d6d7e'); addScore(200, cx, b.y); L1K.rescueHeart(cx, cy); }
+};
+
+// ---------------------------------------------------------------------------------------------------------------------
+// BUZZWHEEL
+// ---------------------------------------------------------------------------------------------------------------------
+const BZ = { V: 2, T_WARN: 45 };
+ENEMY_TYPES.buzzwheel = {
+  hp: 2, contact: 'hurt', activateMargin: 200,
+  make(e, s) { Object.assign(e, { state: 'wait', st: 0, side: s.side || 1, rot: 0, at: e.x }); },
+  box: e => e.state === 'roll' ? { x: e.x - 7, y: e.y - 14, w: 14, h: 14 } : NOBOX,
+  update(e) {
+    e.st++;
+    if (e.state === 'wait') {
+      e.inv = true;
+      if (G.cam.x + W / 2 >= e.at && !lockOn() && gateOpen()) {
+        e.state = 'warn'; e.st = 0; gate(BZ.T_WARN + 50);
+        Snd.tone('square', 980, 980, 0.06, 0.05); Snd.tone('square', 980, 980, 0.06, 0.05, 0.15);
+      }
+      e.x = e.at + 5000;   // parked out of the play until its roll-in (out of the bot's sight too)
+    } else if (e.state === 'warn') {
+      e.x = e.side > 0 ? G.cam.x + W + 10 : G.cam.x - 10;
+      if (e.st >= BZ.T_WARN) { e.state = 'roll'; e.st = 0; e.inv = false; tip('buzz', 'Z: JUMP OVER IT!'); }
+    } else {
+      e.x -= e.side * BZ.V; e.rot += BZ.V / 7 * -e.side;
+      if (e.st % 5 === 0) G.parts.push({ type: 'smoke', x: e.x + e.side * 6, y: e.y - 2, vx: e.side * 0.4, vy: -0.3, life: 18, max: 18, size: 3 });
+      if (e.side > 0 ? e.x < G.cam.x - 20 : e.x > G.cam.x + W + 20) e.dead = true;
+    }
+    e.y = groundAt(e.x);
+  },
+  draw(e) {
+    const gy = Math.round(groundAt(G.cam.x + (e.side > 0 ? W - 10 : 10)));
+    if (e.state === 'warn') {
+      const ex = Math.round(e.side > 0 ? G.cam.x + W - 14 : G.cam.x + 14), on = Math.floor(G.t / 10) % 2;
+      for (const [o, c] of [[1, OUT], [0, '#ffe066']]) for (let j = 0; j < 5; j++) R(ex + (e.side > 0 ? -j : j) * 1 + o - (e.side > 0 ? 0 : 0), gy - 12 - j + o, 1, j * 2 + 1, c);
+      text('!', ex - e.side * 4, gy - 34 - on, on ? '#ff3b30' : '#ffe066', 2, 'center');
+      return;
+    }
+    if (e.state !== 'roll') return;
+    const x = Math.round(e.x), y = Math.round(e.y) - 7;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(e.rot);
+    FLASH = e.hitT > 0;
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; R(Math.round(Math.cos(a) * 7) - 1, Math.round(Math.sin(a) * 7) - 1, 2, 2, '#d3dcde'); }
+    ctx.fillStyle = OUT; circ(0, 0, 6); ctx.fillStyle = '#3d4a57'; circ(0, 0, 5);
+    ctx.fillStyle = '#f4d03f'; ctx.fillRect(-5, -1, 10, 2);
+    ctx.fillStyle = '#d62a20'; ctx.fillRect(-1, -1, 2, 2);
+    FLASH = false; ctx.restore();
+    for (const p of heroes()) {
+      const left = (e.x - p.x) * e.side;
+      if (left <= -6) continue;
+      if (left / BZ.V <= 30) heroHint(p, 'JUMP!', true, '#ffe066');
+      else if (Math.floor(G.t / 8) % 2) hintArrow(Math.round(p.x), Math.round(p.y) - (p.crouch ? 26 : 34) - 9, true, '#ffe066');
+    }
+  },
+  onKill(e, cx, cy, b) { e.dead = true; e.hp = 0; addScore(150, cx, b.y); blast(e.x, e.y - 7, 30, 4, 'buzz'); G.texts.push({ x: cx, y: cy - 16, s: 'BANG!', t: 40, c: '#ffe066' }); }
+};
+}
+var L1R_load;
+</script>
+<script>
+// ---- src/level1_minis.js ----
+'use strict';
+// =====================================================================================================================
+// Mission 1 (ROBOT JUNGLE): the two mini-bosses (upgrade 2026-12, design proposals/next-steps/designs/upgrade-m1.json).
+// Each stands behind an ordinary camera lock, so the engine says GO > when it is beaten; L1M.update (called by the
+// level's update) gives the lock a WARNING, the mini-boss tune and a checkpoint at the arena.
+//
+// IRON RAM (the bridge tank, lock 3720, hp 56, armoured): SHELL (a ring on the landing spot for the whole flight), MACHINE
+// GUN (a red sight line and DUCK!), and after its CRACK! at half health the RAM: the engine revs, chevrons slide along
+// the deck and a steady yellow stop line lies where it will stop (60 frames, an arrow then JUMP!), then it drives at
+// 4.5 px a frame and hurts only feet lower than 24 px (jump it), stopping with its front 90 px from the left edge. It
+// stops with its glowing engine deck toward the hero: double damage for 2 s.
+// CRATECOPTER (the camp, lock 2460, hp 45, flying): CRATE DROP (a ring and a dotted drop line, 60 frames), SOLDIER DROP
+// (a soldier lowered on the rope: shoot it while it dangles), and after half health the SWOOP (a dashed line at head
+// height and DUCK!; a crouching hero is under it).
+// Both glint when hit, never turn white.
+// =====================================================================================================================
+const L1M = {};
+{
+const Math = globalThis.Math;
+const { gateOpen, gate, MG_TELL, TANK_CD, drawTank, drawSoldier, heroHint, hintArrow, landRing, throwHeart, impact, RING_R, RING_Y } = L1K;
+const RAM_AT = 3720, COPTER_AT = 2460;
+const IR = { HP: 56, T_RAM: 60, RAM_V: 4.5, STOP: 90, OPEN: 120, FEET: 24 };
+const go = (e, s) => { e.state = s; e.st = 0; };
+const heroes = () => missionPlayers().filter(p => !p.dead);
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The arenas: WARNING, the tune and the checkpoint (Mission 11's minis() pattern); robots left from before the lock leave
+// ---------------------------------------------------------------------------------------------------------------------
+const MINIS = [COPTER_AT, RAM_AT], on = {};
+const LEAVE = { soldier: 'left', basher: 'left', drone: 'up', dangler: 'up' };   // who leaves when a mini-boss's WARNING sounds, and which way
+L1M.load = () => { for (const k of MINIS) on[k] = false; };
+L1M.fight = () => G.locks.some(l => MINIS.includes(l.at) && l.active && !l.done);
+L1M.update = function () {
+  const p = G.p;
+  for (const at of MINIS) {
+    const lk = G.locks.find(l => l.at === at);
+    if (!lk) continue;
+    if (lk.active && !lk.done) {
+      G.checkpoint = at;
+      if (!on[at]) {
+        on[at] = true; G.warnT = 160; Music.play('reefboss'); Snd.noise(1.5, 0.3, 300);
+        // the robots still about from before the lock go: soldiers run off to the left, drones rise away
+        for (const e of G.enemies) if (!e.dead && e.active && e.x < at + W + 20 && !ENEMY_TYPES[e.type].boss && LEAVE[e.type]) e.leaving = LEAVE[e.type];
+      }
+    } else if (lk.done && on[at]) {
+      on[at] = false;
+      if (Music.track === TRACKS.reefboss) Music.play('main');
+      if (p && p.x > at - 40 && G.checkpoint < at + 1) G.checkpoint = at + 1;
+    }
+  }
+  for (const e of G.enemies) if (e.leaving && !e.dead) {
+    e.inv = true;
+    if (e.leaving === 'up') { e.y -= 2; if (e.y < -40) e.dead = true; }
+    else { e.x -= 2.4; e.facing = -1; if (e.x < G.cam.x - 30) e.dead = true; }
+  }
+};
+
+// ---------------------------------------------------------------------------------------------------------------------
+// IRON RAM
+// ---------------------------------------------------------------------------------------------------------------------
+const T = ENEMY_TYPES.tank;
+Object.assign(T, { hp: IR.HP, boss: true, bossName: 'IRON RAM', activateMargin: 80 });
+T.contact = e => e.state === 'ramTell' || e.state === 'ram' ? 'none' : 'block';
+T.shield = (e, d) => e.open > 0 ? d * 2 : d;
+const baseMake = T.make;
+T.make = function (e, s) { baseMake.call(this, e, s); Object.assign(e, { open: 0, ramAt: -1, rams: 0, stopX: 0 }); };
+const baseKill = T.onKill;
+T.onKill = function (e, cx, cy, b) { baseKill.call(this, e, cx, cy, b); G.eb = G.eb.filter(o => o.k !== 'mg'); };
+const baseUpd = T.update;
+T.update = function (e) {
+  if (e.open > 0) e.open--;
+  if (e.gift && e.ramAt < 0) e.ramAt = G.t + 60;   // the first RAM 60 frames after the CRACK!
+  if (e.state === 'ramTell') return ramTell(e);
+  if (e.state === 'ram') return ram(e);
+  if (e.state === 'fight' && e.gift && !e.mgT && !e.burst && !G.eb.some(b => b.k === 'l1shell') && gateOpen()
+      && (G.t >= e.ramAt && e.rams === 0 || e.rams > 0 && e.cd <= 1 && e.atk % 3 === 2)) {
+    e.atk++; e.rams++; go(e, 'ramTell'); e.facing = -1; e.stopX = G.cam.x + IR.STOP + 46; gate(IR.T_RAM + 80);
+    Snd.noise(0.5, 0.1, 300); return;
+  }
+  const cd = e.cd;
+  if (e.open > 0) { e.y = groundAt(e.x); e.cd = Math.max(e.cd, 2); if (e.open === 1) e.tx = G.cam.x + W / 2 + 40; return; }
+  baseUpd(e);
+  // the machine gun keeps the gate shut until its burst has passed
+  if (e.mgT === MG_TELL) gate(MG_TELL + 80);
+  if (cd > 0 && e.cd === TANK_CD && e.state === 'fight') e.tx = clamp(e.tx, G.cam.x + 200, G.cam.x + W - 50);
+};
+function ramTell(e) {
+  e.st++; e.y = groundAt(e.x);
+  if (e.st % 6 === 0) { G.parts.push({ type: 'smoke', x: e.x + 36, y: e.y - 30, vx: rand(0.3, 0.9), vy: rand(-1, -0.4), life: 30, max: 30, size: 4, c: '#222222' }); Snd.noise(0.06, 0.08, 200 + e.st * 6); }
+  e.tread += 0.6;
+  if (e.st >= IR.T_RAM) { go(e, 'ram'); Snd.cannon(); G.shake = Math.max(G.shake, 4); }
+}
+function ram(e) {
+  e.st++;
+  e.x -= IR.RAM_V; e.tread += IR.RAM_V; e.y = groundAt(e.x);
+  if (e.st % 3 === 0) G.parts.push({ type: 'smoke', x: e.x + 34, y: e.y - 4, vx: 1, vy: -0.4, life: 20, max: 20, size: 4 });
+  // its own hurt test: the front and hull, feet lower than 24 px over the ground
+  for (const p of heroes()) if (Math.abs(p.x - e.x) < 40 && p.y > e.y - IR.FEET) hurtPlayer(p);
+  if (e.x <= e.stopX) {
+    e.x = e.stopX; G.shake = Math.max(G.shake, 6); Snd.boom(true); sparks(e.x - 46, e.y - 14, 10);
+    go(e, 'fight'); e.open = IR.OPEN; e.cd = IR.OPEN; e.tx = e.x;   // it waits, its glowing engine deck toward the hero who jumped it
+    G.texts.push({ x: e.x, y: e.y - 56, s: 'ENGINE OPEN: x2', t: 90, c: '#ffb52e' });
+  }
+}
+// The RAM's warning (world space): chevrons along the deck toward the hero, the steady stop line, arrow then JUMP!
+L1M.ramTells = function (e) {
+  if (e.state === 'ramTell') {
+    const gy = Math.round(groundAt(e.x)), sx = Math.round(e.stopX - 46);
+    // the stop line: a dark-backed red and yellow bar standing on the deck, with a yellow band along the deck
+    ctx.fillStyle = 'rgba(20,10,10,0.75)'; ctx.fillRect(sx - 2, gy - 40, 7, 40); ctx.fillRect(sx - 14, gy - 3, 31, 4);
+    for (let y = gy - 38; y < gy - 2; y += 6) { ctx.fillStyle = (y / 6 | 0) % 2 ? '#ff3b30' : '#ffe066'; ctx.fillRect(sx - 1, y, 5, 5); }
+    ctx.fillStyle = '#ffe066'; ctx.fillRect(sx - 13, gy - 2, 29, 2);
+    // chevrons sliding along the deck from the tank toward the stop line
+    const k = e.st % 24;
+    for (let x = e.x - 52 - k; x > sx + 10; x -= 24) {
+      const xx = Math.round(x);
+      ctx.fillStyle = 'rgba(20,10,10,0.6)'; ctx.fillRect(xx - 3, gy - 12, 8, 11);
+      ctx.fillStyle = '#ffe066'; ctx.fillRect(xx, gy - 11, 3, 3); ctx.fillRect(xx - 2, gy - 8, 3, 3); ctx.fillRect(xx, gy - 5, 3, 3);
+    }
+    for (const p of heroes()) {
+      if (p.x > e.x || p.x < sx) continue;
+      const left = (IR.T_RAM - e.st) + (e.x - 34 - p.x) / IR.RAM_V;
+      if (left <= 30) heroHint(p, 'JUMP!', true, '#ffe066');
+      else if (Math.floor(G.t / 8) % 2) hintArrow(Math.round(p.x), Math.round(p.y) - (p.crouch ? 26 : 34) - 9, true, '#ffe066');
+    }
+  }
+  if (e.state === 'ram') for (const p of heroes()) if (p.x < e.x && p.x > e.stopX - 46) heroHint(p, 'JUMP!', true, '#ffe066');
+};
+// the ram on the front, the engine deck (plate on until the CRACK!, then glowing), and the glint
+function drawRam(e) {
+  ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y)); ctx.scale(e.facing, 1);
+  // the ram: a blunt riveted steel block with hazard stripes, on the front (the cannon's side, +x here)
+  RO(35, -21, 12, 17, '#d3dcde'); R(35, -12, 12, 8, '#95a5a6');
+  for (let i = 0; i < 3; i++) R(37 + i * 4, -19, 2, 15, i % 2 ? '#2c3e50' : '#f4d03f');
+  R(36, -20, 1, 1, '#ffffff'); R(45, -20, 1, 1, '#ffffff');
+  // the engine deck at the back (-x): a plate until the CRACK!, then a glowing grille
+  if (!e.gift) { RO(-31, -28, 14, 4, '#5e5427'); R(-30, -28, 12, 1, '#b3a55c'); R(-29, -26, 1, 1, '#3f381a'); R(-20, -26, 1, 1, '#3f381a'); }
+  else {
+    const g = e.open > 0 ? 1 : 0.55;
+    ctx.globalAlpha = g; R(-31, -28, 14, 4, '#ff7b6b'); for (let i = 0; i < 4; i++) R(-30 + i * 3, -27, 2, 2, '#ffb52e'); ctx.globalAlpha = 1;
+    if (e.open > 0) { ctx.fillStyle = 'rgba(255,181,46,0.3)'; ctx.fillRect(-36, -36, 22, 9); }
+  }
+  ctx.restore();
+}
+T.draw = function (e) {
+  const h = e.hitT; e.hitT = 0;
+  paintGlintPieces(e, () => { drawTank(e); drawRam(e); });
+  e.hitT = h;
+  L1M.ramTells(e);
+};
+// ---------------------------------------------------------------------------------------------------------------------
+// CRATECOPTER
+// ---------------------------------------------------------------------------------------------------------------------
+const CC = { HP: 45, Y: 92, T_CRATE: 60, T_LOWER: 60, T_SWOOP: 60, SWOOP_V: 4.6, SWOOP_GAP: 30, T_HANG: 90, REST: [80, 64] };
+const ccOrder = e => e.hp > e.max / 2 ? ['crate', 'soldier', 'crate'] : ['crate', 'swoop', 'soldier', 'swoop'];
+const ownSoldier = e => G.enemies.some(o => o.type === 'soldier' && o.dropBy === e && !o.dead);
+ENEMY_TYPES.cratecopter = {
+  hp: CC.HP, boss: true, bossName: 'CRATECOPTER', edge: 50, contact: 'hurt', flying: true,
+  make(e) { Object.assign(e, { state: 'enter', st: 0, y: CC.Y, tx: 0, ty: CC.Y, atk: 0, rest: 60, gift: 0, tilt: 0, rope: 0, cargo: 'crate', look: 0, sx: 0, hang: null }); },
+  box: e => ({ x: e.x - 30, y: e.y - 14, w: 60, h: 26 }),
+  update: updCopter,
+  draw(e) {
+    paintGlintPieces(e, () => drawCopter(e));
+    copterTells(e);
+  },
+  onKill(e, cx, cy, b) {
+    boom(cx, cy, 1.4); debris(cx, cy, 12, '#8c7e3e'); debris(cx, cy, 6, '#5d6d7e');
+    for (let i = 0; i < 5; i++) G.later.push({ t: 6 + i * 7, x: cx + rand(-24, 24), y: cy + rand(-10, 10), s: rand(0.8, 1.3) });
+    if (e.hang && !e.hang.dead) { e.hang.dangle = false; }
+    addScore(1000, cx, b.y);
+    G.texts.push({ x: cx, y: b.y - 14, s: 'GREAT!', t: 90, c: '#ffe066' });
+    throwHeart(cx, cy);
+  }
+};
+function updCopter(e) {
+  const p = nearestPlayer(e.x), L = G.cam.x;
+  e.st++;
+  e.look = clamp((p.x - e.x) / 30, -3, 3);
+  if (!e.gift && e.hp <= e.max / 2) {
+    e.gift = 1; throwHeart(e.x, e.y); debris(e.x, e.y, 8, '#8c7e3e'); sparks(e.x, e.y, 6);
+    G.texts.push({ x: e.x, y: e.y - 24, s: 'CRACK!', t: 60, c: '#ffe066' });
+  }
+  const steer = (tx, ty, v) => { e.x += clamp(tx - e.x, -v, v); e.y += clamp(ty - e.y, -v * 0.7, v * 0.7); };
+  e.tilt *= 0.9;
+  switch (e.state) {
+    case 'enter':
+      steer(L + W - 120, CC.Y, 2.2);
+      if (Math.abs(e.x - (L + W - 120)) < 3) { e.state = 'idle'; e.st = 0; e.rest = 40; e.tx = e.x; }
+      break;
+    case 'idle': {
+      if (Math.abs(e.tx - e.x) < 2) e.tx = clamp(p.x + rand(-60, 60) + (p.x < L + W / 2 ? 90 : -90), L + 50, L + W - 50);
+      steer(e.tx, CC.Y + Math.sin(e.st * 0.05) * 6, 1.1);
+      e.tilt = clamp((e.tx - e.x) / 60, -0.15, 0.15);
+      if (e.st >= e.rest && gateOpen() && !p.dead) {
+        let a = ccOrder(e)[e.atk++ % ccOrder(e).length];
+        if (a === 'soldier' && ownSoldier(e)) a = 'crate';
+        if (a === 'swoop' && !heroes().every(h => h.onGround && !h.onPlat)) a = 'crate';
+        e.state = a; e.st = 0;
+        if (a === 'crate') { e.cargo = 'crate'; gate(CC.T_CRATE + 60); }
+        if (a === 'soldier') { e.cargo = 'soldier'; gate(CC.T_LOWER + 40); Snd.tone('square', 300, 200, 0.4, 0.04); }
+        if (a === 'swoop') { e.cargo = null; gate(CC.T_SWOOP + 120); e.sx = e.x < L + W / 2 ? -1 : 1; Snd.tone('sawtooth', 300, 900, 0.9, 0.04); }
+      }
+      break;
+    }
+    case 'crate': {
+      // over the hero, then the ring stands still for T_CRATE frames, then the crate falls
+      if (e.st < 40) { e.tx = clamp(p.x, L + 40, L + W - 40); steer(e.tx, CC.Y, 2); }
+      if (e.st === 40) { e.dropX = Math.round(e.x); Snd.tone('square', 880, 880, 0.05, 0.05); Snd.tone('square', 880, 880, 0.05, 0.05, 0.12); }
+      if (e.st > 40) steer(e.dropX, CC.Y, 1);
+      if (e.st === 40 + CC.T_CRATE) {
+        const gy = L1M.floorAt(e.dropX, e.y + 20);
+        G.eb.push({ k: 'l1crate', x: e.dropX, y: e.y + 22, vx: 0, vy: 1, g: 0.35, r: 7, life: 200, ty: gy, e });
+        e.cargo = null; Snd.throw();
+      }
+      if (e.st >= 40 + CC.T_CRATE + 20) toIdle(e);
+      break;
+    }
+    case 'soldier': {
+      // the winch lowers a soldier over T_LOWER frames; shoot it while it dangles
+      if (e.st === 1) {
+        const s = makeEnemy({ t: 'soldier', x: e.x, y: e.y + 20 });
+        s.active = true; s.dangle = true; s.dropBy = e; s.facing = -1; G.enemies.push(s); e.hang = s; e.cargo = null;
+      }
+      const s = e.hang, gy = groundAt(e.x);
+      if (s && !s.dead && s.dangle) {
+        e.rope = Math.min(1, e.st / CC.T_LOWER);
+        s.x = e.x; s.y = e.y + 22 + (gy - e.y - 22) * e.rope; s.vy = 0; s.state = 'walk'; s.cd = 60;
+        if (e.rope >= 1) { s.dangle = false; s.y = gy; e.hang = null; }
+      } else if (s && s.dead) { e.hang = null; G.texts.push({ x: e.x, y: e.y + 40, s: 'CRASH!', t: 50, c: '#ffe066' }); }
+      if (!e.hang && e.st > 4) { e.rope = Math.max(0, e.rope - 0.05); if (e.rope <= 0) toIdle(e); }
+      break;
+    }
+    case 'swoop': {
+      // a dashed line at head height and DUCK!, then a pass low across the screen, then it hangs still to be shot
+      const low = groundAt(e.x) - CC.SWOOP_GAP - 12;
+      if (e.st < CC.T_SWOOP) { steer(e.sx < 0 ? L + 40 : L + W - 40, CC.Y - 10, 2.5); e.tilt = -e.sx * 0.25 * e.st / CC.T_SWOOP; }
+      else if (e.st < CC.T_SWOOP + 16) { e.y += (low - e.y) * 0.25; }
+      else if (e.st < CC.T_SWOOP + 16 + 200) {
+        e.y = low; e.x -= e.sx * CC.SWOOP_V; e.tilt = -e.sx * 0.2;
+        if (e.sx < 0 ? e.x > L + W - 40 : e.x < L + 40) { e.st = CC.T_SWOOP + 16 + 200; }
+      } else if (e.st < CC.T_SWOOP + 16 + 200 + 30) { e.y += (CC.Y + 10 - e.y) * 0.1; }
+      else if (e.st < CC.T_SWOOP + 16 + 200 + 30 + CC.T_HANG) { e.tilt = 0; }
+      else toIdle(e);
+      break;
+    }
+  }
+  e.x = clamp(e.x, L + 30, L + W - 30);
+}
+function toIdle(e) { e.state = 'idle'; e.st = 0; e.rest = CC.REST[e.gift ? 1 : 0]; e.tx = e.x; e.cargo = e.cargo || (e.gift ? 'crate' : 'crate'); }
+L1M.floorAt = (x, fromY) => { let f = groundAt(x); for (const pl of LV.plats || []) if (pl.y >= fromY && pl.y < f && x > pl.x - 2 && x < pl.x + pl.w + 2) f = pl.y; return f; };
+// what it warns with (world space)
+function copterTells(e) {
+  if (e.state === 'crate' && e.st >= 40 && e.st < 40 + CC.T_CRATE) {
+    const gy = L1M.floorAt(e.dropX, e.y + 20), soon = e.st > 40 + CC.T_CRATE - 18;
+    landRing(e.dropX, gy, 14, soon);
+    for (let y = gy - 30; y > e.y + 30; y -= 6) R(e.dropX, y, 1, 3, 'rgba(255,224,102,0.75)');
+  }
+  if (e.state === 'swoop' && e.st < CC.T_SWOOP + 16) {
+    const y = Math.round(groundAt(e.x) - 30), L = Math.round(G.cam.x);
+    for (let x = L + (G.t >> 1) % 12; x < L + W; x += 12) { R(x, y - 3, 9, 7, 'rgba(30,10,10,0.6)'); R(x + 1, y - 2, 7, 5, RING_R); R(x + 1, y - 2, 7, 1, '#ff8a80'); }
+    if (e.st > CC.T_SWOOP - 36) for (const p of heroes()) heroHint(p, 'DUCK!', false, '#ffe066');
+  }
+  if (e.state === 'swoop' && e.st >= CC.T_SWOOP + 16 && e.st < CC.T_SWOOP + 216) for (const p of heroes()) if ((p.x - e.x) * -e.sx > 0) heroHint(p, 'DUCK!', false, '#ffe066');
+}
+// the picture: a khaki cargo drone, two rotors on outriggers, a camera eye, a winch and hook (local: origin its middle)
+function drawCopter(e) {
+  ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y)); ctx.rotate(e.tilt);
+  const KH = '#8c7e3e', KHL = '#b3a55c', KHD = '#5e5427', KHDD = '#3f381a', f = Math.floor(G.t / 2) % 3;
+  // outriggers and rotors
+  RO(-30, -10, 60, 3, '#5d6d7e');
+  for (const rx of [-28, 28]) {
+    RO(rx - 2, -15, 4, 6, '#5d6d7e');
+    const bw = [26, 10, 18][f];
+    R(rx - bw / 2, -16, bw, 1, '#e8eef3'); R(rx - 13, -16, 26, 1, 'rgba(230,238,243,0.25)');
+  }
+  // hull
+  RO(-22, -8, 44, 16, KH); R(-22, -8, 44, 3, KHL); R(-22, 5, 44, 3, KHD);
+  for (let i = 0; i < 5; i++) R(-18 + i * 9, -3, 1, 1, KHDD);
+  text('CC-1', -6, -1, KHDD, 1, 'left');
+  // the camera eye under the nose, following the hero
+  RO(-14, 6, 9, 6, '#22303c'); R(-11 + Math.round(e.look * 0.6), 8, 3, 3, '#d62a20'); R(-11 + Math.round(e.look * 0.6), 8, 1, 1, '#ffd0cc');
+  // winch, cable and hook (with what hangs on it)
+  RO(6, 8, 8, 4, '#5d6d7e');
+  const ry = 14 + (e.state === 'soldier' ? 0 : 0);
+  R(10, 12, 1, 6, '#333333'); R(8, 18, 5, 2, '#95a5a6'); R(8, 20, 1, 2, '#d3dcde');
+  if (e.cargo === 'crate') { RO(3, 21, 14, 12, '#b7792b'); R(3, 21, 14, 2, '#d89a48'); R(9, 21, 2, 12, '#7a4f1c'); }
+  ctx.restore();
+  // the soldier's rope (world space)
+  if (e.hang && !e.hang.dead) { const s = e.hang; R(Math.round(e.x + 10), Math.round(e.y + 12), 1, Math.max(0, Math.round(s.y - 30 - e.y - 12)), '#333333'); }
+}
+// its falling crate: hurts on the way down (in its ring), then lies as a supply crate to break
+EB_TYPES.l1crate = {
+  r: 7,
+  update(b) {
+    if (b.y + b.vy >= b.ty) {
+      b.life = 0; impact(b.x, b.ty, 14, 0.7); G.shake = Math.max(G.shake, 3);
+      const last = missionPlayers().some(p => !p.dead && p.hearts <= 1);
+      G.props.push(makeProp({ k: 'supplycrate', x: b.x, y: b.ty, item: last ? 'heart' : 'coin' }));
+    }
+  },
+  draw(b) { const x = Math.round(b.x), y = Math.round(b.y); RO(x - 7, y - 6, 14, 12, '#b7792b'); R(x - 7, y - 6, 14, 2, '#d89a48'); R(x - 1, y - 6, 2, 12, '#7a4f1c'); }
+};
+PROP_TYPES.supplycrate = {
+  make(o) { o.hp = 2; },
+  box: o => ({ x: o.x - 7, y: o.y - 12, w: 14, h: 12 }),
+  hit(o, d) {
+    if (!propHurt(o, d)) return;
+    o.dead = true; debris(o.x, o.y - 6, 8, '#b7792b'); addScore(50, o.x, o.y - 12);
+    if (o.item) dropItem(o.item, o.x, o.y - 10, 0);
+    Snd.hit();
+  },
+  draw(o) { const x = o.x, y = o.y; RO(x - 7, y - 12, 14, 12, '#b7792b'); R(x - 7, y - 12, 14, 2, '#d89a48'); R(x - 1, y - 12, 2, 12, '#7a4f1c'); R(x - 5, y - 8, 3, 3, '#7a4f1c'); }
+};
+// a soldier on the rope cannot fire or walk; shot there it falls and breaks
+{
+  const t = ENEMY_TYPES.soldier, up = t.update;
+  t.update = function (e) { if (e.dangle) { e.t++; return; } return up.call(this, e); };
+}
+
+// robots that leave when a mini-boss's WARNING sounds do nothing else on the way out
+for (const k of Object.keys(LEAVE)) {
+  const t = ENEMY_TYPES[k], up = t.update, c0 = t.contact;
+  t.update = function (e) { if (e.leaving) return; return up.call(this, e); };
+  t.contact = e => e.leaving ? 'none' : typeof c0 === 'function' ? c0(e) : c0 || 'hurt';
+}
+L1M.IR = IR; L1M.RAM_AT = RAM_AT; L1M.COPTER_AT = COPTER_AT;
+}
+</script>
+<script>
+// ---- src/level1_ending.js ----
+'use strict';
+// =====================================================================================================================
+// Mission 1's closing scene (upgrade 2026-12, design proposals/next-steps/designs/upgrade-m1.json), about 7 s after
+// the MEGA CRAB's last blast; Enter skips after 30 frames (the host's Enter in co-op).
+//   A small chip with a green eye bounces out of the wreck and lands in front of the hero, who walks over, picks it up
+//   and holds it high: A GREEN EYE?. The three cages in the arena's back wall open and the prisoners run out to the
+//   left (THANK YOU!). The yellow plane from the opening flies over and lowers a rope ladder, the radio says ROBOTS IN
+//   VIGO HILLS! COME HOME!, the heroes grab the ladder, the plane carries them off and the picture fades to MISSION
+//   COMPLETE.
+// How it is built: the engine's scripted-keys mode (G.intro with G.introKeys, as the opening uses) walks the heroes
+// and keeps everything harmless; LV.intro is swapped for this scene while it runs. Nothing here uses rand().
+// Also here: the three barred cages (bays 02-04 of the arena wall, x 4714-4914), whose prisoners duck at a stomp and
+// cheer once the crab is in its last act.
+// =====================================================================================================================
+{
+const L = LEVELS[0], Math = globalThis.Math;
+const { POW_HEAD } = L1K;
+const CAGES = [4714, 4794, 4874], CAGE_W = 40, CAGE_Y = 186, CAGE_H = 40;   // left edges, in the bays after 02, 03, 04
+const ease = u => u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u);
+const BARS = 33;
+let S = null, cageOpen = 0, ORIG = null;   // ORIG: the opening scene, put back when this one ends
+
+const heroes = () => missionPlayers().filter(p => !p.dead);
+const heroOf = p => HEROES[p === G.p ? G.hero : 1 - G.hero];
+
+// ---- the cages (drawn on the wall, behind the fight) -----------------------------------------------------------------
+function drawCages(cx) {
+  if (cx + W < CAGES[0] - 10 || cx > CAGES[2] + CAGE_W + 10) return;
+  const crab = G.enemies.find(e => e.type === 'crab' && !e.dead);
+  const duck = G.shake > 3 && !S, cheer = !!S || (crab && crab.act >= 3);
+  CAGES.forEach((x, i) => {
+    const y = CAGE_Y, gate = Math.round(cageOpen * (CAGE_H - 4));
+    // the cell: dark inside, a steel frame with bolts
+    RO(x - 2, y - 2, CAGE_W + 4, CAGE_H + 4, '#3a3f4a'); R(x - 2, y - 2, CAGE_W + 4, 1, '#5d6673');
+    R(x, y, CAGE_W, CAGE_H, '#120e16'); R(x, y, CAGE_W, 3, '#1e1824');
+    for (const bx of [x - 1, x + CAGE_W]) for (const by of [y, y + CAGE_H - 2]) R(bx, by, 1, 1, '#8a94a3');
+    // the prisoner (gone once the cage is open and he has run out)
+    if (!S || !S.out) {
+      const px = x + 14 + (i % 2) * 6, k = Math.floor(G.t / 20 + i * 7);
+      const dy = duck ? 8 : cheer ? -(k % 2) * 2 : 0;
+      RO(px - 1, y + 26 + dy, 12, 14 - Math.max(0, dy), '#f2efe6'); R(px - 1, y + 26 + dy, 2, 14 - Math.max(0, dy), '#c9c3b3');
+      spr(POW_HEAD, px - 1, y + 14 + dy);
+      if (cheer && !duck) { R(px - 4, y + 14 + dy - (k % 2), 2, 10, SKIN); R(px + 13, y + 14 + dy - ((k + 1) % 2), 2, 10, SKIN); }
+      else { R(px - 3, y + 27 + dy, 2, 6, SKIN); R(px + 12, y + 27 + dy, 2, 6, SKIN); }
+    }
+    // the bars: a gate that rises into the frame
+    ctx.save(); ctx.beginPath(); ctx.rect(x, y, CAGE_W, CAGE_H); ctx.clip();
+    for (let bx = x + 3; bx < x + CAGE_W; bx += 6) { R(bx, y - gate, 2, CAGE_H, '#6a7482'); R(bx, y - gate, 1, CAGE_H, '#a8b2bf'); }
+    R(x, y + 12 - gate, CAGE_W, 2, '#6a7482'); R(x, y + CAGE_H - 8 - gate, CAGE_W, 2, '#6a7482');
+    ctx.restore();
+    R(x - 2, y - 4, CAGE_W + 4, 3, '#2a2e36');
+    // a lock lamp over the cage: red, green once open
+    R(x + CAGE_W / 2 - 2, y - 8, 4, 3, cageOpen > 0 ? '#58d26a' : '#a82a22');
+  });
+}
+// the crab's wreck: a heap of red shell plates, smoking (behind the heroes)
+function drawWreck() {
+  if (!S) return;
+  const wx = Math.round(S.wx), wy = Math.round(S.wy);
+  RO(wx - 50, wy - 10, 30, 10, '#7a221c'); RO(wx - 24, wy - 16, 46, 16, '#a8322a'); R(wx - 24, wy - 16, 46, 3, '#d0453a');
+  RO(wx + 20, wy - 9, 28, 9, '#7a221c'); RO(wx - 8, wy - 26, 18, 10, '#5d6d7e'); R(wx - 8, wy - 26, 18, 2, '#95a5a6');
+  RO(wx - 40, wy - 18, 3, 9, '#3b424d'); RO(wx + 30, wy - 20, 3, 11, '#3b424d');
+  R(wx + 2, wy - 22, 4, 2, '#2a3340');
+}
+const baseBehind = L.drawBehind;
+L.drawBehind = function (cx) { baseBehind(cx); drawCages(cx); drawWreck(); };
+
+// ---- the plane (the opening's sprite) and the ladder ---------------------------------------------------------------------
+function drawPlane(px, py, t) {
+  const I = L1I;
+  I.propeller(px + I.FARPROP[0], py + I.FARPROP[1], I.FARPROP[2], t * 1.37 + I.FARPROP[3], true);
+  spr(I.PLANE, px - I.POX, py - I.POY);
+  // the pilot: the other hero alone, a freed prisoner in co-op
+  ctx.save(); ctx.beginPath(); ctx.rect(px + 19, py - 27, 22, 18); ctx.clip();
+  const head = G.p2 ? POW_HEAD : HEROES[1 - G.hero].head;
+  spr(head, px + 24, py - 9 - head.h + (t % 50 < 6 ? 1 : 0));
+  ctx.restore();
+  R(px + 35, py - 25, 3, 1, '#ffffff'); R(px + 38, py - 24, 2, 1, '#ffffff');
+  R(px - 23, py - 12, 2, 2, '#6dff7a');
+  for (const [x, y, r, ph] of I.PROPS) I.propeller(px + x, py + y, r, t * 1.37 + ph, false);
+}
+const ladderTop = (px, py) => [px - 33, py + 8];
+function drawLadder(x, y0, len) {
+  if (len <= 0) return;
+  R(x - 6, y0, 1, len, '#8a6a3a'); R(x + 5, y0, 1, len, '#8a6a3a');
+  for (let y = y0 + 6; y < y0 + len; y += 7) { R(x - 6, y, 12, 2, '#c49a5a'); R(x - 6, y + 1, 12, 1, '#8a6a3a'); }
+}
+
+// ---- the timeline ------------------------------------------------------------------------------------------------------
+const T = { land: 44, walkBy: 140, bubble: 80, cages: 40, out: 62, plane: 70, fly: 120, drop: 190, dropT: 30, walk2: 220, grabBy: 310, fade: 70, skip: 30 };
+
+const scene = {
+  // a scene left behind by a quit to the title: the opening takes over again
+  start() { L.intro = ORIG; if (ORIG) ORIG.start(); },
+  update() {
+    if (!S) { L.intro = ORIG; return ORIG ? ORIG.update() : true; }
+    const s = S, t = ++s.t, lead = heroes()[0] || G.p;
+    if (!s.skipped && t > T.skip && pressed.Enter) { s.skipped = true; return finish(); }
+    G.introKeys = {};
+    // the chip: a hop out of the wreck to the spot in front of the hero, one small bounce, then it lies there
+    const c = s.chip;
+    if (!c.held) {
+      if (t <= T.land) { const u = t / T.land; c.x = c.x0 + (c.tx - c.x0) * u; c.y = c.y0 + (c.ty - c.y0) * u - Math.sin(u * Math.PI) * 60; }
+      else if (t <= T.land + 12) { const u = (t - T.land) / 12; c.x = c.tx; c.y = c.ty - Math.sin(u * Math.PI) * 8; }
+      else { c.x = c.tx; c.y = c.ty; }
+      if (t === T.land || t === T.land + 12) Snd.tone('square', 900, 1200, 0.05, 0.04);
+      // the heroes walk over to it
+      if (t > T.land + 12) {
+        const dx = c.x - lead.x;
+        if (Math.abs(dx) > 3) G.introKeys = dx > 0 ? { right: true } : { left: true };
+        if (Math.abs(dx) <= 3 || t >= T.walkBy) { c.held = true; s.pick = t; lead.facing = 1; Snd.tone('triangle', 660, 1320, 0.25, 0.06); }
+      }
+    }
+    if (s.pick) {
+      const u = t - s.pick;
+      if (u === T.cages) Snd.noise(0.4, 0.12, 500);
+      cageOpen = clamp((u - T.cages) / 20, 0, 1);
+      if (u === T.out) {
+        s.out = true;
+        CAGES.forEach((x, i) => {
+          const px = x + 18 + (i % 2) * 6;
+          G.pows.push({ kind: 'human', id: 'cage' + i, x: px, y: groundAt(px), state: 'free', t: i * 8, item: null });
+          G.texts.push({ x: px, y: groundAt(px) - 44 - i * 6, s: 'THANK YOU!', t: 80, c: '#ffe066' });
+        });
+        Snd.freed(); say('Thank you!', 1.3, 1.1);
+      }
+      if (u === T.plane) { s.planeT = 0; Music.play(L.music); }
+      if (u === T.drop) { Snd.tone('sawtooth', 300, 200, 0.3, 0.04); say('Robots in Vigo Hills! Come home!', 1.1, 1.05); }
+      // to the ladder; a hero who reaches it climbs on (hidden here, painted on the ladder below)
+      if (u >= T.walk2 && !s.up) {
+        const lx = s.lx;
+        for (const p of heroes()) if (!p.hidden && Math.abs(p.x - lx) <= 4) { p.hidden = true; s.climb.push(p); Snd.jump(); }
+        const walker = heroes().find(p => !p.hidden);
+        if (walker) { const dx = lx - walker.x; G.introKeys = dx > 0 ? { right: true } : { left: true }; }
+        if (!walker || u >= T.grabBy) {
+          for (const p of heroes()) if (!p.hidden) { p.hidden = true; s.climb.push(p); }
+          s.up = t;
+        }
+      }
+    }
+    if (s.planeT != null) s.planeT++;
+    if (s.up && t >= s.up + T.fade) return finish();
+    return false;
+  },
+  draw() {
+    if (!S) return;
+    const s = S, t = s.t, cx = G.cam.x, c = s.chip;
+    ctx.save(); ctx.translate(-Math.round(cx), 0);
+    if (G.t % 9 === 0) G.parts.push({ type: 'smoke', x: s.wx + ((G.t * 7) % 40) - 20, y: s.wy - 24, vx: -0.1, vy: -0.6, life: 60, max: 60, size: 5 });
+    // the chip with its green eye (a slow pulse: one change every 32 frames)
+    const lead = heroes()[0] || G.p;
+    let chx = c.x, chy = c.y;
+    if (c.held) { chx = lead.x + 1; chy = lead.y - 44 - (t - s.pick < 8 ? 8 - (t - s.pick) : 0); }
+    if (!s.up) {
+      const x = Math.round(chx), y = Math.round(chy);
+      RO(x - 5, y - 7, 10, 7, '#2a3340'); R(x - 5, y - 7, 10, 1, '#4a5768');
+      for (let i = 0; i < 3; i++) { R(x - 4 + i * 3, y, 1, 2, '#c8a64a'); R(x - 4 + i * 3, y - 9, 1, 2, '#c8a64a'); }
+      const on = Math.floor(G.t / 32) % 2;
+      R(x - 2, y - 5, 4, 3, on ? '#6dff7a' : '#2e9a3e'); R(x - 1, y - 5, 1, 1, '#d8ffd8');
+      if (c.held) { for (const sx of [-6, 6]) R(Math.round(lead.x) + sx - 1, y + 1, 2, 10, SKIN); }
+    }
+    // the plane flies in from the left, slows over the ladder spot, then carries the heroes off up and to the right
+    if (s.planeT != null) {
+      const u = s.planeT, tx = s.lx + 33;
+      let px = cx - 100 + (tx - (cx - 100)) * ease(u / T.fly), py = 68 + Math.sin(u * 0.07) * 1.5;
+      if (s.up) { const k = t - s.up; px = tx + k * k * 0.06 + k * 0.5; py -= k * k * 0.02; }
+      px = Math.round(px); py = Math.round(py);
+      const [lx, ly] = ladderTop(px, py), du = s.pick ? t - s.pick - T.drop : -1;
+      const len = du < 0 ? 0 : Math.round((G.p.y - 6 - ly) * ease(du / T.dropT));
+      drawLadder(lx, ly, len);
+      // the heroes on the ladder, one above the other, looking up
+      s.climb.forEach((p, i) => {
+        const k = s.up ? Math.min(14, (t - s.up) >> 1) : 0;
+        drawHero(heroOf(p), lx + (i ? 3 : -2), ly + len - 2 - i * 26 - k, i ? -1 : 1, { pose: 'jump', t: G.t, aim: 'up', weapon: p.weapon });
+      });
+      drawPlane(px, py, G.t);
+    }
+    ctx.restore();
+    // A GREEN EYE?
+    if (c.held && t - s.pick < T.bubble) {
+      const bx = Math.round(lead.x - cx) + 6, by = Math.round(lead.y) - 78;
+      RO(bx - 40, by, 81, 13, '#ffffff'); R(bx - 9, by + 13, 4, 1, '#ffffff'); R(bx - 8, by + 14, 2, 1, '#ffffff');
+      text('A GREEN EYE?', bx + 1, by + 3, '#2a6a3a', 1, 'center', null);
+    }
+    // letterbox bars, the radio line in the bottom bar, the skip hint
+    const k = Math.min(ease(t / 14), s.up ? 1 - ease((t - s.up - T.fade + 20) / 20) : 1);
+    const bh = Math.round(BARS * k);
+    if (bh > 0) {
+      ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, W, bh); ctx.fillRect(0, H - bh, W, bh);
+      ctx.fillStyle = '#1c1c2a'; ctx.fillRect(0, bh - 1, W, 1); ctx.fillRect(0, H - bh, W, 1);
+      const du = s.pick ? t - s.pick - T.drop : -1;
+      if (du >= 0) {
+        ctx.globalAlpha = Math.min(1, du / 12);
+        const head = G.p2 ? POW_HEAD : HEROES[1 - G.hero].head, tx = W / 2 - 104, ty = H - bh + 11;
+        spr(head, tx, ty - 3);
+        text('ROBOTS IN VIGO HILLS! COME HOME!', tx + 18, ty + 2, '#f4e2b8', 1, 'left', null);
+        ctx.globalAlpha = 1;
+      }
+      if (t > T.skip && !s.up) text('ENTER: SKIP', W - 8, 12, '#9aa3c0', 1, 'right', null);
+    }
+    // the fade to MISSION COMPLETE
+    if (s.up && t > s.up + T.fade - 30) { ctx.fillStyle = 'rgba(0,0,0,' + clamp((t - s.up - T.fade + 30) / 30, 0, 1).toFixed(2) + ')'; ctx.fillRect(0, 0, W, H); }
+  }
+};
+
+function finish() {
+  for (const p of heroes()) p.hidden = true;   // they flew home (new heroes are made for the next mission)
+  G.introKeys = {}; L.intro = ORIG; S = null;
+  G.winT = 1;                                  // the engine turns this into the win screen this same tick
+  return true;
+}
+
+globalThis.L1E = {
+  start(e) {
+    e.dead = true; G.eb = []; G.markers = [];
+    Music.stop();
+    const lead = heroes()[0] || G.p;
+    const wx = e.x - 20, tx = clamp(lead.x + 34, G.cam.x + 40, wx - 80);
+    if (L.intro !== scene) ORIG = L.intro;
+    S = { t: 0, wx, wy: groundAt(wx), climb: [], pick: 0, out: false, up: 0, planeT: null,
+      chip: { x0: e.x - 40, y0: e.y - 60, tx, ty: groundAt(tx) - 1, x: e.x - 40, y: e.y - 60, held: false },
+      lx: Math.max(G.cam.x + 70, tx - 70) };
+    L.intro = scene; G.intro = true; G.introKeys = {}; G.winT = 0;
+  },
+  load() { S = null; cageOpen = 0; if (ORIG && L.intro === scene) L.intro = ORIG; },
+  get active() { return !!S; }
 };
 }
 </script>
