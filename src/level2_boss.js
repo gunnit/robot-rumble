@@ -798,7 +798,8 @@ function nextAttack(e) {
   if (a === 'laser' && wolvesAlive()) return e.last === 'pound' ? 'toss' : 'pound';
   e.atk++;
   if (a === 'roar' && (wolvesAlive() >= 2 || !ENEMY_TYPES.wolf)) a = 'toss';
-  if (a === 'laser') e.lane = e.lasers++ % 2 ? 'low' : 'high';
+  // review 2026-12: the first laser of phase 2 is the LOW one (JUMP!); as the second it seldom came before the end
+  if (a === 'laser') e.lane = e.lasers++ % 2 ? 'high' : 'low';
   return a;
 }
 
@@ -993,6 +994,8 @@ function stepPhase2(e, P) {
   if (st === 1) sfx.crack();
   if (st < 24 && st % 4 === 0) { const q = P.T([rand(-50, 40), rand(-110, -60)]); sparks(e.x + q[0], e.y + q[1], 5); }
   if (st === 24) { e.ph2 = true; e.atk = 0; burst(e, P); }
+  // review 2026-12: a heart as phase 2 begins (the fight had none), thrown towards the heroes
+  if (st === 40) dropItem('heart', e.x - 70, e.y - 90, -1);
   if (st === 30) { sfx.roar(true); e.roarT = 46; G.treeShake = Math.max(G.treeShake || 0, 40); }
   if (st >= 30 && st < 70 && st % 9 === 3) e.rings.push({ t: 0 });
   if (st >= 96) { e.inv = false; toIdle(e); }
