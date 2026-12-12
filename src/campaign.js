@@ -252,14 +252,14 @@ const CAMPAIGN = (() => {
   update = function () {
     if (on && tale && G.state === 'play') {
       idle(); tale.t++;
-      if (tap('ok') && tale.t > 20) {
-        const lines = TALES[tale.i].lines, k = slideAt(lines, tale.t);
+      const lines = TALES[tale.i].lines, k = slideAt(lines, tale.t);
+      if (tale.t > 20 && storyKey(tale.t - slideStart(k))) {
         if (k < lines.length - 1) { tale.t = slideStart(k + 1); Snd.select(); }
         else if (tale.t >= slideStart(k) + 20) { tale = null; G.fade = 1; Snd.select(); }   // on to the briefing
       }
       return;
     }
-    if (G.state !== 'play') tale = null;
+    if (G.state !== 'play' && G.state !== 'pause') tale = null;   // a window losing focus pauses: keep the tale
     if (G.state !== 'title') { pick = null; ask = null; }
     if (on && G.state === 'title') { run = false; updateTitle(); return; }
     baseUpdate();
