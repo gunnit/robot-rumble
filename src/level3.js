@@ -122,13 +122,14 @@ const VOLCANO = {
     liquidRules();
     tossItems();
     bombSchedule();
+    sandbarHint();
     musicByArea();
     if (L3.skyUpdate) L3.skyUpdate();
     if (L3.worldUpdate) L3.worldUpdate();
   },
   // after the level is (re)built for camera x cp (start 0, a checkpoint, or a devStart x), before intro.start()
   load(cp) {
-    S.bvy = 0; S.lastP = G.p; S.wet = false; S.bombT = 150; S.hotT = 0;
+    S.bvy = 0; S.lastP = G.p; S.wet = false; S.bombT = 150; S.hotT = 0; S.finQuiet = 0; S.finSaid = false;
     if (!G.continues) L3.whaleHp = null;   // the whale's health kept for a continue (level3_boss.js): a fresh run forgets it
     S.boat = cp < 320 ? { x: BOAT_X, ky: BOAT_Y, k: 5, hero: false, go: false, bump: 0 } : null;
     placeBoat();
@@ -320,6 +321,15 @@ function musicByArea() {
 
 // Lava bombs in AREA 3 (L3.lavaBomb from level3_enemies.js): one every ~5 s near the hero, twice as often while
 // the LAVA LOCK is on. The first one comes 2.5 s after the area starts.
+// Review 2026-12: on foot on the sandbar the SHARK PACK never attacks and standing shots fly over the fins, so the
+// locked screen could wait for ever. After 4 quiet seconds in that lock: DUCK AND SHOOT THE FINS! (once a try).
+function sandbarHint() {
+  const p = G.p, lk = G.locks.find(l => l.at === 1200);
+  if (!p || p.dead || p.ride || G.intro || !lk || !lk.active || lk.done || S.finSaid) { S.finQuiet = 0; return; }
+  const busy = G.enemies.some(e => e.type === 'shark' && !e.dead && (e.state === 'warn' || e.state === 'leap'));
+  S.finQuiet = busy ? 0 : (S.finQuiet || 0) + 1;
+  if (S.finQuiet > 240) { S.finSaid = true; G.texts.push({ x: p.x + 20, y: p.y - 56, s: 'DUCK AND SHOOT THE FINS!', t: 240, c: '#ffe066' }); }
+}
 function bombSchedule() {
   const p = G.p;
   if (!L3.lavaBomb || G.intro || G.winT > 0 || !p || p.dead || G.section !== 2) { S.bombT = Math.max(S.bombT, 150); return; }
