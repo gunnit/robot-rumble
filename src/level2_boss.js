@@ -1013,7 +1013,7 @@ function stepDying(e, P) {
   if (st === 72) { lose('head', BITS.head, P.neck, -2.4, -6.2, -0.16); sfx.crack(); boom(e.x + P.neck[0], e.y + P.neck[1], 1.2); }
   if (st === 92) { lose('pawN', BITS.paw, P.arms[0].wr, -1.8, -3.8, 0.3); lose('pawF', BITS.paw, P.arms[1].wr, 1.2, -4.4, -0.3); }
   if (st === 104) { const q = P.pipes[0]; fly(BITS.pipe, e.x + q[0], e.y + q[1], 1.6, -5, 0.4, 200); fly(BITS.pipe, e.x + q[0] + 14, e.y + q[1], 2.4, -4.4, -0.5, 200); }
-  if (st > 118 && st % 4 === 0) G.sflash = Math.max(G.sflash, 0.12);
+  if (st > 118 && st % 20 === 0) G.sflash = Math.max(G.sflash, 0.12);   // three pulses a second (review 2026-12: it relit every 4 frames)
   if (st === 150) {
     const c = T([0, -70]);
     boom(e.x + c[0], e.y + c[1], 2.8);

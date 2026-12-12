@@ -322,7 +322,7 @@ function hintArrow(x, y, up, col) {
 function heroHint(p, s, up, col, lineY) {
   if (!p || p.dead || p.ride) return;
   if (lineY != null && (p.y < lineY - 2 || p.y - 34 > lineY)) return;
-  if (Math.floor(G.t / 6) % 3 === 0) return;
+  if (Math.floor(G.t / 7) % 3 === 0) return;   // under three blinks a second (review 2026-12: it was 3.3)
   const x = Math.round(p.x), top = Math.round(p.y) - (p.crouch ? 26 : 34);
   text(s, x, top - 18, col, 1, 'center'); hintArrow(x, top - 9, up, col);
 }
