@@ -110,7 +110,16 @@ const VALLEY = {
   drawPlat: pl => L8.drawPlat(pl),
   drawFront: cx => L8.drawFront(cx),
   drawOverlay: cx => L8.drawOverlay(cx),
-  drawHUD() { if (L8.chase) L8.chase.hud(); },
+  // review 2026-12: TOPS's keys stay on a strip at the foot of the screen for the whole ride (they showed for 3.7 s)
+  drawHUD() {
+    const p = G.p, chaseHud = L8.chase && (L8.chase.active() || L8.chase.state.mode === 'bridge');
+    if (!chaseHud && p && !p.dead && p.ride && p.ride.type === 'tops' && G.state === 'play') {
+      const s = 'Z: HOP  X: HORNS  C: CHARGE!  DOWN+Z: OFF', w = s.length * 6 + 12;
+      ctx.fillStyle = 'rgba(10,14,24,0.72)'; ctx.fillRect(Math.round(W / 2 - w / 2), 253, w, 13);
+      text(s, W / 2, 256, '#ffffff', 1, 'center');
+    }
+    if (L8.chase) L8.chase.hud();
+  },
   menuBG: () => L8.menuBG(),
   preview(x, y, w, h) { L8.card(x, y, w, h); },
   pauseHint: 'FREE THE BABY DINOSAURS. THE ROBOTS HAVE ONE EYE!',

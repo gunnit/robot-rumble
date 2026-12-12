@@ -875,7 +875,7 @@ function paintGlintPieces(e, paint, tint = glintTint(e)) {
 function drawPlayer(p = G.p, hero = G.hero) {
   if (p.ride) { RIDES[p.ride.type].draw(p, p.ride, hero); return; }
   if (p.hidden) return; // out of sight, e.g. still inside the house during Mission 2's intro
-  if (p.inv > 0 && !p.dead && Math.floor(p.inv / 3) % 2) return;
+  if (p.inv > 0 && !p.dead && !p.steady && Math.floor(p.inv / 3) % 2) return;   // p.steady: kept safe without blinking (a level's ending)
   const pose = p.dead ? 'jump' : p.crouch ? 'crouch' : !p.onGround ? 'jump' : p.vx ? 'run' : 'idle';
   drawHero(HEROES[hero], p.x, p.y, p.facing, { pose, t: p.t, aim: p.aim, weapon: p.weapon, muzzle: p.muzzle, knife: p.knife, rot: p.dead ? p.rot : 0 });
 }
