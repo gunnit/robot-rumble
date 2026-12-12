@@ -25,6 +25,7 @@
   "level2.js",
   "level2_minis.js",
   "level2_robots.js",
+  "level2_ending.js",
   "jetski.js",
   "level3_enemies.js",
   "level3_bees.js",

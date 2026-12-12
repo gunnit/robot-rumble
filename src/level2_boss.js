@@ -887,7 +887,7 @@ function go(e, s) { e.state = s; e.st = 0; }
 const ACT2 = 2 / 3, ACT3 = 1 / 3;   // upgrade 2026-12: three acts on the same 480 hp
 function toIdle(e) {
   if (!e.ph2 && e.hp < e.max * ACT2) { go(e, 'phase2'); e.inv = true; return; }
-  if (e.ph2 && !e.club && e.state !== 'tear' && e.hp < e.max * ACT3) { go(e, 'tear'); e.inv = true; return; }
+  if (e.ph2 && !e.club && e.state !== 'tear' && e.hp < e.max * ACT3) { go(e, 'tear'); e.act = 3; e.inv = true; return; }
   go(e, 'idle');
   // a breather between attacks (about 2.4 s, 1.9 s in phase 2: time for a child to read the next telegraph): longer
   // while its wolves run about, and after the hero got hit (a moment to recover)
@@ -988,7 +988,7 @@ function stepIntro(e) {
 
 function stepIdle(e) {
   if (!e.ph2 && e.hp < e.max * ACT2) { go(e, 'phase2'); e.inv = true; return; }
-  if (e.ph2 && !e.club && e.hp < e.max * ACT3) { go(e, 'tear'); e.inv = true; return; }
+  if (e.ph2 && !e.club && e.hp < e.max * ACT3) { go(e, 'tear'); e.act = 3; e.inv = true; return; }
   if (Math.abs(e.tx - e.x) > 1) e.x += Math.sign(e.tx - e.x) * (e.ph2 ? 0.8 : 0.55);
   if (e.st >= e.rest) { const a = nextAttack(e); e.last = a; go(e, a); }
 }
@@ -1111,14 +1111,14 @@ function petals(x, y, n, s = 1) {
 }
 function stepTear(e) {
   const st = e.st, tx = TREE_X - 14;
-  if (st === 1) { sfx.growl(); e.beam = null; e.rocks = []; }
+  if (st === 1) { sfx.growl(); e.beam = null; e.rocks = []; e.act = 3; }
   // it stomps back to the big cherry tree behind it
   if (st < 50 && Math.abs(tx - e.x) > 1) e.x += Math.sign(tx - e.x) * 1.4;
   if (st === 50) { sfx.crack(); G.shake = Math.max(G.shake, 5); }
   if (st >= 50 && st < 100) { G.treeShake = Math.max(G.treeShake || 0, 20); if (st % 10 === 0) { sfx.thud(0.6); earth(TREE_X, 4); } }
   if (st === 100) {
     // torn out with its roots: a burst of petals and earth (no screen flash), and a heart cherry for the hero with fewest hearts
-    L2.torn = TREE_X; e.club = true; e.act = 3; e.atk = 0;
+    L2.torn = TREE_X; e.club = true; e.atk = 0;
     petals(TREE_X, e.y - 100, 60, 1.6); earth(TREE_X, 18); dustAt(TREE_X, 12, 1.4);
     sfx.thud(1.4); sfx.roar(true); e.roarT = 46; G.shake = Math.max(G.shake, 8);
     const p = fewest(); dropItem('heart', clamp(p.x + 40, e.ax + 30, e.x - WALL - 20), e.y - 110, -1);

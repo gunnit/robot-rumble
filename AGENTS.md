@@ -30,6 +30,11 @@ Robot Jungle (upgraded 2026-12) has two mini-bosses, CRATECOPTER at the camp and
 in three acts and a closing scene (`src/level1_ending.js`: the green-eye chip, the cages open, the plane takes the heroes
 home). Run `node tools/review2/m1-upgrade-test.mjs`; numbers in `tools/review2/notes.md`.
 
+Vigo Hills (upgraded 2026-12) has the ROBO BEAR as a mini-boss (`src/level2_minis.js`: WARNING, its tune, a tree
+shake), four new robots (ZIPTAIL, HOOTBOT, DIGGER, SCAREBOT in `src/level2_robots.js`), the MEGA BEAR in three acts (the
+last with the cherry tree it tears out as a club, `src/level2_boss.js`) and a closing scene (`src/level2_ending.js`:
+the freed animals, the dog finds the star map). Run `node tools/review2/m2-upgrade-test.mjs`.
+
 Robot Jungle and Vigo Hills support two-computer co-op from **2 players online** on the title screen.
 Ines hosts and Mathias joins by invite or code. Ines presses Enter after Mission 1 to take both heroes
 and their team score into Mission 2 in the same room. Either hero can drive the farm tractor.
