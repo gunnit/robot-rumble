@@ -1,8 +1,9 @@
 # Second review of the whole game (2026-12-11/12): notes
 
 STATUS: [2026-12-12] Review DONE; the owner approved the whole plan ("proceed", "lets merge everything"). Step 1, the
-fixes, is built (branch `quick-fixes`, see "Step 1: the fixes as built" at the end; check: `node tools/review2/fixes-test.mjs`).
-Next: step 2, the play upgrades of Missions 1, 2 and 9 (`proposals/next-steps/designs/upgrade-m*.json`), then picture
+fixes, is merged (PR 13; check: `node tools/review2/fixes-test.mjs`). Step 2, Mission 1's upgrade, is built (branch
+`m1-upgrade`, see "Step 2: Mission 1 upgrade as built" at the end; check: `node tools/review2/m1-upgrade-test.mjs`).
+Next: the play upgrades of Missions 2 and 9 (`proposals/next-steps/designs/upgrade-m*.json`), then picture
 detail (11, 8, 10) and the cut scenes. To resume: read `proposals/next-steps/proposal.md`, then the end of this file.
 
 The owner's ask (2026-12-11): "lets review it again", then "lets check if we should improve any other mission or
@@ -81,3 +82,23 @@ JAM gauge count hits, each made the King's fight 50-64 s and the bot lose lives 
 with the Toy Works detail work, judged on `node tools/m10/phases.mjs 4`.
 Known stale tests (fail on main too): `tools/harness/fixtures/api-fixes.js` (2 checks) and `tools/m8/paths-test.mjs`
 scene "again" (6 of 305).
+
+## Step 2: Mission 1 upgrade as built (2026-12-12)
+
+Design: `proposals/next-steps/designs/upgrade-m1.json`. Check: `node tools/review2/m1-upgrade-test.mjs` (22 checks).
+
+| Part | Where | What |
+|---|---|---|
+| MEGA CRAB in three acts | `src/level1.js` (`crabAct`, 'retreat', 'claw'), `src/level1_crab.js` | 330 hp in thirds; between acts it backs into the bay (shutter half down, CRACK! heart, ACT n OF 3); act 2 adds the stomp and a 56 px missile row; act 3 the CLAW SHOT (floor line, then the claw on its chain: jump it; the core is open for double damage) and a double stomp 100 frames apart. Lamps and ACT n OF 3 under the name bar. |
+| CRATECOPTER | `src/level1_minis.js` (`CC`) | Lock 2460 (replaces the camp wave). hp 45, flying. CRATE DROP onto a ring (the crate stays: a coin, or a heart for a hero on his last), SOLDIER DROP on a rope, and from half health the SWOOP (red line at head height, DUCK!). |
+| IRON RAM | `src/level1_minis.js` (`RAM`) | Lock 3720 (the bridge tank, now named, hp 56). After its CRACK! the RAM: revs, chevrons, a stop line 90 px from the left edge, drives at 4.5 px a frame (jump it), then waits with its engine deck open (x2). |
+| Both mini-bosses | `src/level1_minis.js` | WARNING, the reef boss tune, checkpoints at `at` and `at + 1`; on-screen soldiers, bashers, drones and danglers leave at the WARNING and touch no one while they go. |
+| Four new robots | `src/level1_robots.js` | DANGLER (jungle 880, 1370, camp 2350), NESTGUN (1880, 2940), BASHER (2150, 2990 asleep until CRATECOPTER is down, 3430), BUZZWHEEL (3150, 3480, 4150). They took the places of soldiers. A robot waiting out of the play (a DANGLER in the canopy, a BUZZWHEEL before its roll-in) is parked 5000 px away so nothing aims at it. |
+| Closing scene | `src/level1_ending.js` | Chip with a green eye, cages open, the plane and its ladder, fade to MISSION COMPLETE: 6.5 s, ENTER: SKIP. Runs in the engine's scripted-keys mode (G.intro, LV.intro swapped while it plays). The three cages in the arena wall live here too. |
+
+Bot (8 jittered seeds, `bash tools/review2/runs.sh 1 1 8`): before 126 s and 10 hits; after 146.7 s and 11.5 hits, no
+continue (Mission 2 is 160.5 s and 10 hits). Two traps found on the way: a hidden robot that is still on the screen
+draws the bot's fire forever (it fired at a waiting BUZZWHEEL for 100 s), and the bot only aims up at a type marked
+`flying`. Not built from the design (left for later): the supply drop at the radio mast, the extra scenery (conveyor,
+road block, butterflies, field workshop) and the tip boards.
+

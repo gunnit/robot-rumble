@@ -25,6 +25,11 @@ A side-scrolling run-and-gun HTML5 canvas game (480x270) a parent is making for 
 
 Engine API for mission authors: `docs/engine-api.md`.
 
+Robot Jungle (upgraded 2026-12) has two mini-bosses, CRATECOPTER at the camp and IRON RAM on the bridge
+(`src/level1_minis.js`), four new robots (DANGLER, NESTGUN, BASHER, BUZZWHEEL in `src/level1_robots.js`), the MEGA CRAB
+in three acts and a closing scene (`src/level1_ending.js`: the green-eye chip, the cages open, the plane takes the heroes
+home). Run `node tools/review2/m1-upgrade-test.mjs`; numbers in `tools/review2/notes.md`.
+
 Robot Jungle and Vigo Hills support two-computer co-op from **2 players online** on the title screen.
 Ines hosts and Mathias joins by invite or code. Ines presses Enter after Mission 1 to take both heroes
 and their team score into Mission 2 in the same room. Either hero can drive the farm tractor.

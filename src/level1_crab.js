@@ -540,7 +540,7 @@ function drawEye(e, A, ex, ey, i, ph2, look, up, lid) {
 }
 
 function drawCrab(e) {
-  const ph2 = e.hp < e.max / 2, A = ART[ph2 ? 1 : 0], dying = e.state === 'dying';
+  const ph2 = (e.act || 1) >= 2, A = ART[ph2 ? 1 : 0], dying = e.state === 'dying';
   // beaten: it shakes and sinks onto its legs while the engine's explosions go off
   const sink = dying ? Math.min(6, e.st / 18) : 0, shake = dying ? Math.round((hsh(e.st * 1.3) - 0.5) * 3) : 0;
   const oy = e.oy || 0, fy = (oy > 0 ? -oy : 0) - sink, wk = e.walk * 0.18;
