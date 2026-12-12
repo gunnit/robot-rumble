@@ -1,10 +1,11 @@
 # Second review of the whole game (2026-12-11/12): notes
 
 STATUS: [2026-12-12] Review DONE; the owner approved the whole plan ("proceed", "lets merge everything"). Step 1, the
-fixes, is merged (PR 13; check: `node tools/review2/fixes-test.mjs`). Step 2, Mission 1's upgrade, is built (branch
-`m1-upgrade`, see "Step 2: Mission 1 upgrade as built" at the end; check: `node tools/review2/m1-upgrade-test.mjs`).
-Next: the play upgrades of Missions 2 and 9 (`proposals/next-steps/designs/upgrade-m*.json`), then picture
-detail (11, 8, 10) and the cut scenes. To resume: read `proposals/next-steps/proposal.md`, then the end of this file.
+fixes, is merged (PR 13; check: `node tools/review2/fixes-test.mjs`). Step 2: Mission 1's upgrade is merged (PR 14;
+`node tools/review2/m1-upgrade-test.mjs`), Mission 2's is built (branch `m2-upgrade`, see "Step 2: Mission 2 upgrade
+as built" at the end; `node tools/review2/m2-upgrade-test.mjs`). Next: Mission 9's play upgrade
+(`proposals/next-steps/designs/upgrade-m9.json`), then picture detail (11, 8, 10) and the cut scenes. To resume: read
+`proposals/next-steps/proposal.md`, then the end of this file.
 
 The owner's ask (2026-12-11): "lets review it again", then "lets check if we should improve any other mission or
 connect the missions with little cut scenes" and "we should also add more detail to some missions that are lacking
@@ -102,3 +103,21 @@ draws the bot's fire forever (it fired at a waiting BUZZWHEEL for 100 s), and th
 `flying`. Not built from the design (left for later): the supply drop at the radio mast, the extra scenery (conveyor,
 road block, butterflies, field workshop) and the tip boards.
 
+
+## Step 2: Mission 2 upgrade as built (2026-12-12)
+
+Design: `proposals/next-steps/designs/upgrade-m2.json`. Check: `node tools/review2/m2-upgrade-test.mjs` (30 checks).
+
+| Part | Where | What |
+|---|---|---|
+| ROBO BEAR mini-boss | `src/level2_minis.js` (`RB`) | Lock 2250 now holds only the bear (90 hp): WARNING, its own tune (`TRACKS.robobear`), checkpoints 2250 and 2251. THROW shows its landing spot (shadow, then blinking brackets), TREE SHAKE (it hugs a chestnut tree away from the heroes; three rings, then branches fall), CHARGE shows its lane; at half health ROAR!, CRACK! and a heart, two wolves. Robots left on the screen run off. |
+| MEGA BEAR in three acts | `src/level2_boss.js` (`ACT2`, `ACT3`, `stepTear`, `stepSlam`, `stepSweep`, `drawClub`) | Lamps under the bar (drawn by `src/level2_minis.js`). Act 2 at two thirds: laser HIGH, pound, laser LOW, roar, toss, pound. Act 3 at one third: it tears out the cherry tree at 6136 (a heart cherry; `L2.torn` hides the tree, `src/level2_world.js`) and fights with it: CLUB SLAM (a shadow follows the hero 30 frames, then stays 60 with a red !; up to two hearts shake out), CLUB SWEEP along the ground (dashed line, JUMP!, never at a rider: CLONK!), toss and pound; no lasers. The marks are drawn over the grass (`MB_CLUB_MARKS`). |
+| Four new robots | `src/level2_robots.js` | ZIPTAIL (trees 300, 1480, 4690, 5130; ring at the hero's feet, nut bomb; a shot into the canopy top knocks it out), HOOTBOT (1700, 1940; line at head height, DUCK!; a ducking hero is never hit), DIGGER (3190, two in lock 3500, 4760; ring and !, pops up; the tractor squashes the mound), SCAREBOT (the painted scarecrow at 3618 in lock 3500, and 3880; two rings, two hops, STUCK! and double damage). They took the places of wolves. Waiting robots (underground, asleep) are parked 5000 px away. |
+| Closing scene | `src/level2_ending.js` | One second after MEGA BEAR DOWN!: the freed animals trot in, the dog with the H fetches a star-map scrap from the wreck (or the hero finds it), A STAR MAP... WITH A VOLCANO!, the ferry hoots, fade to MISSION COMPLETE: 6.5 s, ENTER: SKIP. Built like Mission 1's. |
+
+Bot (8 jittered seeds, `bash tools/review2/runs.sh 2 1 8`): before 160.5 s and 10 hits; after 179.6 s and 12 hits, one
+continue in eight runs (the design's target: about 175 s, 12-13 hits, under Mission 3). Found on the way: the bot aims
+up only when it stands within 24 px of a flyer, so a 16 px squirrel in a tree drew its fire for long stretches while
+wolves bit it (fixed with the design's rule that a shot into the canopy top counts). Not built from the design (left
+for later): the Z: HOP! cue and fairer shockwave for a rider, the tractor key strip, a spare tractor on a continue, the
+new scenery (water mill, deer, swallows, the giant arena tree with its swing), the per-hero warning gate.

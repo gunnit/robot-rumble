@@ -564,6 +564,34 @@ function rig(e) {
       break;
     }
     case 'roar': roarPose(st, 50); eye = 1; break;
+    // ACT 3 (upgrade 2026-12): tearing out the cherry tree, the CLUB SLAM and the CLUB SWEEP
+    case 'tear': {
+      const q = st < 50 ? 0 : Math.min(40, st - 50), k = clamp(q / 20, 0, 1);
+      th = kf(q, [[0, 0], [30, 0.4]]); ht = -th * 0.5; eye = 1; jaw = q > 10 ? 0.6 : 0;
+      act[0] = sh => [[sh[0] + 18, sh[1] - 56], k]; pa[0] = -1.6 * k;
+      if (st > 100) { th *= clamp((130 - st) / 30, 0, 1); }
+      break;
+    }
+    case 'slam': {
+      th = kf(st, [[0, 0], [24, 0.28], [88, 0.3], [94, -0.14, 'in'], [120, 0]]); ht = -th * 0.5;
+      eye = st < 90 ? 1 : 0; jaw = st > 80 && st < 100 ? 0.7 : 0.2;
+      const over = sh => [sh[0] + 6, sh[1] - 34], fwd = sh => [sh[0] - 70, sh[1] + 34];
+      const k = kf(st, [[0, 0], [12, 1], [104, 1], [120, 0]]);
+      act[0] = sh => {
+        const u = clamp(st / 24, 0, 1), o = over(sh);
+        return [st < 88 ? [lerp(sh[0] - 40, o[0], u), lerp(sh[1], o[1], u)] : kf(st, [[88, o], [94, fwd(sh), 'out'], [120, fwd(sh)]]), k];
+      };
+      pa[0] = st < 88 ? -2 * clamp(st / 24, 0, 1) : kf(st, [[88, -2], [94, 0.4], [120, 0]]);
+      break;
+    }
+    case 'sweep': {
+      const back = sh => [sh[0] + 24, sh[1] + 44], fwd = sh => [sh[0] - 74, sh[1] + 44];
+      const k = kf(st, [[0, 0], [14, 1], [86, 1], [100, 0]]);
+      th = kf(st, [[0, 0], [20, -0.12], [66, -0.14], [74, -0.2], [100, 0]]); eye = st < 66 ? 1 : 0; jaw = 0.4;
+      act[0] = sh => [st < 66 ? back(sh) : kf(st, [[66, back(sh)], [74, fwd(sh), 'out'], [100, fwd(sh)]]), k];
+      bx = kf(st, [[0, 0], [60, 6], [74, -14, 'out'], [100, 0]]);
+      break;
+    }
     case 'phase2':
       if (st < 24) { bx = Math.round((hsh(st * 1.3) - 0.5) * 4); th = (hsh(st * 2.1) - 0.5) * 0.06; jaw = 0.3; }
       else roarPose(st - 24, 46);
@@ -749,8 +777,85 @@ function drawBear(e) {
     if (!e.lost.pawN) drawArm(P, 0);
     if (!e.lost.paul) part(e.ph2 ? SPR.paul2 : SPR.paul, P.sh[0][0], P.sh[0][1] + P.br, P.th, SH[0][0], SH[0][1]);
   });
+  if (e.club) drawClub(e, P);
   drawBearFx(e, P);
   ctx.restore();
+}
+
+// The cherry-tree club in the near paw (bear-local): a trunk and the lower crown in blossom. Its angle follows the
+// attack: resting on the shoulder, raised over the head (SLAM), down flat on the ground, or held low (SWEEP).
+// clubPose: [angle, length] from the paw. Resting: over the shoulder, crown up behind the head. SLAM: raised high, then
+// brought down so the crown lands on the shadow. SWEEP: the crown is lowered to the ground in front of the bear, then
+// drags fast along the ground towards the hero (the tip x is also what hurts, see stepSweep).
+const REST = [-0.75, 104], UP = [-Math.PI / 2 + 0.45, 100];
+function clubTipX(e) { const st = e.st; return st < 66 ? -60 : st < 74 ? lerp(-60, SWEEP_X + 20, (st - 66) / 8) : SWEEP_X + 20; }
+function clubPose(e, P) {
+  const st = e.st, [ax, ay] = P.pawN;
+  // angles below the club's resting one: it swings forward over the head, never back through the bear's body
+  const aim = (x) => { const ty = groundAt(e.x + x) - e.y - 14; let a = Math.atan2(ty - ay, x - ax); while (a > REST[0]) a -= Math.PI * 2; return [a, Math.hypot(ty - ay, x - ax)]; };
+  const mix = (p, q, k) => [lerp(p[0], q[0], k), lerp(p[1], q[1], k)];
+  if (e.state === 'slam') {
+    const down = aim((e.slamX != null ? e.slamX : e.slamT) - e.x);
+    if (st < 24) return mix(REST, UP, st / 24);
+    if (st < 88) return [UP[0] + Math.sin(st * 0.5) * 0.03, UP[1]];
+    if (st < 94) return mix(UP, down, (st - 88) / 6);
+    if (st < 104) return down;
+    return mix(down, REST, Math.min(1, (st - 104) / 16));
+  }
+  if (e.state === 'sweep') {
+    const g = aim(clubTipX(e));
+    if (st < 14) return mix(REST, g, st / 14);
+    if (st < 86) return g;
+    return mix(g, REST, Math.min(1, (st - 86) / 14));
+  }
+  if (e.state === 'dying') return mix(REST, aim(-170), Math.min(1, st / 40));
+  return REST;
+}
+function drawClub(e, P) {
+  const [a, reach] = clubPose(e, P), [ax, ay] = P.pawN;
+  ctx.save(); ctx.translate(Math.round(ax), Math.round(ay)); ctx.rotate(a);
+  // trunk, from behind the paw to the crown, with two broken roots at the near end
+  const tl = reach - 14;
+  ctx.fillStyle = OUT; ctx.fillRect(-14, -6, tl + 16, 12);
+  ctx.fillStyle = '#5f3a24'; ctx.fillRect(-13, -5, tl + 14, 10);
+  ctx.fillStyle = '#8a5a3a'; ctx.fillRect(-13, -5, tl + 14, 3);
+  ctx.fillStyle = '#3e2416'; for (let x = 0; x < tl; x += 13) ctx.fillRect(x, 1 + (x / 13 % 2), 6, 1);
+  ctx.fillStyle = '#6b4a2e'; ctx.fillRect(-22, -9, 10, 3); ctx.fillRect(-20, 5, 8, 3);
+  // two side branches and the crown in blossom
+  ctx.fillStyle = '#5f3a24'; ctx.fillRect(reach - 50, -14, 22, 4); ctx.fillRect(reach - 40, 9, 18, 4);
+  const blob = (x, y, r, c) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); };
+  blob(reach, 0, 26, OUT); blob(reach - 30, -14, 14, OUT); blob(reach - 24, 14, 12, OUT);
+  blob(reach, 0, 25, '#f48fb1'); blob(reach - 30, -14, 13, '#f48fb1'); blob(reach - 24, 14, 11, '#f48fb1');
+  blob(reach - 6, -6, 17, '#ffc7da'); blob(reach - 32, -17, 8, '#ffc7da'); blob(reach + 8, 6, 9, '#ffd9e6');
+  for (let i = 0; i < 9; i++) { const q = i * 2.4; R(Math.round(reach + Math.cos(q) * (8 + i * 1.6)), Math.round(Math.sin(q) * (6 + i)), 2, 2, i % 2 ? '#ffffff' : '#c2185b'); }
+  ctx.restore();
+}
+// SLAM: the shadow (follows, then fixed with a red ! and a blinking dashed edge); SWEEP: the reach line and JUMP!
+// (drawn over the grass in front: level2_minis.js calls MB_CLUB_MARKS from the level's drawOverlay)
+globalThis.MB_CLUB_MARKS = function () {
+  for (const e of G.enemies) if (e.type === 'megabear' && !e.dead) { ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y)); drawClubMarks(e); ctx.restore(); }
+};
+function drawClubMarks(e) {
+  if (e.state === 'slam' && e.st < 92) {
+    const sx = (e.slamX != null ? e.slamX : e.slamT) - e.x, gy = Math.round(groundAt(e.x + sx) - e.y);
+    const fixed = e.slamX != null, k = Math.min(1, e.st / 30), on = Math.floor(G.t / 10) % 2;
+    ctx.fillStyle = 'rgba(16,8,20,' + (0.25 + 0.25 * k).toFixed(2) + ')';
+    for (let j = -3; j <= 3; j++) { const w = Math.round(SLAM_R * Math.sqrt(1 - (j / 4) ** 2)); ctx.fillRect(Math.round(sx) - w, gy + j - 1, w * 2, 1); }
+    if (fixed) {
+      for (let x = -SLAM_R; x <= SLAM_R; x += 8) { R(Math.round(sx + x) - 1, gy - 5, 5, 3, 'rgba(20,10,10,0.55)'); R(Math.round(sx + x), gy - 4, 3, 1, on ? '#ff3b30' : '#ffe066'); }
+      R(Math.round(sx - SLAM_R) - 1, gy - 10, 3, 10, on ? '#ff3b30' : '#ffe066'); R(Math.round(sx + SLAM_R) - 1, gy - 10, 3, 10, on ? '#ff3b30' : '#ffe066');
+      if (e.st % 10 < 7) text('!', Math.round(sx) + 1, gy - 40, '#ff3b30', 2, 'center');
+    }
+  }
+  if (e.state === 'sweep' && e.st < 76) {
+    const on = Math.floor(G.t / 10) % 2, x0 = SWEEP_X, x1 = -WALL;
+    for (let x = x0 + (G.t >> 1) % 10; x < x1; x += 10) { const gy = Math.round(groundAt(e.x + x) - e.y); R(x - 1, gy - 4, 8, 5, 'rgba(20,10,10,0.55)'); R(x, gy - 3, 6, 3, on ? '#ff3b30' : '#ffe066'); }
+    for (const h of missionPlayers()) if (!h.dead && !h.ride && h.x > e.x + x0 - 6) {
+      const hx = Math.round(h.x - e.x), hy = Math.round(h.y - e.y) - 44;
+      if (e.st % 10 < 7) text('JUMP!', hx + 1, hy, '#ffe066', 1, 'center');
+      R(hx - 1, hy + 9, 3, 4, '#ffe066'); R(hx - 3, hy + 9, 7, 1, '#ffe066');
+    }
+  }
 }
 
 // ============================================================
@@ -779,8 +884,10 @@ const sfx = {
 // ============================================================
 const wolvesAlive = () => G.enemies.filter(w => w.type === 'wolf' && !w.dead && !w.dying && w.state !== 'dying').length;
 function go(e, s) { e.state = s; e.st = 0; }
+const ACT2 = 2 / 3, ACT3 = 1 / 3;   // upgrade 2026-12: three acts on the same 480 hp
 function toIdle(e) {
-  if (!e.ph2 && e.hp < e.max / 2) { go(e, 'phase2'); e.inv = true; return; }
+  if (!e.ph2 && e.hp < e.max * ACT2) { go(e, 'phase2'); e.inv = true; return; }
+  if (e.ph2 && !e.club && e.state !== 'tear' && e.hp < e.max * ACT3) { go(e, 'tear'); e.act = 3; e.inv = true; return; }
   go(e, 'idle');
   // a breather between attacks (about 2.4 s, 1.9 s in phase 2: time for a child to read the next telegraph): longer
   // while its wolves run about, and after the hero got hit (a moment to recover)
@@ -791,15 +898,21 @@ function toIdle(e) {
   e.tx = Math.min(L + 452, Math.max(L + rand(360, 430), nearestPlayer(e.x).x + REACH + 8));
 }
 function nextAttack(e) {
+  // ACT 3: the cherry-tree club. The SWEEP only at a hero on foot within its reach, never twice in a row
+  if (e.club) {
+    if (e.last !== 'sweep' && missionPlayers().some(p => !p.dead && !p.ride && p.x > e.x + SWEEP_X)) return 'sweep';
+    return ['slam', 'toss', 'slam', 'pound'][e.atk++ % 4];
+  }
   if (e.last !== 'swipe' && missionPlayers().some(p => !p.dead && !p.ride && p.x > e.x - REACH + 4)) return 'swipe';
-  const seq = e.ph2 ? ['laser', 'roar', 'pound', 'toss', 'pound', 'laser', 'toss', 'pound', 'toss', 'pound'] : ['toss', 'pound'];
+  // ACT 2: every attack is seen; the LOW laser comes before the roar (a laser waits while a wolf lives)
+  const seq = e.ph2 ? ['laser', 'pound', 'laser', 'roar', 'toss', 'pound'] : ['toss', 'pound'];
   let a = seq[e.atk % seq.length];
   // no laser while wolves run about (ducking under it with a wolf at your heels isn't fair): it waits its turn
   if (a === 'laser' && wolvesAlive()) return e.last === 'pound' ? 'toss' : 'pound';
   e.atk++;
   if (a === 'roar' && (wolvesAlive() >= 2 || !ENEMY_TYPES.wolf)) a = 'toss';
   // review 2026-12: the first laser of phase 2 is the LOW one (JUMP!); as the second it seldom came before the end
-  if (a === 'laser') e.lane = e.lasers++ % 2 ? 'high' : 'low';
+  if (a === 'laser') e.lane = e.lasers++ % 2 ? 'low' : 'high';
   return a;
 }
 
@@ -874,7 +987,8 @@ function stepIntro(e) {
 }
 
 function stepIdle(e) {
-  if (!e.ph2 && e.hp < e.max / 2) { go(e, 'phase2'); e.inv = true; return; }
+  if (!e.ph2 && e.hp < e.max * ACT2) { go(e, 'phase2'); e.inv = true; return; }
+  if (e.ph2 && !e.club && e.hp < e.max * ACT3) { go(e, 'tear'); e.act = 3; e.inv = true; return; }
   if (Math.abs(e.tx - e.x) > 1) e.x += Math.sign(e.tx - e.x) * (e.ph2 ? 0.8 : 0.55);
   if (e.st >= e.rest) { const a = nextAttack(e); e.last = a; go(e, a); }
 }
@@ -989,11 +1103,71 @@ function stepRoar(e) {
   if (st >= 84) toIdle(e);
 }
 
+// ---- ACT 3 (upgrade 2026-12): the cherry-tree club -------------------------------------------------------------------
+const TREE_X = 6136, SLAM_X = -200, SLAM_R = 32, SWEEP_X = -232, CLUB_HEARTS = 2;
+const fewest = () => missionPlayers().filter(p => !p.dead).sort((a, b) => a.hearts - b.hearts)[0] || G.p;
+function petals(x, y, n, s = 1) {
+  for (let i = 0; i < n; i++) G.parts.push({ type: 'debris', x: x + rand(-20, 20) * s, y: y + rand(-16, 16) * s, vx: rand(-2.4, 2.4) * s, vy: rand(-3, 0.5), g: 0.06, life: rand(50, 90), max: 90, size: rand(2, 3) | 0, c: ['#ffc7da', '#ffffff', '#f48fb1'][i % 3] });
+}
+function stepTear(e) {
+  const st = e.st, tx = TREE_X - 14;
+  if (st === 1) { sfx.growl(); e.beam = null; e.rocks = []; e.act = 3; }
+  // it stomps back to the big cherry tree behind it
+  if (st < 50 && Math.abs(tx - e.x) > 1) e.x += Math.sign(tx - e.x) * 1.4;
+  if (st === 50) { sfx.crack(); G.shake = Math.max(G.shake, 5); }
+  if (st >= 50 && st < 100) { G.treeShake = Math.max(G.treeShake || 0, 20); if (st % 10 === 0) { sfx.thud(0.6); earth(TREE_X, 4); } }
+  if (st === 100) {
+    // torn out with its roots: a burst of petals and earth (no screen flash), and a heart cherry for the hero with fewest hearts
+    L2.torn = TREE_X; e.club = true; e.atk = 0;
+    petals(TREE_X, e.y - 100, 60, 1.6); earth(TREE_X, 18); dustAt(TREE_X, 12, 1.4);
+    sfx.thud(1.4); sfx.roar(true); e.roarT = 46; G.shake = Math.max(G.shake, 8);
+    const p = fewest(); dropItem('heart', clamp(p.x + 40, e.ax + 30, e.x - WALL - 20), e.y - 110, -1);
+    G.texts.push({ x: e.ax + 240, y: 120, s: 'ACT 3 OF 3', t: 90, c: '#ffe066' });
+  }
+  if (st >= 140) { e.inv = false; toIdle(e); }
+}
+function stepSlam(e) {
+  const st = e.st, p = nearestPlayer(e.x), L = e.ax;
+  if (st === 1) { sfx.grunt(); Snd.tone('sawtooth', 110, 70, 0.5, 0.06); }
+  // the shadow follows the nearest hero for 30 frames (the bear steps to put its club's end over him), then stays
+  if (st === 1) e.slamT = e.x + SLAM_X;
+  if (st <= 30) {
+    const tx = clamp(p.x - SLAM_X, L + 280, L + 452); if (Math.abs(tx - e.x) > 1) e.x += Math.sign(tx - e.x) * Math.min(1.2, Math.abs(tx - e.x));
+    const want = clamp(p.x + 6, e.x - 250, e.x - WALL - 4);
+    e.slamT += clamp(want - e.slamT, -3.5, 3.5);
+  }
+  if (st === 30) { e.slamX = e.slamT; Snd.tone('square', 660, 660, 0.06, 0.05); }
+  if (st === 90) {
+    const sx = e.slamX, gy = groundAt(sx);
+    for (const h of missionPlayers()) if (!h.dead && Math.abs(h.x - sx) < SLAM_R + 4) hurtPlayer(h);
+    G.shake = Math.max(G.shake, 8); Snd.boom(true); sfx.thud(1.3);
+    dustAt(sx, 12, 1.3); earth(sx, 10); petals(sx, gy - 30, 20);
+    G.treeShake = Math.max(G.treeShake || 0, 20);
+    // a cherry shakes out of the club: a heart, while a hero is short of hearts (two at most in the act)
+    if (e.cherries < CLUB_HEARTS && missionPlayers().some(h => !h.dead && h.hearts < 3)) { e.cherries++; dropItem('heart', sx + 20, gy - 40, -1); }
+  }
+  if (st >= 124) { e.slamX = null; toIdle(e); }
+}
+function stepSweep(e) {
+  const st = e.st;
+  if (st === 1) { sfx.growl(); }
+  if (st % 16 === 8 && st < 66) dustAt(e.x - 60, 2);
+  if (st === 66) sfx.whoosh();
+  if (st >= 66 && st <= 76) {
+    const tx = e.x + clubTipX(e) - 26, gy = groundAt(tx), zone = { x: tx, y: gy - 14, w: e.x - WALL + 6 - tx, h: 14 };
+    for (const h of missionPlayers()) if (!h.dead && overlap(zone, pbox(h))) {
+      if (h.ride) { if (!e.clonk) { e.clonk = 1; G.texts.push({ x: h.x, y: h.y - 40, s: 'CLONK!', t: 40, c: '#ffe066' }); Snd.hit(); } }
+      else hurtPlayer(h);
+    }
+  }
+  if (st >= 100) { e.clonk = 0; toIdle(e); }
+}
+
 function stepPhase2(e, P) {
   const st = e.st;
   if (st === 1) sfx.crack();
   if (st < 24 && st % 4 === 0) { const q = P.T([rand(-50, 40), rand(-110, -60)]); sparks(e.x + q[0], e.y + q[1], 5); }
-  if (st === 24) { e.ph2 = true; e.atk = 0; burst(e, P); }
+  if (st === 24) { e.ph2 = true; e.act = 2; e.atk = 0; burst(e, P); }
   // review 2026-12: a heart as phase 2 begins (the fight had none), thrown towards the heroes
   if (st === 40) dropItem('heart', e.x - 70, e.y - 90, -1);
   if (st === 30) { sfx.roar(true); e.roarT = 46; G.treeShake = Math.max(G.treeShake || 0, 40); }
@@ -1046,10 +1220,13 @@ function updBear(e) {
     case 'laser': stepLaser(e, P); break;
     case 'roar': stepRoar(e); break;
     case 'phase2': stepPhase2(e, P); break;
+    case 'tear': stepTear(e); break;
+    case 'slam': stepSlam(e); break;
+    case 'sweep': stepSweep(e); break;
     case 'dying': stepDying(e, P); break;
   }
   if (e.dead) return;
-  if (e.state !== 'intro') e.x = clamp(e.x, e.ax + 340, e.ax + 452);       // stays in its arena
+  if (e.state !== 'intro') e.x = clamp(e.x, e.ax + (e.club ? 280 : 340), e.ax + 452);       // stays in its arena (with the club it steps closer)
   // walking gait from how far it moved
   e.mv = e.x - x0;
   const sp = Math.abs(e.mv);
@@ -1267,7 +1444,7 @@ ENEMY_TYPES.megabear = {
     Object.assign(e, {
       state: 'intro', st: 0, inv: true, ax: G.cam.x, tx: null, rest: 60, atk: 0, tosses: 0, lasers: 0, last: '', lane: 'high',
       gait: 0, walk: 0, stride: 14, mv: 0, arrived: 0, roarT: 0, rings: [], rocks: [], pups: [], beam: null, beamEnd: 0,
-      ph2: false, lost: {}, lastHp: e.hp, n: 1
+      ph2: false, lost: {}, lastHp: e.hp, n: 1, act: 1, club: false, cherries: 0, slamX: null, slamT: 0, clonk: 0
     });
   },
   update: updBear,

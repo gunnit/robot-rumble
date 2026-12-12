@@ -65,28 +65,28 @@ const VIGO = {
   spawns: [
     // AREA 1: a calm start at the house, the first two wolves come up the hill (the dog's shotgun is just
     // behind them), the first eagle, then a breather until the wolf pack's lock
-    { t: 'wolf', x: 660 }, { t: 'wolf', x: 720 },
+    { t: 'ziptail', x: 300, drops: 2 }, { t: 'wolf', x: 660 }, { t: 'wolf', x: 720 },
     { t: 'eagle', x: 900, alt: 70 },
     // AREA 2: wolves and eagles in the woods, one eagle over the stream
-    { t: 'wolf', x: 1530 }, { t: 'wolf', x: 1580 },
+    { t: 'ziptail', x: 1480, drops: 2 }, { t: 'wolf', x: 1550 },
     { t: 'eagle', x: 1760, alt: 80 },
-    { t: 'wolf', x: 1880 },
+    { t: 'hootbot', x: 1700 }, { t: 'wolf', x: 1800 }, { t: 'hootbot', x: 1940 },
     { t: 'eagle', x: 2090, alt: 72 },
     { t: 'wolf', x: 2200 },
     // AREA 3: the farm after the tractor (time to drive it into the rain): wolves, an eagle, and a bear for the cannon.
     // The tractor makes the farm quick, so it gets more robots than the other areas (here, in its lock and in the rain)
-    { t: 'wolf', x: 3140 }, { t: 'wolf', x: 3190 },
+    { t: 'wolf', x: 3140 }, { t: 'digger', x: 3190 },
     { t: 'eagle', x: 3280, alt: 76 },
-    { t: 'wolf', x: 3380 }, { t: 'bear', x: 3440 },
+    { t: 'bear', x: 3440 },
     // after the farm lock, in the heavy rain: wolves, an eagle and a bear guarding the way out of the farm
-    { t: 'wolf', x: 3700 }, { t: 'eagle', x: 3880, alt: 74 }, { t: 'wolf', x: 3960 }, { t: 'bear', x: 4020 },
+    { t: 'eagle', x: 3880, alt: 74 }, { t: 'scarebot', x: 3880 }, { t: 'bear', x: 4020 },
     // as the rain clears: a wolf and an eagle, then quiet under the rainbow
     { t: 'wolf', x: 4100 }, { t: 'eagle', x: 4250, alt: 72 },
     // AREA 4: the orchard (a breather after x 5300: the FINAL AREA checkpoint, the dog with the H, then the boss)
-    { t: 'wolf', x: 4560 }, { t: 'wolf', x: 4650 },
+    { t: 'wolf', x: 4560 }, { t: 'ziptail', x: 4690 }, { t: 'digger', x: 4760 }, { t: 'ziptail', x: 5130, drops: 2 },
     { t: 'eagle', x: 4800, alt: 66 },
     { t: 'bear', x: 5080 },
-    { t: 'wolf', x: 5180 }, { t: 'eagle', x: 5300, alt: 80 }
+    { t: 'eagle', x: 5300, alt: 80 }
   ],
   // Camera locks: the screen stops at `at` until the waves are beaten (wave enemies enter just off screen)
   locks: [
@@ -95,12 +95,12 @@ const VIGO = {
       { t: 'eagle', side: 1, d: 170, alt: 64 }, { t: 'wolf', side: 1, d: 250 }
     ] },
     { at: 2250, waves: [
-      { t: 'robobear', side: 1, d: 40 }, { t: 'wolf', side: -1, d: 220 }, { t: 'wolf', side: 1, d: 400 }
+      { t: 'robobear', side: 1, d: 40 }   // a mini-boss now (level2_minis.js): its wolves come at its half health
     ] },
     { at: 3500, waves: [
-      { t: 'eagle', side: 1, d: 30, alt: 70 }, { t: 'wolf', side: 1, d: 90 }, { t: 'wolf', side: -1, d: 160 },
-      { t: 'bear', side: 1, d: 260 }, { t: 'eagle', side: -1, d: 360, alt: 84 }, { t: 'wolf', side: 1, d: 460 },
-      { t: 'wolf', side: -1, d: 560 }, { t: 'eagle', side: 1, d: 660, alt: 66 }, { t: 'bear', side: 1, d: 760 }
+      { t: 'eagle', side: 1, d: 30, alt: 70 }, { t: 'wolf', side: 1, d: 90 }, { t: 'digger', side: -1, d: 160 },
+      { t: 'bear', side: 1, d: 260 }, { t: 'eagle', side: -1, d: 360, alt: 84 }, { t: 'scarebot', side: 1, d: 460, post: 3618 },
+      { t: 'digger', side: 1, d: 560 }, { t: 'eagle', side: 1, d: 660, alt: 66 }, { t: 'bear', side: 1, d: 760 }
     ] },
     { at: 4880, waves: [   // ORCHARD AMBUSH (audit 2026-11): a short beat in the blossoms before the boss
       { t: 'eagle', side: 1, d: 30, alt: 70 }, { t: 'wolf', side: -1, d: 110 }, { t: 'wolf', side: 1, d: 190 }

@@ -13698,6 +13698,34 @@ function rig(e) {
       break;
     }
     case 'roar': roarPose(st, 50); eye = 1; break;
+    // ACT 3 (upgrade 2026-12): tearing out the cherry tree, the CLUB SLAM and the CLUB SWEEP
+    case 'tear': {
+      const q = st < 50 ? 0 : Math.min(40, st - 50), k = clamp(q / 20, 0, 1);
+      th = kf(q, [[0, 0], [30, 0.4]]); ht = -th * 0.5; eye = 1; jaw = q > 10 ? 0.6 : 0;
+      act[0] = sh => [[sh[0] + 18, sh[1] - 56], k]; pa[0] = -1.6 * k;
+      if (st > 100) { th *= clamp((130 - st) / 30, 0, 1); }
+      break;
+    }
+    case 'slam': {
+      th = kf(st, [[0, 0], [24, 0.28], [88, 0.3], [94, -0.14, 'in'], [120, 0]]); ht = -th * 0.5;
+      eye = st < 90 ? 1 : 0; jaw = st > 80 && st < 100 ? 0.7 : 0.2;
+      const over = sh => [sh[0] + 6, sh[1] - 34], fwd = sh => [sh[0] - 70, sh[1] + 34];
+      const k = kf(st, [[0, 0], [12, 1], [104, 1], [120, 0]]);
+      act[0] = sh => {
+        const u = clamp(st / 24, 0, 1), o = over(sh);
+        return [st < 88 ? [lerp(sh[0] - 40, o[0], u), lerp(sh[1], o[1], u)] : kf(st, [[88, o], [94, fwd(sh), 'out'], [120, fwd(sh)]]), k];
+      };
+      pa[0] = st < 88 ? -2 * clamp(st / 24, 0, 1) : kf(st, [[88, -2], [94, 0.4], [120, 0]]);
+      break;
+    }
+    case 'sweep': {
+      const back = sh => [sh[0] + 24, sh[1] + 44], fwd = sh => [sh[0] - 74, sh[1] + 44];
+      const k = kf(st, [[0, 0], [14, 1], [86, 1], [100, 0]]);
+      th = kf(st, [[0, 0], [20, -0.12], [66, -0.14], [74, -0.2], [100, 0]]); eye = st < 66 ? 1 : 0; jaw = 0.4;
+      act[0] = sh => [st < 66 ? back(sh) : kf(st, [[66, back(sh)], [74, fwd(sh), 'out'], [100, fwd(sh)]]), k];
+      bx = kf(st, [[0, 0], [60, 6], [74, -14, 'out'], [100, 0]]);
+      break;
+    }
     case 'phase2':
       if (st < 24) { bx = Math.round((hsh(st * 1.3) - 0.5) * 4); th = (hsh(st * 2.1) - 0.5) * 0.06; jaw = 0.3; }
       else roarPose(st - 24, 46);
@@ -13883,8 +13911,85 @@ function drawBear(e) {
     if (!e.lost.pawN) drawArm(P, 0);
     if (!e.lost.paul) part(e.ph2 ? SPR.paul2 : SPR.paul, P.sh[0][0], P.sh[0][1] + P.br, P.th, SH[0][0], SH[0][1]);
   });
+  if (e.club) drawClub(e, P);
   drawBearFx(e, P);
   ctx.restore();
+}
+
+// The cherry-tree club in the near paw (bear-local): a trunk and the lower crown in blossom. Its angle follows the
+// attack: resting on the shoulder, raised over the head (SLAM), down flat on the ground, or held low (SWEEP).
+// clubPose: [angle, length] from the paw. Resting: over the shoulder, crown up behind the head. SLAM: raised high, then
+// brought down so the crown lands on the shadow. SWEEP: the crown is lowered to the ground in front of the bear, then
+// drags fast along the ground towards the hero (the tip x is also what hurts, see stepSweep).
+const REST = [-0.75, 104], UP = [-Math.PI / 2 + 0.45, 100];
+function clubTipX(e) { const st = e.st; return st < 66 ? -60 : st < 74 ? lerp(-60, SWEEP_X + 20, (st - 66) / 8) : SWEEP_X + 20; }
+function clubPose(e, P) {
+  const st = e.st, [ax, ay] = P.pawN;
+  // angles below the club's resting one: it swings forward over the head, never back through the bear's body
+  const aim = (x) => { const ty = groundAt(e.x + x) - e.y - 14; let a = Math.atan2(ty - ay, x - ax); while (a > REST[0]) a -= Math.PI * 2; return [a, Math.hypot(ty - ay, x - ax)]; };
+  const mix = (p, q, k) => [lerp(p[0], q[0], k), lerp(p[1], q[1], k)];
+  if (e.state === 'slam') {
+    const down = aim((e.slamX != null ? e.slamX : e.slamT) - e.x);
+    if (st < 24) return mix(REST, UP, st / 24);
+    if (st < 88) return [UP[0] + Math.sin(st * 0.5) * 0.03, UP[1]];
+    if (st < 94) return mix(UP, down, (st - 88) / 6);
+    if (st < 104) return down;
+    return mix(down, REST, Math.min(1, (st - 104) / 16));
+  }
+  if (e.state === 'sweep') {
+    const g = aim(clubTipX(e));
+    if (st < 14) return mix(REST, g, st / 14);
+    if (st < 86) return g;
+    return mix(g, REST, Math.min(1, (st - 86) / 14));
+  }
+  if (e.state === 'dying') return mix(REST, aim(-170), Math.min(1, st / 40));
+  return REST;
+}
+function drawClub(e, P) {
+  const [a, reach] = clubPose(e, P), [ax, ay] = P.pawN;
+  ctx.save(); ctx.translate(Math.round(ax), Math.round(ay)); ctx.rotate(a);
+  // trunk, from behind the paw to the crown, with two broken roots at the near end
+  const tl = reach - 14;
+  ctx.fillStyle = OUT; ctx.fillRect(-14, -6, tl + 16, 12);
+  ctx.fillStyle = '#5f3a24'; ctx.fillRect(-13, -5, tl + 14, 10);
+  ctx.fillStyle = '#8a5a3a'; ctx.fillRect(-13, -5, tl + 14, 3);
+  ctx.fillStyle = '#3e2416'; for (let x = 0; x < tl; x += 13) ctx.fillRect(x, 1 + (x / 13 % 2), 6, 1);
+  ctx.fillStyle = '#6b4a2e'; ctx.fillRect(-22, -9, 10, 3); ctx.fillRect(-20, 5, 8, 3);
+  // two side branches and the crown in blossom
+  ctx.fillStyle = '#5f3a24'; ctx.fillRect(reach - 50, -14, 22, 4); ctx.fillRect(reach - 40, 9, 18, 4);
+  const blob = (x, y, r, c) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); };
+  blob(reach, 0, 26, OUT); blob(reach - 30, -14, 14, OUT); blob(reach - 24, 14, 12, OUT);
+  blob(reach, 0, 25, '#f48fb1'); blob(reach - 30, -14, 13, '#f48fb1'); blob(reach - 24, 14, 11, '#f48fb1');
+  blob(reach - 6, -6, 17, '#ffc7da'); blob(reach - 32, -17, 8, '#ffc7da'); blob(reach + 8, 6, 9, '#ffd9e6');
+  for (let i = 0; i < 9; i++) { const q = i * 2.4; R(Math.round(reach + Math.cos(q) * (8 + i * 1.6)), Math.round(Math.sin(q) * (6 + i)), 2, 2, i % 2 ? '#ffffff' : '#c2185b'); }
+  ctx.restore();
+}
+// SLAM: the shadow (follows, then fixed with a red ! and a blinking dashed edge); SWEEP: the reach line and JUMP!
+// (drawn over the grass in front: level2_minis.js calls MB_CLUB_MARKS from the level's drawOverlay)
+globalThis.MB_CLUB_MARKS = function () {
+  for (const e of G.enemies) if (e.type === 'megabear' && !e.dead) { ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y)); drawClubMarks(e); ctx.restore(); }
+};
+function drawClubMarks(e) {
+  if (e.state === 'slam' && e.st < 92) {
+    const sx = (e.slamX != null ? e.slamX : e.slamT) - e.x, gy = Math.round(groundAt(e.x + sx) - e.y);
+    const fixed = e.slamX != null, k = Math.min(1, e.st / 30), on = Math.floor(G.t / 10) % 2;
+    ctx.fillStyle = 'rgba(16,8,20,' + (0.25 + 0.25 * k).toFixed(2) + ')';
+    for (let j = -3; j <= 3; j++) { const w = Math.round(SLAM_R * Math.sqrt(1 - (j / 4) ** 2)); ctx.fillRect(Math.round(sx) - w, gy + j - 1, w * 2, 1); }
+    if (fixed) {
+      for (let x = -SLAM_R; x <= SLAM_R; x += 8) { R(Math.round(sx + x) - 1, gy - 5, 5, 3, 'rgba(20,10,10,0.55)'); R(Math.round(sx + x), gy - 4, 3, 1, on ? '#ff3b30' : '#ffe066'); }
+      R(Math.round(sx - SLAM_R) - 1, gy - 10, 3, 10, on ? '#ff3b30' : '#ffe066'); R(Math.round(sx + SLAM_R) - 1, gy - 10, 3, 10, on ? '#ff3b30' : '#ffe066');
+      if (e.st % 10 < 7) text('!', Math.round(sx) + 1, gy - 40, '#ff3b30', 2, 'center');
+    }
+  }
+  if (e.state === 'sweep' && e.st < 76) {
+    const on = Math.floor(G.t / 10) % 2, x0 = SWEEP_X, x1 = -WALL;
+    for (let x = x0 + (G.t >> 1) % 10; x < x1; x += 10) { const gy = Math.round(groundAt(e.x + x) - e.y); R(x - 1, gy - 4, 8, 5, 'rgba(20,10,10,0.55)'); R(x, gy - 3, 6, 3, on ? '#ff3b30' : '#ffe066'); }
+    for (const h of missionPlayers()) if (!h.dead && !h.ride && h.x > e.x + x0 - 6) {
+      const hx = Math.round(h.x - e.x), hy = Math.round(h.y - e.y) - 44;
+      if (e.st % 10 < 7) text('JUMP!', hx + 1, hy, '#ffe066', 1, 'center');
+      R(hx - 1, hy + 9, 3, 4, '#ffe066'); R(hx - 3, hy + 9, 7, 1, '#ffe066');
+    }
+  }
 }
 
 // ============================================================
@@ -13913,8 +14018,10 @@ const sfx = {
 // ============================================================
 const wolvesAlive = () => G.enemies.filter(w => w.type === 'wolf' && !w.dead && !w.dying && w.state !== 'dying').length;
 function go(e, s) { e.state = s; e.st = 0; }
+const ACT2 = 2 / 3, ACT3 = 1 / 3;   // upgrade 2026-12: three acts on the same 480 hp
 function toIdle(e) {
-  if (!e.ph2 && e.hp < e.max / 2) { go(e, 'phase2'); e.inv = true; return; }
+  if (!e.ph2 && e.hp < e.max * ACT2) { go(e, 'phase2'); e.inv = true; return; }
+  if (e.ph2 && !e.club && e.state !== 'tear' && e.hp < e.max * ACT3) { go(e, 'tear'); e.act = 3; e.inv = true; return; }
   go(e, 'idle');
   // a breather between attacks (about 2.4 s, 1.9 s in phase 2: time for a child to read the next telegraph): longer
   // while its wolves run about, and after the hero got hit (a moment to recover)
@@ -13925,15 +14032,21 @@ function toIdle(e) {
   e.tx = Math.min(L + 452, Math.max(L + rand(360, 430), nearestPlayer(e.x).x + REACH + 8));
 }
 function nextAttack(e) {
+  // ACT 3: the cherry-tree club. The SWEEP only at a hero on foot within its reach, never twice in a row
+  if (e.club) {
+    if (e.last !== 'sweep' && missionPlayers().some(p => !p.dead && !p.ride && p.x > e.x + SWEEP_X)) return 'sweep';
+    return ['slam', 'toss', 'slam', 'pound'][e.atk++ % 4];
+  }
   if (e.last !== 'swipe' && missionPlayers().some(p => !p.dead && !p.ride && p.x > e.x - REACH + 4)) return 'swipe';
-  const seq = e.ph2 ? ['laser', 'roar', 'pound', 'toss', 'pound', 'laser', 'toss', 'pound', 'toss', 'pound'] : ['toss', 'pound'];
+  // ACT 2: every attack is seen; the LOW laser comes before the roar (a laser waits while a wolf lives)
+  const seq = e.ph2 ? ['laser', 'pound', 'laser', 'roar', 'toss', 'pound'] : ['toss', 'pound'];
   let a = seq[e.atk % seq.length];
   // no laser while wolves run about (ducking under it with a wolf at your heels isn't fair): it waits its turn
   if (a === 'laser' && wolvesAlive()) return e.last === 'pound' ? 'toss' : 'pound';
   e.atk++;
   if (a === 'roar' && (wolvesAlive() >= 2 || !ENEMY_TYPES.wolf)) a = 'toss';
   // review 2026-12: the first laser of phase 2 is the LOW one (JUMP!); as the second it seldom came before the end
-  if (a === 'laser') e.lane = e.lasers++ % 2 ? 'high' : 'low';
+  if (a === 'laser') e.lane = e.lasers++ % 2 ? 'low' : 'high';
   return a;
 }
 
@@ -14008,7 +14121,8 @@ function stepIntro(e) {
 }
 
 function stepIdle(e) {
-  if (!e.ph2 && e.hp < e.max / 2) { go(e, 'phase2'); e.inv = true; return; }
+  if (!e.ph2 && e.hp < e.max * ACT2) { go(e, 'phase2'); e.inv = true; return; }
+  if (e.ph2 && !e.club && e.hp < e.max * ACT3) { go(e, 'tear'); e.act = 3; e.inv = true; return; }
   if (Math.abs(e.tx - e.x) > 1) e.x += Math.sign(e.tx - e.x) * (e.ph2 ? 0.8 : 0.55);
   if (e.st >= e.rest) { const a = nextAttack(e); e.last = a; go(e, a); }
 }
@@ -14123,11 +14237,71 @@ function stepRoar(e) {
   if (st >= 84) toIdle(e);
 }
 
+// ---- ACT 3 (upgrade 2026-12): the cherry-tree club -------------------------------------------------------------------
+const TREE_X = 6136, SLAM_X = -200, SLAM_R = 32, SWEEP_X = -232, CLUB_HEARTS = 2;
+const fewest = () => missionPlayers().filter(p => !p.dead).sort((a, b) => a.hearts - b.hearts)[0] || G.p;
+function petals(x, y, n, s = 1) {
+  for (let i = 0; i < n; i++) G.parts.push({ type: 'debris', x: x + rand(-20, 20) * s, y: y + rand(-16, 16) * s, vx: rand(-2.4, 2.4) * s, vy: rand(-3, 0.5), g: 0.06, life: rand(50, 90), max: 90, size: rand(2, 3) | 0, c: ['#ffc7da', '#ffffff', '#f48fb1'][i % 3] });
+}
+function stepTear(e) {
+  const st = e.st, tx = TREE_X - 14;
+  if (st === 1) { sfx.growl(); e.beam = null; e.rocks = []; e.act = 3; }
+  // it stomps back to the big cherry tree behind it
+  if (st < 50 && Math.abs(tx - e.x) > 1) e.x += Math.sign(tx - e.x) * 1.4;
+  if (st === 50) { sfx.crack(); G.shake = Math.max(G.shake, 5); }
+  if (st >= 50 && st < 100) { G.treeShake = Math.max(G.treeShake || 0, 20); if (st % 10 === 0) { sfx.thud(0.6); earth(TREE_X, 4); } }
+  if (st === 100) {
+    // torn out with its roots: a burst of petals and earth (no screen flash), and a heart cherry for the hero with fewest hearts
+    L2.torn = TREE_X; e.club = true; e.atk = 0;
+    petals(TREE_X, e.y - 100, 60, 1.6); earth(TREE_X, 18); dustAt(TREE_X, 12, 1.4);
+    sfx.thud(1.4); sfx.roar(true); e.roarT = 46; G.shake = Math.max(G.shake, 8);
+    const p = fewest(); dropItem('heart', clamp(p.x + 40, e.ax + 30, e.x - WALL - 20), e.y - 110, -1);
+    G.texts.push({ x: e.ax + 240, y: 120, s: 'ACT 3 OF 3', t: 90, c: '#ffe066' });
+  }
+  if (st >= 140) { e.inv = false; toIdle(e); }
+}
+function stepSlam(e) {
+  const st = e.st, p = nearestPlayer(e.x), L = e.ax;
+  if (st === 1) { sfx.grunt(); Snd.tone('sawtooth', 110, 70, 0.5, 0.06); }
+  // the shadow follows the nearest hero for 30 frames (the bear steps to put its club's end over him), then stays
+  if (st === 1) e.slamT = e.x + SLAM_X;
+  if (st <= 30) {
+    const tx = clamp(p.x - SLAM_X, L + 280, L + 452); if (Math.abs(tx - e.x) > 1) e.x += Math.sign(tx - e.x) * Math.min(1.2, Math.abs(tx - e.x));
+    const want = clamp(p.x + 6, e.x - 250, e.x - WALL - 4);
+    e.slamT += clamp(want - e.slamT, -3.5, 3.5);
+  }
+  if (st === 30) { e.slamX = e.slamT; Snd.tone('square', 660, 660, 0.06, 0.05); }
+  if (st === 90) {
+    const sx = e.slamX, gy = groundAt(sx);
+    for (const h of missionPlayers()) if (!h.dead && Math.abs(h.x - sx) < SLAM_R + 4) hurtPlayer(h);
+    G.shake = Math.max(G.shake, 8); Snd.boom(true); sfx.thud(1.3);
+    dustAt(sx, 12, 1.3); earth(sx, 10); petals(sx, gy - 30, 20);
+    G.treeShake = Math.max(G.treeShake || 0, 20);
+    // a cherry shakes out of the club: a heart, while a hero is short of hearts (two at most in the act)
+    if (e.cherries < CLUB_HEARTS && missionPlayers().some(h => !h.dead && h.hearts < 3)) { e.cherries++; dropItem('heart', sx + 20, gy - 40, -1); }
+  }
+  if (st >= 124) { e.slamX = null; toIdle(e); }
+}
+function stepSweep(e) {
+  const st = e.st;
+  if (st === 1) { sfx.growl(); }
+  if (st % 16 === 8 && st < 66) dustAt(e.x - 60, 2);
+  if (st === 66) sfx.whoosh();
+  if (st >= 66 && st <= 76) {
+    const tx = e.x + clubTipX(e) - 26, gy = groundAt(tx), zone = { x: tx, y: gy - 14, w: e.x - WALL + 6 - tx, h: 14 };
+    for (const h of missionPlayers()) if (!h.dead && overlap(zone, pbox(h))) {
+      if (h.ride) { if (!e.clonk) { e.clonk = 1; G.texts.push({ x: h.x, y: h.y - 40, s: 'CLONK!', t: 40, c: '#ffe066' }); Snd.hit(); } }
+      else hurtPlayer(h);
+    }
+  }
+  if (st >= 100) { e.clonk = 0; toIdle(e); }
+}
+
 function stepPhase2(e, P) {
   const st = e.st;
   if (st === 1) sfx.crack();
   if (st < 24 && st % 4 === 0) { const q = P.T([rand(-50, 40), rand(-110, -60)]); sparks(e.x + q[0], e.y + q[1], 5); }
-  if (st === 24) { e.ph2 = true; e.atk = 0; burst(e, P); }
+  if (st === 24) { e.ph2 = true; e.act = 2; e.atk = 0; burst(e, P); }
   // review 2026-12: a heart as phase 2 begins (the fight had none), thrown towards the heroes
   if (st === 40) dropItem('heart', e.x - 70, e.y - 90, -1);
   if (st === 30) { sfx.roar(true); e.roarT = 46; G.treeShake = Math.max(G.treeShake || 0, 40); }
@@ -14180,10 +14354,13 @@ function updBear(e) {
     case 'laser': stepLaser(e, P); break;
     case 'roar': stepRoar(e); break;
     case 'phase2': stepPhase2(e, P); break;
+    case 'tear': stepTear(e); break;
+    case 'slam': stepSlam(e); break;
+    case 'sweep': stepSweep(e); break;
     case 'dying': stepDying(e, P); break;
   }
   if (e.dead) return;
-  if (e.state !== 'intro') e.x = clamp(e.x, e.ax + 340, e.ax + 452);       // stays in its arena
+  if (e.state !== 'intro') e.x = clamp(e.x, e.ax + (e.club ? 280 : 340), e.ax + 452);       // stays in its arena (with the club it steps closer)
   // walking gait from how far it moved
   e.mv = e.x - x0;
   const sp = Math.abs(e.mv);
@@ -14401,7 +14578,7 @@ ENEMY_TYPES.megabear = {
     Object.assign(e, {
       state: 'intro', st: 0, inv: true, ax: G.cam.x, tx: null, rest: 60, atk: 0, tosses: 0, lasers: 0, last: '', lane: 'high',
       gait: 0, walk: 0, stride: 14, mv: 0, arrived: 0, roarT: 0, rings: [], rocks: [], pups: [], beam: null, beamEnd: 0,
-      ph2: false, lost: {}, lastHp: e.hp, n: 1
+      ph2: false, lost: {}, lastHp: e.hp, n: 1, act: 1, club: false, cherries: 0, slamX: null, slamT: 0, clonk: 0
     });
   },
   update: updBear,
@@ -17578,6 +17755,7 @@ function stripFor(d) {
 }
 
 L2.worldLoad = function (cp) {
+  L2.torn = null; L2.scareUp = false;   // the arena's big cherry tree stands again (the Mega Bear tears it out in its last act)
   if (builtFor !== LV.terrain) {
     builtFor = LV.terrain;
     buildChunks();
@@ -17808,6 +17986,7 @@ function drawDecor(d, cx) {
       break;
     }
     case 'btree': {
+      if (L2.torn === x) { blit(BIG_TRUNK, -999, 0); R(x - 16, g - 2, 32, 4, '#4a3020'); R(x - 10, g - 4, 20, 2, '#6b4a2e'); break; }   // torn out: a hole of earth
       const sk = Math.min(1, (G.treeShake || 0) / 20), dx = Math.round(Math.sin(G.t * 1.9 + x) * 3 * sk), dy = Math.round(Math.cos(G.t * 2.7 + x) * 1.5 * sk);
       blit(BIG_TRUNK, x + (sk > 0.5 ? Math.round(dx / 3) : 0), g + 2);
       swayBlit(BIG_TOP[a % 2], x + dx, g - 88 + dy, sway(x * 0.01, 2.5) + dx, 4);
@@ -17845,7 +18024,7 @@ function drawDecor(d, cx) {
       }
       break;
     }
-    case 'scarecrow': swayBlit(SCARECROW, x, g + 2, sway(2.1, 0.8), 6); break;
+    case 'scarecrow': if (L2.scareUp) break; swayBlit(SCARECROW, x, g + 2, sway(2.1, 0.8), 6); break;
     case 'backrow': {
       const pf = 0.86, x0 = Math.floor((cx * pf - 50 - x) / 62);
       for (let i = Math.max(0, x0); ; i++) {
@@ -18225,28 +18404,28 @@ const VIGO = {
   spawns: [
     // AREA 1: a calm start at the house, the first two wolves come up the hill (the dog's shotgun is just
     // behind them), the first eagle, then a breather until the wolf pack's lock
-    { t: 'wolf', x: 660 }, { t: 'wolf', x: 720 },
+    { t: 'ziptail', x: 300, drops: 2 }, { t: 'wolf', x: 660 }, { t: 'wolf', x: 720 },
     { t: 'eagle', x: 900, alt: 70 },
     // AREA 2: wolves and eagles in the woods, one eagle over the stream
-    { t: 'wolf', x: 1530 }, { t: 'wolf', x: 1580 },
+    { t: 'ziptail', x: 1480, drops: 2 }, { t: 'wolf', x: 1550 },
     { t: 'eagle', x: 1760, alt: 80 },
-    { t: 'wolf', x: 1880 },
+    { t: 'hootbot', x: 1700 }, { t: 'wolf', x: 1800 }, { t: 'hootbot', x: 1940 },
     { t: 'eagle', x: 2090, alt: 72 },
     { t: 'wolf', x: 2200 },
     // AREA 3: the farm after the tractor (time to drive it into the rain): wolves, an eagle, and a bear for the cannon.
     // The tractor makes the farm quick, so it gets more robots than the other areas (here, in its lock and in the rain)
-    { t: 'wolf', x: 3140 }, { t: 'wolf', x: 3190 },
+    { t: 'wolf', x: 3140 }, { t: 'digger', x: 3190 },
     { t: 'eagle', x: 3280, alt: 76 },
-    { t: 'wolf', x: 3380 }, { t: 'bear', x: 3440 },
+    { t: 'bear', x: 3440 },
     // after the farm lock, in the heavy rain: wolves, an eagle and a bear guarding the way out of the farm
-    { t: 'wolf', x: 3700 }, { t: 'eagle', x: 3880, alt: 74 }, { t: 'wolf', x: 3960 }, { t: 'bear', x: 4020 },
+    { t: 'eagle', x: 3880, alt: 74 }, { t: 'scarebot', x: 3880 }, { t: 'bear', x: 4020 },
     // as the rain clears: a wolf and an eagle, then quiet under the rainbow
     { t: 'wolf', x: 4100 }, { t: 'eagle', x: 4250, alt: 72 },
     // AREA 4: the orchard (a breather after x 5300: the FINAL AREA checkpoint, the dog with the H, then the boss)
-    { t: 'wolf', x: 4560 }, { t: 'wolf', x: 4650 },
+    { t: 'wolf', x: 4560 }, { t: 'ziptail', x: 4690 }, { t: 'digger', x: 4760 }, { t: 'ziptail', x: 5130, drops: 2 },
     { t: 'eagle', x: 4800, alt: 66 },
     { t: 'bear', x: 5080 },
-    { t: 'wolf', x: 5180 }, { t: 'eagle', x: 5300, alt: 80 }
+    { t: 'eagle', x: 5300, alt: 80 }
   ],
   // Camera locks: the screen stops at `at` until the waves are beaten (wave enemies enter just off screen)
   locks: [
@@ -18255,12 +18434,12 @@ const VIGO = {
       { t: 'eagle', side: 1, d: 170, alt: 64 }, { t: 'wolf', side: 1, d: 250 }
     ] },
     { at: 2250, waves: [
-      { t: 'robobear', side: 1, d: 40 }, { t: 'wolf', side: -1, d: 220 }, { t: 'wolf', side: 1, d: 400 }
+      { t: 'robobear', side: 1, d: 40 }   // a mini-boss now (level2_minis.js): its wolves come at its half health
     ] },
     { at: 3500, waves: [
-      { t: 'eagle', side: 1, d: 30, alt: 70 }, { t: 'wolf', side: 1, d: 90 }, { t: 'wolf', side: -1, d: 160 },
-      { t: 'bear', side: 1, d: 260 }, { t: 'eagle', side: -1, d: 360, alt: 84 }, { t: 'wolf', side: 1, d: 460 },
-      { t: 'wolf', side: -1, d: 560 }, { t: 'eagle', side: 1, d: 660, alt: 66 }, { t: 'bear', side: 1, d: 760 }
+      { t: 'eagle', side: 1, d: 30, alt: 70 }, { t: 'wolf', side: 1, d: 90 }, { t: 'digger', side: -1, d: 160 },
+      { t: 'bear', side: 1, d: 260 }, { t: 'eagle', side: -1, d: 360, alt: 84 }, { t: 'scarebot', side: 1, d: 460, post: 3618 },
+      { t: 'digger', side: 1, d: 560 }, { t: 'eagle', side: 1, d: 660, alt: 66 }, { t: 'bear', side: 1, d: 760 }
     ] },
     { at: 4880, waves: [   // ORCHARD AMBUSH (audit 2026-11): a short beat in the blossoms before the boss
       { t: 'eagle', side: 1, d: 30, alt: 70 }, { t: 'wolf', side: -1, d: 110 }, { t: 'wolf', side: 1, d: 190 }
@@ -19372,6 +19551,784 @@ function cardWolf(wx, wy) {
   RO(wx - 15, wy - 16, 8, 7, MET); R(wx - 15, wy - 9, 5, 2, METD); R(wx - 13, wy - 14, 2, 2, EVIL);
   RO(wx - 11, wy - 19, 2, 3, METD); RO(wx + 9, wy - 13, 6, 2, METD);
 }
+}
+</script>
+<script>
+// ---- src/level2_minis.js ----
+'use strict';
+// =====================================================================================================================
+// Mission 2 (VIGO HILLS) upgrade 2026-12 (design proposals/next-steps/designs/upgrade-m2.json): the ROBO BEAR becomes
+// a real mini-boss. Its lock at camera x 2250 gets WARNING, its own tune (TRACKS.robobear) and a checkpoint (at 2250
+// while it lives, 2251 after); robots left from before the lock run off. It has 90 hp and its whole routine:
+//   THROW       the boulder or log now shows where it will land: a shadow under the hero while it lifts, then blinking
+//               brackets on the landing spot until it lands.
+//   TREE SHAKE  (new) it walks to the nearest chestnut tree, hugs it and shakes: the canopy sways, a red ! and three
+//               dashed rings blink under the canopy for 60 frames, then three dead branches crack off onto the rings.
+//               It cannot move while it shakes: shoot it. Only the branches hurt.
+//   CHARGE      the pawing now shows a dashed lane on the ground as far as it will run.
+//   ROAR        at half health: ROAR!, its chest plate cracks (CRACK! and a heart) and two wolves run in from both
+//               edges. While a wolf lives it only throws. When it falls any wolf left runs off.
+// Built around the existing bear (src/level2_enemies.js) by wrapping ENEMY_TYPES.robobear.
+// =====================================================================================================================
+{
+const L = LEVELS[1], Math = globalThis.Math;
+const RB = { AT: 2250, HP: 90, T_SHAKE: 60, RING: 11, GAP: 42 };
+const RB_T = ENEMY_TYPES.robobear;
+const go = (e, s) => { e.state = s; e.st = 0; };
+const heroes = () => missionPlayers().filter(p => !p.dead);
+const ring = (x, y, r, on, c = '#ff3b30') => {
+  // a dashed ring on the ground (a flat ellipse of dashes), blinking slowly
+  ctx.fillStyle = on ? 'rgba(255,59,48,0.28)' : 'rgba(255,224,102,0.22)';
+  for (let j = -4; j <= 4; j++) { const w = Math.round(r * Math.sqrt(1 - (j / 5) * (j / 5))); ctx.fillRect(Math.round(x) - w, Math.round(y) + j, w * 2, 1); }
+  for (let i = 0; i < 20; i++) {
+    if (i % 2) continue;
+    const a = i / 20 * Math.PI * 2, px = Math.round(x + Math.cos(a) * r), py = Math.round(y + Math.sin(a) * 5);
+    R(px - 2, py - 1, 5, 3, 'rgba(20,10,10,0.6)'); R(px - 1, py, 3, 2, on ? c : '#ffe066');
+  }
+};
+
+globalThis.L2M = { ring };   // shared with src/level2_robots.js
+
+// a red-and-yellow tune of its own: a fast reel in E minor on the gaita (square) over an E drone, 6/8
+TRACKS.robobear = {
+  bpm: 200, lead: 'square',
+  bass: [52, 0, 59, 64, 0, 59],
+  mel: [
+    76, 0, 71, 67, 0, 71, 76, 0, 78, 79, 78, 76, 74, 0, 69, 66, 0, 69, 74, 0, 76, 78, 76, 74,
+    76, 0, 71, 67, 0, 71, 72, 71, 69, 71, 0, 67, 69, 0, 71, 72, 74, 76, 71, 0, 0, 76, 0, 0,
+    79, 0, 79, 78, 76, 74, 76, 0, 76, 74, 72, 71, 72, 0, 74, 76, 0, 79, 78, 0, 74, 71, 0, 0,
+    79, 0, 81, 79, 78, 76, 74, 0, 72, 71, 0, 69, 67, 0, 69, 71, 72, 74, 76, 0, 0, 64, 67, 71
+  ],
+  drums: { kick: 'x..x..', snare: '...x..', hat: '.x.x.x' }
+};
+
+// ---- the lock: WARNING, the tune, the checkpoint; leftovers run off ---------------------------------------------------
+let on = false;
+function runOff(e, how) { e.runOff = how; e.lock = null; e.inv = true; }
+const baseUpdate = L.update, baseLoad = L.load;
+L.load = function (cp) { on = false; baseLoad.call(this, cp); };
+L.update = function () {
+  baseUpdate.call(this);
+  const lk = G.locks.find(l => l.at === RB.AT);
+  if (!lk) return;
+  if (lk.active && !lk.done) {
+    G.checkpoint = RB.AT;
+    if (!on) {
+      on = true; G.warnT = 160; Music.play('robobear'); Snd.noise(1.5, 0.3, 300);
+      for (const e of G.enemies) if (!e.dead && e.active && !e.lock && e.x < RB.AT + W + 20 && (e.type === 'wolf' || e.type === 'eagle')) runOff(e, e.type === 'eagle' ? 'up' : -1);
+    }
+  } else if (lk.done && on) {
+    on = false;
+    if (Music.track === TRACKS.robobear) Music.play(L.music);
+    if (G.p && G.p.x > RB.AT - 40 && G.checkpoint < RB.AT + 1) G.checkpoint = RB.AT + 1;
+  }
+};
+// a wolf or eagle that runs off does nothing else and touches no one
+for (const k of ['wolf', 'eagle']) {
+  const T = ENEMY_TYPES[k], up = T.update, ct = T.contact;
+  T.update = function (e) {
+    if (!e.runOff) return up.call(this, e);
+    if (e.runOff === 'up') { e.y -= 2; if (e.y < -40) e.dead = true; return; }
+    e.facing = e.runOff; e.x += e.runOff * 3; e.ph = ((e.ph || 0) + 0.15) % 1;
+    if (e.x < G.cam.x - 40 || e.x > G.cam.x + W + 40) e.dead = true;
+  };
+  T.contact = e => e.runOff ? 'none' : typeof ct === 'function' ? ct(e) : ct;
+}
+
+// ---- the MEGA BEAR's acts under its name bar -----------------------------------------------------------------------------
+L.drawHUD = function () {
+  const e = G.enemies.find(o => o.type === 'megabear' && !o.dead && o.state !== 'intro' && o.state !== 'dying');
+  if (!e || G.state === 'over') return;
+  const n = e.act || 1;
+  text('ACT ' + n + ' OF 3', 141, 55, '#ffe066');
+  for (let i = 0; i < 3; i++) { ctx.fillStyle = '#1a1020'; ctx.fillRect(212 + i * 10, 55, 7, 7); ctx.fillStyle = i < n ? '#ffe066' : '#3a3f5c'; ctx.fillRect(213 + i * 10, 56, 5, 5); }
+};
+
+// ---- the ROBO BEAR ------------------------------------------------------------------------------------------------------
+RB_T.hp = RB.HP;
+const baseUpd = RB_T.update, baseDraw = RB_T.draw, baseKill = RB_T.onKill, baseMake = RB_T.make;
+RB_T.make = function (e, s) { baseMake(e, s); Object.assign(e, { roared: false, didShake: false, tree: null, rings: [], wolves: [] }); };
+const wolvesUp = e => e.wolves.some(w => !w.dead && !w.runOff && !w.pieces);
+
+function landingX(b) {
+  let x = b.x, y = b.y, vx = b.vx, vy = b.vy;
+  for (let i = 0; i < 400; i++) { x += vx; y += vy; vy += b.g || 0; if (y >= groundAt(x)) break; }
+  return x;
+}
+function nearestTree(e) {
+  let best = null;
+  // never a tree next to a hero: walking up to it would corner the hero against the bear
+  for (const o of G.props) if (o.k === 'chestnuttree' && o.x > G.cam.x + 40 && o.x < G.cam.x + W - 40 && !heroes().some(p => Math.abs(p.x - o.x) < 110) && (!best || Math.abs(o.x - e.x) < Math.abs(best.x - e.x))) best = o;
+  return best;
+}
+
+RB_T.update = function (e) {
+  if (e.pieces || e.state === 'dying') return baseUpd(e);
+  const mine = e.state === 'roar2' || e.state === 'hug' || e.state === 'shake';
+  if (mine) e.st++;
+  // HALF-HEALTH ROAR: the chest plate cracks, a heart, two wolves
+  if (!e.roared && e.hp <= e.max / 2 && e.state !== 'intro' && e.state !== 'enter') { e.roared = true; e.tree = null; e.rings = []; go(e, 'roar2'); e.st = 1; }
+  if (e.state === 'roar2') {
+    e.inv = e.st < 50;
+    if (e.st === 1) {
+      Snd.noise(0.8, 0.25, 220); G.shake = Math.max(G.shake, 6);
+      G.texts.push({ x: e.x, y: e.y - 80, s: 'ROAR!', t: 60, c: '#ff6b4a' });
+    }
+    if (e.st % 8 === 0) G.shake = Math.max(G.shake, 3);
+    if (e.st === 20) {
+      const p = nearestPlayer(e.x);
+      sparks(e.x, e.y - 40, 12); G.texts.push({ x: e.x, y: e.y - 64, s: 'CRACK!', t: 60, c: '#ffe066' });
+      dropItem('heart', e.x + (p.x < e.x ? -20 : 20), e.y - 40, p.x < e.x ? -1 : 1);
+    }
+    if (e.st === 40) for (const side of [-1, 1]) {
+      const w = makeEnemy({ t: 'wolf', x: side > 0 ? G.cam.x + W + 20 : G.cam.x - 20 }, G.locks.find(l => l.at === RB.AT));
+      w.active = true; w.facing = -side; G.enemies.push(w); e.wolves.push(w);
+    }
+    if (e.st >= 60) { e.inv = false; go(e, 'walk'); e.cd = 50; }
+    return;
+  }
+  // TREE SHAKE: walk to the trunk, hug it, shake; the branches fall on the rings
+  if (e.state === 'hug') {
+    const o = e.tree, side = o.x < e.x ? -1 : 1, tx = o.x - side * 30;
+    e.facing = side;
+    const d = tx - e.x;
+    if (Math.abs(d) > 1.5 && e.st < 150) { e.x += Math.sign(d) * 0.9; e.moving = true; e.ph = (e.ph + 0.9 / 20) % 1; }
+    else { go(e, 'shake'); e.moving = false; e.rings = [-RB.GAP, 0, RB.GAP].map(k => o.x + k); Snd.tone('sawtooth', 120, 90, 0.4, 0.05); }
+    e.y = groundAt(e.x);
+    return;
+  }
+  if (e.state === 'shake') {
+    const o = e.tree;
+    o.shake = Math.max(o.shake, 6); G.treeShake = Math.max(G.treeShake || 0, 6);
+    if (e.st % 12 === 0) Snd.noise(0.15, 0.05, 900);
+    if (e.st === RB.T_SHAKE) {
+      for (const x of e.rings) G.eb.push({ k: 'l2branch', x, y: o.y - 70, vx: 0, vy: 0.5, g: 0.25, r: 0, life: 200, rot: (x - o.x) * 0.02 });
+      Snd.noise(0.3, 0.12, 2000);
+    }
+    if (e.st >= RB.T_SHAKE + 30) { e.rings = []; e.tree = null; go(e, 'recover'); }
+    return;
+  }
+  const was = e.state;
+  baseUpd(e);
+  if (was === 'walk' && e.state !== 'walk') {
+    // while a wolf lives it only throws
+    if ((e.state === 'paw' || e.state === 'rear') && wolvesUp(e)) { go(e, 'lift'); e.held = 'boulder'; }
+    // the shake comes before every other charge (THROW, SHAKE, CHARGE, THROW, ...)
+    else if (e.state === 'paw' && !e.didShake && !wolvesUp(e)) {
+      const o = nearestTree(e);
+      if (o) { e.didShake = true; e.tree = o; e.atk--; go(e, 'hug'); }
+    } else if (e.state === 'paw') e.didShake = false;
+  }
+  // a thrown boulder or log: where it will land
+  if (e.state === 'throw' && e.st <= 1) for (const b of G.eb) if ((b.k === 'boulder' || b.k === 'log') && !b.lx) b.lx = landingX(b);
+};
+
+RB_T.draw = function (e) {
+  if (e.state === 'hug' || e.state === 'shake' || e.state === 'roar2') {
+    // hugging and shaking the trunk, or roaring: the bear up on its hind legs
+    const s = e.state, x = e.x;
+    e.state = e.state === 'roar2' ? 'roar' : 'rear';
+    if (s === 'shake') e.x += Math.round(Math.sin(G.t * 1.7) * 1.5);
+    if (s === 'hug') e.state = 'walk';
+    baseDraw(e); e.x = x; e.state = s;
+  } else baseDraw(e);
+};
+
+// The warnings on the ground, drawn over the grass in front (LV.drawOverlay): the branches' rings, the shadow and the
+// brackets of a throw, the lane of a charge
+function marks() {
+  const on = Math.floor(G.t / 10) % 2;
+  for (const e of G.enemies) {
+    if (e.type !== 'robobear' || e.dead || e.pieces || e.state === 'dying') continue;
+    if (e.state === 'shake' && e.st < RB.T_SHAKE + 20) {
+      for (const x of e.rings) ring(x, groundAt(x) - 2, RB.RING + 3, on);
+      if (e.st < RB.T_SHAKE && e.st % 10 < 7) text('!', e.tree.x + 1, e.tree.y - 112, '#ff3b30', 2, 'center');
+    }
+    if (e.state === 'lift') {
+      const p = nearestPlayer(e.x), gy = Math.round(groundAt(p.x)), k = Math.min(1, e.st / 38), w = Math.round(12 + k * 10);
+      ctx.fillStyle = 'rgba(0,0,0,' + (0.2 + 0.25 * k).toFixed(2) + ')'; ctx.fillRect(Math.round(p.x - w / 2), gy - 3, w, 4);
+    }
+    if (e.state === 'paw') {
+      const goal = clamp(e.goal + e.facing * 16, e.x - 140, e.x + 140), a = Math.min(e.x, goal), b = Math.max(e.x, goal);
+      for (let x = a + (G.t >> 1) % 10; x < b; x += 10) { const gy = Math.round(groundAt(x)); R(Math.round(x) - 1, gy - 4, 8, 5, 'rgba(20,10,10,0.55)'); R(Math.round(x), gy - 3, 6, 3, on ? '#ff3b30' : '#ffe066'); }
+    }
+  }
+  // a thrown boulder or log: blinking brackets on its landing spot until it lands
+  for (const b of G.eb) {
+    if (b.lx == null || b.roll || b.life <= 0) continue;
+    const x = Math.round(b.lx), gy = Math.round(groundAt(b.lx)), c = Math.floor(G.t / 8) % 2 ? '#ff3b30' : '#ffe066';
+    for (const [dx, dy, w, h] of [[-13, -8, 3, 7], [-13, -3, 7, 3], [11, -8, 3, 7], [7, -3, 7, 3]]) { R(x + dx - 1, gy + dy - 1, w + 2, h + 2, 'rgba(20,10,10,0.55)'); R(x + dx, gy + dy, w, h, c); }
+  }
+}
+const baseOverlay = L.drawOverlay;
+L.drawOverlay = function (cx) { baseOverlay.call(this, cx); ctx.save(); ctx.translate(-cx, 0); marks(); if (globalThis.MB_CLUB_MARKS) MB_CLUB_MARKS(); ctx.restore(); };
+
+RB_T.onKill = function (e, cx, cy, b) {
+  e.rings = []; e.tree = null;
+  for (const w of e.wolves) if (!w.dead && !w.pieces) runOff(w, w.x < e.x ? -1 : 1);
+  return baseKill.call(this, e, cx, cy, b);
+};
+
+// a dead branch: falls onto its ring and hurts only there
+EB_TYPES.l2branch = {
+  r: 0,
+  update(b) { b.rot += 0.05; },
+  onGround(b) {
+    const gy = groundAt(b.x);
+    for (const p of heroes()) if (Math.abs(p.x - b.x) < RB.RING + 2 && p.y > gy - 40) hurtPlayer(p);
+    dust(b.x, gy, 5); Snd.noise(0.2, 0.1, 700); G.shake = Math.max(G.shake, 2);
+    for (let i = 0; i < 5; i++) G.parts.push({ type: 'debris', x: b.x + (i - 2) * 4, y: gy - 4, vx: (i - 2) * 0.6, vy: -2 - (i % 2), g: 0.22, life: 50, max: 50, size: 3, c: i % 2 ? '#6b4a2e' : '#8a6a44' });
+  },
+  draw(b) {
+    ctx.save(); ctx.translate(Math.round(b.x), Math.round(b.y)); ctx.rotate(b.rot);
+    RO(-12, -2, 24, 4, '#6b4a2e'); R(-12, -2, 24, 1, '#8a6a44');
+    RO(-6, -7, 3, 6, '#6b4a2e'); RO(4, 1, 3, 5, '#6b4a2e'); R(-11, -4, 3, 2, '#7a8a3a'); R(8, -4, 3, 2, '#7a8a3a');
+    ctx.restore();
+  }
+};
+}
+</script>
+<script>
+// ---- src/level2_robots.js ----
+'use strict';
+// =====================================================================================================================
+// Mission 2 (VIGO HILLS) upgrade 2026-12 (design proposals/next-steps/designs/upgrade-m2.json): four new robots, each
+// arriving in its own place, each with a warning and a way out.
+//   ZIPTAIL  (trees, hp 1, flying)  a robot squirrel in a tree top. A hero comes near: a red ! over the canopy and a
+//            dashed ring at the hero's feet (follows 20 frames, then stays 50), then a steel nut bomb drops into it.
+//            Step off the ring, or shoot the tree top (UP + X). A few drops, then it scampers off.
+//   HOOTBOT  (chestnut woods, hp 3, flying)  a robot owl on a low branch: two hoots, a red ! and a dashed line at head
+//            height for 54 frames (DUCK! the last 36), then it swoops along the line. A ducking hero is never hit.
+//   DIGGER   (farm and orchard, hp 4)  a mound of earth travels under the field towards the hero and stops: a blinking
+//            ring and ! for 60 frames, then the mole pops up. Step out, shoot it while it is up, or drive the tractor
+//            over the mound (SQUASH!). Three pops, then it leaves.
+//   SCAREBOT (farm, hp 8)  the painted scarecrow comes alive: eyes light, a red ! and two rings on the path for 60
+//            frames, then two pole hops onto them; after the second it is STUCK! in the mud for 60 frames and every
+//            hit counts double.
+// A robot waiting out of play (underground, asleep) is parked far off (x + 5000) so nobody aims at it.
+// =====================================================================================================================
+{
+const L = LEVELS[1], Math = globalThis.Math;
+const ring = L2M.ring, lerp = (a, b, k) => a + (b - a) * k;
+const heroes = () => missionPlayers().filter(p => !p.dead);
+const lockOn = () => G.locks.some(l => l.active && !l.done);
+const onScreen = (x, m = 0) => x > G.cam.x + m && x < G.cam.x + W - m;
+const NOBOX = { x: 0, y: -400, w: 0, h: 0 };
+const PARK = 5000;
+const go = (e, s) => { e.state = s; e.st = 0; };
+const blink = () => Math.floor(G.t / 10) % 2 === 1;
+const said = {};
+function tip(id, s, p = G.p) { if (said[id] || !p || p.dead) return; said[id] = true; G.texts.push({ x: p.x + 16, y: p.y - 60, s, t: 220, c: '#ffe066' }); }
+function bang(x, y, s = 0.5) { boom(x, y, s); sparks(x, y, 6); }
+function warnMark(x, y) { if (G.t % 10 < 7) text('!', Math.round(x) + 1, Math.round(y), '#ff3b30', 2, 'center'); }
+const nearGround = (p, x) => p.y > groundAt(x) - 22;
+// the floor under a point: the ground, or a wall or platform top the hero stands on
+function surf(x, y) {
+  let f = groundAt(x);
+  for (const pl of LV.plats) if (x > pl.x && x < pl.x + pl.w && pl.y >= y - 6 && pl.y < f) f = pl.y;
+  return f;
+}
+const SND = {
+  chatter() { for (let i = 0; i < 4; i++) Snd.tone('square', 1800 + i * 120, 1400, 0.04, 0.05, i * 0.05); },
+  pop() { Snd.boom(false); Snd.noise(0.2, 0.2, 1800); },
+  hoot() { Snd.tone('sine', 420, 360, 0.22, 0.14); Snd.tone('sine', 420, 340, 0.3, 0.14, 0.3); Snd.tone('triangle', 840, 700, 0.2, 0.04); },
+  whoosh() { Snd.noise(0.35, 0.18, 2600); },
+  dig() { Snd.noise(0.18, 0.12, 500); },
+  creak() { Snd.tone('sawtooth', 160, 120, 0.4, 0.06); Snd.tone('square', 90, 70, 0.4, 0.04, 0.1); },
+  thud() { Snd.tone('sine', 120, 50, 0.2, 0.2); Snd.noise(0.2, 0.14, 700); }
+};
+
+// ---------------------------------------------------------------------------------------------------------------------
+// ZIPTAIL
+// ---------------------------------------------------------------------------------------------------------------------
+const ZT = { NEAR: 120, FOLLOW: 20, HOLD: 50, FALL: 20, RELOAD: 120, R: 14 };
+const ZO = '#d9692e', ZOL = '#f29a52', ZOD = '#8a3a18', WC = '#38d0ff';
+ENEMY_TYPES.ziptail = {
+  hp: 1, flying: true, contact: 'none', activateMargin: 10,
+  make(e, s) {
+    const tree = (LV.props || []).find(o => Math.abs(o.x - s.x) < 4);
+    const chest = tree && tree.k === 'chestnuttree';
+    Object.assign(e, { state: 'sit', st: 0, cd: 90, ry: 0, drops: 0, max: s.drops || 3, hx: e.x, rx: e.x, nut: null, chest, facing: -1 });
+    e.y = groundAt(e.x) - (chest ? 94 : 80);
+  },
+  // a shot anywhere into the top of its canopy knocks it out (as the design's SHOOT THE TREE! says)
+  box: e => e.state === 'leave' ? NOBOX : { x: e.x - 20, y: e.y - 16, w: 40, h: 24 },
+  update(e) {
+    e.st++;
+    if (!e.placed) {
+      // sits in the top of its tree's canopy (the props are made after the robots)
+      const o = G.props.find(o => (o.k === 'cherrytree' || o.k === 'chestnuttree') && Math.abs(o.x - e.hx) < 4);
+      e.placed = true; if (o) e.y = o.cy - (o.k === 'chestnuttree' ? 20 : 14);
+    }
+    const p = nearestPlayer(e.hx), gy = e.ry;
+    if (e.state === 'sit') {
+      if (e.drops >= e.max) { go(e, 'leave'); SND.chatter(); return; }
+      if (--e.cd <= 0 && !(G.big && G.big.t > 0) && !p.dead && Math.abs(p.x - e.hx) < ZT.NEAR && onScreen(e.hx, 10)) { go(e, 'aim'); e.rx = p.x; e.ry = surf(p.x, p.y); SND.chatter(); tip('ziptail', 'SHOOT THE TREE! UP + X', p); }
+    } else if (e.state === 'aim') {
+      // the ring follows the hero's feet, then stays
+      if (e.st <= ZT.FOLLOW) { e.rx += clamp(p.x - e.rx, -3, 3); e.ry = surf(e.rx, p.onGround ? p.y : e.ry); }
+      if (e.st === ZT.FOLLOW + ZT.HOLD) { e.nut = { x: e.x - 9, y: e.y - 4, x0: e.x - 9, y0: e.y - 4, t: 0 }; Snd.tone('triangle', 900, 300, 0.3, 0.06); }
+      if (e.nut) {
+        const n = e.nut, k = ++n.t / ZT.FALL;
+        n.x = lerp(n.x0, e.rx, k); n.y = lerp(n.y0, gy - 3, k * k);
+        if (n.t >= ZT.FALL) {
+          e.nut = null; e.drops++; e.cd = ZT.RELOAD; go(e, 'sit');
+          bang(e.rx, gy - 4, 0.45); SND.pop(); G.shake = Math.max(G.shake, 2);
+          for (const h of heroes()) if (Math.abs(h.x - e.rx) < ZT.R + 4 && Math.abs(h.y - gy) < 14) hurtPlayer(h);
+        }
+      }
+    } else if (e.state === 'leave') {
+      e.inv = true; e.x += 2.2; e.y -= e.st < 10 ? 1.5 : -0.5;
+      if (e.st > 70) e.dead = true;
+    }
+  },
+  marks(e) {
+    if (e.state !== 'aim') return;
+    ring(e.rx, e.ry, ZT.R, blink());
+    warnMark(e.hx, e.y - 34);
+    if (e.nut) { const n = e.nut; ctx.fillStyle = OUT; circ(n.x, n.y, 4); ctx.fillStyle = METL; circ(n.x, n.y, 3); R(Math.round(n.x) - 1, Math.round(n.y) - 5, 2, 2, '#ff8a2a'); }
+  },
+  draw(e) {
+    const x = Math.round(e.x), y = Math.round(e.y), wag = Math.round(Math.sin(e.t * 0.3) * (e.state === 'aim' ? 1 : 0.5));
+    // the spring tail: a coil of steel rings behind it, an orange tuft on top
+    for (let i = 0; i < 6; i++) { R(x + 3 + (i % 2), y - 4 - i * 3 + wag, 7, 3, OUT); R(x + 4 + (i % 2), y - 4 - i * 3 + wag, 5, 2, i % 2 ? MET : METL); }
+    R(x + 4, y - 23 + wag, 6, 4, OUT); R(x + 5, y - 22 + wag, 4, 3, '#ff8a2a');
+    // body, white belly plate, head, ear, lamp eye
+    R(x - 7, y - 11, 11, 10, OUT); R(x - 6, y - 10, 9, 8, ZO); R(x - 6, y - 10, 9, 2, ZOL); R(x - 5, y - 6, 4, 4, '#f2efe6');
+    R(x - 10, y - 16, 9, 7, OUT); R(x - 9, y - 15, 7, 5, ZO); R(x - 7, y - 18, 3, 3, ZOD);
+    R(x - 8, y - 13, 2, 2, WC);
+    R(x - 6, y - 2, 3, 2, ZOD); R(x - 1, y - 2, 3, 2, ZOD);
+    // the nut bomb it holds while it aims
+    if (e.state === 'aim' && !e.nut) { ctx.fillStyle = OUT; circ(x - 11, y - 6, 4); ctx.fillStyle = METL; circ(x - 11, y - 6, 3); R(x - 12, y - 11, 2, 2, '#ff8a2a'); }
+  },
+  onKill(e, cx, cy, b) {
+    bang(cx, cy, 0.5); debris(cx, cy, 6, ZO); debris(cx, cy, 4, MET);
+    G.texts.push({ x: cx, y: cy - 12, s: 'ZAP!', t: 40, c: '#ffe066' });
+    addScore(150, cx, b.y);
+  }
+};
+
+// ---------------------------------------------------------------------------------------------------------------------
+// HOOTBOT
+// ---------------------------------------------------------------------------------------------------------------------
+const HB = { NEAR: 220, WARN: 54, DUCK: 36, RUN: 180, SPEED: 3, SWOOPS: 2, HEAD: 32 };
+const HG = '#5d6b4a', HGL = '#8a9a6a', HGD = '#3a4530', FACE = '#c9b98a', AMB = '#ffb000';
+ENEMY_TYPES.hootbot = {
+  hp: 3, flying: true, contact: 'none', activateMargin: 10,
+  make(e, s) {
+    const px = e.x - 26, py = groundAt(e.x) - 50;
+    Object.assign(e, { state: 'perch', st: 0, cd: 30, swoops: 0, px, py, x: px, y: py, sx: px, facing: -1 });
+  },
+  box(e) {
+    if (e.state === 'away') return NOBOX;
+    if (e.state === 'swoop' && e.st > 10) return { x: e.x - 15, y: e.y - 6, w: 30, h: 12 };
+    return { x: e.x - 12, y: e.y - 18, w: 24, h: 20 };
+  },
+  update(e) {
+    e.st++;
+    const hy = groundAt(e.x) - HB.HEAD;
+    if (e.state === 'perch') {
+      e.x = e.px; e.y = e.py;
+      if (e.swoops >= HB.SWOOPS) { go(e, 'away'); return; }
+      const h = heroes().find(h => h.x < e.px && e.px - h.x < HB.NEAR && h.onGround && !h.ride);
+      if (--e.cd <= 0 && h && onScreen(e.px, 20) && !(lockOn() && !e.lock)) { go(e, 'warn'); SND.hoot(); }
+    } else if (e.state === 'warn') {
+      if (e.st === 24) SND.hoot();
+      if (e.st === HB.WARN - HB.DUCK) for (const h of heroes()) if (h.x > e.px - HB.RUN - 10) tip('hootbot', 'DUCK! (DOWN)', h);
+      if (e.st >= HB.WARN) { go(e, 'swoop'); e.sx = e.x; SND.whoosh(); }
+    } else if (e.state === 'swoop') {
+      // glides off the branch down to head height, then along the line
+      e.x = e.sx - e.st * HB.SPEED;
+      e.y = e.st < 10 ? lerp(e.py, hy, e.st / 10) : hy;
+      if (e.st > 8) for (const h of heroes()) if (!h.crouch && overlap({ x: e.x - 15, y: e.y - 6, w: 30, h: 12 }, pbox(h))) hurtPlayer(h);
+      if (e.st >= HB.RUN / HB.SPEED) { go(e, 'back'); e.sx = e.x; e.swoops++; }
+    } else if (e.state === 'back') {
+      const k = Math.min(1, e.st / 60);
+      e.x = lerp(e.sx, e.px, k); e.y = lerp(hy, e.py, k) - Math.sin(k * Math.PI) * 40;
+      if (k >= 1) { go(e, 'perch'); e.cd = 90; }
+    } else if (e.state === 'away') {
+      e.inv = true; e.x += 2.5; e.y -= 1.6;
+      if (e.y < -30) e.dead = true;
+    }
+  },
+  marks(e) {
+    if (e.state !== 'warn') return;
+    const on = blink();
+    for (let x = e.px - HB.RUN + (G.t >> 1) % 10; x < e.px - 6; x += 10) {
+      const y = Math.round(groundAt(x) - HB.HEAD);
+      R(x - 1, y - 2, 8, 4, 'rgba(20,10,10,0.55)'); R(x, y - 1, 6, 2, on ? '#ff3b30' : '#ffe066');
+    }
+    warnMark(e.px, e.py - 34);
+    if (e.st >= HB.WARN - HB.DUCK) for (const h of heroes()) if (h.x > e.px - HB.RUN - 6 && h.x < e.px && e.st % 10 < 7) text('DUCK!', Math.round(h.x) + 1, Math.round(h.y) - 52, '#ffe066', 1, 'center');
+  },
+  draw(e) {
+    const x = Math.round(e.x), y = Math.round(e.y), lit = e.state === 'warn' || e.state === 'swoop';
+    if (e.state === 'swoop' && e.st > 6) {
+      // wings spread, gliding left
+      R(x - 16, y - 4, 32, 5, OUT); R(x - 15, y - 3, 30, 3, HG); R(x - 15, y - 3, 30, 1, HGL);
+      for (let i = -12; i <= 12; i += 6) R(x + i, y - 2, 1, 1, METL);
+      R(x - 7, y - 7, 12, 10, OUT); R(x - 6, y - 6, 10, 8, HG); R(x - 6, y - 5, 5, 5, FACE);
+      R(x - 5, y - 4, 2, 2, AMB); R(x - 2, y - 4, 2, 2, AMB); R(x - 8, y - 2, 2, 2, METL);
+      return;
+    }
+    const flap = e.state === 'back' ? Math.round(Math.sin(e.t * 0.6) * 4) : 0;
+    if (e.state !== 'perch' && e.state !== 'warn') { R(x - 14, y - 10 + flap, 8, 3, HGD); R(x + 6, y - 10 - flap, 8, 3, HGD); }
+    if (e.state === 'perch' || e.state === 'warn') { R(x - 10, y, 22, 3, OUT); R(x - 9, y, 20, 2, '#5a4030'); }   // the branch
+    const hunch = e.state === 'warn' ? 1 : 0;
+    ctx.fillStyle = OUT; circ(x, y - 8 + hunch, 8); ctx.fillStyle = HG; circ(x, y - 8 + hunch, 7); ctx.fillStyle = HGL; circ(x + 1, y - 10 + hunch, 3);
+    ctx.fillStyle = FACE; circ(x - 2, y - 9 + hunch, 5);
+    R(x - 5, y - 11 + hunch, 3, 3, OUT); R(x - 1, y - 11 + hunch, 3, 3, OUT);
+    R(x - 4, y - 10 + hunch, 2, 2, lit ? AMB : '#7a5a10'); R(x, y - 10 + hunch, 2, 2, lit ? AMB : '#7a5a10');
+    R(x - 3, y - 6 + hunch, 2, 2, METL);
+    R(x - 6, y - 17 + hunch, 2, 3, MET); R(x + 3, y - 17 + hunch, 2, 3, MET);
+    for (let i = -3; i <= 3; i += 3) R(x + i + 2, y - 4, 1, 1, METL);
+    R(x - 3, y - 1, 2, 2, METL); R(x + 1, y - 1, 2, 2, METL);
+  },
+  onKill(e, cx, cy, b) {
+    bang(cx, cy, 0.6); debris(cx, cy, 6, HG); debris(cx, cy, 4, MET);
+    addScore(200, cx, b.y);
+  }
+};
+
+// ---------------------------------------------------------------------------------------------------------------------
+// DIGGER
+// ---------------------------------------------------------------------------------------------------------------------
+const DG2 = { WARN: 60, UP: 72, HURT: 8, DOWN: 20, POPS: 2, R: 18, TRAVEL: 240 };
+const SL = '#4a4f5a', SLL = '#6a7080', SLD = '#2e323a', DRILL = '#ffc533', DRILLD = '#c47f0f';
+ENEMY_TYPES.digger = {
+  hp: 4, contact: 'none', activateMargin: 0,
+  make(e) { Object.assign(e, { state: 'mound', st: 0, mx: e.x, pops: 0, cd: 20, facing: -1 }); },
+  box: e => e.state === 'pop' ? { x: e.mx - 12, y: groundAt(e.mx) - 22, w: 24, h: 22 } : NOBOX,
+  update(e) {
+    e.st++;
+    const p = nearestPlayer(e.mx), gy = groundAt(e.mx);
+    e.x = e.state === 'pop' ? e.mx : e.mx + PARK;
+    if (e.mx < G.cam.x - 40 || e.mx > G.cam.x + W + 60 && e.state === 'leave') { e.dead = true; return; }
+    if (e.state !== 'leave' && ((!e.lock && lockOn()) || G.cam.x > 5500 || e.pops >= DG2.POPS)) { go(e, 'leave'); return; }
+    // a tractor rolling over the mound squashes it
+    if (e.state === 'mound' || e.state === 'warn') {
+      if (e.st % 6 === 0) { G.parts.push({ type: 'debris', x: e.mx + rand(-8, 8), y: gy - 4, vx: rand(-1, 1), vy: rand(-2, -1), g: 0.2, life: 24, max: 24, size: 2, c: e.st % 12 ? '#6b4a2e' : '#4f8a3a' }); }
+      for (const h of heroes()) if (h.ride && overlap(pbox(h), { x: e.mx - 14, y: gy - 10, w: 28, h: 10 })) {
+        e.dead = true; debris(e.mx, gy - 6, 10, '#6b4a2e'); debris(e.mx, gy - 6, 5, SL); sparks(e.mx, gy - 6, 6);
+        G.texts.push({ x: e.mx, y: gy - 30, s: 'SQUASH!', t: 50, c: '#ffe066' }); addScore(300, e.mx, gy - 20); Snd.tone('square', 300, 80, 0.2, 0.12);
+        return;
+      }
+    }
+    if (e.state === 'mound') {
+      if (e.st % 14 === 0 && onScreen(e.mx)) SND.dig();
+      const dx = p.x - e.mx;
+      if (Math.abs(dx) > 2 && !p.dead) e.mx += Math.sign(dx);
+      if (e.st > e.cd && (Math.abs(dx) <= 2 || e.st > DG2.TRAVEL) && onScreen(e.mx, 16)) {
+        go(e, 'warn');
+        if (p.ride) tip('digger', 'DRIVE OVER IT!', p); else tip('digger', 'STEP OFF THE RING!', p);
+      }
+    } else if (e.state === 'warn') {
+      if (e.st >= DG2.WARN) { go(e, 'pop'); e.pops++; e.inv = false; SND.pop(); G.shake = Math.max(G.shake, 2); debris(e.mx, gy - 4, 8, '#6b4a2e'); }
+    } else if (e.state === 'pop') {
+      if (e.st <= DG2.HURT) for (const h of heroes()) if (Math.abs(h.x - e.mx) < DG2.R + 2 && nearGround(h, e.mx)) hurtPlayer(h);
+      if (e.st >= DG2.UP) { go(e, 'dig'); SND.dig(); }
+    } else if (e.state === 'dig') {
+      if (e.st >= DG2.DOWN) { go(e, 'mound'); e.cd = 50; }
+    } else if (e.state === 'leave') {
+      e.inv = true; e.mx += 2;
+      if (e.st > 160) e.dead = true;
+    }
+  },
+  marks(e) {
+    if (e.state !== 'warn') return;
+    const gy = groundAt(e.mx);
+    ring(e.mx, gy, DG2.R, Math.floor(G.t / 15) % 2 === 1);
+    warnMark(e.mx, gy - 40);
+  },
+  draw(e) {
+    const x = Math.round(e.mx), gy = Math.round(groundAt(e.mx));
+    if (e.state === 'mound' || e.state === 'warn' || e.state === 'leave' || (e.state === 'dig' && e.st > 12)) {
+      // a travelling hump of earth with grass tufts
+      const b = Math.round(Math.sin(e.t * 0.4));
+      R(x - 14, gy - 5 + b, 28, 6, OUT); R(x - 13, gy - 4 + b, 26, 5, '#6b4a2e'); R(x - 9, gy - 7 + b, 18, 3, OUT); R(x - 8, gy - 6 + b, 16, 3, '#8a6a44');
+      R(x - 6, gy - 8 + b, 2, 2, '#4f8a3a'); R(x + 3, gy - 8 + b, 2, 2, '#4f8a3a');
+      return;
+    }
+    const rise = e.state === 'pop' ? Math.min(1, e.st / 6) : Math.max(0, 1 - e.st / 12);
+    const y = gy - Math.round(18 * rise);
+    ctx.save(); ctx.beginPath(); ctx.rect(x - 20, gy - 40, 40, 40); ctx.clip();
+    ctx.fillStyle = OUT; circ(x, y + 8, 11); ctx.fillStyle = SL; circ(x, y + 8, 10); ctx.fillStyle = SLL; circ(x - 2, y + 5, 5);
+    // drill-cone nose pointing up, brow plate, amber eyes, shovel paws
+    for (let i = 0; i < 6; i++) R(x - 5 + i, y - 6 + i, 11 - i * 2 > 0 ? 11 - i * 2 : 1, 1, i % 2 ? DRILLD : DRILL);
+    R(x - 1, y - 8, 2, 3, DRILL);
+    R(x - 7, y + 1, 14, 2, METD); R(x - 5, y + 3, 3, 3, '#ffb000'); R(x + 2, y + 3, 3, 3, '#ffb000');
+    R(x - 15, y + 6, 6, 6, OUT); R(x - 14, y + 7, 4, 4, METL); R(x + 9, y + 6, 6, 6, OUT); R(x + 10, y + 7, 4, 4, METL);
+    ctx.restore();
+    R(x - 16, gy - 2, 32, 3, '#6b4a2e');
+  },
+  onKill(e, cx, cy, b) {
+    bang(cx, cy, 0.6); debris(cx, cy, 6, SL); debris(cx, cy, 4, DRILL);
+    addScore(250, cx, b.y);
+  }
+};
+
+// ---------------------------------------------------------------------------------------------------------------------
+// SCAREBOT
+// ---------------------------------------------------------------------------------------------------------------------
+const SB = { NEAR: 160, WARN: 60, HOP: 24, WAIT: 30, STUCK: 60, STEP: 50, R: 15, ARC: 40 };
+ENEMY_TYPES.scarebot = {
+  hp: 6, armored: true, contact: 'none', activateMargin: 0,
+  make(e, s) {
+    if (s.post) e.x = s.post;
+    if (s.post === 3618) L2.scareUp = true;   // the painted scarecrow is this robot now (level2_world.js skips it)
+    Object.assign(e, { state: 'sleep', st: 0, hx: e.x, r1: 0, r2: 0, from: 0, to: 0, facing: -1 });
+    e.y = groundAt(e.x);
+  },
+  shield: (e, d) => e.state === 'stuck' ? d * 2 : d,
+  box: e => e.state === 'sleep' ? NOBOX : { x: e.hx - 9, y: e.y - 42, w: 18, h: 42 },
+  update(e) {
+    e.st++;
+    const p = nearestPlayer(e.hx);
+    e.x = e.state === 'sleep' ? e.hx + PARK : e.hx;
+    const rings = () => {
+      const d = p.x < e.hx ? -1 : 1, lo = G.cam.x + 20, hi = G.cam.x + W - 20;
+      e.r1 = clamp(e.hx + d * SB.STEP, lo, hi); e.r2 = clamp(e.hx + d * SB.STEP * 2, lo, hi); e.facing = d;
+    };
+    if (e.state === 'sleep') {
+      e.inv = true; e.y = groundAt(e.hx);
+      if (!p.dead && Math.abs(p.x - e.hx) < SB.NEAR && onScreen(e.hx, 10)) { go(e, 'warn'); e.inv = false; rings(); SND.creak(); }
+    } else if (e.state === 'warn') {
+      if (e.st >= SB.WARN) { go(e, 'hop'); e.from = e.hx; e.to = e.r1; e.leg = 1; }
+    } else if (e.state === 'hop') {
+      const k = e.st / SB.HOP;
+      e.hx = lerp(e.from, e.to, k); e.y = groundAt(e.hx) - Math.sin(k * Math.PI) * SB.ARC;
+      if (e.st >= SB.HOP) {
+        e.hx = e.to; e.y = groundAt(e.hx);
+        SND.thud(); G.shake = Math.max(G.shake, 3); debris(e.hx, e.y - 2, 6, '#6b4a2e');
+        for (let i = 0; i < 6; i++) G.parts.push({ type: 'spark', x: e.hx + rand(-8, 8), y: e.y - 2, vx: rand(-1.4, 1.4), vy: rand(-2.4, -1), g: 0.18, life: 22, max: 22, size: 1, c: '#9ec7e0' });
+        for (const h of heroes()) if (Math.abs(h.x - e.hx) < SB.R + 4 && nearGround(h, e.hx)) hurtPlayer(h);
+        if (e.leg === 1) go(e, 'wait'); else { go(e, 'stuck'); G.texts.push({ x: e.hx, y: e.y - 56, s: 'STUCK!', t: 50, c: '#ffe066' }); tip('scarebot', 'SHOOT IT WHILE IT IS STUCK!', p); }
+      }
+    } else if (e.state === 'wait') {
+      if (e.st >= SB.WAIT) { go(e, 'hop'); e.from = e.hx; e.to = e.r2; e.leg = 2; }
+    } else if (e.state === 'stuck') {
+      if (e.st >= SB.STUCK) { go(e, 'warn'); rings(); SND.creak(); }
+    }
+  },
+  marks(e) {
+    const gy1 = groundAt(e.r1), gy2 = groundAt(e.r2), on = blink();
+    if (e.state === 'warn' || (e.state === 'hop' && e.leg === 1)) { ring(e.r1, gy1, SB.R, on); ring(e.r2, gy2, SB.R, !on); }
+    if (e.state === 'wait' || (e.state === 'hop' && e.leg === 2)) ring(e.r2, gy2, SB.R, on);
+    if (e.state === 'warn') warnMark(e.hx, e.y - 66);
+  },
+  draw(e) {
+    const x = Math.round(e.hx), y = Math.round(e.y), awake = e.state !== 'sleep', stuck = e.state === 'stuck';
+    const droop = stuck ? 3 : 0, sq = e.state === 'hop' && (e.st < 4 || e.st > SB.HOP - 3) ? 2 : 0;
+    // pole leg and spring foot
+    R(x - 1, y - 16 + sq, 3, 16 - sq, OUT); R(x, y - 16 + sq, 1, 14 - sq, MET);
+    for (let i = 0; i < 3; i++) R(x - 3, y - 6 + i * 2, 7, 1, i % 2 ? METD : METL);
+    // patched blue-check shirt with straw at the cuffs, rake-tine hands
+    R(x - 9, y - 31 + sq, 18, 16, OUT); R(x - 8, y - 30 + sq, 16, 14, '#3a6fb0');
+    for (let j = 0; j < 14; j += 4) for (let i = 0; i < 16; i += 4) R(x - 8 + i, y - 30 + sq + j, 2, 2, '#6fa0d8');
+    R(x + 2, y - 24 + sq, 4, 4, '#c0392b');
+    const arm = stuck ? 4 : 0;
+    R(x - 20, y - 28 + sq + arm, 11, 3, OUT); R(x - 19, y - 27 + sq + arm, 10, 1, '#bf8f58'); R(x + 9, y - 28 + sq + arm, 11, 3, OUT); R(x + 9, y - 27 + sq + arm, 10, 1, '#bf8f58');
+    R(x - 21, y - 30 + sq + arm, 2, 2, '#e8c48c'); R(x + 19, y - 30 + sq + arm, 2, 2, '#e8c48c');
+    for (let i = 0; i < 3; i++) { R(x - 24, y - 30 + i * 2 + sq + arm, 3, 1, METL); R(x + 21, y - 30 + i * 2 + sq + arm, 3, 1, METL); }
+    // tin-can head, lamp eyes, floppy straw hat
+    const hy = y - 41 + sq + droop;
+    R(x - 6, hy, 12, 10, OUT); R(x - 5, hy + 1, 10, 8, METL); R(x - 5, hy + 1, 10, 2, '#e6edf3');
+    const eye = awake ? '#ffe066' : '#3a3f4a';
+    R(x - 4, hy + 4, 3, 2, eye); R(x + 1, hy + 4, 3, 2, eye);
+    if (stuck) R(x - 3, hy + 7, 6, 1, OUT);
+    R(x - 12, hy - 1, 24, 3, OUT); R(x - 11, hy - 1, 22, 2, '#e8c48c'); R(x - 6, hy - 6, 12, 6, OUT); R(x - 5, hy - 5, 10, 5, '#e8c48c'); R(x - 5, hy - 2, 10, 1, '#bf8f58');
+    if (G.t % 40 < 20) R(x - 10 + (G.t % 20), hy + 2, 1, 2, '#9ec7e0');   // rain dripping from the brim
+  },
+  onKill(e, cx, cy, b) {
+    bang(cx, cy, 0.8); debris(cx, cy, 6, '#e8c48c'); debris(cx, cy, 5, '#3a6fb0'); debris(cx, cy, 4, MET);
+    addScore(500, cx, b.y);
+  }
+};
+
+// The warnings on the ground, drawn over the grass in front (as the Robo Bear's, src/level2_minis.js)
+const MINE = ['ziptail', 'hootbot', 'digger', 'scarebot'];
+const baseOverlay = L.drawOverlay;
+L.drawOverlay = function (cx) {
+  baseOverlay.call(this, cx);
+  ctx.save(); ctx.translate(-cx, 0);
+  for (const e of G.enemies) if (e.active && !e.dead && MINE.includes(e.type)) ENEMY_TYPES[e.type].marks(e);
+  ctx.restore();
+};
+const baseLoad = L.load;
+L.load = function (cp) { for (const k in said) delete said[k]; baseLoad.call(this, cp); };
+}
+</script>
+<script>
+// ---- src/level2_ending.js ----
+'use strict';
+// =====================================================================================================================
+// Mission 2's closing scene (upgrade 2026-12, design proposals/next-steps/designs/upgrade-m2.json), about 7 s, one
+// second after MEGA BEAR DOWN!; Enter skips after 30 frames (the host's Enter in co-op).
+//   The animals the heroes freed trot in from the left, happy. The dog (the one with the H, if it was freed; else the
+//   hero goes himself) noses about in the smoking wreck, pulls out a paper scrap and drops it at the hero's feet; the
+//   hero holds it up: A STAR MAP... WITH A VOLCANO!. A ferry hoots on the ria, the animals cheer, the picture fades to
+//   MISSION COMPLETE (and its clue, the STAR MAP SCRAP).
+// Built as Mission 1's (src/level1_ending.js): the engine's scripted-keys mode (G.intro, G.introKeys) walks the heroes
+// and keeps everything harmless; LV.intro is swapped for this scene while it runs. Nothing here uses rand().
+// =====================================================================================================================
+{
+const L = LEVELS[1], Math = globalThis.Math;
+const ease = u => u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u);
+const BARS = 33, DOG_H = 6;   // LV.pows index of the dog with the H
+const T = { start: 60, enter: 12, sniff: 40, back: 40, bubble: 100, horn: 300, fade: 360, end: 392, skip: 30, find: 150 };
+let S = null, ORIG = null, played = false;   // played: the scene ran (its finish leaves the win timer at 1)
+const heroes = () => missionPlayers().filter(p => !p.dead);
+
+// the Mega Bear's wreck, left where it fell: bent plates, a leg, the smoking chest (behind the heroes)
+function drawWreck() {
+  if (!S) return;
+  const wx = Math.round(S.wx), wy = Math.round(S.wy), jig = S.dig ? Math.round(Math.sin(G.t * 0.9)) : 0;
+  RO(wx - 64, wy - 12, 40, 12, '#5f3b23'); RO(wx - 30, wy - 24 + jig, 58, 24, '#8f5c3a'); R(wx - 30, wy - 24 + jig, 58, 3, '#bb8657');
+  RO(wx + 24, wy - 14, 34, 14, '#5f3b23'); RO(wx - 10, wy - 34 + jig, 24, 12, '#6a5a50'); R(wx - 10, wy - 34 + jig, 24, 2, '#8a7868');
+  RO(wx - 52, wy - 22, 4, 10, '#3d2515'); RO(wx + 40, wy - 26, 4, 12, '#3d2515');
+  R(wx - 2, wy - 30 + jig, 6, 4, '#1678a8'); R(wx, wy - 29 + jig, 2, 2, '#38d0ff');
+}
+const baseBehind = L.drawBehind;
+L.drawBehind = function (cx) { if (baseBehind) baseBehind.call(this, cx); if (S) { ctx.save(); ctx.translate(-cx, 0); drawWreck(); ctx.restore(); } };
+
+// the paper scrap: a torn square with a dotted star line and a little red volcano
+function drawScrap(x, y, big) {
+  x = Math.round(x); y = Math.round(y);
+  const w = big ? 14 : 8, h = big ? 11 : 6;
+  RO(x - (w >> 1), y - h, w, h, '#f4ecd2'); R(x - (w >> 1), y - h, w, 1, '#ffffff');
+  if (big) {
+    for (let i = 0; i < 4; i++) R(x - 5 + i * 3, y - 9 + (i % 2) * 2, 1, 1, '#3a6fb0');
+    R(x + 1, y - 4, 5, 2, '#c0392b'); R(x + 2, y - 6, 3, 2, '#c0392b'); R(x + 3, y - 7, 1, 1, '#ffb000');
+  } else R(x, y - 3, 2, 1, '#c0392b');
+}
+
+const scene = {
+  start() { L.intro = ORIG; if (ORIG) ORIG.start(); },
+  update() {
+    if (!S) { L.intro = ORIG; return ORIG ? ORIG.update() : true; }
+    const s = S, t = ++s.t, lead = heroes()[0] || G.p;
+    if (!s.skipped && t > T.skip && pressed.Enter) { s.skipped = true; return finish(); }
+    G.introKeys = {};
+    // the freed animals trot in from the left to their spots and wait there, wagging
+    for (const a of s.animals) {
+      if (t < a.at) continue;
+      a.o.t++;
+      if (a.o.state === 'walkin') {
+        a.o.x = Math.min(a.tx, a.o.x + 1.6); a.o.y = groundAt(a.o.x);
+        if (a.o.x >= a.tx) { a.o.state = 'wait'; a.o.t = 0; }
+      }
+      if (t === T.horn) { a.o.state = 'salute'; a.o.t = 24; }
+    }
+    // the scrap: the dog fetches it, or the hero walks over to the wreck and finds it
+    const sc = s.scrap;
+    if (s.dog) {
+      const d = s.dog.o;
+      if (s.phase === 'go' && t >= s.dog.at) {
+        d.state = 'walkin'; d.x = Math.min(s.wx - 40, d.x + 3.2); d.y = groundAt(d.x); d.t++;
+        if (d.x >= s.wx - 40) { s.phase = 'sniff'; s.ph = t; s.dig = true; }
+      } else if (s.phase === 'sniff') {
+        d.state = 'wait'; d.t++;
+        if ((t - s.ph) % 14 === 0) Snd.tone('triangle', 900, 700, 0.05, 0.05);
+        if (t - s.ph >= T.sniff) { s.phase = 'back'; s.ph = t; s.dig = false; Snd.tone('square', 700, 1000, 0.08, 0.06); }
+      } else if (s.phase === 'back') {
+        d.state = 'run'; d.t++; d.x = Math.max(lead.x + 16, d.x - 2.6); d.y = groundAt(d.x);
+        sc.x = d.x - 10; sc.y = d.y - 8;
+        if (d.x <= lead.x + 16) { s.phase = 'drop'; s.ph = t; sc.x = lead.x + 8; sc.y = groundAt(sc.x); Snd.tone('square', 600, 900, 0.05, 0.05); d.state = 'wait'; }
+      }
+    } else if (s.phase === 'go') {
+      const dx = s.wx - 50 - lead.x;
+      if (Math.abs(dx) > 3 && t < T.find) G.introKeys = dx > 0 ? { right: true } : { left: true };
+      else { s.phase = 'drop'; s.ph = t; sc.x = lead.x + 6; sc.y = groundAt(sc.x); s.dig = false; }
+      s.dig = t > 40;
+    }
+    if (s.phase === 'drop' && t - s.ph === 16) { s.phase = 'held'; s.ph = t; lead.facing = 1; Snd.tone('triangle', 660, 1320, 0.25, 0.06); say('A star map... with a volcano!', 1.1, 1.05); }
+    if (t === T.horn) { Snd.tone('sawtooth', 147, 140, 1.1, 0.08); Snd.tone('square', 98, 96, 1.1, 0.05); Snd.tone('sawtooth', 147, 140, 0.9, 0.08, 1.3); lead.facing = -1; }
+    if (t >= T.end) return finish();
+    return false;
+  },
+  draw() {
+    if (!S) return;
+    const s = S, t = s.t, cx = G.cam.x, lead = heroes()[0] || G.p;
+    ctx.save(); ctx.translate(-Math.round(cx), 0);
+    if (G.t % 9 === 0) G.parts.push({ type: 'smoke', x: s.wx + ((G.t * 7) % 40) - 20, y: s.wy - 30, vx: 0.1, vy: -0.6, life: 60, max: 60, size: 5 });
+    if (s.dig && G.t % 5 === 0) G.parts.push({ type: 'debris', x: s.wx - 34 + (G.t % 7), y: s.wy - 4, vx: -0.8 + (G.t % 3) * 0.5, vy: -2, g: 0.2, life: 20, max: 20, size: 2, c: G.t % 10 ? '#5f3b23' : '#8a7868' });
+    // the animals (painted facing right while they trot in, as the engine paints them running home)
+    const all = s.dog ? [...s.animals, s.dog] : s.animals;
+    for (const a of all) {
+      const o = a.o;
+      if (t < a.at || !POW_KINDS[o.kind]) continue;
+      const st = o.state === 'wait' ? 'salute' : o.state, keep = o.state;
+      o.state = st === 'walkin' ? 'run' : st;
+      if (keep === 'wait') o.t = 60;
+      const right = keep === 'walkin' || (a === s.dog && s.phase !== 'back');
+      ctx.save();
+      if (right) { ctx.translate(2 * Math.round(o.x), 0); ctx.scale(-1, 1); }
+      POW_KINDS[o.kind].draw(o);
+      ctx.restore();
+      o.state = keep;
+    }
+    // the scrap: in the dog's mouth, on the ground, then held up high
+    const sc = s.scrap;
+    if (s.phase === 'back' || s.phase === 'drop') drawScrap(sc.x, sc.y, false);
+    if (s.phase === 'held') {
+      const k = Math.min(1, (t - s.ph) / 8), y = lead.y - 36 - Math.round(8 * k);
+      drawScrap(lead.x + 1, y, true);
+      for (const sx of [-6, 6]) R(Math.round(lead.x) + sx - 1, y + 1, 2, 9, SKIN);
+    }
+    ctx.restore();
+    if (s.phase === 'held' && t - s.ph < T.bubble) {
+      const bx = clamp(Math.round(lead.x - cx) + 6, 96, W - 96), by = Math.round(lead.y) - 80;
+      RO(bx - 92, by, 185, 13, '#ffffff'); R(bx - 9, by + 13, 4, 1, '#ffffff'); R(bx - 8, by + 14, 2, 1, '#ffffff');
+      text('A STAR MAP... WITH A VOLCANO!', bx + 1, by + 3, '#8a2a1a', 1, 'center', null);
+    }
+    const k = Math.min(ease(t / 14), 1 - ease((t - T.end + 10) / 10));
+    const bh = Math.round(BARS * k);
+    if (bh > 0) {
+      ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, W, bh); ctx.fillRect(0, H - bh, W, bh);
+      ctx.fillStyle = '#1c1c2a'; ctx.fillRect(0, bh - 1, W, 1); ctx.fillRect(0, H - bh, W, 1);
+      if (t > T.skip && t < T.fade) text('ENTER: SKIP', W - 8, 12, '#9aa3c0', 1, 'right', null);
+      if (t >= T.horn && t < T.fade + 20) { ctx.globalAlpha = Math.min(1, (t - T.horn) / 12); text('TOOOOT! THE FERRY IS IN. TIME TO GO!', W / 2, H - bh + 13, '#f4e2b8', 1, 'center', null); ctx.globalAlpha = 1; }
+    }
+    if (t > T.fade) { ctx.fillStyle = 'rgba(0,0,0,' + clamp((t - T.fade) / 30, 0, 1).toFixed(2) + ')'; ctx.fillRect(0, 0, W, H); }
+  }
+};
+
+function finish() {
+  G.introKeys = {}; L.intro = ORIG; S = null; played = true;
+  G.winT = 1;   // the engine turns this into the win screen this same tick
+  return true;
+}
+
+function start() {
+  const lead = heroes()[0] || G.p, boss = G.locks.find(l => l.boss), ax = boss ? boss.at : G.cam.x;
+  const wx = Math.min(ax + 420, Math.max(lead.x + 140, ax + 360));
+  if (L.intro !== scene) ORIG = L.intro;
+  // the freed animals in the order they were met, the dog with the H apart (it fetches the scrap)
+  const ids = [...G.freed].filter(i => typeof i === 'number' && LV.pows[i]).sort((a, b) => a - b);
+  const animals = [];
+  let dog = null, n = 0;
+  for (const id of ids) {
+    const o = { id: 900 + id, kind: LV.pows[id].kind, x: G.cam.x - 20, y: 0, state: 'walkin', t: 0, item: null };
+    if (id === DOG_H) { dog = { o, at: T.enter }; continue; }
+    const tx = Math.max(G.cam.x + 24, lead.x - 34 - n * 26);
+    animals.push({ o, tx, at: T.enter + 18 + n * 14 }); n++;
+  }
+  S = { t: 0, wx, wy: groundAt(wx), animals, dog, phase: 'go', ph: 0, dig: false, scrap: { x: wx - 40, y: groundAt(wx - 40) } };
+  L.intro = scene; G.intro = true; G.introKeys = {}; G.winT = 0;
+  for (const p of heroes()) p.inv = 0;
+  G.eb = []; G.markers = [];
+}
+
+// one second after MEGA BEAR DOWN! (its blast sets the win timer to 210 frames)
+const baseUpdate = L.update;
+L.update = function () {
+  if (baseUpdate) baseUpdate.call(this);
+  if (!S && !played && G.winT > 0 && G.winT <= 210 - T.start && G.state === 'play' && !G.intro && G.locks.some(l => l.boss && l.active)
+      && !G.enemies.some(e => e.type === 'megabear' && !e.dead)) start();
+};
+const baseLoad = L.load;
+L.load = function (cp) { S = null; played = false; if (ORIG && L.intro === scene) L.intro = ORIG; baseLoad.call(this, cp); };
+globalThis.L2E = { get active() { return !!S; }, get t() { return S ? S.t : -1; }, get phase() { return S ? S.phase : ''; } };
 }
 </script>
 <script>
