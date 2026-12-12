@@ -1576,7 +1576,7 @@ function stripFor(d) {
 }
 
 L2.worldLoad = function (cp) {
-  L2.torn = null;   // the arena's big cherry tree stands again (the Mega Bear tears it out in its last act)
+  L2.torn = null; L2.scareUp = false;   // the arena's big cherry tree stands again (the Mega Bear tears it out in its last act)
   if (builtFor !== LV.terrain) {
     builtFor = LV.terrain;
     buildChunks();
@@ -1845,7 +1845,7 @@ function drawDecor(d, cx) {
       }
       break;
     }
-    case 'scarecrow': swayBlit(SCARECROW, x, g + 2, sway(2.1, 0.8), 6); break;
+    case 'scarecrow': if (L2.scareUp) break; swayBlit(SCARECROW, x, g + 2, sway(2.1, 0.8), 6); break;
     case 'backrow': {
       const pf = 0.86, x0 = Math.floor((cx * pf - 50 - x) / 62);
       for (let i = Math.max(0, x0); ; i++) {

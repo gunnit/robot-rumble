@@ -30,6 +30,8 @@ const ring = (x, y, r, on, c = '#ff3b30') => {
   }
 };
 
+globalThis.L2M = { ring };   // shared with src/level2_robots.js
+
 // a red-and-yellow tune of its own: a fast reel in E minor on the gaita (square) over an E drone, 6/8
 TRACKS.robobear = {
   bpm: 200, lead: 'square',
@@ -98,7 +100,8 @@ function landingX(b) {
 }
 function nearestTree(e) {
   let best = null;
-  for (const o of G.props) if (o.k === 'chestnuttree' && o.x > G.cam.x + 40 && o.x < G.cam.x + W - 40 && (!best || Math.abs(o.x - e.x) < Math.abs(best.x - e.x))) best = o;
+  // never a tree next to a hero: walking up to it would corner the hero against the bear
+  for (const o of G.props) if (o.k === 'chestnuttree' && o.x > G.cam.x + 40 && o.x < G.cam.x + W - 40 && !heroes().some(p => Math.abs(p.x - o.x) < 110) && (!best || Math.abs(o.x - e.x) < Math.abs(best.x - e.x))) best = o;
   return best;
 }
 
