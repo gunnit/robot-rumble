@@ -310,6 +310,7 @@ const descent = cx => clamp((cx - S0) / (S1 - S0 - W), 0, 1);
 function outdoors(cx) {
   const d = descent(cx);
   img(SKY(), 0, 0);
+  if (L10.afterSky) L10.afterSky(cx);                     // the aurora (src/level10_detail.js)
   glow(96, 58, 40, '#c8dcff', 0.35);
   RIDGE.draw(cx * 0.08, -8 - d * 16);
   HILL.draw(cx * HILL_P, 4 - d * 34);
@@ -321,7 +322,7 @@ function outdoors(cx) {
   for (let i = Math.floor((off - 40) / 46); i < (off + W + 40) / 46; i++) {
     if (nz(i, 60) < 0.3) continue;
     const sx = i * 46 + Math.floor(nz(i, 61) * 30) - off, wx = cx + sx;
-    if (wx > ROOM_X - 40) continue;
+    if (wx > ROOM_X - 40 || (L10.pineHidden && L10.pineHidden(sx, cx))) continue;
     img(PINES[Math.floor(nz(i, 62) * 5)](), sx, Math.min(224, groundAt(wx)) - 6 + Math.floor(nz(i, 63) * 6));
   }
 }
@@ -338,7 +339,8 @@ function hall(cx) {
   ctx.save(); ctx.beginPath(); ctx.rect(x0, 0, W - x0, H); ctx.clip();
   const wall = HALL().img, first = HALL_X + Math.floor((cx - HALL_X) / W) * W;
   for (let wx = first; wx < cx + W; wx += W) {
-    ctx.drawImage(wall, Math.round(wx - cx), 0);
+    ctx.drawImage(L10.hallWall ? L10.hallWall() : wall, Math.round(wx - cx), 0);
+    if (L10.hallLive) L10.hallLive(Math.round(wx - cx));   // the music box, gears, clock (src/level10_detail.js)
     for (const lx of [112, 240, 404]) {                                                        // hanging lamps
       const sx = Math.round(wx - cx + lx);
       if (sx < -80 || sx > W + 80) continue;

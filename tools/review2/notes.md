@@ -1,10 +1,10 @@
 # Second review of the whole game (2026-12-11/12): notes
 
 STATUS: [2026-12-12] Review DONE; the owner approved the whole plan ("proceed", "lets merge everything"). Step 1, the
-fixes, is merged (PR 13; check: `node tools/review2/fixes-test.mjs`). Step 2: Mission 1's upgrade is merged (PR 14;
-`node tools/review2/m1-upgrade-test.mjs`), Mission 2's (PR 15; `node tools/review2/m2-upgrade-test.mjs`), Mission 9's
-is built (branch `m9-upgrade`, see "Step 2: Mission 9 upgrade as built" at the end; `node tools/review2/m9-upgrade-test.mjs`
-and `node tools/m9/derby-test.mjs`). Next: picture detail (11, 8, 10), then the cut scenes. To resume: read
+fixes, is merged (PR 13; check: `node tools/review2/fixes-test.mjs`). Step 2: the upgrades of Missions 1, 2 and 9 are
+merged (PR 14-16; `node tools/review2/m1-upgrade-test.mjs`, `m2-upgrade-test.mjs`, `m9-upgrade-test.mjs`). Step 3, picture
+detail for Missions 11, 8 and 10, is built (branch `detail-pictures`, see "Step 3: picture detail as built" at the end;
+`node tools/review2/detail-test.mjs`). Next: the cut scenes (batch 1). To resume: read
 `proposals/next-steps/proposal.md`, then the end of this file.
 
 The owner's ask (2026-12-11): "lets review it again", then "lets check if we should improve any other mission or
@@ -143,3 +143,19 @@ any distance and leaves after 15 s; BELLOWS's second ring has no steam pipe (the
 from the design (left for later): the grandstand crowd at the ticket gate and finish, rock arches, the banner pterosaur,
 lap boards, embers, the organ wall, the float carrying a jumping hero, the fans moved into view, the sign spacing, and
 shooting BELLOWS's note balls.
+
+## Step 3: picture detail as built (2026-12-12)
+
+The three mocks in `proposals/next-steps/detail/` became game files, each loaded after its mission's scenery file. They
+only paint; no robot, platform or timing changed.
+
+| Mission | File | What |
+|---|---|---|
+| 11 PREHISTORIC SEAS | `src/level11_detail.js` | Sea ride: a far herd of long-necks that dip to drink, a pod of leaping ichthyosaurs, an arched sea stack with circling pterosaurs, a reef and a giant ammonite shell, and under the surface a reef, kelp, a fish school and a turtle's shadow. Sea cave: a rock roof with stalactites, pillars, roof holes with sky, a light shaft and a waterfall; a hanging rock face with a mosasaur skeleton (the small fossil at x 5150 was taken out of `src/level11_scenery.js`), glow-worms, tide pools with anemones, small fossils in the floor. |
+| 8 DINOSAUR VALLEY | `src/level8_detail.js` | Robo Hatchery: tubes with sleeping robot dinosaurs that bob, one cracked tube, the egg line, a window onto the volcano, the OGGLE REX blueprint, eye signs that follow the hero. Launch pad: a far volcano and searchlight, pterosaurs crossing the night, the fuel farm, gantry lamps, steam at the rocket's foot, chasing edge lights. |
+| 10 WINTER TOY WORKS | `src/level10_detail.js` | Sled run: an aurora, a ski lift with toy gondolas, a log cabin with smoke, a frozen pond with skating wind-up penguins under fairy lights, sled ruts. Music Box Hall: the four gears turn, a music-box cylinder plucks its comb, notes rise, a dancer turns, a wall clock swings. `src/level10_scenery.js` got four small hooks for it (`L10.afterSky`, `pineHidden`, `hallWall`, `hallLive`) instead of the mock's trick of watching `ctx.drawImage`. |
+
+Check: `node tools/review2/detail-test.mjs` (no errors at 16 spots, under 4 ms a frame; with
+`RR_BEFORE=<index.html of main before step 3>` it also checks that the new detail covers a good part of the screen).
+Not done from the designs' own weak points: the far long-necks' heads, the cave's rounded rock-face end, and the waterfall
+that slides at half speed over the floor's tide pool.
