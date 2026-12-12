@@ -1,0 +1,776 @@
+{
+ "principle": "Between every two missions your children get one little film made of the game's own worlds, heroes and robots: the boss drops its clue inside the fight itself, then a short scene shows the trip and where we land, and its last picture becomes the briefing with one gold line that says what to do. A scene runs 6 to 9 seconds, has two or three shots and ends by itself on that last picture; Enter skips it, the fire button never throws it away. Across the whole game the story to read drops from about 400 words to about 250, and nearly every one of them stands under a picture that shows the same thing.",
+ "rules": {
+  "length": "Three pieces per link, each little. (1) CLUE MOMENT inside the boss's own ending (the world is loaded, real arena, real heroes): 2.5 s, held inside G.winT, capped at +150 frames; it adds 0 s in Mission 1 (3.5 empty seconds today), about 1 s in Missions 2, 3, 4, 6 and 7 and about 2.5 s in Mission 5. (2) LINK SCENE in the briefing slot: two shots (three for 0>1), 6 to 9 s; its last shot ends on a held picture that IS the briefing (mission number and name, one gold order line, the control strip for Missions 9 to 11, ENTER: GO!). (3) Two NEW OPENINGS inside Missions 10 and 11 (LEVELS[i].intro): 3 to 4 s. Hard caps: no link scene over 9 s, no more than three shots in any transition, a clue moment plus its link scene never over 9 s of animation (each transition below is counted that way). A scene never builds a second world: it paints only the mission that is already loaded (the destination, at any camera x), any mission's still LEVELS[k].menuBG, the existing story paintings (artWinter, L7Fleet, drawBridge, L8.storyArt) and sprites. The previous mission's arena is shown only by its clue moment, while it is still loaded.",
+  "text": "One caption per shot, one or two lines of at most 44 characters, plain capitals, in the stage's bottom bar. Reading rule, enforced by a test: the white words of a shot are at most frames / 30 (two words a second). The gold line of the last shot is the order (SAVE THE ANIMALS!) and stays until a key, so it has no time limit; it is BRIEF[i]'s second line, so the briefing contract keeps one source. Bubbles in clue moments and openings: at most 5 words. Every caption describes what is on screen at that moment (checked by eye on the contact sheet, see howTested). Names the child already knows: INES, MATHIAS, PADDLES, TOPS, COUNT CLOCKFANG, the JACK-IN-THE-BOX KING; the small pilot is CAPTAIN OGGLE, MEGA OGGLE stays the Mission 5 saucer. A chapter title (CHAPTER 1 / 2 / 3) is a gold band over the first 2 s of shot 1, never a slide. The control guides of Missions 9, 10 and 11 (briefGuide) stay, as a dark strip under the held picture, until a play test with the children shows the in-world tips are enough.",
+  "skip": "Enter is the skip key, everywhere in the story. During a scene's first shot(s): Enter jumps to the START of the last shot, never past it, so even a hurried child sees where we land and the gold order. In the last shot ENTER: GO! appears after 30 frames and Enter starts the mission. X, Z and Space never end a shot: they do nothing until the last shot has played to its end; then a FRESH press of any of them starts the mission too, so a child who only knows the fire button sees every shot and is never stuck. Any key that does nothing makes ENTER: SKIP glow gold for half a second (a child learns the key without reading). Every scene ignores all keys for its first 30 frames and ignores an Enter until it has been released once since the screen before (the Mission 6 and 7 rule), so the key that closed the win screen cannot skip the scene. P or Esc pauses a scene (frozen, as in play), Q from that pause goes to the title; a window losing focus pauses it instead of dropping it. Clue moments are never skippable and never wait: they steer themselves and end by themselves within 2.5 s. The fix for the fire button skipping the story: the win screen takes Enter from 2.0 s as today, but X, Z and Space only from 3.0 s and only on a fresh press, and CLUE FOUND! shows from the win screen's first frame (it came at 1.7 s), so the clue is on screen at least 2 s for a masher, and the old cards (bridge, ending, CASE CLOSED, Chapter 2) no longer exist as separate screens to be mashed through.",
+  "whenItPlays": "The link scene lives in the briefing slot of the mission it leads INTO (STORY's brief over the paused mission start), so it plays exactly where the briefing plays today: after a win's Enter (NEW GAME or CONTINUE run, and inside a CHOOSE MISSION session), when a mission is picked on CHOOSE MISSION, and on CONTINUE at the start of a mission. It does not play on CONTINUE at a checkpoint (WELCOME BACK! as today), after GAME OVER, with devStart, or in the harness (STORY.enabled = false and CAMPAIGN.enabled = false switch it off, and STORY.scenes = false brings back today's drawBrief card for any mission). Because the scene paints only the loaded mission and stills, the menu path and CONTINUE get the same full scene as a win, with no extra load. 0>1 plays on NEW GAME with its CHAPTER 1 band and replaces the prologue tale; picked from the menu, Mission 1 plays the same scene without the band. The bridge card, the ending card, CASE CLOSED and the Chapter 2 tale stop being separate screens: their pictures become shots of 7>8, 8>9 and 9>10, so none of them can be lost across a save any more. Clue moments play every time the boss falls (campaign, CHOOSE MISSION, co-op). The new openings of Missions 10 and 11 play wherever openings play. The end scene plays between the Mission 11 win screen and ALL MISSIONS COMPLETE, in a campaign run and in a CHOOSE MISSION session alike. A mission with no scene (a future Mission 12) falls back to today's briefing card by itself.",
+  "coopAndContinue": "Co-op (Missions 1 and 2, two computers): the Mission 1 clue moment plays with both heroes; the chip flies to the nearer hero, the other turns to look, both are invulnerable while G.winT runs (it uses the 3.5 empty seconds, so the revive window does not grow). After INES: PRESS ENTER FOR VIGO HILLS the 1>2 link scene plays (co-op has no briefing at all today): CoopGame.finishMission builds Mission 2 with its opening held, plays the scene, then lets the two-hero opening start. Both heroes ride in the plane. The guest sees it as the host's video; CoopGame.setInput clears the guest's keys while a scene plays (add it to the G.intro check); the top bar reads INES: ENTER TO SKIP; the last shot does not wait in co-op, it holds 4 s and goes on by itself, so Mathias is never left on a screen he cannot close. One real two-computer try before shipping. Co-op still gets no 0>1 and no opening for Mission 1 (not in this plan). CONTINUE: at a mission start the whole link scene replays (the clue moment does not, it belonged to the fight); at a checkpoint nothing plays; the save format does not change.",
+  "howTested": "One accessor STORY.scene() (null or { i, shot, t, held }); STORY.briefing() stays truthy while a scene runs, so the old checks keep their meaning. One helper for every flow test: passScene = () => { while (STORY.scene()) { e.step(31); enter(); } }. Existing tests changed in the same commit: tools/audit/story-test.mjs (lines 24, 47, 50, 58, 81 'one Enter on the win screen: the next briefing' become 'the scene for the next mission'; 39, 54, 59 call passScene before 'Enter: the mission starts'; the bridge, ending and epilogue blocks become asserts on the shots of 7>8 and 8>9; the tale loop at 53 becomes passScene); tools/campaign/campaign-test.mjs (lines 35 and 64: no tale, a scene with the CHAPTER band only for 1 on NEW GAME, 10 and 11; new: saves made on the Mission 7 and Mission 8 win screens replay 7>8 and 8>9 on CONTINUE); tools/coop/campaign-test.mjs (advanceFromVictory steps through the scene, which ends by itself, then asserts G.intro with both heroes); tools/m8 and tools/m10 browser-check.mjs (passScene after the mission select). New tools/audit/scenes-test.mjs on tools/mission4/runtime.mjs, for every scene entered three ways (after the win, CONTINUE at the mission start, CHOOSE MISSION): X, Z and Space every 8 frames never end a shot before the last one has played; an Enter held over from the win screen is ignored; Enter at frame 31 jumps to the last shot and a second Enter after 30 more frames starts play; untouched, the held picture is reached within the scene's length + 10 frames; the mission under it is byte for byte what startMission(i) builds (hero, score, lives, save); loadLevel is called exactly once (no second world); every caption is linted (at most 2 lines, 44 characters, white words <= frames / 30); two runs give the same pixels (no rand); pause and blur mid-shot resume at the same frame; every frame passes tools/flash/glint-test.mjs (the 10>11 bolt included); one PNG per shot goes to a contact sheet the owner can check against the captions. Clue moments: devStart at each boss with god mode and boss hp 1: the clue appears, reaches the nearer hero, the hero takes no damage, G.winT ends within the old time + 150 frames, no errors, co-op with both heroes. The new openings are seen by tools/m10/m10-test.mjs and the tools/m11 browser check. Missions whose win timer changes (1 to 7) rerun their reference seeds once and the new times go into their notes. tools/review2/work/links/flow.mjs and blur.mjs re-measure the words and seconds of every link afterwards."
+ },
+ "scenes": [
+  {
+   "from": 0,
+   "to": 1,
+   "name": "THE RADIO CALL",
+   "kind": "opening",
+   "oneLine": "At home in Vigo Hills the old radio crackles with a tiny jungle robot in its dial, and the yellow plane takes off.",
+   "shots": [
+    {
+     "frames": 210,
+     "shows": "Backdrop: Mission 2's still CUT.menu(2) (granite house, horreo, ria, morning). Ines and Mathias at 2x by the door at screen x 190 and 290, feet y 214, empty hands (new pose, weapon 'none'), facing each other. The old radio of artHome on the garden wall between them at x 232, y 196: three slow gold crackle marks every 40 frames, both heads turn to it at frame 120. NEW GAME only: gold band CHAPTER 1: THE OGGLE CASE across the top for the first 120 frames.",
+     "caption": [
+      "HOME IN VIGO HILLS. THE RADIO CRACKLES..."
+     ]
+    },
+    {
+     "frames": 150,
+     "shows": "Close on the radio at 4x in the middle (about 72x56 px) over the same backdrop darkened with CUT.night(0.5). Its yellow lamp blinks once a second; its round dial (new art) shows a tiny jungle: a robot spider beside a tied-up prisoner. Gold crackle marks fly off slowly. No flashing.",
+     "caption": [
+      "ROBOTS IN THE JUNGLE!"
+     ]
+    },
+    {
+     "frames": 150,
+     "shows": "Same house still, wider: the yellow transport plane (level1_intro drawPlane, exported) climbs from the meadow at left to the upper right over the ria, the other hero at the controls, the chosen hero in the door; the house shrinks below. Held picture: the plane small against the sun, MISSION 1 / ROBOT JUNGLE in the top bar, ENTER: GO!. Then Mission 1's own parachute opening with the same plane over the jungle.",
+     "caption": [
+      "UP WE GO!",
+      "FREE THE PRISONERS! WHO BUILT THE ROBOTS?"
+     ]
+    }
+   ],
+   "reuses": [
+    "LEVELS[1].menuBG (Mission 2's house still, CUT.menu(2))",
+    "src/campaign.js artHome radio and heroPair (exported)",
+    "src/level1_intro.js drawPlane(t) (exported)",
+    "src/heroes.js drawHero",
+    "CUT.night"
+   ],
+   "newArt": [
+    "Empty-hands hero pose (shared by every home shot)",
+    "The radio close-up with a tiny jungle picture in its dial"
+   ],
+   "effortHours": 4,
+   "replaces": "The prologue tale TALES[0] (3 slides, 25 words, up to 10.5 s, painted in the Mission 1 jungle with the heroes pointing pistols) and the Mission 1 briefing card (17 typed words): two screens and up to 3 keys become one scene of 14 words in 8.5 s and one key.",
+   "existsToday": "partly: the prologue card has the radio and both heroes, but it is painted in the jungle with pistols raised and is read, not shown"
+  },
+  {
+   "from": 1,
+   "to": 2,
+   "name": "A GREEN EYE?",
+   "kind": "clue + travel",
+   "oneLine": "The chip with the green eye pops out of the crab into the hero's hand, the plane flies home through the night, and at sunrise robot eagles glide over the house before the hero sees them.",
+   "shots": [
+    {
+     "frames": 150,
+     "shows": "CLUE MOMENT inside Mission 1 (real base arena, CUT.build(1, 4950) on the stage; in the game the world that is already there). Dusk, the red-lit blast door open at right, smoke wisps where the crab was. The green-eye chip (CUT.clue(0) at 3x) arcs out of the smoke, bounces once and flies into the nearer hero's raised hand (hero at screen x 200, new hold-up pose); a soft green ring under it. White bubble over the hero from frame 70. In co-op Mathias stands 40 px behind and turns to look. No damage, ends by itself.",
+     "caption": [
+      "A GREEN EYE?"
+     ]
+    },
+    {
+     "frames": 180,
+     "shows": "LINK, Mission 2 loaded: its ria at x 0 (CUT.world({ cx: 0 }) with robots off) darkened with CUT.night(0.6), moonlight stripes on the water (new). The yellow plane flies right to left across the middle; the other hero at the controls, the hero in the door with the chip, its green dot blinking once a second. In co-op both heroes ride.",
+     "caption": [
+      "WE FLY HOME THROUGH THE NIGHT."
+     ]
+    },
+    {
+     "frames": 210,
+     "shows": "Mission 2 world at its start x, sunrise, everything asleep: chimney smoke, the plane parked small on the meadow left of the horreo, no hero in the picture. From frame 60 two robot eagles (ENEMY_TYPES.eagle.draw) with red eyes glide in high over the hills from the right, slowly. Held picture: the eagles circling over the horreo, MISSION 2 / VIGO HILLS, ENTER: GO! (co-op: holds 4 s and goes on). Then Mission 2's opening (the door creaks, WHAT A VIEW!, the eagles scream past): the child knows what the hero does not.",
+     "caption": [
+      "HOME AT SUNRISE. BUT LOOK UP THERE!",
+      "SAVE THE ANIMALS!"
+     ]
+    }
+   ],
+   "reuses": [
+    "src/level1.js crab death and G.winT (3.5 s free)",
+    "STORY.clueIcon(0)",
+    "src/level1_intro.js drawPlane",
+    "src/level2.js L2.drawBG and the built house",
+    "ENEMY_TYPES.eagle.draw",
+    "src/coop-game.js finishMission (co-op hook)"
+   ],
+   "newArt": [
+    "Shared clue flight: arc, bounce, glow ring, hold-up pose",
+    "Moonlight stripes on the night ria",
+    "The plane parked (propellers still)"
+   ],
+   "effortHours": 4.5,
+   "replaces": "The 3.5 empty seconds after the crab explodes, and the Mission 2 briefing card (25 typed words that say NOW THE ROBOTS ARE AT OUR HOME just before a calm WHAT A VIEW!). In co-op it fills the gap where there is no story at all today.",
+   "existsToday": "none: a typed briefing card only; the chip is a 14-pixel icon on the win screen for a third of a second"
+  },
+  {
+   "from": 2,
+   "to": 3,
+   "name": "FOLLOW THE STARS",
+   "kind": "clue + travel",
+   "oneLine": "A paper scrap flutters out of Mega Bear with a volcano circled on it, the little sailboat follows its stars across the sea, and Volcano Island rises at dawn.",
+   "shots": [
+    {
+     "frames": 150,
+     "shows": "CLUE MOMENT inside Mission 2 (the cherry arena after MEGA BEAR DOWN!, CUT.build(2, 5800) on the stage). A rolled paper scrap (CUT.clue(1) at 3x) flutters down among the falling petals like a leaf and lands in the hero's hand; he unrolls it toward us: blue star dots and a volcano circled in red. Bubble over the hero.",
+     "caption": [
+      "A MAP WITH A VOLCANO!"
+     ]
+    },
+    {
+     "frames": 210,
+     "shows": "LINK, full-screen paper map (new art, code-painted like the clue icon made big): top left the little granite house and VIGO, bottom right a smoking volcano island in a red circle, five stars in a line between them, three wave marks. CUT.dotted creeps from the house to the island (k from 0 to 1 over the shot); the sailboat (level3 drawBoatAt at 0.5) rides the end of the line; from frame 90 the paper darkens toward night-blue and the five stars light one by one.",
+     "caption": [
+      "FOLLOW THE STARS ACROSS THE SEA..."
+     ]
+    },
+    {
+     "frames": 180,
+     "shows": "Mission 3 loaded: its bay at x 0 (CUT.world({ cx: 0 }), robots off) under CUT.night that fades from 0.6 to 0 over the shot, so night turns to golden morning; the sailboat bobs offshore at screen x 120, the volcano smoking behind. Held picture: the boat in the gold light, MISSION 3 / VOLCANO ISLAND. Then Mission 3's sailboat landing.",
+     "caption": [
+      "VOLCANO ISLAND AT DAWN.",
+      "FIND OUT WHAT THE ROBOTS HIDE HERE!"
+     ]
+    }
+   ],
+   "reuses": [
+    "src/level2_boss.js death show (G.winT held about 1 s)",
+    "STORY.clueIcon(1)",
+    "CUT.dotted, CUT.night",
+    "src/level3.js drawBoatAt and the built bay"
+   ],
+   "newArt": [
+    "The full-screen paper map (house, sea, five stars, circled volcano)",
+    "Paper flutter path for the clue module"
+   ],
+   "effortHours": 5,
+   "replaces": "Two still seconds over the wreck, and the Mission 3 briefing card (21 words, FIND THE ROBOT FACTORY! for a mission with no factory). STAR MAP now makes sense: you steer by its stars.",
+   "existsToday": "none: a typed briefing card only"
+  },
+  {
+   "from": 3,
+   "to": 4,
+   "name": "TO THE DEEP",
+   "kind": "clue + travel",
+   "oneLine": "A shipping tag spins out of the lava, a tagged crate sinks beside the volcano, and the other hero brings the dive boat with a mask held out.",
+   "shots": [
+    {
+     "frames": 150,
+     "shows": "CLUE MOMENT inside Mission 3 (the crater after the green BUUURP!, CUT.build(3, 5900) on the stage). In the shower of bolts a brass shipping tag (CUT.clue(2) at 3x) spins up out of the lava and clinks into the hero's hand on the ledge; the empty cave glows behind. Bubble.",
+     "caption": [
+      "DELIVER TO THE DEEP?"
+     ]
+    },
+    {
+     "frames": 180,
+     "shows": "LINK, Mission 4 loaded: its split sea view (L4ART.reef.paint with the waterline at y 120), the volcano smoking on the horizon. A wooden crate with a brown tag bobs out from the island's shore at right, tips and sinks below the waterline in a string of bubbles toward the reef.",
+     "caption": [
+      "THE CRATES SINK RIGHT HERE!"
+     ]
+    },
+    {
+     "frames": 210,
+     "shows": "Same view: the dive boat (L4ART.reef.boat) slides in from the left; on deck the other hero (level4_intro buddy, exported, waving) holds out a diving mask; the hero climbs aboard at frame 120. Held picture: both on deck over the bubbles, MISSION 4 / CORAL KINGDOM. Then Mission 4's back-roll dive from this same boat. The caption names the OTHER hero (INES if Mathias plays).",
+     "caption": [
+      "MATHIAS BRINGS THE DIVE BOAT. MASKS ON!",
+      "DIVE IN AND FOLLOW THE CRATES!"
+     ]
+    }
+   ],
+   "reuses": [
+    "src/level3_boss.js death show (G.winT held about 1 s)",
+    "STORY.clueIcon(2)",
+    "src/level4_reef.js L4ART.reef.paint and .boat",
+    "src/level4_intro.js buddy (exported)"
+   ],
+   "newArt": [
+    "A crate with a readable tag, sinking with bubbles",
+    "A diving mask in the buddy's hand"
+   ],
+   "effortHours": 5,
+   "replaces": "Two seconds of empty lava cave, and the Mission 4 briefing card (20 words). It finally explains the second boat and the friend on it, and shows the volcano link the game already has.",
+   "existsToday": "none: a typed briefing card only"
+  },
+  {
+   "from": 4,
+   "to": 5,
+   "name": "PICK-UP TONIGHT",
+   "kind": "clue + travel",
+   "oneLine": "The octopus pushes out a plan with a little house on it, the dive boat races home at sunset, and at midnight one star over the meadow grows green.",
+   "shots": [
+    {
+     "frames": 150,
+     "shows": "CLUE MOMENT inside Mission 4 (the Glowing Deep, CUT.build(4, 5600) on the stage). Before the round hatch shuts on the red eye, a rolled blue plan (CUT.clue(3) at 3x) pops out on a big bubble and floats up into the diver's hands (L4.drawDiver, holding pose); it shows an arrow up, a moon and a small house. Bubble.",
+     "caption": [
+      "PICK-UP TONIGHT... AT OUR HOUSE?"
+     ]
+    },
+    {
+     "frames": 150,
+     "shows": "LINK: Mission 4's split sea view, sky half only, tinted orange (sunset). The dive boat races to the right with a white wake, both heroes on deck, the plan pinned to the cabin; the volcano sinks behind, the first stars come out.",
+     "caption": [
+      "RACE HOME BEFORE MIDNIGHT!"
+     ]
+    },
+    {
+     "frames": 210,
+     "shows": "Mission 2's house still CUT.menu(2) under CUT.night(0.65): one lit window, the horreo, three cows (M5.cow) on the meadow lift their heads one after another (frames 40, 70, 100). High in the sky one star slowly grows and turns green from frame 90. No ship yet. Held picture: the green light over the house, MISSION 5 / ALIEN MOTHERSHIP. Then Mission 5's opening reveals the saucer: the Oggles are seen, not read.",
+     "caption": [
+      "MIDNIGHT. A GREEN STAR IS GROWING...",
+      "GUARD THE COWS!"
+     ]
+    }
+   ],
+   "reuses": [
+    "src/level4_boss.js defeat gag (G.winT held)",
+    "L4.drawDiver",
+    "STORY.clueIcon(3)",
+    "L4ART.reef.paint, .boat",
+    "LEVELS[1].menuBG",
+    "M5.cow",
+    "CUT.night"
+   ],
+   "newArt": [
+    "Diver holding pose (2 frames)",
+    "Sunset tint over the sea view",
+    "The growing green star"
+   ],
+   "effortHours": 4.5,
+   "replaces": "Three still seconds after the hatch closes, and the Mission 5 briefing card whose third line gave the big reveal away (IT'S THE OGGLES! THEY BUILT EVERY ROBOT!) before the scene that shows it.",
+   "existsToday": "none: a typed briefing card only"
+  },
+  {
+   "from": 5,
+   "to": 6,
+   "name": "HE GOT AWAY!",
+   "kind": "clue + travel",
+   "oneLine": "On the ship's bridge the tiny captain escapes in a pod and leaves his log behind, the log shows the Oggles built every robot, and the ship's engine falls into a mountain where red eyes open.",
+   "shots": [
+    {
+     "frames": 150,
+     "shows": "CLUE MOMENT inside Mission 5 (the bridge with the Earth in the window, CUT.build(5, 5600) on the stage), right after the cows flatten the saucer. A hatch pops on the flat MEGA OGGLE; the tiny captain (M8.captain, pose 'panic') jumps out into a small green escape pod (new, about 26 px, the flying twin of Mission 8's crashed pod) by the window; it zooms out past the Earth with a green streak (frames 30 to 90). A purple tablet (CUT.clue(4) at 3x) clatters onto the deck and hops into the hero's hand. Two cows look up at the window. Bubble from frame 100.",
+     "caption": [
+      "HE GOT AWAY!"
+     ]
+    },
+    {
+     "frames": 180,
+     "shows": "LINK, close-up: the Captain's Log drawn big (CUT.clue(4) at 6x, about 84 px, purple frame, green Oggle eye on top) in the middle of Mission 5's still CUT.menu(5) darkened with CUT.night(0.55). Its screen flips every 40 frames through four small boss pictures (crab, bear, whale shark, octopus, new 20 px thumbnails), each with the same green eye.",
+     "caption": [
+      "THE LOG: OGGLES BUILT EVERY ROBOT!"
+     ]
+    },
+    {
+     "frames": 210,
+     "shows": "Mission 6 loaded: its moonlit mountain still (CUT.menu(6), CaveScenery6 menuBG). A glowing green engine block (new) falls from the stars with a long trail into the mountainside (frames 0 to 80). The mini-UFO (RIDES.miniufo painter) with the hero and one cow floating in its beam follows it down. From frame 120 two red eyes open in the cave mouth and three robot bats (ENEMY_TYPES.caveRobotBat.draw) carry the green glow inside. Held picture: the red eyes, MISSION 6 / CLOCKFANG CAVERN. Then the Count's court opening.",
+     "caption": [
+      "THE SHIP'S ENGINE FELL ON A MOUNTAIN!",
+      "FREE THE LANTERN KEEPERS!"
+     ]
+    }
+   ],
+   "reuses": [
+    "src/level5_boss.js death show (G.winT held about 2.5 s)",
+    "M8.captain(x, y, f, { pose: 'panic' })",
+    "M5.cow",
+    "STORY.clueIcon(4)",
+    "LEVELS[4].menuBG, CaveScenery6 menuBG",
+    "RIDES.miniufo painter",
+    "ENEMY_TYPES.caveRobotBat.draw"
+   ],
+   "newArt": [
+    "The flying escape pod (about 26 px) with its launch streak (M5.pod is the glass stasis pod, not this)",
+    "Four 20 px boss thumbnails for the log's screen",
+    "The falling engine block with glow and trail",
+    "Two red eyes in the cave mouth"
+   ],
+   "effortHours": 8,
+   "replaces": "The end of the flattening gag (the hero left standing on the bridge, no escape, no way home) and the Mission 6 briefing card, whose pod, engine and cave were read and never shown. The pod planted here is the one the tracker finds in 7>8.",
+   "existsToday": "none: a typed briefing card only; the weakest link of the game"
+  },
+  {
+   "from": 6,
+   "to": 7,
+   "name": "THE STORM KEY",
+   "kind": "clue + travel",
+   "oneLine": "Dawn finally warms the belfry as the Count drops a brass storm key, the lantern cart rides out at sunrise while the key crackles, and its storm sits over the last lighthouse.",
+   "shots": [
+    {
+     "frames": 150,
+     "shows": "CLUE MOMENT inside Mission 6 (the Midnight Belfry, CUT.build(6, 9500) on the stage). The Count freezes and pops; a brass key with small lightning marks (CUT.clue(5) at 3x) clinks onto the floor and hops into the hero's hand; behind it the rose window warms from night-blue to gold over 120 frames (new tint), so DAWN RETURNS is finally seen; the freed keepers' lanterns ring the window as today. Bubble.",
+     "caption": [
+      "A STORM KEY!"
+     ]
+    },
+    {
+     "frames": 180,
+     "shows": "LINK: Mission 6's mountain still CUT.menu(6) with a warm dawn tint. The lantern cart (RIDES.lanternCart painter) rattles out of the cave mouth with the hero and one lantern keeper (POW_KINDS.lanternKeeper.draw); the key in the hero's hand crackles and three tiny lightning ticks fly toward a dark cloud far on the right horizon (one tick each 40 frames, no flash).",
+     "caption": [
+      "DAWN! BUT THE KEY CRACKLES..."
+     ]
+    },
+    {
+     "frames": 210,
+     "shows": "Mission 7 loaded: the storm painting that opens Mission 7 today (L7Fleet.get(0) as L7Story paints it): five ships under the giant Storm Manta settling over the lighthouse, the beam going out. Held picture: the dark lighthouse, MISSION 7 / THE LAST LIGHTHOUSE. Then only the quay shot of Mission 7's opening (its storm shot now lives here).",
+     "caption": [
+      "THE KEY'S STORM HIDES THE LIGHTHOUSE!",
+      "LIGHT IT. BRING THE SHIPS HOME!"
+     ]
+    }
+   ],
+   "reuses": [
+    "src/level6 ending (lantern ring, G.winT)",
+    "CaveScenery6.arenaBackdrop, CaveScenery6 menuBG",
+    "STORY.clueIcon(5)",
+    "RIDES.lanternCart painter, POW_KINDS.lanternKeeper.draw",
+    "L7Fleet.get(0) storm painting"
+   ],
+   "newArt": [
+    "Dawn tint over the belfry and over the mountain still",
+    "Lightning ticks flying to a far cloud"
+   ],
+   "effortHours": 5,
+   "replaces": "DAWN RETURNS over a hall that stays night-blue, the Mission 7 briefing card (CLOCKFANG GAVE THE OGGLES A STORM KEY while the player has just won it; THE WHOLE COAST for islands in the sky) and the first painted shot of the Mission 7 opening (2.5 s, 18 words).",
+   "existsToday": "partly: the storm painting exists as the first shot of Mission 7's opening; the key is only a win-screen icon"
+  },
+  {
+   "from": 7,
+   "to": 8,
+   "name": "FOLLOW THE BEEP",
+   "kind": "clue + travel",
+   "oneLine": "A pod tracker drops from the Manta's harness, the mail skiff follows its beep past the five ships, and the old bridge picture shows the pod and a giant robot dinosaur at dusk.",
+   "shots": [
+    {
+     "frames": 150,
+     "shows": "CLUE MOMENT inside Mission 7 (the lighthouse gallery at the Manta arena on the stage). As the lightning harness bursts in brass pieces, a grey box with a green lamp (CUT.clue(6) at 3x) drops beside the hero, who holds it up toward the sea; its lamp blinks once a second. Bubble. Paid for: the dawn ending keeps one caption instead of two.",
+     "caption": [
+      "BEEP... BEEP... THE POD!"
+     ]
+    },
+    {
+     "frames": 180,
+     "shows": "LINK: the dawn painting (L7Fleet.get(1)), five ships home. The mail skiff (L7Skiff) sets off to the right past the ships, which dip their sails as it passes. Top right an inset of the tracker at 4x, lamp blinking once a second, a dotted beep line (CUT.dotted) pointing out to sea.",
+     "caption": [
+      "THE POD TRACKER BEEPS. FOLLOW IT!"
+     ]
+    },
+    {
+     "frames": 210,
+     "shows": "KEPT: today's bridge picture (story.js drawBridge: the smoking green pod with its eye-window, the giant footprint, the robot dinosaur stepping in from the right, its eye lighting green, ROAR! in the picture), its sky repainted to Mission 8's dusk (low sun, purple sky, no moon) so it meets Mission 8's opening. The dinosaur steps in at frame 90, ROAR! at 140. Held picture: the green eye, MISSION 8 / DINOSAUR VALLEY.",
+     "caption": [
+      "THE POD! AND SOMETHING VERY BIG...",
+      "FREE THE BABY DINOSAURS!"
+     ]
+    }
+   ],
+   "reuses": [
+    "src/level7_enemies.js Manta death and victoryUpdate",
+    "STORY.clueIcon(6)",
+    "L7Fleet.get(1) dawn painting",
+    "src/level7_skiff.js L7Skiff",
+    "src/story.js drawBridge, dino(), screenBG"
+   ],
+   "newArt": [
+    "Dusk colours for the bridge picture",
+    "The beep line"
+   ],
+   "effortHours": 4.5,
+   "replaces": "The bridge card (3 slides, 20 words, ONE LAST MISSION, lost on CONTINUE) and the Mission 8 briefing (27 words that repeat it): about 100 words, 24 s and 3 keys become about 50 words and 2 keys; the picture and its ROAR! are kept.",
+   "existsToday": "partly: the bridge card's picture exists and is kept; its text, its key rule and its night sky go"
+  },
+  {
+   "from": 8,
+   "to": 9,
+   "name": "CASE CLOSED, AND AN EGG ON WHEELS",
+   "kind": "ending + arrival",
+   "oneLine": "The valley robots sleep and the case is closed, then at the derby START gate Captain Oggle minds the eggs while a baby eyes the starter cord and old wind-up racers wait with keys on their backs.",
+   "shots": [
+    {
+     "frames": 210,
+     "shows": "KEPT: the ending picture L8.storyArt('ending') (morning at the lagoon, robots asleep under their Zs, TOPS, the babies, the hero). With all eight clues: the eight clue icons line up along the top at 1.5x from frame 30 and the red CASE CLOSED stamp of drawEpilogue thumps down at frame 120 (the stamp sound kept). Without all eight: the row shows the gaps as n / 8, no stamp, and the caption is THE VALLEY ROBOTS ARE ASLEEP. HOORAY!.",
+     "caption": [
+      "CASE CLOSED! THE ROBOTS ARE ASLEEP."
+     ]
+    },
+    {
+     "frames": 300,
+     "shows": "Mission 9 loaded at the START gate (CUT.build(9, 330) on the stage), robots off. Captain Oggle (M8.captain) in a little apron (new) counts eggs: 1 2 3 float up one by one (frames 30, 70, 110); the fourth egg sits in its little cart; behind his back a baby (M8.hatchling) reaches for the old starter cord with a tassel (new). Behind the stands three old racers (derbyCompy, derbyRaptor sprites) stand still with their brass wind-up keys (DerbyArt.key) on their backs, turning one notch every second. Held picture: the baby's hand on the cord, MISSION 9 / GREAT EGGCUP DERBY, the three derby control lines in the guide strip. Then the existing opening (OOPS! WHO PULLED THE STARTER?).",
+     "caption": [
+      "CAPTAIN OGGLE MINDS THE EGGS NOW.",
+      "WIND-UP RACERS AHEAD! CATCH THE EGG!"
+     ]
+    }
+   ],
+   "reuses": [
+    "src/level8_story.js L8.storyArt('ending'), zzz",
+    "src/story.js drawEpilogue stamp, clue row, fileStrip, the dinodawn tune",
+    "M8.captain, M8.hatchling, M8.egg",
+    "src/level9 world at the START gate, A.cart, A.key (DerbyArt)",
+    "LEVELS[8].briefGuide"
+   ],
+   "newArt": [
+    "Apron and counting pose for the captain",
+    "Starter cord with a tassel"
+   ],
+   "effortHours": 4,
+   "replaces": "Three screens become one: the ending card (typed, 18 words), CASE CLOSED (3 slides, 25 words, THE END, only with 8 clues) and the derby briefing (23 story words). Every child now sees the babysitter, and the wind-up keys answer why robots race after ALL ROBOTS OFF!. The Mission 8 Master Switch also tips by itself after 4 s (12 s today).",
+   "existsToday": "partly: both pictures and the stamp exist and are kept; they are lost on CONTINUE today and the babysitter is seen only with all eight clues"
+  },
+  {
+   "from": 9,
+   "to": 10,
+   "name": "THE TOY TRAIN ROBBERY",
+   "kind": "chapter + arrival",
+   "oneLine": "Winter at home with the derby photo on the sill, then the Jack-in-the-Box King laughing on his toy train full of presents and a caged pet, and Mission 10 finally opens with the hero bursting out of a cabin.",
+   "shots": [
+    {
+     "frames": 150,
+     "shows": "KEPT and corrected: the Chapter 2 room (campaign.js artWinter, exported) with the big window, falling snow and lit houses on the hills; on the sill the derby finish photo in a frame (level9 finishPhoto, exported) where the cup stood; Ines and Mathias look out with empty hands. Gold band CHAPTER 2: NEW ADVENTURES over the first 120 frames.",
+     "caption": [
+      "WINTER COMES TO VIGO HILLS."
+     ]
+    },
+    {
+     "frames": 210,
+     "shows": "Mission 10 loaded at x 300 (Snowfall Village by night, robots off). A toy train (M10.spr.loco and three wagons with M10.put) puffs from left to right between the cabins, piled with presents and one cage with a pet (bubble HELP!). On the last wagon the King's box springs open (kingBox, kingTop) and he bobs and laughs (bubble HA HA!). Held picture (the end of the link scene): the tail light sliding toward the toy factory on the skyline, MISSION 10 / WINTER TOY WORKS, the TOY GUIDE strip, gold order untimed.",
+     "caption": [
+      "THE JACK-IN-THE-BOX KING TAKES THE PRESENTS!",
+      "SLED TO HIS TOY WORKS. BRING THEM HOME!"
+     ]
+    },
+    {
+     "frames": 180,
+     "shows": "NEW OPENING of Mission 10 (LEVELS[9].intro, after Enter; plays on every start from the beginning). The real village at x 0: a cabin door swings open with a puff of snow, the hero steps out (G.introKeys), looks up and points at the skyline where the train's lit windows slide into the factory. Bubble at frame 90. Then MISSION 10 START! and AREA 1: SNOWFALL VILLAGE as today.",
+     "caption": [
+      "HEY! OUR PRESENTS!"
+     ]
+    }
+   ],
+   "reuses": [
+    "src/campaign.js artWinter, heroPair (exported)",
+    "src/level9.js finishPhoto (exported)",
+    "src/level10_kit.js M10.spr.loco, wagon, present, pet, kingBox, kingTop, M10.put",
+    "src/level10_scenery.js the built village",
+    "the LV.intro pattern of the other missions",
+    "LEVELS[9].briefGuide"
+   ],
+   "newArt": [
+    "The framed photo on the sill",
+    "The King riding the wagon (his parts in a new pose)",
+    "Cabin door open frame and snow puff, train lights on the skyline"
+   ],
+   "effortHours": 7,
+   "replaces": "The Chapter 2 tale (3 slides, 26 words: SHELF, TROPHY, LEAVES FALL over snow, pistols in the living room) and the Toy Works briefing story lines (25 words); the King is now seen before the last room. The opening fills intro: null (src/level10.js:145).",
+   "existsToday": "partly: the Chapter 2 window picture exists and is kept; Mission 10 has no opening"
+  },
+  {
+   "from": 10,
+   "to": 11,
+   "name": "LOST ISLAND CALLING",
+   "kind": "chapter + arrival",
+   "oneLine": "In spring the old radio from the first scene crackles again, lightning wakes an old Oggle lab while robot crabs cage a baby turtle, and the hero parachutes onto Turtle Beach where Paddles rises from the sea.",
+   "shots": [
+    {
+     "frames": 120,
+     "shows": "The same room (artWinter) with a spring tint (new): no snow, green hills, blossom in the window; on the sill the photo and one saved present; beside them the old radio from 0>1, lamp blinking once a second, gold crackle marks; both heroes turn to it. Gold band CHAPTER 3: THE LOST ISLAND over the first 120 frames.",
+     "caption": [
+      "SPRING. THE RADIO CRACKLES..."
+     ]
+    },
+    {
+     "frames": 180,
+     "shows": "Mission 11 loaded at x 300 (Turtle Beach), CUT.night(0.45), robots off. At frame 30 one jagged lightning line stands on the mast of the lab on stilts for 6 frames while the sky lightens once by at most 15 % (no white screen). The lab's windows light one by one and its round eye turns green. Two robot crabs (M11.spr.clawbot) climb out of the surf at left; a cage (M11.spr.cage) is down over a baby turtle (M11.spr.baby), bubble HELP!. Held picture (the end of the link scene): the lit lab, MISSION 11 / PREHISTORIC SEAS, the SEA GUIDE strip, gold order untimed.",
+     "caption": [
+      "LIGHTNING WAKES AN OLD OGGLE LAB!",
+      "RIDE PADDLES. FREE THE BABY SEA ANIMALS!"
+     ]
+    },
+    {
+     "frames": 240,
+     "shows": "NEW OPENING of Mission 11 (LEVELS[10].intro). The real beach at dusk: the yellow plane of Mission 1 crosses low (drawPlane), the hero jumps, the parachute opens (chute) and lands in a puff of sand (puff) beside the big shell; from frame 130 PADDLES (L11.drawPaddles) lifts her long neck out of the surf and blinks. Bubble at frame 170. Then MISSION 11 START!, AREA 1: TURTLE BEACH 2 s later, and the claws tip only when the first Clawbot raises its claws.",
+     "caption": [
+      "WE'LL FREE THEM, PADDLES!"
+     ]
+    }
+   ],
+   "reuses": [
+    "src/campaign.js artWinter, heroPair, the radio",
+    "src/level11_scenery.js the built beach and lab",
+    "M11.spr.clawbot, cage, baby with M11.put",
+    "src/level11_rides.js L11.drawPaddles",
+    "src/level1_intro.js drawPlane, chute, puff (exported)",
+    "LEVELS[10].briefGuide",
+    "CUT.night"
+   ],
+   "newArt": [
+    "Spring tint of the room",
+    "Lightning line and lab windows lighting up",
+    "Paddles rising from the surf"
+   ],
+   "effortHours": 8,
+   "replaces": "The Mission 11 briefing story lines (26 words, no picture of lightning, lab or babies): the emptiest link of the game, into the owner's bar mission. The opening fills intro: null (src/level11.js:135) and staggers the three texts that arrive together today.",
+   "existsToday": "none: a typed briefing card only, and no opening"
+  },
+  {
+   "from": 11,
+   "to": 12,
+   "name": "HOME AGAIN",
+   "kind": "ending",
+   "oneLine": "Paddles swims in the sunset lagoon with the hero on her back and the freed babies around her, then at home the souvenirs of every adventure stand on a shelf and the old radio blinks once.",
+   "shots": [
+    {
+     "frames": 210,
+     "shows": "Mission 11 still loaded: Megalodon Lagoon at x 6700 at sunset, storm gone, robots off. PADDLES (L11.drawPaddles) surfaces in the middle with the hero on her back; a baby turtle, a baby long-neck and a baby ichthyosaur (M11.spr.baby) swim round them in slow circles; the lab's lamp on the rocks is dark.",
+     "caption": [
+      "THE BABIES ARE FREE! THANK YOU, PADDLES!"
+     ]
+    },
+    {
+     "frames": 270,
+     "shows": "The home room by night (artWinter with a summer night tint): a souvenir shelf (new) under the window: the found clues in a frame (STORY.clueIcon), the derby photo, a toy present (M10.spr.present), a sea shell. Both heroes in front of it with empty hands. At frame 180 the radio on the sill gives one slow blink. Held picture with ENTER: GO!, then ALL MISSIONS COMPLETE! (its band moved below the heroes).",
+     "caption": [
+      "HOME AGAIN. WHAT AN ADVENTURE!",
+      "WELL DONE, INES AND MATHIAS!"
+     ]
+    }
+   ],
+   "reuses": [
+    "src/level11_scenery.js the built lagoon",
+    "L11.drawPaddles, M11.spr.baby",
+    "src/campaign.js artWinter, heroPair, the radio",
+    "STORY.clueIcon",
+    "src/level9.js finishPhoto",
+    "M10.spr.present"
+   ],
+   "newArt": [
+    "The souvenir shelf and the shell"
+   ],
+   "effortHours": 4.5,
+   "replaces": "Nothing is removed: it comes between the Mission 11 win screen and ALL MISSIONS COMPLETE. It takes WELL DONE, INES AND MATHIAS! from CASE CLOSED, where it came three missions early, and shows PADDLES and the babies, who do not come today.",
+   "existsToday": "none: four still seconds of the hero alone on the shore, then ALL MISSIONS COMPLETE on jungle grass with a band across the trophy"
+  }
+ ],
+ "textFixes": [
+  {
+   "where": "Prologue, src/campaign.js TALES[0]",
+   "now": "IN VIGO HILLS LIVE TWO YOUNG HEROES: INES AND MATHIAS. / ONE MORNING THE RADIO CRACKLES: ROBOTS IN THE JUNGLE! / GRAB YOUR GEAR. THE ADVENTURE BEGINS! (painted in the jungle, pistols raised)",
+   "proposed": "Removed as a tale. Scene 0>1 at the house: HOME IN VIGO HILLS. THE RADIO CRACKLES... / ROBOTS IN THE JUNGLE! / UP WE GO!, band CHAPTER 1: THE OGGLE CASE."
+  },
+  {
+   "where": "Briefing 1, src/story.js BRIEF[0] (kept as two lines: fallback card, and line 2 is the gold order)",
+   "now": "ROBOTS ARE TAKING PRISONERS IN THE JUNGLE. / NOBODY KNOWS WHO BUILT THEM. / STOP THEM AND FIND OUT!",
+   "proposed": "ROBOTS ARE TAKING PRISONERS IN THE JUNGLE. / FREE THE PRISONERS! WHO BUILT THE ROBOTS?"
+  },
+  {
+   "where": "Briefing 2, BRIEF[1]",
+   "now": "THE CRAB'S CHIP HAS A GREEN EYE ON IT. WHO MADE IT? / NOW THE ROBOTS ARE AT OUR HOME IN VIGO HILLS! / SAVE THE ANIMALS!",
+   "proposed": "THE CRAB'S CHIP HAS A GREEN EYE. ROBOT EAGLES OVER OUR HOME! / SAVE THE ANIMALS! (Mission 2's WHAT A VIEW! stays: the child has seen the eagles, the hero has not)"
+  },
+  {
+   "where": "Briefing 3, BRIEF[2] (no factory in Mission 3)",
+   "now": "MEGA BEAR HAD A STAR MAP WITH A VOLCANO CIRCLED. / THE ROBOTS ARE BUILT ON AN ISLAND. / FIND THE ROBOT FACTORY!",
+   "proposed": "THE BEAR'S STAR MAP: FOLLOW THE STARS TO A VOLCANO ISLAND. / FIND OUT WHAT THE ROBOTS HIDE HERE! (the clue keeps its name STAR MAP SCRAP)"
+  },
+  {
+   "where": "Briefing 4, BRIEF[3]",
+   "now": "THE TAG SAYS: DELIVER TO THE DEEP. / THE ROBOT PARTS ARE GOING UNDER THE SEA. / DIVE IN AND FOLLOW THEM!",
+   "proposed": "THE TAG SAYS: DELIVER TO THE DEEP. THE CRATES SINK HERE. / DIVE IN AND FOLLOW THE CRATES!"
+  },
+  {
+   "where": "Briefing 5, BRIEF[4] (gives the reveal away)",
+   "now": "THE PLAN SAYS: PICK-UP TONIGHT, VIGO HILLS. / SOMETHING IS COMING FROM THE SKY... / IT'S THE OGGLES! THEY BUILT EVERY ROBOT!",
+   "proposed": "THE PLAN SAYS: PICK-UP TONIGHT, VIGO HILLS. SOMETHING IS COMING... / GUARD THE COWS! (OGGLES BUILT EVERY ROBOT! moves to 5>6, after the fight)"
+  },
+  {
+   "where": "Briefing 6, BRIEF[5] (pod and engine shown nowhere; the small pilot misnamed)",
+   "now": "MEGA OGGLE GOT AWAY IN AN ESCAPE POD! / HIS SHIP DROPPED ITS ENGINE INTO A MOUNTAIN CAVE. / COUNT CLOCKFANG FOUND IT FIRST.",
+   "proposed": "THE LOG: OGGLES BUILT EVERY ROBOT! THEIR ENGINE FELL ON A MOUNTAIN. / FREE THE LANTERN KEEPERS! (the escape is shown in Mission 5's clue moment, HE GOT AWAY!)"
+  },
+  {
+   "where": "Briefing 7, BRIEF[6] (the key given away while the player has just won it; a coast that is islands in the sky)",
+   "now": "CLOCKFANG GAVE THE OGGLES A STORM KEY. / NOW THE STORM MANTA HIDES THE WHOLE COAST. / LIGHT THE LIGHTHOUSE. BRING THE SHIPS HOME!",
+   "proposed": "CLOCKFANG'S STORM KEY CRACKLES. ITS STORM HIDES THE LIGHTHOUSE. / LIGHT IT. BRING THE SHIPS HOME!"
+  },
+  {
+   "where": "Bridge card after Mission 7, src/story.js BRIDGE (removed as a card)",
+   "now": "THE POD TRACKER LEADS TO A HIDDEN VALLEY. / MEGA OGGLE IS THERE, BUILDING ROBOT DINOSAURS! / ONE LAST MISSION: DINOSAUR VALLEY!",
+   "proposed": "Captions of 7>8: BEEP... BEEP... THE POD! / THE POD TRACKER BEEPS. FOLLOW IT! / THE POD! AND SOMETHING VERY BIG... (no ONE LAST MISSION: three missions follow)"
+  },
+  {
+   "where": "Briefing 8, BRIEF[7] (repeats the bridge card)",
+   "now": "THE TRACKER FOUND THE POD IN A VALLEY OF DINOSAURS! / MEGA OGGLE CAGED THE BABIES TO BUILD ROBOT COPIES. / FREE THEM AND SWITCH HIM OFF FOR GOOD!",
+   "proposed": "CAPTAIN OGGLE CAGED THE BABY DINOSAURS TO BUILD ROBOT COPIES. / FREE THE BABY DINOSAURS!"
+  },
+  {
+   "where": "One name for two characters (story.js briefings 6 and 8, BRIDGE, EPILOGUE; M8.captain comments)",
+   "now": "MEGA OGGLE is the house-sized saucer of Mission 5 and also the hand-sized captain of Mission 8",
+   "proposed": "MEGA OGGLE stays the Mission 5 machine (its boss bar and MEGA OGGLE DOWN! in src/level5_boss.js, the only on-screen uses outside story.js); the small pilot is CAPTAIN OGGLE in every card, caption and briefing. Checked: no on-screen string in src/level8*.js says MEGA OGGLE (only comments), so no mission text changes."
+  },
+  {
+   "where": "Ending card after Mission 8, story.js ENDING (removed as a card)",
+   "now": "THE MASTER SWITCH IS OFF! / EVERY OGGLE ROBOT IN THE WORLD FALLS ASLEEP. / THE DINOSAURS HAVE THEIR VALLEY BACK!",
+   "proposed": "Caption of 8>9 shot 1: CASE CLOSED! THE ROBOTS ARE ASLEEP. (full Case File) or THE VALLEY ROBOTS ARE ASLEEP. HOORAY!; no IN THE WORLD (wind-up racers race next morning, an old lab wakes later)."
+  },
+  {
+   "where": "CASE CLOSED, story.js EPILOGUE (removed as a card; the stamp kept as a shot)",
+   "now": "ALL 8 CLUES FOUND! THE OGGLE CASE FILE IS CLOSED. / MEGA OGGLE HAS A NEW JOB: DINOSAUR BABYSITTER! / THE END. WELL DONE, INES AND MATHIAS!",
+   "proposed": "The stamp and clue row in 8>9 shot 1; CAPTAIN OGGLE MINDS THE EGGS NOW. for every child in shot 2; THE END is gone; WELL DONE, INES AND MATHIAS! moves to the end after Mission 11."
+  },
+  {
+   "where": "Briefing 9, BRIEF[8] (MORNING over an evening sky; counting eggs explained only with 8 clues; racers after ALL ROBOTS OFF)",
+   "now": "MORNING IN THE VALLEY. OGGLE IS COUNTING EGGS. / A BABY PULLS THE OLD DERBY STARTER CORD. / THAT EGG HAS WHEELS! BRING IT HOME!",
+   "proposed": "CAPTAIN OGGLE MINDS THE EGGS. A BABY PULLS THE OLD STARTER CORD! / WIND-UP RACERS AHEAD! CATCH THE EGG! (no time of day named; the three control lines stay in the guide strip)"
+  },
+  {
+   "where": "Chapter 2 tale, src/campaign.js TALES[9] (removed as a tale)",
+   "now": "THE DERBY TROPHY SHINES ON THE SHELF AT HOME. / THE LEAVES FALL. THE NIGHTS GET LONG AND COLD... / WINTER COMES TO VIGO HILLS. A NEW ADVENTURE BEGINS! (cup on the sill, snow already falling, pistols)",
+   "proposed": "Band CHAPTER 2: NEW ADVENTURES over 9>10 shot 1, caption WINTER COMES TO VIGO HILLS.; the finish photo on the sill; empty hands."
+  },
+  {
+   "where": "Briefing 10, BRIEF[9]",
+   "now": "SNOW IS FALLING, BUT EVERY PRESENT IS GONE! / THE JACK-IN-THE-BOX KING TOOK THEM, PETS AND ALL. / SLED TO HIS TOY WORKS AND BRING THEM HOME!",
+   "proposed": "THE JACK-IN-THE-BOX KING TOOK EVERY PRESENT, PETS AND ALL. / SLED TO HIS TOY WORKS. BRING THEM HOME! (TOY GUIDE unchanged)"
+  },
+  {
+   "where": "Briefing 11, BRIEF[10] (baby what? lightning nowhere)",
+   "now": "LIGHTNING WOKE AN OLD OGGLE LAB ON A LOST ISLAND. / ITS ROBOT SEA CREATURES PUT THE BABIES IN CAGES! / RIDE THE LONG-NECK AND SET THEM FREE!",
+   "proposed": "LIGHTNING WOKE AN OLD OGGLE LAB. ROBOT CRABS CAGE THE BABY TURTLES! / RIDE PADDLES. FREE THE BABY SEA ANIMALS! (SEA GUIDE unchanged)"
+  },
+  {
+   "where": "Mission 6 opening captions, src/level6_intro.js (22 words in 3.8 s)",
+   "now": "COUNT CLOCKFANG HAS TAKEN THE LANTERN KEEPERS! then CLOCKFANG CAVERN / SHOOT THE SUNBELLS TO STUN FOES and RESCUE THE KEEPERS AND DEFEAT COUNT CLOCKFANG",
+   "proposed": "COUNT CLOCKFANG TOOK THE LANTERN KEEPERS! (2.5 s), then CLOCKFANG CAVERN / SHOOT THE SUNBELLS TO STUN FOES (2.5 s); the third line goes (the gold order said it). The opening grows from 3.8 to 5 s."
+  },
+  {
+   "where": "Mission 7 opening, src/level7_story.js (about 46 words in 4.6 s)",
+   "now": "Storm shot: FIVE SHIPS OFF THE REEF. ONE LIGHT TO BRING THEM HOME. / THE STORM MANTA HAS SILENCED THE LIGHTHOUSE.; quay shot: THE LAST LIGHTHOUSE / A DISTRESS CALL FROM SALTWIND QUAY and TAKE MY STORM BELL. THE FLEET KNOWS ITS VOICE.",
+   "proposed": "The storm shot moves into 6>7. The quay shot stays, 3 s: band THE LAST LIGHTHOUSE, caption TAKE MY STORM BELL! The opening goes from 4.6 to 3 s."
+  },
+  {
+   "where": "Mission 7 ending captions (pays for the tracker moment)",
+   "now": "THE LIGHT IS BACK. FIVE SHIPS ANSWER. / THE LAST SHIP CROSSES THE REEF. EVERYONE IS HOME.",
+   "proposed": "THE LIGHT IS BACK. EVERYONE IS HOME!"
+  },
+  {
+   "where": "Mission 8 opening lesson line",
+   "now": "THE LITTLE ROBOTS RUN LOW: DUCK AND SHOOT! (8 words in 1.4 s)",
+   "proposed": "SMALL ROBOTS? DUCK AND SHOOT! held 2.5 s"
+  },
+  {
+   "where": "Win screen prompt, src/screens.js",
+   "now": "PRESS ENTER FOR MISSION 8! (a scene comes first); after Mission 11 PRESS ENTER TO CONTINUE",
+   "proposed": "PRESS ENTER on every win screen, the key cap drawn; CLUE FOUND! from the first frame."
+  },
+  {
+   "where": "ALL MISSIONS COMPLETE in a campaign run, src/campaign.js",
+   "now": "TO BE CONTINUED... NEW MISSIONS ARE COMING! drawn across the trophy and the jumping heroes (y 146 to 159)",
+   "proposed": "TO BE CONTINUED... on the bottom line (y 236), clear of the trophy and the heroes."
+  },
+  {
+   "where": "Mission 11 start, src/level11.js",
+   "now": "MISSION 11 START!, AREA 1: TURTLE BEACH and CLAWS UP? STEP BACK, THEN SHOOT! at once while a crab walks in",
+   "proposed": "After the new opening: the start band, the area name 2 s later, the claws tip when the first Clawbot raises its claws."
+  }
+ ],
+ "flowFixes": [
+  "Fire button skips the story (flow bug 1): scenes take Enter as the skip key; X, Z and Space never end a shot and start the mission only on a fresh press after the last shot has played; the win screen takes Enter from 2.0 s and X, Z, Space only from 3.0 s on a fresh press. A child who mashes X sees every shot and is never stuck.",
+  "The clue is on screen a third of a second (flow bug 2): CLUE FOUND! shows from the win screen's first frame (at least 2 s), and for Missions 1 and 5 (then 2, 3, 4, 6, 7 after the play test) the clue is seen falling out of the boss for 2.5 s in its own arena.",
+  "Clue moments are safe: hostile shots are cleared and both heroes are invulnerable while G.winT runs; the clue flies to the nearer hero (no steering, no waiting); it ends by itself; the hold is capped at +150 frames.",
+  "Lost focus drops the briefing and cards (flow bug 3): a scene keeps its state through 'pause' and resumes at the same frame; the 'state !== play: brief = null' line in story.js no longer clears a scene.",
+  "Cards lost across a save (flow bug 4): the bridge, the ending, CASE CLOSED and Chapter 2 become shots of the briefing-slot scenes 7>8, 8>9 and 9>10, which replay on CONTINUE at a mission start and on CHOOSE MISSION; the 'story' card state after the win key goes.",
+  "No way out of a card (flow bug 5): P or Esc pauses a scene, Q from that pause goes to the title.",
+  "Openings skippable too early (flow bug 6): Mission 4's opening gets the 10-frame guard; Mission 9's takes Enter only.",
+  "Mission 8's Master Switch (flow bug 7) hops to the hero by itself after 4 s (12 s today), the arrow from 1 s.",
+  "Band over the trophy (flow bug 8): moved to y 236.",
+  "Missions 10 and 11 start on live play (flow bug 9): both get an opening (LEVELS[i].intro), and Mission 11's three start texts come one after another.",
+  "Co-op: the 1>2 scene enters through CoopGame.finishMission (which calls beginMission(0, true) directly), the guest's keys are cleared while it plays, and its last shot goes on by itself after 4 s.",
+  "No scene ever builds a second world: the scene slot runs after startMission(i) has built mission i (src/campaign.js:157-163) and story.js wraps beginMission to clear brief (src/story.js:268); scenes paint the loaded mission, menuBG stills and story paintings only, and scenes-test asserts one loadLevel per link.",
+  "Not fixed here, said plainly: the START sign cut by the gate post in Mission 9's opening, the King's name filling his card on the mission select, co-op Mission 1 starting without an opening."
+ ],
+ "buildOrder": [
+  {
+   "batch": "0. Pictures first",
+   "scenes": [
+    "mock m5-m6",
+    "mock m1-m2",
+    "mock m10-m11",
+    "mock m8-m9"
+   ],
+   "days": 0.5,
+   "why": "Paint the four mock scenes on proposals/next-steps/stage.js and show them to the owner with the story words to approve (CAPTAIN OGGLE, the falling engine, the key's storm, wind-up racers) before anything in src/ changes. 5>6 first: it mixes Mission 5's fine pixels with Mission 6's painted backdrop, where a pasted-on sprite would show."
+  },
+  {
+   "batch": "1. The player, the bar missions and the weakest link",
+   "scenes": [
+    "10>11",
+    "9>10",
+    "5>6"
+   ],
+   "days": 6.5,
+   "why": "The scene player in the briefing slot (shots, captions with the lint, pips, fades, key rules, pause and blur, STORY.scene(), drawBrief kept behind STORY.scenes = false), the empty-hands and hold-up poses, the painter exports, the clue-moment module, all test changes and the flow fixes (28 h). Then 10>11 and 9>10 with the two new openings (the emptiest links, into the missions that are the bar; they also retire the Chapter 2 tale) and 5>6 with the one clue moment HE GOT AWAY! (23 h). Every other mission keeps today's card meanwhile. Then the two children play NEW GAME to Mission 3, Missions 5 to 6 and 9 to 11 while the owner watches."
+  },
+  {
+   "batch": "2. The start, co-op and the old cards",
+   "scenes": [
+    "0>1",
+    "1>2",
+    "7>8",
+    "8>9"
+   ],
+   "days": 2.5,
+   "why": "0>1 replaces the prologue (the first minute of the game); 1>2 with the Mission 1 clue moment (0 s added) and the co-op hook, the only story the two children watch together, with one real two-computer try; 7>8 and 8>9 fold the bridge card, the ending and CASE CLOSED into scenes so nothing is lost on CONTINUE, and close the wind-up racer hole."
+  },
+  {
+   "batch": "3. The rest, if batch 1 earned it",
+   "scenes": [
+    "2>3",
+    "3>4",
+    "4>5",
+    "6>7",
+    "11>end"
+   ],
+   "days": 3,
+   "why": "Only after the children have played batch 1: if they liked HE GOT AWAY!, the clue moments of Missions 2, 3, 4, 6 and 7 come with their links; if not, the links are built without them (the clue stays on the win screen) and the batch costs about one day less. The end scene last."
+  }
+ ],
+ "mock": [
+  {
+   "key": "m1-m2",
+   "scene": "1>2 A GREEN EYE? (shot 1: the chip flies into Ines's hand in the real base arena; shot 3: the eagles over the sleeping house)",
+   "why": "Kind (1): an early boss leaves its clue in its own arena and the heroes set off; it is the first link every child meets and the co-op one, and both frames are real scenery today (CUT.build(1, 4950), CUT.build(2, 0))."
+  },
+  {
+   "key": "m5-m6",
+   "scene": "5>6 HE GOT AWAY! (shot 1: the tiny captain diving into the pod on the real bridge; shot 3: the engine falling into the moonlit mountain with the mini-UFO and the red eyes)",
+   "why": "Kind (2): the weakest link today, the fix the three judges agree on, and the one where Mission 5's pixels meet Mission 6's painted backdrop: the owner must see that it does not look pasted on."
+  },
+  {
+   "key": "m10-m11",
+   "scene": "10>11 LOST ISLAND CALLING (shot 2: lightning wakes the lab while a crab cages a baby turtle; shot 3: the parachute landing with PADDLES rising)",
+   "why": "Kind (3): the missing opening of the stand-alone bar mission; it shows what Mission 11 gains, a reason and an arrival, on its own real beach (CUT.build(11, 300))."
+  },
+  {
+   "key": "m8-m9",
+   "scene": "8>9 CASE CLOSED, AND AN EGG ON WHEELS (shot 1: the kept ending picture with the CASE CLOSED stamp; shot 2: Captain Oggle counting eggs at the real START gate, a baby at the cord, wind-up racers waiting)",
+   "why": "My pick: it shows the other half of the plan (today's cards kept as shots, three screens folded into one) and answers two owner must-fixes in one picture: every child sees the babysitter, and the wind-up keys say why robots race after ALL ROBOTS OFF!."
+  }
+ ],
+ "readingLoadAfter": "Typical link, Missions 1 to 7. Today: 60 to 70 words (20 to 27 of story, all read in a typed briefing, none shown), 13 to 15 s from the boss falling to the first step, 2 keys; a child on the fire button reads none of it. After: win screen about 20 words of labels (unchanged), a clue bubble of 3 to 5 words under the clue itself, two captions of 10 to 13 words in 6 to 6.5 s at no more than 2 words a second, one gold order line of 3 to 7 words and the mission name on the held picture, the opening's 2 to 8 words: about 45 to 55 words, of which 15 to 20 carry the story and all but the gold line stand under a picture that shows them. Time: a child who watches every shot spends 17 to 21 s (about 4 to 6 s more than today, 2.5 s more after Mission 5's escape); a child who presses Enter at each prompt spends about 1.5 s more than today, inside the +3 s the owner's judge asked for; still 2 keys. The heavy links get lighter: 7>8 from about 100 words, 24 s and 3 keys to about 50 words, about 21 s and 2 keys; 8>9 from about 110 words, 23 s and 4 keys to about 40 words plus the derby controls, about 17 s and 2 keys, with the babysitter for every child; 9>10 from about 85 words and 3 keys to about 45 words with the toy guide and 2 keys, now with the King and an opening; 10>11 from about 60 words, 10 s and no picture to about 50 words, about 17 s, 2 keys and three pictures (the one link that grows on purpose). Openings of Missions 6, 7 and 8 keep to 2 words a second. Across the whole game the story words fall from about 400 to about 250 (about 175 timed words in captions and bubbles at 2 words a second or slower, and about 65 words of gold orders on held pictures that wait for a key).",
+ "effortDaysTotal": 12.5,
+ "thingsToKnow": [
+  "Cost: about 100 hours, 12.5 days: 36 h shared (scene player, poses, exports, clue-moment module, tests, flow fixes, co-op hook, the four mock pictures) and 64 h for the twelve links. Batch 1 alone (6.5 days plus half a day of pictures) already gives the player, three links, two openings and all flow fixes.",
+  "It changes finished missions: the boss endings of Missions 1 to 7 get a clue moment (win timers +0 to +2.5 s, so each mission's bot reference time shifts and is re-recorded), Missions 6, 7 and 8 get slower opening captions, Mission 7's opening loses its storm shot, seven files export a private painter. That is why only Missions 1 and 5 get clue moments before the children have played.",
+  "It is not shorter for a child who watches: Missions 1 to 6 links take 4 to 6 s longer when every shot is watched. A child who presses Enter at each prompt loses only about 1.5 s, and the fire-button child now sees everything instead of nothing.",
+  "No scene ever loads a second world. The scene slot runs after the next mission is built, so the previous arena is shown only in its clue moment, and travel shots use stills (menuBG), story paintings and the loaded mission. This keeps CONTINUE and CHOOSE MISSION as cheap as a win, but a link whose clue moment is not built yet shows the clue only on the win screen.",
+  "It invents very little and keeps one clue and one cause per link. What needs a yes: CAPTAIN OGGLE for the small pilot, the pod he escapes in (new art, M5.pod is the cow's glass pod), the ship's engine falling on the mountain, the key's storm on the lighthouse, the old derby racers being wind-up toys (the code already says so), the finish photo on the sill, the radio calling in spring.",
+  "The briefing contract stays: every mission keeps a BRIEF entry (now two lines: a fallback story line and the gold order), drawBrief stays behind STORY.scenes = false, STORY.briefing() stays truthy while a scene plays; AGENTS.md and tools/campaign/notes.md change in the same commit.",
+  "Five test files change with the first scene (story-test, campaign-test, coop campaign-test, the m8 and m10 browser checks) and a new scenes-test guards the rules: X never skips, one world build, captions at 2 words a second, deterministic pixels, the flash rule.",
+  "Co-op is the risky part: the guest sees the scene only as the host's video; it needs one real two-computer try, and co-op still starts Mission 1 without its opening.",
+  "The 2-words-a-second rule is a guess for an 8-year-old reading capitals in a pixel font, perhaps not in a first language. Watch the two children on batch 1; the player can stretch every shot by one factor if they need more time.",
+  "Not solved: the clue moments of Missions 2, 3, 4, 6 and 7 wait for the play test; the derby start sky still reads as evening (no caption names the time any more); a mission without a scene shows today's card."
+ ],
+ "choicesForOwner": [
+  "Approve the story words: CAPTAIN OGGLE for the little pilot, his escape pod, the falling engine, the key's storm on the lighthouse, the wind-up derby racers, the radio calling in spring. Yes, or name the ones to change.",
+  "Clue moments in the boss fights: (a) only Missions 1 and 5 now and the rest after the children play (recommended), (b) all seven at once (+1.5 days, all seven boss endings change), or (c) none (the clue stays on the win screen, 5>6 loses HE GOT AWAY!).",
+  "Pace: NORMAL (links of 6 to 9 s, as drawn) or SHORT (the links of Missions 1 to 6 keep only their last shot, about 3.5 s, the story then lives mostly in the clue moments).",
+  "The ending: the souvenir shelf only (in the plan), plus a painted wall map with eleven pins and one red line through them (+4 h), or plus PADDLES and the freed babies swimming in at the Mission 11 boss ending (+4 h)."
+ ]
+}

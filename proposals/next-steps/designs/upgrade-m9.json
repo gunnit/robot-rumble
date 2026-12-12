@@ -1,0 +1,271 @@
+{
+ "mission": 9,
+ "name": "DERBY DAY: a real race, three real fights",
+ "pitch": "Today the derby is the friendliest mission but also the shortest and easiest: 132 s, about 3 hits that cost a heart, a 16 s final machine with each attack seen once, and only one robot of its own among Mission 8's dinosaurs with keys. The upgrade gives it four wind-up racecourse robots of its own, a Ticket Punch with WARNING and four holes, a new steam-organ mini-boss in the tunnel where the race sags, a Photo Finish in three acts, an egg chase that lasts to the end of the tunnel, and grandstands full of cheering hatchlings. The children get a tin lava fish that boings out of the lava at a marked ring (their favourite move, with a new twist), a flying box camera to shoot down, a big singing organ to beat, and an egg-cup trophy handed over at the tape.",
+ "now": {
+  "robotKinds": "6 hostile kinds, only 1 of its own (the film reel); 4 are Mission 8's dinosaurs with a key, 1 is Mission 6's bat; 29 hostile robots (bar: about 50); the last 1150 px hold one reel",
+  "bossFights": "2, both slight: TICKET PUNCH (2 rings, 8.1 s, no WARNING, Mission 8's tune) and PHOTO FINISH (3 rings, 15.9 s, each attack once, no acts)",
+  "botHits": "8 (6-13), of which about 3 cost a heart (5 land on TOPS's pips); 0 lives lost in 8 runs. On foot 12 to 24 hits by seed (the two bats)",
+  "botSeconds": "131.8 s (124.7-140.7); 32.5 s without a hit at the start, 9.3 s with no robot before the boss",
+  "scenery": "Measured rich (edges 42.8 %) but borrowed: Mission 8's four backdrops in the same order straight after Mission 8, Mission 6's cave; three flat grey rock wedges at x 4940-5110, 6190-6410, 6600-6680; no crowd at start or finish"
+ },
+ "after": {
+  "robotKinds": "9 hostile kinds, 5 of its own (reel, CORNY, SHUTTERBUG, SPRINGFIN, PEEPER; the borrowed bat is gone); about 40 hostile robots (29 - 2 bats - 2 lock pteros + 2 compies + 4 Corny + 4 Shutterbug + 3 Springfin + 2 Peeper), at least one in every 600 px. Still under Missions 10 and 11 (about 50): the derby stays the friendliest mission and its extra danger is in its three fights",
+  "bossFights": "3: TICKET PUNCH with WARNING, its own tune and four holes (about 20 s); BELLOWS, the steam organ, new (3 rings, about 18 s); PHOTO FINISH in three acts (7 rings, about 44 s)",
+  "botHits": "12 to 14, at least 7 of them costing a heart; one or two lives lost, no continue. Judged on 8 riding seeds and 4 on-foot seeds, not one run",
+  "botSeconds": "about 190 to 200 s (Mission 11: 206 s; Mission 2's bar 150-170 s); about 180 s without BELLOWS",
+  "scenery": "Grandstands with a bobbing, flag-waving crowd at the start, the ticket gate and the finish; textured rock arches in place of the three wedges; a small far-off pterosaur towing an EGGCUP DERBY banner high in the sky; lap boards; embers over the lava lane; BELLOWS's organ wall in the tunnel's second half; slow confetti and the trophy at the tape"
+ },
+ "miniBosses": [
+  {
+   "name": "TICKET PUNCH",
+   "look": "The teal ticket inspector machine it is today (DerbyArt.punch), with a ticket on its chest that now shows four numbered holes, punched one by one; a red WARNING band, its own clunking tune (derbyPunch, the derby call in low square notes) and its boss bar.",
+   "where": "Area 3 TICKETS, PLEASE!, its lock at x 3300 as today (screen 3300-3780, the machine at 3644); checkpoint 3300 on arrival and 3301 once cleared (already in the code). The WARNING (G.warnT 160) and the tune are raised by the level when the lock closes, as Mission 11's minis() does, so the camera tune is not played there. The first stamp waits until the WARNING band has gone (hints are hidden while it shows). No other robot spawns inside the lock.",
+   "hp": "4 holes (4 bell rings), kept through a continue as today; one heart after hole 2 only (today one per ring)",
+   "why": "Today it is an 8 s, two-attack lock with no WARNING and a borrowed tune (F8). It has the best idea of the mission (lure the stamp), so it is kept and made a real mini-boss in the same machine code (pictures from a table by rings left). The code is shared with PHOTO FINISH (machineType in level9_machines.js), so both machines are tested together.",
+   "attacks": [
+    {
+     "name": "STAMP (hole 1)",
+     "warning": "It rolls up beside the hero; a 58 x 47 striped chalk frame on the floor, STEP OFF! and a bar that fills for 72 frames with two rising tones (as today)",
+     "wayOut": "Walk 30 px out of the frame (18 frames on foot; lure it, then step aside); a rider trots out"
+    },
+    {
+     "name": "TICKET ROLL (hole 2)",
+     "warning": "A red spool sits in its launcher for 70 frames with <<< arrows and TICKET ROLL COMING! (as today)",
+     "wayOut": "Jump it (Z hop on TOPS) or break it with two shots or a horn jab"
+    },
+    {
+     "name": "DOUBLE STAMP (hole 3), new",
+     "warning": "Two striped frames numbered 1 and 2, laid out exactly like the Photo Finish's double (58 wide, 62 px either side of a 50 px teal mat), STAND IN THE GAP!, a full 72-frame bar; they strike 40 frames apart, each with its tone",
+     "wayOut": "Stand on the mat between them (the frames test the hero's middle, so a rider fits), or outside both frames"
+    },
+    {
+     "name": "RETURN TICKET (hole 4), new",
+     "warning": "One spool in the launcher with <<< for 70 frames as today, and a second >>> arrow at the far screen edge with TICKET ROLLS: BOTH SIDES!; the two rolls reach the hero 60 frames apart",
+     "wayOut": "Jump, then jump again (a full jump lasts 41 frames, so 19 frames are left on the floor), or shoot each spool (hp 2)"
+    }
+   ]
+  },
+  {
+   "name": "BELLOWS",
+   "look": "The old steam organ of the Whistle Works, about 90 x 110 px on four brass wheels: a wood cabinet with ink outline and teal panels, five brass pipes in a fan on top (brass #efaa44 with cream highlights), a red leather bellows pumping at its side, two round mint dial eyes that turn yellow at a tell, a big wind-up key on its back and a brass bell door in front like the other machines. It stands on the tunnel floor at the right of the arena with the rail trestle passing behind it; steam puffs rise from its pipes in time with its tune. It glints, it never flashes.",
+   "where": "Area 5 THE WHISTLE WORKS, a lock at x 5760 (tunnel entrance + 660; screen 5760-6240, ending at the exit portal), BELLOWS at about 6100, the second musical grate (x 5895) in front of it. Checkpoint at 5760, 5761 once beaten. WARNING and its own tune derbyOrgan (the three bell notes as an organ waltz). The grate stays quiet during the fight until HIGH NOTE. No other robot in the arena (the bat at 5955 goes and no Peeper takes its place). The egg cart waits on the rail just past the exit behind a steam valve; when the organ goes quiet the valve opens and the catch race to the net begins.",
+   "hp": "3 rings of its bell, kept through a continue; one heart after ring 2",
+   "why": "Areas 5 and 6 are where the mission sags (13.6 s and 8.5 s, 9.3 s without a robot before the boss), the tunnel's second half is only a borrowed painting, and RIDE THE STEAM! leads to nothing (F10). A third fight brings the mission to Mission 11's three; it is the part to drop first if the owner wants a smaller step.",
+   "attacks": [
+    {
+     "name": "STEAM PIPE",
+     "warning": "One pipe toots a rising note and its cap lifts; a ring of steam bubbles 50 px wide lies on the floor where the hero stands, STEP OUT! and a bar that fills for 60 frames (as long as the King's POP! in Mission 10)",
+     "wayOut": "Step or trot out of the ring before the bar is full (15 frames of walking); the steam column then stands for 30 frames. A charging TOPS is safe (nothing hurts a charging triceratops)"
+    },
+    {
+     "name": "DO, MI, SOL",
+     "warning": "It plays the three bell notes: three dashed rings 30 px wide with 40 px gaps between them appear on the floor around the hero for 60 frames, one note ball over each pipe; then the balls drop onto them one by one, 20 frames apart, do-mi-sol, and burst into steam where they land (they do not bounce or roll)",
+     "wayOut": "Stand in a gap between the rings (a ball hurts only a hero whose middle is inside its ring, so a rider fits) or step outside all three; or shoot a ball as it falls (hp 1). The lesson CORNY teaches"
+    },
+    {
+     "name": "HIGH NOTE (before the third ring)",
+     "warning": "Its bell door climbs up the pipes to about 75 px above the floor, and the grate in front puffs and plays: RIDE THE STEAM TO THE BELL!",
+     "wayOut": "Not an attack: stand on the grate and let the steam lift you (now a real 60 px lift on foot, done in the derby's own beforePlayerUpdate, not in engine.js) and shoot at the top, or shoot it from the floor with Up + X; a rider is tossed as today"
+    }
+   ]
+  }
+ ],
+ "bossActs": [
+  {
+   "act": "ACT 1: PORTRAITS (rings 1 to 3)",
+   "whatChanges": "Today's fight, unchanged as the lesson, with three fixes: the double picture's star is never placed within 45 px of the egg cart and the frames, mat and star are drawn in front of it (the cart stays at the hatching spot, PHOTO + 236, so the ending is not touched), the print's JUMP! cue comes 27 frames ahead (17 today), and the first aim waits until the WARNING band has gone. Three lamps under PHOTO FINISH show the act, as for Mission 10's King. One heart at the end of the act, not one per ring.",
+   "attacks": [
+    {
+     "name": "PORTRAIT",
+     "warning": "A 66 x 80 chalk frame where the hero stands, STEP OUT! (or STEP LEFT / RIGHT), 72-frame bar, two tones",
+     "wayOut": "Walk 33 px out of the frame (20 frames on foot)"
+    },
+    {
+     "name": "DOUBLE",
+     "warning": "Two frames with a yellow star on a teal mat between them, TO THE STAR >, 72-frame bar",
+     "wayOut": "Stand on the star, or outside both frames"
+    },
+    {
+     "name": "LOW SHOT",
+     "warning": "A long low strip on the ground, LOW SHOT, 72-frame bar, then a high beep and JUMP! 17 frames before the snap",
+     "wayOut": "Be in the air at the snap"
+    },
+    {
+     "name": "PRINT",
+     "warning": "A photograph feeds out of the camera for 48 frames with <<<, PRINT COMING, then JUMP! 27 frames before it arrives",
+     "wayOut": "Jump it"
+    }
+   ]
+  },
+  {
+   "act": "ACT 2: ACTION SHOTS (rings 4 and 5)",
+   "whatChanges": "The camera winds its key for 40 frames (a visible, audible tell, ACT 2!) and the second lamp lights. Every exposure is now two pictures in a row: a PORTRAIT frame 1 on the hero and a LOW SHOT strip 2 under and around it, so the child steps, then jumps. After each ring the prints come in pairs, one out of the camera and one from an arrow at the left screen edge. Prints come only after a ring, never during an exposure. Heart at the end of the act.",
+   "attacks": [
+    {
+     "name": "DOUBLE EXPOSURE",
+     "warning": "Two numbered pictures appear together, each with its own 72-frame bar: 1 a 66 x 80 PORTRAIT frame on the hero, 2 a 124 x 11 LOW SHOT strip centred on the same spot that snaps 40 frames after frame 1; cue 1: STEP OUT!  2: JUMP!, and the low shot's own beep and JUMP! 17 frames before its snap",
+     "wayOut": "Walk out of frame 1 (20 frames), then jump at the beep. The order is step then jump on purpose: a full jump lasts 41 frames, so a jump first would leave no time to step out before the second snap"
+    },
+    {
+     "name": "TWO PRINTS",
+     "warning": "PRINTS FROM BOTH SIDES! The camera's print with <<< and a >>> arrow at the left edge for 48 frames; each gets its own JUMP! 27 frames ahead; they reach the hero 60 frames apart",
+     "wayOut": "Jump, then jump again (19 frames on the floor between two full jumps)"
+    }
+   ]
+  },
+  {
+   "act": "ACT 3: GROUP PHOTO (rings 6 and 7)",
+   "whatChanges": "The tripod legs extend (the camera stands 20 px taller), three hatchling fans hop onto the grandstand behind the arch for the group picture, the third lamp lights. SAY CHEESE: the star hops between three mats before the picture. Then QUICK SHOTS: portrait, double and low shot in a row with a shorter walk between them (60 frames instead of 95); every aim bar keeps its full 72 frames. Still no flash at all: frames, chalk, words and tones only.",
+   "attacks": [
+    {
+     "name": "SAY CHEESE",
+     "warning": "Three teal mats 50 px apart (PHOTO + 75, 125 and 175, clear of the egg cart); the star hops from mat to mat three times with a tone and a dotted arc each hop (about 60 frames), then stays and a group frame covers the whole floor except that mat; its bar fills for 72 frames: BE ON THE STAR!",
+     "wayOut": "Walk to the mat where the star stopped: at most 100 px from another mat, 59 frames of walking against 78 frames to the snap"
+    },
+    {
+     "name": "QUICK SHOTS",
+     "warning": "Portrait, double and low shot one after the other, each with its frame, words, full 72-frame bar and tones",
+     "wayOut": "The three moves of act 1, back to back; the print after ring 6 comes alone"
+    }
+   ]
+  }
+ ],
+ "newRobots": [
+  {
+   "name": "CORNY",
+   "look": "A wind-up popcorn wagon about 26 x 30 px on two 6 px wheels: a box striped red #d34c47 and cream #fff0bd (4 px stripes) with an ink outline, a glass top 16 x 10 px (#cfede5) full of cream kernels, a brass wind-up key at the back (DerbyArt.key), two ink eyes on the front panel that turn yellow #ffe276 at the tell.",
+   "behaviour": "Rolls to 150-190 px from the hero and lobs three kernels at once in high arcs onto three spots, the middle one on the hero; hp 4. Every third volley it rolls closer. A kernel hurts only a hero whose middle is inside its ring (the rule of the chalk frames). It holds its fire while the hero is on the parade float.",
+   "warning": "Its lid pops up 4 px, yellow eyes, a brass ! and a pop-pop sound; three red-and-cream dashed rings, 30 px wide with 40 px gaps between them, lie on the ground for the kernels' 70 frames of flight (Mission 10's toy toss: 50).",
+   "wayOut": "Step 20 px into a gap between the rings (a rider fits) or back out of all three; shoot it (four shots), or trot up and jab it once with the horns.",
+   "where": "Lock 980 in place of the egg-dropping ptero (the lock ends when Corny is beaten, about 8 s instead of 12-14), x 1340 before Fern Fork, x 3020 in area 3 (before the Ticket Punch lock), and the parade bank at x 6960.",
+   "lesson": "Stand between the marks: the gap of the Ticket Punch's double stamp, BELLOWS's DO, MI, SOL and the star of the Photo Finish."
+  },
+  {
+   "name": "SHUTTERBUG",
+   "look": "A flying box camera about 20 x 16 px: teal #277c7c body with ink outline, an accordion bellows front in wood #663e35 and ink stripes, a lens 8 px across (ink ring, mint #a4edcf glass), a brass propeller 10 px wide on top and a tiny key at the back.",
+   "behaviour": "Hovers about 62 px above the ground, 110-150 px from the hero, and whips a film strip along the floor; hp 2. Out of reach of TOPS's horns (they reach 44 px up), so a rider must hop or shoot up. After three strips it flies off, so a lock can always end. It waits while another robot near the hero is warning.",
+   "warning": "The lens tilts to the floor, a cream dotted line runs along the ground at knee height for 160 px with >>> arrows and a brass ! for 48 frames (Mission 10's Skid and Whirly: 40), and a click-click sound; then a film strip (ink with cream sprocket holes, 8 px tall) whips along the line.",
+   "wayOut": "Jump the strip (on TOPS: Z hop); or shoot Shutterbug while it aims (a jump shot and Up + X both reach it at 62 px); a charging TOPS is safe.",
+   "where": "From area 2: Fern Fork x 2150, the lock at 2480 in place of the ptero, x 3920 at the INSIDE LANE sign, and one over the parade float in area 6 (it aims only at the deck).",
+   "lesson": "Jump something low that slides along the floor at a cue, and shoot upward at a flyer: the Photo Finish's LOW SHOT and its prints."
+  },
+  {
+   "name": "SPRINGFIN",
+   "look": "A tin lava fish about 30 x 18 px, not a shark: a round slate blue-grey #5c777c body with brass rivets, a cream belly, one big round eye with a red rim, fins with brass edges, a fat coil spring in ink and brass instead of a tail, and a little key on its side; molten-orange drips as it leaves the lava.",
+   "behaviour": "Hides in a lava crack in the lane, harmless while hidden. When the hero comes within 160 px it shows its ring, then BOING: it springs straight up about 70 px and drops back into the same crack, and BOING again 10 frames later; then the ring goes out and it stays down for 180 frames. It hurts only a hero whose middle is inside its ring. Shot in the air (hp 2) it bursts into brass for 200 points. A crack waits while another robot near the hero is warning.",
+   "warning": "The crack bubbles with an orange glow, a red-and-cream ring about 60 px wide lies on the lane with a red ! and a rising tone, for 56 frames before the first boing (Mission 11's snapjaw: 56); two small dots on the ring count the boings, and the ring stays lit until the second one is over.",
+   "wayOut": "Stop short of the ring and wait until it goes out (or walk back); a TOPS trotting at 2.3 px a frame from 160 px away reaches the ring edge after about 52 frames, so stopping is in time; a charge through it is safe. A child who waits can shoot it in the air.",
+   "where": "Area 4 TOPS TAKES THE INSIDE LANE, only on the lava field under the volcano: three cracks at x 4330, 4680 and 4870, none within 120 px of a barrier (4140, 4520).",
+   "lesson": "Read a ring and wait until it is gone, not just until the first jump: the patience the Photo Finish asks for, with Mission 3's leap at a marked spot the children love."
+  },
+  {
+   "name": "PEEPER",
+   "look": "A brass steam whistle about 16 x 22 px hanging from a pipe under the tunnel roof: a brass #efaa44 cylinder with a cream highlight and a wood mouth slot, a cap that lifts, two small ink wings that flutter as it toots, a key on its back and a slow puff of mint steam #cfede5 above it.",
+   "behaviour": "Hangs about 60 px above the lane on a roof pipe and never follows the hero (unlike Mission 10's Bobble). While the hero is within 120 px it toots on the organ's beat: a steam ring under it for 50 frames, a steam column for 30 frames, then 70 frames of quiet, and again; hp 2.",
+   "warning": "It toots a rising note, its cap lifts, a ring of steam bubbles 40 px wide lies on the lane under it with a brass ! for 50 frames (Mission 10's Bobble: 50).",
+   "wayOut": "Wait until the column stops and walk under it in the quiet beat (70 frames; 40 px takes 24 frames), or step back; shoot it (a jump shot and Up + X reach it); a charging TOPS is safe.",
+   "where": "Area 5 THE WHISTLE WORKS only, in place of Mission 6's two robot bats: x 5230 and 5470 (clear of barrier 3 at 5585 and of BELLOWS's arena).",
+   "lesson": "Read a steam ring before it falls and time your way past it: BELLOWS's STEAM PIPE."
+  }
+ ],
+ "setPieces": [
+  "THE REAL EGG CHASE: the cart can no longer be caught 5 s after the chase begins. From the inside lane to BELLOWS it keeps just ahead on the raised rail (it puts on a burst, WHEEE!, when a charging TOPS gets within 60 px, and the hint says CATCH IT PAST THE WHISTLE WORKS!), so the chase runs past the springfins, the barriers and the tunnel with the egg in sight; it waits behind BELLOWS's steam valve, and when the organ is beaten the valve opens and one charge in the 310 px before the net wins CLEAN CATCH!. As today the egg can never be lost: if it is not caught it rolls into the CATCH NET (SAFE IN THE NET!).",
+  "THE PADDLE PARADE that works: the float carries a jumping hero (today the hint drops you off the back), one Shutterbug whips film along the deck while it sails and Corny waits on the bank for walkers, so the quietest 9 s before the boss become a short ride with something to do; the bank stays a full safe route and missed pennants still drift to the dock.",
+  "A start and a finish that link the missions: an opening in three readable beats of about 2 s each (Oggle counts ONE... TWO... THREE..., the baby pulls the cord: OOPS!, a bellow from off the right edge: TOPS! AFTER THAT EGG!), skipped with Enter only; at the tape Oggle hands the hero the EGG-CUP TROPHY with the baby sitting in it, and the trophy is on the finish photo and the win screen, so Chapter 2's 'derby trophy' has its source."
+ ],
+ "scenery": [
+  "Grandstands with a bobbing, flag-waving crowd of hatchlings and little wind-up toys (two-frame bob, no flashing) at the start (x 150-500), the ticket gate (x 3200-3540) and behind the finish arch (x 7500-7900); at the finish they cheer each ring and duck when the camera aims.",
+  "Textured rock arches with strata, cracks, ferns and a lantern in place of the three flat grey wedges at x 4940-5110, 6190-6410 and 6600-6680 (they frame the two tunnel portals and the lagoon pass).",
+  "A small pterosaur towing an EGGCUP DERBY banner slowly across the far sky about every 20 s over the open-air areas, drawn in the backdrop layer above y 60 so it is never mistaken for the hostile wind-up ptero.",
+  "Lap boards on a post at each area start (1/7 to 7/7) with the egg's distance ahead.",
+  "Slow drifting embers and a leaning ash plume over the lava lane (x 4300-4900, today's emptiest spot), lantern strings on the trestle posts.",
+  "BELLOWS's organ wall in the tunnel's second half (x 5900-6240): big brass pipes, slowly turning gears and steam puffs in time with the tune.",
+  "At the finish: doubled bunting, slow confetti after the photo, and the trophy on a table beside Oggle.",
+  "The starting grid painted on the sleepers and two empty numbered carts (2 and 3) parked beside the START sign."
+ ],
+ "fixesIncluded": [
+  "The hero no longer blinks for 4 s through the ending (the 240 frames of invulnerability at the last ring are dropped: nothing can hurt there).",
+  "The parade float carries a jumping hero who took off from its deck (today the hint LET GO OF RIGHT. Z: JUMP FOR FLAGS drops the child off the back).",
+  "The double picture's safe star is never placed within 45 px of the egg cart, and frames, mat and star are drawn in front of it.",
+  "The print's JUMP! cue comes about 27 frames ahead instead of 17.",
+  "After a continue at a machine the CATCH THAT EGG! band is cleared, and the first aim of either machine waits until the WARNING band has gone.",
+  "RIDE THE STEAM! really lifts a walking hero (its own lift for about 20 frames in the derby's beforePlayerUpdate; today 13 px without Z because of the engine's short-hop rule).",
+  "Lock 980 no longer waits 10 s for an egg-dropping ptero (Corny takes its place); the ptero in lock 2480 is replaced by a Shutterbug.",
+  "The tunnel's flyers stay in the tunnel (Peeper replaces Mission 6's bats, which followed the hero 480 px out and could not be reached by a jump shot).",
+  "Four of the eight amber blocks (x 500, 1250, 2480, 6790) hold H or D or a plain 100-point burst instead of a heart; the ones before each fight (3090, 5740, 7340) and on the lava lane (4370) keep theirs; one heart per act or mini-boss instead of one per ring; the heart at one heart every 20 s stays.",
+  "START sign moved clear of the flag pole (it reads S ART today).",
+  "Win-screen photo caption drawn unscaled (it reads U!NNER BY A NOSE! today).",
+  "The TOPS hint arrow points at her (< when she is behind).",
+  "Fans moved into view of the fun route: 6860 onto the dock, 7450 to about 7380.",
+  "After the opening the egg cart stops past the crashed saucer (x 470), not on it.",
+  "CATCH NET, LAGOON and PARADE DOCK signs spaced out.",
+  "The opening is skipped with Enter only, after 20 frames (today any ok key from frame 12)."
+ ],
+ "keeps": [
+  "A race, not a battle: machines are beaten by posing and ringing their brass bell, never by shooting them to pieces.",
+  "The warning language: chalk frame or ring on the ground, one or two words, a bar that fills, a rising tone, a bottom hint that says what to do. Every new robot and attack uses it, and no two warnings share the hero at once.",
+  "No flash anywhere: the camera's pictures are chalk and words; BELLOWS glints like the other big robots (held to tools/flash/glint-test.mjs).",
+  "TOPS from Fern Fork, her horns, charge and hop, her own HUD, and that she waits ahead when tired.",
+  "The egg as a character: restless as the net nears, the Egg Cam, the crack, the hatching and the baby winning by a nose.",
+  "The finish photo with its stickers (Clean Catch or Net Save, Grand Marshal, Gold) on the win screen, now with the trophy.",
+  "Forgiving structure: rings and broken barriers survive a continue, checkpoints before every machine, the egg always reaches the net, missed pennants drift to the dock.",
+  "The bell bridges, the rosettes on the benches, the fans with pennants, the four derby tunes and the existing Mission 8 dinosaurs with keys.",
+  "Mission 8's ground and pictures underneath: nothing in Mission 8's files changes."
+ ],
+ "thingsToKnow": [
+  "It gets longer: about 190 to 200 s for the bot instead of 132 (about +28 s Photo Finish, +11 s Ticket Punch, +17 s BELLOWS, +10 s chase and robots, +3 s opening, -4 s lock 980). If you want it shorter, drop BELLOWS: about 180 s and about a day less.",
+  "It gets harder but stays the friendly race: every new robot and attack has a warning at least as long as its match in Missions 10 and 11, words and a way out; riding TOPS still shields; the new kinds are chosen so that a rider must hop or shoot up (Shutterbug), stop and wait (Springfin, Peeper) or find a gap (Corny) instead of holding the horns down.",
+  "Springfin is the children's favourite leap at a marked ring, but it is a round tin fish on a spring, not a third shark (Mission 3 has the lava shark, Mission 11 the snapjaw), and it boings twice: wait until the ring goes out.",
+  "On foot the mission swings from 12 to 24 hits by seed today because of the two bats; they go, and every balance number will be judged on 8 riding seeds plus 4 on-foot seeds, not one run.",
+  "The catch rule changes: CLEAN CATCH! is now won after BELLOWS, near the net. tools/m9/derby-test.mjs (the chase, the ticket roll, the photo cues), the Clean Catch sticker and the notes follow it.",
+  "Co-op: nothing changes. Missions 1 and 2, engine.js and the online code are not touched (the steam lift and the float fix live in the derby's own files), and the derby is not a co-op mission; the co-op checks are run anyway.",
+  "The derby is drawn on Mission 8's ground and pictures and uses TOPS from Mission 8's code, so all new scenery is painted from Mission 9's own drawing code and Mission 8's checks are run too.",
+  "What I chose not to do: the rival jockey (the riskiest idea: a moving mini-boss needs its own WARNING outside a camera lock; offered as a later step, and it would need a name other than Tick-Tock, which is Mission 10's wind-up robot), the steam-note tokens (they do not work as written: BELLOWS's high bell uses the steam instead), a three-float parade (one float that works first), new backdrops (measured detail is already level with Missions 10 and 11; things are added in front of them), and making TOPS trample the wind-up compies (left as is: it is one of the few things that cost a rider anything).",
+  "Effort, honestly: Ticket Punch 0.5 day, BELLOWS 1, Photo Finish acts 0.75, four robots with art 1, chase, parade, opening and trophy 0.5, scenery 0.75, fixes, tests and balance runs 0.5: about 5 days.",
+  "Nothing goes live without your go: a branch, the derby checks, the flash meter and glint test, the balance runs before and after, then your yes."
+ ],
+ "effortDays": 5,
+ "pictures": [
+  {
+   "key": "springfin",
+   "x": 4540,
+   "shows": "Camera at world x 4540 (screen 0-480 = x 4540-5020), area 4 TOPS TAKES THE INSIDE LANE under the night volcano, lava cracks glowing in the dark rock floor, the rail trestle across the screen about 60 px above the ground. Ines rides TOPS at screen x 90 (world 4630), stopped, facing right; the broken barrier's brass debris just behind her. Ahead at screen x 140 (world 4680) a lava crack bubbles orange with a 60 px red-and-cream SPRINGFIN ring on the lane, a red ! and two count dots, one lit; the SPRINGFIN (round tin fish, coil-spring tail, brass rivets, orange drips) is at the top of its first boing about 70 px above the ring. The egg cart rides the raised rail at screen x 300, the egg peeking over its rim. A SHUTTERBUG flies in from the right at screen x 410, 62 px up, propeller turning, lens level (not aiming: it waits while the springfin warns). Behind: slow embers and a leaning ash plume over the volcano, a small pterosaur towing the EGGCUP DERBY banner high in the upper-left sky, lantern strings on the trestle posts, the start of the new textured rock arch at the right edge (x 4940). HUD: hero hearts, TOPS pips and charge bar, BARRIERS meter with two lit; bottom hint SPRINGFIN! WAIT TILL THE RING GOES OUT   C: CHARGE.",
+   "title": "AREA 4: SPRINGFIN BOINGS OUT OF THE LAVA",
+   "caption1": "A SPRINGFIN SHOWS A RING AND A ! THEN BOINGS UP TWICE: WAIT TILL THE RING GOES OUT.",
+   "caption2": "SHUTTERBUG THE FLYING CAMERA IS NEXT: HOP ITS FILM OR SHOOT IT DOWN WITH UP + X."
+  },
+  {
+   "key": "photo",
+   "x": 7490,
+   "shows": "Camera locked at world x 7490 (screen 0-480 = x 7490-7970), PHOTO FINISH act 2. Boss bar PHOTO FINISH at the top with three lamps under it, two lit (ACT 2). The camera on its tripod at screen x 350, its wound key still turning. Ines on foot at screen x 150 inside a 66 x 80 striped PORTRAIT frame numbered 1 (screen 117-183); centred under it a 124 x 11 LOW SHOT strip numbered 2 (screen 88-212); cue box over them 1: STEP OUT!  2: JUMP! with bar 1 two-thirds full and bar 2 half full. The egg cart waits at the hatching spot (screen x 236), clear of the frames. The drying line at upper left holds three pegged pictures from act 1. Behind the checkered FINISH arch (screen 316-423) a grandstand of hatchlings with pennants, two ducking as the camera aims; doubled bunting. Oggle at screen x 450 beside a little table with the egg-cup trophy. No print on the floor (prints come only after a ring). Bottom hint 1: STEP OUT OF THE FRAME  2: JUMP AT THE BEEP.",
+   "title": "PHOTO FINISH, ACT 2: ACTION SHOTS",
+   "caption1": "THE CAMERA NOW HAS THREE ACTS. IN ACT 2 IT TAKES TWO PICTURES IN A ROW.",
+   "caption2": "FRAME 1: STEP OUT. FRAME 2: JUMP AT THE BEEP. THE CROWD CHEERS EVERY RING."
+  }
+ ],
+ "changes": [
+  "TIN SHARK became SPRINGFIN: a tin shark that leaps from lava at a ring is Mission 3's lava shark again (and Mission 11's snapjaw); it is now a round tin fish on a coil spring that boings twice from one crack (new ask: wait until the ring is gone, not just the first leap), warning 56 frames (was 50, under Mission 11's snapjaw), triggered at 160 px so a trotting TOPS can stop in time, three cracks at 4330, 4680, 4870 (was four, two of them within 50 px of barrier 4520 and next to Snappy's spot).",
+  "SNAPPY renamed SHUTTERBUG: too close to Mission 11's SNAPJAW and Mission 10's SIR SNAP. Its spot at x 3560 was inside the Ticket Punch's lock (3300-3780) and would have joined that fight, and its spot at 4600 put a second warning on the springfins: moved to 3920 at the INSIDE LANE sign; one over the float instead of two.",
+  "PEEPER no longer hovers over the hero: a flyer that follows the hero and drops danger on a ring under it is Mission 10's Bobble. It now hangs on a roof pipe and puffs on the organ's beat (pass in the quiet beat). Its places moved to 5230 and 5470 (5600 sat over barrier 3 at 5585), and the one in BELLOWS's arena is dropped: two steam rings from two sources at once.",
+  "BELLOWS DO, MI, SOL redone: three balls bouncing past 25 frames apart could not be jumped (a full jump lasts 41 frames: you land on the second ball). Now three rings with gaps for 60 frames and the balls drop and burst in place 20 frames apart: find the gap, the lesson Corny teaches.",
+  "BELLOWS HIGH NOTE: the bell 100 px up could not be reached by a forward shot from a 60 px steam lift (the gun is about 19 px above the feet); the bell door now climbs to about 75 px. The grate stays quiet in the fight until HIGH NOTE (today it tosses whoever stands on it every 90 frames). The steam lift is done in the derby's beforePlayerUpdate, not in engine.js, so co-op and other missions are untouched.",
+  "BELLOWS STEAM PIPE timing made unambiguous (60-frame ring and bar, then a 30-frame column), compared with the King's POP! (60).",
+  "PHOTO FINISH act 2 DOUBLE EXPOSURE reordered to PORTRAIT first, LOW SHOT second, centred on the same spot: with the low shot first, a child who jumps (41 frames in the air) lands about 5 frames before frame 2 snaps and cannot walk out of it. The picture's frames also overlapped by 15 px in the original staging.",
+  "TWO PRINTS: removed 'stand clear where neither reaches at the middle mat': a print runs along the floor until it passes the hero, so there is no such place. Prints come only after a ring, never during an exposure, and the picture no longer shows a print sliding in during the double exposure (two dangers at once).",
+  "PHOTO FINISH cut from 8 to 7 rings (act 2 = rings 4 and 5): with the act tells, two-picture exposures, star hops and quick shots, 8 rings come to about 50 s for the bot, top of the 30-60 s range and longer than Mission 11's 38 s; 7 rings are about 44 s. Lamps, hearts and the time budget follow.",
+  "SAY CHEESE given a geometry: mats 50 px apart at PHOTO + 75, 125, 175 (max 100 px = 59 frames of walking against 78 to the snap) and clear of the egg cart; 'BE ON THE STAR' now says what the danger is (a group frame over the whole floor except that mat).",
+  "Star-on-cart fix changed: parking the cart 'behind the gate arm' (past PHOTO + 301) puts it under the camera, which walks to PHOTO + 328..378, and moves where the baby hatches. The cart stays at PHOTO + 236; the double's star is kept 45 px from it and drawn in front.",
+  "TICKET PUNCH DOUBLE STAMP: the 40 px gap was tighter than the Photo Finish's double it is meant to teach (66 px between frames); it now uses the same layout. 'A rider fits' now rests on the stated rule (frames test the hero's middle). The first stamp waits for the WARNING band, as the Photo Finish's first aim does, and no robot spawns inside the lock.",
+  "TICKET PUNCH RETURN TICKET: the 'slowly blinking' arrow dropped (a steady arrow, no blinking in this game's warnings); the spacing stated as 60 frames between arrivals at the hero, against 41-frame jumps.",
+  "CORNY: one horn jab, not two, beats it (horns do 4 damage, Corny has hp 4); the rule that a kernel hurts only a hero whose middle is in its ring is stated, or 'a rider fits in the gap' would be false for TOPS's wide body; it holds fire at a hero on the float. Its place at x 620 'with a compy pair' put two dangers together: the compy pair stays at 620 and Corny goes to 1340.",
+  "Robot count corrected: the additions add up to about 40, not 45 (29 - 2 bats - 2 lock pteros + 2 compies + 4 Corny + 4 Shutterbug + 3 Springfin + 2 Peeper), still under the bar of about 50; said honestly in 'after'.",
+  "Time budget recomputed with the 7-ring boss and the longer opening: about 190-200 s, about 180 s without BELLOWS.",
+  "Effort raised from 2.5 to 5 days: one reworked and one new mini-boss, a boss in three acts, four robots with art, the chase, parade, opening and trophy, eight scenery items, sixteen fixes, derby-test rewritten for the new catch rule and four holes, glint tests for three machines and balance on 12 seeds before and after. Mission 1's comparable upgrade is estimated at 3.5 days with less in it. Dropping BELLOWS saves about a day, not half a day.",
+  "The banner pterosaur is drawn small in the far sky above y 60, so a child does not read it as the hostile egg-dropping wind-up ptero.",
+  "Amber blocks: named which four lose their heart (500, 1250, 2480, 6790) and which keep it (before each fight and on the lava lane).",
+  "Opening: TOPS is parked at Fern Fork, far off screen, so her line is a bellow from off the right edge, not TOPS appearing there.",
+  "'Chose not to do' notes that the rival jockey cannot be called Tick-Tock (Mission 10's robot).",
+  "Picture 1 restaged at x 4540 on the corrected springfin crack (4680) with one warning on the screen: the old staging put the ring at world 4550 (no crack there, on top of barrier 4520), a shark mid-leap and Snappy aiming at the same time, and a lap board 4/7 that stands at the area start (3785), off that screen. Picture 2 restaged with the reordered double exposure, the cart at its real spot and no print during the exposure."
+ ]
+}

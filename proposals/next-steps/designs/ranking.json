@@ -1,0 +1,823 @@
+[
+ {
+  "lens": "owner",
+  "playRanking": [
+   1,
+   9,
+   2,
+   6,
+   7,
+   4,
+   5,
+   3,
+   10,
+   8,
+   11
+  ],
+  "overallRanking": [
+   1,
+   11,
+   2,
+   9,
+   8,
+   10,
+   3,
+   6,
+   7,
+   4,
+   5
+  ],
+  "missions": [
+   {
+    "mission": 1,
+    "tier": "upgrade now",
+    "gapBosses": "One boss in two nearly identical phases (MEGA CRAB, 330 hp, 48.8 s) plus an unnamed bridge tank (hp 40, 19.4 s lock) with no WARNING, tune or checkpoint: bosses 5 against Mission 11's 8.",
+    "gapRobots": "3 kinds against 12-14 at the bar; 28 of 39 robots beaten are the same soldier and area 1 is soldiers only: robots 2, the lowest score in the game.",
+    "gapDifficulty": "Hits are in band (11.5) but the run is 134.9 s, about 70 s under Mission 11, 83 % of the hits fall in the last two areas, and there is nothing to do but run, shoot and free (things to do 2.5).",
+    "gapGraphics": "None: this is the picture bar (edges 35.8 %, flat 2.4 %, both art directors 9/10, confirmed by eye); only the base corridor x 4400-5000 repeats one wall bay with nothing moving.",
+    "package": [
+     "S: gift fix (the freed prisoner throws the pre-boss HMG behind a running hero), a visible stomp shadow, JUMP! hint at the orb volley, tip signs for the first mission",
+     "L: four new robot kinds, one new kind per area, starting with the sentry gun (reuses DUCK!) and the roller mine (reuses JUMP!); replace soldiers rather than add",
+     "M: the bridge tank becomes mini-boss IRON TUSK the Mission 11 way: WARNING, name bar, own tune, checkpoint at x 3720, a third move (RAM) after CRACK!",
+     "M: MEGA CRAB in three acts on the same 330 hp, missile spacing fixed first so act 2 is really new; no blinking floor line",
+     "M: closing scene with its own hold on the win timer: the green-eye chip pops out, the prisoners run free, the yellow plane returns (needs 7-8 s, Enter skips)",
+     "S: three secrets with a SECRETS n / 3 line on the win screen (drawWinExtras is free here and drawn in co-op)",
+     "S: base corridor detail: conveyor of robot parts behind a wall slot, steam, slow status lamps",
+     "S: retune on 8 seeds to 170-180 s and 12-13 hits with area 1 still under 1 hit; run the co-op campaign test"
+    ],
+    "effortDays": 4,
+    "effect": "Robots from 3 kinds to 7, a named mini-boss and a three-act boss, about 40 s more play and a real ending in the mission every new game starts with and both children play together online. Closes the largest gap in the game on three of the owner's four points; the fourth (picture) is already the bar.",
+    "risk": "Co-op: every new kind and the closing scene must pass tools/coop tests. It is the first mission, so area 1 must stay nearly free and the campaign ramp (Mission 1 below Mission 2 below Mission 3) must hold. Every new warning through the flash gate. Leave out the jeep ride and the plane wingman (large, and Mission 2 brings the tractor one mission later)."
+   },
+   {
+    "mission": 2,
+    "tier": "upgrade now",
+    "gapBosses": "ROBO BEAR mid-boss (hp 45) has no attack, WARNING, tune or checkpoint of its own and falls in 4-11 s; MEGA BEAR (480 hp, 48.5 s) has two phases, phase 2 lasts about 20 s and its LOW laser (JUMP!) usually never fires: bosses 6.5.",
+    "gapRobots": "3 kinds plus one scaled-up variant against 12-14, nothing new after area 3: robots 3.",
+    "gapDifficulty": "161.7 s and 11 hits look fine, but about 6 of the 11 hits are tractor armour (about 5 hearts lost per run), 68 % fall in the final area, areas 1, 3 and 4 cost 0.3, 1 and 0.4 hits and the orchard is a 16.6 s stroll: challenge 5.5.",
+    "gapGraphics": "At the bar (both art directors 9/10): only the Chestnut Woods middle layer (x 1650-2700) repeats with nothing moving (motion 0.6-1.6 %) and the boss arena has no landmark of its own.",
+    "package": [
+     "S: one-line fix so the LOW laser comes third in phase 2 (src/level2_boss.js:795), a heart during the 48-64 s boss fight, landing marks for the bears' boulder and log, the tractor key strip kept visible (also after a continue)",
+     "L: four new kinds tied to places, the two that reach a rider first: mole in the farm field, squirrel in the tree tops, then boar in the woods and scarecrow in the rain (no lamprey)",
+     "M: ROBO BEAR as a real mini-boss: WARNING, own tune, checkpoint, one attack of its own, and the lock ends with the bear, not with two wolves",
+     "M: MEGA BEAR in three acts (act 3 the cherry-tree club with a long shadow), total kept near 50 s",
+     "M: closing scene: the freed animals trot in, the dog pulls the star map out of the wreck; both heroes handled as the opening does",
+     "S: SHOOT THE TREE! tips at the first cherry and chestnut tree",
+     "S: woods detail (fallen log, falling leaves, a squirrel, a deer in the mist) and one giant cherry tree with a swing as the arena landmark",
+     "S: retune on 8 seeds to about 170-180 s and 11-13 hits, no area under 1 hit, final area under 5; co-op tests after every step"
+    ],
+    "effortDays": 4,
+    "effect": "Robots from 3 kinds to 7, a mini-boss a child can actually see, a three-act final and hearts lost in every area instead of only the last one, in the second mission the children play together. Done straight after Mission 1 it shares one co-op test pass and one check of the ramp.",
+    "risk": "Do not retune to 190-200 s and 12-14 hits: the second reviewer showed that breaks the campaign ramp and AGENTS.md. THE HARVESTER and two of the three golden-chestnut places are not sound as written; the pony ride is a separate large job (worth it later for co-op, where one child drives the only tractor). Tractor riders need a fair hop window for every new ground attack."
+   },
+   {
+    "mission": 3,
+    "tier": "small fixes",
+    "gapBosses": "QUEEN BEE (hp 30) has no WARNING, tune or checkpoint and can fall in 10.2 s; MEGA WHALE SHARK (380 hp) has two phases and runs 63.8 s (54-91) with 5-8 s between attacks: bosses 6.5.",
+    "gapRobots": "5 kinds (plus the hive) against 12-14, and the last area adds none: robots 4.5.",
+    "gapDifficulty": "On the bar already: 209.8 s and 13.5 hits spread over all four areas (challenge 7.5); the problem is not ease but two locks that stall and warnings that overlap.",
+    "gapGraphics": "At the bar (art directors 8.5 and 9); only the crater wall behind the boss (x 5900-6200) has no landmark or depth and the whale's belly is a flat slab.",
+    "package": [
+     "S: fix pack: the lava lock's bee leaves by itself and the doubled bombs stop, lava sharks wait for bombs and for the whale's vacuum, frogs join the one-danger-at-a-time rule, a landing ring for the lagoon shark, jet-ski help in screen space, a C: FEED IT A GRENADE hint",
+     "S: QUEEN BEE gets WARNING, her own tune and a checkpoint in the level's code (no health raise: hp 36 gave 10 of 20 seeds a continue)",
+     "M: SHARK JUMP at the sandbar: the pack leaps over the sandbar one at a time at a big ring with a dotted arc; fixes the stalled SHARK PACK lock with the children's favourite",
+     "M: end scene (5-6 s): the factory door behind the ledge opens, crates stamped TO: THE DEEP, the shipping tag flutters to the hero; only the animals really freed appear",
+     "S: crater back wall: slow lava fall, embers, a swaying crane bucket",
+     "L (later): the whale in three acts with SHARK RODEO (lava sharks landing on ringed spots of the ledge), carved out of the same 380 hp with shorter rests so the fight gets shorter, not longer"
+    ],
+    "effortDays": 2,
+    "effect": "Removes the only places where a child can get stuck or be hit by two things at once, gives the leaping sharks the children love a set piece of their own, and shows the factory and the clue the briefing talks about. The mission then needs only its third boss act to reach the bar.",
+    "risk": "The mission is already at the top of the length bar (209.8 s): anything added must be traded against existing seconds (for example the three sharks after the sandbar). Sharks are bound to their own stretch of water today, so the leap across the sandbar needs a new path. Nothing new may stand in front of the hero in the Queen's arena or on the lava columns."
+   },
+   {
+    "mission": 4,
+    "tier": "small fixes",
+    "gapBosses": "INK CAPTAIN (hp 55) is over in 3-4 s after one attack (2.1 s in the sub) with no WARNING or tune; MEGA OCTOPUS (250 hp) repeats one three-attack loop, phase 2 is the same faster, 51.3 s swimming and 29.7 s in the sub: bosses 5.5.",
+    "gapRobots": "6 kinds plus the captain, but all six are shown in area 1, nothing new arrives later, and only 17 of 38 robots get to attack (7 of 38 against the sub): robots 6.",
+    "gapDifficulty": "158.9 s and 10 hits swimming, 119.1 s and 8 hits in the mini-sub that children will take; half the hits are one boss attack and the Deep before the boss is 12 s with 0 hits: challenge 6.",
+    "gapGraphics": "At the bar (both art directors 9/10, the most motion of any mission at 6.2 %); only the Glowing Deep repeats one arch and is low in contrast.",
+    "package": [
+     "S: the dolphin hands the pearl over after the captain: measured, this alone takes the captain from 3 s to 10.6 s, lets 7 of 8 area 3 robots attack and brings the run to 163 s and 11 hits",
+     "M: INK CAPTAIN as a real mini-boss: WARNING, own tune, checkpoint, about 120 hp in two halves, second attack INK DASH along a striped lane",
+     "S: let the robots act: +2 to +3 health in areas 3 and 4, first warning 40 frames after waking, TRIPLE BUBBLES 12 s instead of 20 s, a checkpoint in front of the lair (x 5850)",
+     "S: tips SWIM TO THE SUB, AIM AT THE GLASS DOME, SHOOT THE CLAW; the tentacle band's last 16 frames slowed below 3 flashes a second",
+     "M: ending scene handing over the LAUNCH PLAN (a freed friend brings the paper, the dive boat at sunset)",
+     "L (later): the MEGA OCTOPUS in three acts without the side switch, and two or three new kinds arriving in areas 2 to 4"
+    ],
+    "effortDays": 2,
+    "effect": "A mini-boss that lasts long enough to be a fight, robots that live to attack, and a boss a child understands, for two days of work in a mission that already looks and warns as well as anything in the game.",
+    "risk": "The mini-sub is better in every way, so tune on both runs (swim and sub) or the ride stays the easy run. The eight seeds of this mission's sweep are one identical run: measure with the mission's own tools (tools/m4polish, tools/mission4/test.mjs). The dolphin ride as written cannot leap (the surface is under the HUD): leave it."
+   },
+   {
+    "mission": 5,
+    "tier": "small fixes",
+    "gapBosses": "Closest of the older missions: BIG SAUCER with a WARNING (hp 72, but over in 22.3 s) and a two-phase MEGA OGGLE (235 hp, 49.5 s): bosses 7.5; no third act, no checkpoint before either fight.",
+    "gapRobots": "4 kinds against 12-14, none new after the garden; the hull and the bridge have no kind of their own: robots 4.5.",
+    "gapDifficulty": "183.5 s is in the window but 8.5 hits is under the 12-14 the owner accepted and the hangar hardly bites; two rules no child can see (the boss's eye takes 0 damage from the deck in 40 s, the roly eye cannot be hit standing): challenge 6, fairness 6.5.",
+    "gapGraphics": "None worth work (art directors 9.5 and 9, the best in the game); the hull and bridge are only low on motion (1.6 %).",
+    "package": [
+     "S: fairness pack: JUMP AND SHOOT THE EYE! at the entrance and after three PING!s, a DOWN + X! tip for roly eyes, the MINI UFO keys in screen space until used, a dash tell of about 96 frames, a checkpoint at each arena",
+     "S: use what exists: sniper, sleeper, carrier and beam variants on the hull's three empty platforms and the bridge",
+     "M: NECTAR SNAPPER, a robot fish leaping out of the pink pond at a ring (the pattern the children love), in the three nectar gaps",
+     "M: JET OGGLE and SPACE MINE so the hull has kinds of its own and the UFO has targets at its height",
+     "M: BIG SAUCER to about 110 hp (about 34 s) with PINCER SWEEP and its own tune",
+     "M: end scene THE GREAT ESCAPE: the eye leaves in a pod past the Earth and drops the CAPTAIN'S LOG; fixes the contradiction with Mission 6's briefing",
+     "L (later): MEGA OGGLE act three, THE ESCAPE POD, carved out of the same 235 hp"
+    ],
+    "effortDays": 3,
+    "effect": "The day of fairness fixes removes two hidden rules; the rest lifts robots from 4 kinds to 7, hits toward 11-12 and gives the Oggle story the escape pod that three later briefings rely on.",
+    "risk": "The fairness pack must come before anything that makes the mission harder. One seed in eight already ends in a GAME OVER at the boss, so add danger in the hangar and hull, not at the boss. The BIG BLOOM mini-boss is not ready: the paddock's control box breaks by stray fire within a second."
+   },
+   {
+    "mission": 6,
+    "tier": "upgrade next",
+    "gapBosses": "ROOST MATRIARCH (hp 50) arrives with no WARNING and is gone in 8-15 s before her second attack; COUNT CLOCKFANG (300 hp) has two phases and falls in 20.5 s with a full Echo Gun (35-40 s with the bow): bosses 6.5.",
+    "gapRobots": "4 kinds on the game's longest ground (10,280 px), the same four from the second area to the end, none new after x 4330: robots 4.",
+    "gapDifficulty": "Not too easy but unfair: 197.4 s, 15.5 hits, 4.5 lives and one continue in the median run; a third of the hits come from the Count, whose two promised heart drops are dead code: challenge 4.5, fairness 5.",
+    "gapGraphics": "The richest paintings in the game (edges 43.3 %, art directors 8/10) but frozen (motion 0.5 %), and the code-drawn slabs, press frames and spikes on top are flat single-colour shapes.",
+    "package": [
+     "S (one day, first): wire the Count's two hearts (one line), fall back to the best loaded gun with a PRESS 2 / 3 line, keep the Count's damage after a continue, take the two platforms out of the Matriarch's lane, draw the SAFE GAP in front of the Count, box GEARS!/MOVE!/DODGE!, aim the railway bat at the moving cart",
+     "M: the Count in three acts (TICK, MIDNIGHT with BELL TOLL, LAST CHIME) within about 320 hp",
+     "M: Matriarch with a WARNING and a third move (ROOST RAIN); health raised only after the fixes are measured",
+     "L: three new cave robots, one arriving per room from the Railway on (ceiling spider at a ring, lantern thief, one for the Foundry), each added to the sunbell's stun list",
+     "M: motion over the paintings anchored to the world: falling-water streaks, lantern pulse, ladle sparks, swinging bells; shade the flat code props",
+     "L (later): THE FORGEMASTER on the Foundry relays instead of the 2.3 s relay lock"
+    ],
+    "effortDays": 4.5,
+    "effect": "The fix day alone takes the continue out of the median run. The rest gives the mission with the most to do and the richest pictures the cast and the boss it lacks: 4 kinds to 7, a Count whose fight is 35-45 s whatever gun is in hand.",
+    "risk": "The notes record a cliff: above about 320 hp one death snowballs, so the acts must come from staging, not health. The mission's code assumes one mini lock in three places. The paintings are megabyte files that must not be touched: all detail is code overlays. A longer Lantern Railway is not sound as written (every x after 5030 would move)."
+   },
+   {
+    "mission": 7,
+    "tier": "upgrade next",
+    "gapBosses": "BELL HERON (hp 136) arrives without a WARNING and lasts 16.6-24.2 s; STORM MANTA (hp 180) has two phases, 21.4-29.5 s, one attack every 2.9 s and a WARNING cut to 0.75 s: bosses 7.",
+    "gapRobots": "6 kinds (one harmless, three met only twice), about 25 robots a run against 45-58 at the bar, never more than two on screen, two locks in 10,000 px: robots 5.",
+    "gapDifficulty": "A perfect bell takes 2 hits in 151.6 s, a child-like bell 5-6, no bell 11.5 with 57 % in the last area; the Kite Run and the tower climb cannot hurt at all: challenge 5.",
+    "gapGraphics": "The prettiest plates but the stillest mission (motion 0.2 %); the sky bridge x 6500-7100 and the last area x 8800-10480 are a bare deck and a plain brick band (art directors 7.5 and 7).",
+    "package": [
+     "S: fairness touches: door coils that stop striking while the hint stands the child there, robot tips held 3 s, the coil warning at the bolt's real width, WARNING for the Heron and the full band for the Manta, opening captions of about 2.5 s each",
+     "M: two new locks and a busier last approach with the six existing kinds (Orchard ambush near x 2650, Coil Yard near x 8320, one near x 9500), robots winding up two at a time so one bell cannot answer everything; a hint line per lock",
+     "M: Kite Run becomes THE STORM CHASE: lantern gulls on dotted arcs, something to shoot, a touch costs a heart (the ride's hurt() exists)",
+     "L: the Storm Manta in three acts by staged thresholds and shorter rests at 180 hp (not 220)",
+     "M: life over the plates: the lighthouse beam (already coded, never switched on), spray and rain at the last area, water and boats under the quay, crane carriages on the sky bridge, wood grain on the grey planks",
+     "L (later): three more harbour robots (the skipjack leaper last: it would be another leaper)"
+    ],
+    "effortDays": 4,
+    "effect": "Robots per run from about 25 toward 45, hits for a child who uses the bell from 5-6 toward 10-12, a ride with stakes and a final boss in three acts; the pictures start to move.",
+    "risk": "Above about 200 hp the Manta snowballs after one death (recorded in tools/audit/notes.md; at 180 one seed in eight already continues). The belfry is a separate little engine with no robots or hearts: hazards there are custom code, leave them. The bell must stay the answer a child is rewarded for, not become useless."
+   },
+   {
+    "mission": 8,
+    "tier": "upgrade next",
+    "gapBosses": "At the bar minus one mini-boss: CLUBTAIL (hp 56, 23.6 s), the Rex chase and OGGLE REX (300 hp, 39.7 s) in three thirds, but the thirds pass in 9-11 s each and change nothing in the arena: bosses 8.",
+    "gapRobots": "7 kinds against 12-14, compys are 56-60 % of everything beaten, nothing new in area 3 or on the final approach: robots 6.",
+    "gapDifficulty": "200.9 s is on the bar but 10 hits is under 12-14, only 0.9 in the first 57 s and 44 % in the last area; the TOPS ride the children love lasts 11.7 s of 200: challenge 7.",
+    "gapGraphics": "Areas 1-4 are among the best, but the hatchery is one bay repeated eleven times (flat 19-22 %), the launch pad where the 50 s boss fight happens is sky, fence and tarmac (flat 19-23 %, motion 0); confirmed by eye: art directors 7 and 6.5.",
+    "package": [
+     "S: words and roll pack: JUMP! in the last 14 frames of CLUBTAIL's roll tell and she hops back before curling, TOPS's keys kept on screen with Z: HOP, a tip line per robot kind, the two cut texts",
+     "M: picture pass on the hatchery and the pad (safe: nothing right of x 5700 is shared with the derby): four tube variants and a cracked one, an egg conveyor, a window onto the volcano, slow searchlights, rocket steam, pad markings, a countdown board",
+     "L: REX RUN twice as long: a second leg added after x 5480 (just before the bridge) and a calm TOPS paddock in the 345 px that are already quiet",
+     "L: SAILFIN, a second mini-boss in the lagoon that leaps out at a ring (lock moved to about x 1990), with WARNING and checkpoint",
+     "M: OGGLE REX act cards at each roar and one new attack (TAIL SWEEP) in act 3",
+     "M: two new robot dinosaurs (BONEHEAD with a wide jump window, SNAPPER in the pools)",
+     "S: DINO FACT cards when each of the four baby kinds is first freed, and a three-second tail on the last card that leads to the derby"
+    ],
+    "effortDays": 4.5,
+    "effect": "More of exactly what the children love: the ride from 12 s to about 25 s, a second dinosaur mini-boss that leaps at a marked spot, and a last third whose picture finally matches the first two thirds. Hits rise from 10 toward 12-13.",
+    "risk": "Mission 9 runs on Mission 8's ground and pictures up to x 5480: the second leg shifts every lock, gate and lamp behind it by about 1000 px, and anything drawn in areas 1-4 must come from Mission 8's own hooks or it appears in the race. Re-run tools/m8/paths-test.mjs (264 checks) and tools/m9/derby-test.mjs after every step. Baked layers cost memory (about 190 MB a game today)."
+   },
+   {
+    "mission": 9,
+    "tier": "upgrade now",
+    "gapBosses": "Two machines, no real boss: TICKET PUNCH (2 rings, 8.1 s, no WARNING or tune of its own) and PHOTO FINISH (3 rings, 15.9 s, each attack seen once, no acts) against 33 s and 38 s three-act bosses: bosses 5.",
+    "gapRobots": "6 hostile kinds but only the film reel is new (the rest are Mission 8's dinosaurs and Mission 6's bat with a key); about 29 hostile robots against about 50; the last 1150 px hold one reel: robots 5.",
+    "gapDifficulty": "The easiest mission in the game: 131.8 s, 8 hits of which about 3 cost a heart, no life lost in 8 runs, the headline chase won about 5 s after it starts: challenge 3.5.",
+    "gapGraphics": "Measures well (edges 42.8 %) but every backdrop is borrowed from Mission 8 (played just before) and Mission 6, joined by three flat grey rock wedges, and a derby has no crowd: art directors 6.5 and 6.5.",
+    "package": [
+     "S: fix list: the hero blinking for 4 s through the ending, the float that drops a jumping hero, the safe star drawn on the egg cart, CATCH THAT EGG! over WARNING! after a continue, the START sign cut by the pole, the print cue at about 27 frames",
+     "L: PHOTO FINISH in three acts, seven to nine rings, 35-45 s (the code is ready: pictures come from a table by rings left, rings survive a continue, no flash)",
+     "M: TICKET PUNCH as a real mini-boss with four holes, WARNING raised by the level and its own tune",
+     "L: three wind-up racecourse toys of its own, one new kind per area from area 4: TIN SHARK arcing over the lava lane at a ring, PAPARAZZO, one for the Whistle Works",
+     "S: tuning: lock 980 without the 10 s wait for the ptero, four of the eight amber blocks no longer hearts, bats kept in the tunnel, robots in the last 870 px",
+     "M: scenery of its own: grandstands with a bobbing crowd at the start, the ticket gate and the finish, textured rock arches in place of the three flat wedges, a pterosaur towing the DERBY banner, slow confetti",
+     "L (later, riskiest): a rival to race, TICK-TOCK JOCKEY, on the inside lane"
+    ],
+    "effortDays": 4,
+    "effect": "A final fight of 35-45 s in three acts instead of a 16 s tutorial, a real mini-boss, four new kinds instead of one, hits that cost hearts, and a racecourse that looks like a derby rather than Mission 8 again. It fails all four of the owner's points today and is the only mission that does.",
+    "risk": "It is the friendly race by design: keep the warnings in words and the posing idea, add length and stakes, not cruelty. On foot the mission already swings from 12 to 24 hits by seed: judge on jittered ensembles. TOPS shields the rider, so new kinds must matter to a rider. The rival needs a WARNING outside a camera lock: do it last or not at all. Its ground is Mission 8's."
+   },
+   {
+    "mission": 10,
+    "tier": "upgrade next",
+    "gapBosses": "Literally only one boss: the three-act Jack-in-the-Box King (320 hp, 33.2 s) with no mini-boss before him (both earlier locks are plain waves), and act 1 can vanish in 5.1 s because the H.M.G. is handed out at the door: bosses 5.5.",
+    "gapRobots": "At the bar: 12-13 kinds with different answers, new kinds in three of four areas: robots 8.5.",
+    "gapDifficulty": "Hits are in band (12, range 8-15) but the run is 138.8 s, 60-70 s under Mission 11; four of the twelve hits are rocks and gates and the signature sled run lasts 19 s: challenge 6.5.",
+    "gapGraphics": "Coarser than Missions 1-5 (253 colours, art directors 6.5 and 6, confirmed by eye): 3,300 px of the same white slope and pines, the playroom's four pieces of furniture come round twice, the hall's gears are baked still behind a 42 s boss fight.",
+    "package": [
+     "S: move the H.M.G. away from the hall's door so act 1 plays its round, move the pet at x 7160 so the paper plane costs nothing, a first tip at the first Tick-Tock, tips held longer",
+     "S: the cheapest big picture win: the Music Box Hall's gears turn, with a music-box cylinder and a pendulum",
+     "M: sled-run landmarks: ski lift with gondolas, a cabin with smoke, a frozen pond with a skating toy, a bridge, a slow aurora",
+     "M: a second set of playroom furniture (doll's house, rocking horse, toy chest, cuckoo clock) and village life (chimney smoke, a lit tree, a third cottage)",
+     "L: mini-boss DOBBIN the rocking horse at the existing lock at x 6340 with WARNING, tune and checkpoint; the train's whistle is the answer to his charge",
+     "M: an opening scene in the free intro slot (the toys march off with the presents, the King's laugh) and a closing beat that points to the Lost Island",
+     "S: a sign and tip at the block stairs so train riders find the paper plane (overrules a recorded choice: the owner's to make)"
+    ],
+    "effortDays": 3.5,
+    "effect": "A mini-boss on a ride (about 25 s more play in the safest stretch), a first act that is seen, and pictures that move: the mission the owner approved a week before Mission 11 is brought level with what Mission 11 then became.",
+    "risk": "ROLLO on the sled is not sound (the sled cannot stop: it needs about 5000 px of slope) and raising the King to 400 hp is the wrong dial (a pistol fight goes to about 85 s). One bot run says little here: judge on tools/m10/phases.mjs 4 and keep the 363 checks of m10-test passing. The hall layer is one baked screen: gears need six to eight baked turns each."
+   },
+   {
+    "mission": 11,
+    "tier": "detail only",
+    "gapBosses": "The bar (two mini-bosses with WARNING and a three-act boss: 8), but thin in play: SCORPIO falls in 10.4 s, KING COIL is the same 20.1 s every time and the Megalodon's (140 hp, 38.3 s) act 3 double leap is usually never seen.",
+    "gapRobots": "The bar: 12 kinds plus two mini-bosses, new ones in areas 1, 2 and 3: robots 9.",
+    "gapDifficulty": "The bar: 205.7 s and 13 hits spread over the areas (challenge 8); the one high finding is fairness, not ease: the dive fails when a child presses Down as the ring appears.",
+    "gapGraphics": "The owner's fourth point is still open: both art directors rank it the thinnest picture in the game (5.5/10, 201.5 colours) and my eyes agree: the sea ride is 2,450 px and 57 s of open water with two hill silhouettes, the cave one repeated dark tile with its pipes hidden under the HUD.",
+    "package": [
+     "S: a dive you can hold (Down held up to about 130 frames, then a breath), every tip at least 3.5 s, fact cards one at a time and never in a boss lock",
+     "M-L: the sea picture: a near layer of sea stacks and rock arches passing behind the ride, a far herd of long-necks, porpoising ichthyosaurs, white caps, a volcano island; nothing dark under the surface (that is how robots are drawn)",
+     "M: the cave: a mosasaur skeleton and a giant ammonite as landmarks, pillars, roof holes with light shafts, Oggle pump and cables, pipes moved below the HUD line, ragged cave mouths",
+     "S: beach and lagoon: rolling foam, turtle nests and tracks, thicker cycad trunks, a broken pier, bobbing buoys",
+     "M: an opening scene (lightning wakes the lab, the cage snaps shut, the raft lands at dawn) and an ending of its own, in the free intro and updateScene hooks",
+     "S: boss tuning so every act is seen: thresholds held until the stuck window ends, act 3 opens with the double leap, KING COIL's order varied, the shotgun cage moved away from SCORPIO; no health raises that break the 200 s the owner accepted",
+     "S: small repairs: torpedoes the right way round, act names on a plate, tips after the START band",
+     "M (optional): THE TIDE RUN, real ledges and surges so the cave's tide finally does something"
+    ],
+    "effortDays": 3,
+    "effect": "Finishes the upgrade the owner just approved: the play is at the bar, and this makes the picture match it and makes the mission's own skill, the dive, reliable. Cheap for what it buys, and it is the newest mission, the one the children are playing now.",
+    "risk": "All scenery is baked (L11.bakeSome): watch memory. The reviewer's boss numbers taken together would add about 50 s: tune by staging only and re-run bash tools/m11/seeds.sh 1 48 (one of two new seeds already needed a continue at the Megalodon). No ninth baby: the counters and tests count eight."
+   }
+  ],
+  "topThreeWhy": "Play: Missions 1, 9 and 2 are the three that are furthest from Missions 10 and 11 on the owner's own words. Measured as the distance to Mission 11's scores for bosses (8), robots (9) and challenge (8), Mission 1 and Mission 9 are both 11.5 points short and Mission 2 is 10 (Mission 6 is also 10, but its gap is unfairness, which a day of fixes mends). Mission 1 has three robot kinds (28 of 39 robots are one soldier), one boss in two look-alike phases, 134.9 s and nothing to do but shoot; it is first because it is also the mission played most and by both children together. Mission 9 is the only mission that fails all four points at once: a 15.9 s final machine, 8 hits of which 3 cost a heart, one new robot kind, borrowed pictures. Mission 2 has three kinds and a mid-boss that dies in 4 s, and is the other co-op mission. Overall: Mission 1 stays first (its picture is already the bar, so every day goes into play, the cleanest copy of the two upgrades the owner approved). Mission 11 moves up to second because 'too basic graphics' was one of his four complaints about it and the upgrade did not touch it: both art directors, and the frames, say its sea ride is still the emptiest long stretch in the game, and three days finish the job together with the dive fix. Mission 2 is third because it shares Mission 1's co-op tests and the campaign's difficulty ramp, so the two are cheapest and safest done back to back; Mission 9 follows, then Mission 8, the children's favourite, for its 11.7 s ride and its flat last third.",
+  "quickFixesFirst": [
+   "Mission 6: Count Clockfang's two heart drops never happen (dead code, confirmed/high): call bossHeart, one line. Why: a third of all hits come from him and the median bot run needs a continue.",
+   "Mission 6: an empty gun silently hands back the bow even with a loaded gun in the pack (high), the Count is back at full health after a GAME OVER, the SAFE GAP marker is drawn behind the Count, DUCK LOW is wrong on the two arena platforms. Why: these make the least fair mission in the game (15.5 hits, 4.5 lives); with the hearts they are about a day.",
+   "Mission 11: the dive fails when Down is pressed as the ring or dots appear (confirmed/high, reproduced for four sea robots and KING COIL's arm): let Down hold the dive for up to about 130 frames; give every tip at least 3.5 s (they are replaced after 1.7 s); never show a TRUE FACT card over a boss bar. Why: a child who does what the yellow line says is hit.",
+   "Mission 5: MEGA OGGLE's eye takes 0 damage from the deck in 40 s and nothing says JUMP AND SHOOT; the roly eye, the most common robot, cannot be hit standing and nothing says crouch; the MINI UFO key line slides off screen after 1.1 s; no checkpoint before either fight. Why: two rules a child cannot see.",
+   "Mission 3: the lava lock cannot end while the hero waits on the columns of river 2 (still open after 50 s, a bomb every 3 s); the SHARK PACK lock stalls on foot at the sandbar; a lava bomb and a lava shark can warn together; the lagoon shark's ring marks where it starts, not where it lands. Why: the only places in the game where a child can get stuck.",
+   "Mission 8: CLUBTAIL's roll can only be cleared in an 11-frame window with no JUMP! cue, and TOPS's key help scrolls off in under a second. Why: the children's favourite ride is explained for one second.",
+   "Mission 7: the storm-door hint stands the child beside coils that strike (hit after 0.8 s); the coil warning is a one-pixel line for a 26 px bolt; three robot tips show for 0.7-0.8 s; opening captions give about 46 words 4.6 s.",
+   "Mission 2: move the LOW laser to third place in MEGA BEAR's phase 2 (one line, src/level2_boss.js:795) so JUMP! is seen at all; add a heart during the 48-64 s fight; keep BATTLE TRACTOR! and the key line out from under the start band after a continue.",
+   "Mission 1: a freed prisoner throws the pre-boss HMG behind a running hero (the crab fight is 36 s or 60 s depending on it); the stomp's shadow is invisible on the dark base floor; add a JUMP! hint at the orb volley by the left wall.",
+   "Mission 4: hand the second pearl over after the INK CAPTAIN (the captain goes from 3 s to 10.6 s and 7 of 8 area 3 robots get to attack); add the tips AIM AT THE GLASS DOME and SWIM TO THE SUB.",
+   "Mission 10: move the H.M.G. away from the Music Box Hall's door (act 1 vanishes in 5.1 s), move the pet at x 7160 that the bonus paper plane silently leaves behind, give the first Tick-Tock a tip.",
+   "Mission 9: the hero blinks on and off for 4 s through the whole ending; the parade float drops a hero who jumps as its hint says; the safe star of the double picture is drawn on the egg cart; CATCH THAT EGG! and WARNING! print on top of each other after a continue; the START sign reads S ART.",
+   "House rule, flashing: Mission 4's tentacle band blinks ten times a second in dark red for its last 16 frames (measured 3.5 red flashes a second, limit 3); Mission 2 has a faint whole-picture flicker 15 times a second for half a second before the final blast; Mission 1's warnings blink at 10 changes a second. Check all three against tools/flash and slow them.",
+   "All missions, story flow: win screen, briefings, bridge card, ending card and chapter cards advance on the fire button (X), so a child who keeps shooting sees the CLUE FOUND! panel for a third of a second and the Mission 7 bridge card for 0.93 s. Make cards Enter-only (as the prompts say) and hold the win screen until the clue has shown about 2 s. Do this before building any cut scene, or the new scenes will be skipped the same way.",
+   "All missions, story flow: a window that loses focus during a chapter card or briefing drops both; the Mission 7 bridge card, the Mission 8 ending card and CASE CLOSED are lost if the child stops on the win screen and continues later; the texts ONE LAST MISSION and THE END are wrong now that three missions follow."
+  ],
+  "crossNotes": [
+   "Days are estimates at the pace of the Mission 11 upgrade (a whole upgrade built in about a day, then tuning and tests): S is a quarter to half a day, M half a day to a day, L one to two days. Pieces marked 'later' are not counted in a mission's days.",
+   "The same four holes repeat in every mission from 1 to 7 and 9: (a) no new robot kind in the last area or after the middle; (b) a mini-boss that exists but is not presented and dies before it has shown its attacks (tank 19 s unnamed, ROBO BEAR 4 s, Queen Bee 10 s, INK CAPTAIN 3 s, Matriarch 8-15 s, Bell Heron without WARNING, Ticket Punch 8 s); (c) a final boss in two phases where the bar has three acts; (d) an ending that stops on an empty arena with the clue shown only as an icon.",
+   "Cheapest win across the game: one 'mini-boss kit' batch. Mission 11 raises WARNING, a tune and a checkpoint from the level's own update (src/level11.js:147-158); the second reviewers confirmed the same pattern fits the tank, the ROBO BEAR, the Queen Bee, the INK CAPTAIN, the Matriarch, the Heron and the Ticket Punch. Seven existing fights become seven presented mini-bosses for about two days in total, and it answers 'only one boss' in seven missions before any new boss is drawn.",
+   "Never lengthen a boss by raising health. Four missions have a recorded cliff or a failed test: the Count above about 320 hp and the Manta above about 200 hp snowball after one death, the Queen Bee at hp 36 gave 10 of 20 seeds a continue, the King at 400 hp makes a pistol fight about 85 s. Get three acts by staging thresholds inside the same health and shortening rests, as Missions 10 and 11 do.",
+   "Missions 10 and 11 are the bar for play but not for pictures: both art directors say so and the frames agree. The picture bar is Missions 1 to 5 (500-1000 colours, 3-4 layers, something moving on every screen). Detail work therefore goes to 11, 10, 8 and 9 in that order; 6 and 7 need only motion laid over their paintings and shading on their flat props; 1 to 5 need nothing first. detail.md's 'edges' number rewards dither and paintings and should not be used to rank pictures.",
+   "Order of work I recommend: (1) the quick-fix batch above, about three days across all missions, flow fix included; (2) Mission 1 upgrade, then Mission 2 straight after it (one co-op test pass, one check of the ramp 1 < 2 < 3); (3) Mission 11 picture pass and scenes; (4) Mission 9; (5) Mission 8; (6) Mission 10; then 3, 6, 7, 4, 5. The proposal with pictures the owner asked for should show Mission 1's new cast and IRON TUSK, Mission 11's sea with its near layer, and Mission 8's hatchery before anything is built.",
+   "Keep the ramp: AGENTS.md sets Mission 2 at about 150-170 s and 10-14 hits. Targets after the upgrades: Mission 1 about 170-180 s and 12-13 hits with area 1 under one hit, Mission 2 about 170-180 s and 11-13, Mission 3 unchanged at about 210 s. Do not push the first two missions to Mission 11's 200 s.",
+   "The leaper at a marked ring is the children's favourite and was proposed for six missions (3, 5, 6, 7, 8, 9). Do not put it everywhere: give it to Mission 3 (the sandbar SHARK JUMP), Mission 8 (SAILFIN) and Mission 9 (the tin shark), perhaps Mission 5's nectar snapper, and give the other missions asks of their own.",
+   "Rides are popular and three of them are too short or too safe to matter: TOPS in Mission 8 (11.7 s), the sled in Mission 10 (19 s), the Kite Run in Mission 7 (15 s, cannot hurt). Lengthening or arming a ride is worth more to these children than another walking robot.",
+   "Shared ground: Mission 9 runs on Mission 8's ground and pictures up to x 5480 and borrows Mission 6's bat and cave. Any change to Mission 8 left of x 5480, to its robot types or to the cave bat needs the derby test as well; Mission 8's hatchery and pad (right of x 5700) are safe to repaint.",
+   "Cut scenes: closing scenes that show the clue belong inside each mission's upgrade (Missions 1 to 5 each need one, about M each; every one must hold the win timer itself because the engine has no end-scene hook). Missions 10 and 11 have a free intro slot and no opening at all. Captions need about 2.5 s each for an 8-year-old; Missions 6, 7 and 8 give a fifth to a half of that today.",
+   "Measure every change the way this review did: the never-dodging bot on 8 jittered seeds (pack.md), plus each mission's own tool where the bot is blind: tools/m10/phases.mjs for Mission 10, tools/m11/seeds.sh for Mission 11, the swim and sub runs for Mission 4, the three test players for Mission 8, the bell and no-bell pilots for Mission 7.",
+   "No mission is tiered 'leave': every one has at least one verified unfair or broken spot. But Missions 3, 4 and 5 should get only their small packs now; their larger pieces (third boss acts, new kinds) wait until the first six missions on the overall list are done."
+  ]
+ },
+ {
+  "lens": "child",
+  "playRanking": [
+   1,
+   2,
+   9,
+   6,
+   4,
+   5,
+   7,
+   3,
+   8,
+   10,
+   11
+  ],
+  "overallRanking": [
+   1,
+   8,
+   2,
+   6,
+   11,
+   3,
+   9,
+   5,
+   10,
+   7,
+   4
+  ],
+  "missions": [
+   {
+    "mission": 1,
+    "tier": "upgrade now",
+    "gapBosses": "One boss in two near-identical phases (MEGA CRAB, 330 hp, 48.8 s) and an unnamed bridge tank (hp 40, 19.4 s lock) with no WARNING, tune or checkpoint: score 5.",
+    "gapRobots": "Three kinds; 20 of 26 placed robots (28 of 39 beaten) are the same soldier and the whole first area is soldiers only: score 2 against 12-14 kinds at the bar.",
+    "gapDifficulty": "134.9 s and 11.5 hits suit a first mission, but 83 % of the hits fall in the last two areas and the crab lasts 36 or 60 s depending on a gift most runners miss; nothing to do but run, shoot and free (things to do 2.5).",
+    "gapGraphics": "At the picture bar (edges 35.8 %, flat 2.4 %, motion 3.5 %; both art directors 9/10); only the base corridor x 4400-5000 repeats one wall bay with nothing moving.",
+    "package": [
+     "Gift fix: freed prisoner throws the HMG ahead of a running hero; visible stomp shadow; missile spacing (S)",
+     "Four new robots, one per area, starting with the sentry gun (DUCK!) and roller mine (JUMP!) that reuse existing tells, then vine bot and shield bot; replace soldiers, do not add (L)",
+     "Bridge tank becomes mini-boss IRON TUSK: WARNING, name bar, tune, checkpoint, RAM move after CRACK!, done the Mission 11 way in the level update (M)",
+     "MEGA CRAB in three acts on the same 330 hp, with a heart between acts (M)",
+     "Closing scene: green-eye chip bounces out, prisoners freed, plane home; own hold on the win timer (7-8 s), Enter skips (M)",
+     "Painted tip signs and first-time JUMP!/DUCK! hints for the very first mission (M, not S per the second reviewer)",
+     "Three secrets with a SECRETS n / 3 line on the win screen (S)",
+     "Base corridor: conveyor of robot parts, steam puffs, slow status lamps (S)",
+     "Retune on 8 seeds, keeping area 1 under one hit and Mission 1 easier than Mission 2 (S)"
+    ],
+    "effortDays": 4,
+    "effect": "The first thing both children see, and what they replay together in co-op, stops being 'the same soldier again': a new robot to learn in every area, a named mini-boss to beat, a boss with three chapters and an ending that hands them the clue. Largest jump in the game for the least-covered scores (robots 2, things to do 2.5).",
+    "risk": "Every change must pass the co-op tests (campaign-test, rescue-test); the claw/ram attacks must pass both heroes. Do not raise it above Mission 2 (keep about 160-170 s, 11-12 hits; the reviewer's 170-180 s target sits above Mission 2's 161.7 s). Skip the jeep (Mission 2 brings the tractor) and the three-part plane wingman for now."
+   },
+   {
+    "mission": 2,
+    "tier": "upgrade now",
+    "gapBosses": "ROBO BEAR mid-boss (hp 45) falls in 4-11 s with no attack, WARNING, tune or checkpoint of its own; MEGA BEAR (480 hp, 48.5 s) has a 20 s phase 2 whose LOW laser (JUMP!) usually never fires: score 6.5.",
+    "gapRobots": "Three kinds plus one scaled-up variant, nothing new after Area 3: score 3.",
+    "gapDifficulty": "161.7 s and 11 hits, but 7.5 of them in the final area and about 6 are tractor armour; Areas 1, 3 and 4 cost 0.3, 1 and 0.4 hits and the orchard is a 16.6 s stroll: score 5.5. In co-op one child drives the only tractor and the other walks.",
+    "gapGraphics": "8/10 (art directors 9): only the Chestnut Woods middle layer (x 1650-2700, motion 0.6-1.6 %) and a boss arena without its own landmark are thin.",
+    "package": [
+     "One-line fix: LOW laser moved to third place in phase 2; tractor key line in screen space and not under the START band; a tractor on a continue from the orchard (S)",
+     "Four new kinds tied to places, the two that reach a rider first: mole in the farm field, squirrel in the tree tops, then boar in the woods and scarecrow in the rain (L)",
+     "ROBO BEAR as a real mini-boss: WARNING, tune, checkpoint, one attack of its own, lock ends with the bear (M)",
+     "MEGA BEAR in three acts kept near 50 s (cherry-tree club with a long shadow), a heart during the fight (M)",
+     "Garrano pony as a second ride from the orchard gate so both co-op heroes ride (L)",
+     "Fairness batch: fair hop over the shockwave with Z: HOP!, landing marks for boulder and log, SHOOT THE TREE! tips (S)",
+     "Closing scene: freed animals trot in, the dog brings the star map (M)",
+     "Woods: falling leaves, squirrel, water mill; one giant cherry tree with a swing in the arena (S)"
+    ],
+    "effortDays": 4.5,
+    "effect": "The children's own home mission gets new robots in every place, a mid-boss they actually see, and a ride each in co-op instead of one child walking beside the tractor. Hearts are finally at stake in Areas 3 and 4.",
+    "risk": "Co-op is the constraint: run vigo-combat-test after every step. Not sound as written: the Harvester's 1 s reel sweep (unfair to a rider), two of three golden-chestnut places, a HIGH beam aimed over the tractor. Do not retune to 190-200 s: that would put Mission 2 level with Mission 3 and break the ramp."
+   },
+   {
+    "mission": 3,
+    "tier": "upgrade next",
+    "gapBosses": "QUEEN BEE (hp 30) has no WARNING, tune or checkpoint and can fall in 10.2 s; the MEGA WHALE SHARK (380 hp) has two phases and runs 63.8 s (54.3-90.7) with 5-8 s between attacks: score 6.5.",
+    "gapRobots": "Five kinds plus the queen, nothing new in the last area: score 4.5.",
+    "gapDifficulty": "Already on the bar (209.8 s, 13.5 hits spread over four areas, score 7.5); the trouble is two locks that stall and warnings that overlap (fairness 7, polish 6.5).",
+    "gapGraphics": "8/10 (art directors 8.5-9), the best of the early missions; only the crater wall behind the boss (x 5900-6200) lacks a landmark and depth.",
+    "package": [
+     "Fix pack: lava lock's bee leaves after 5 s, doubled bombs stop, one warning at a time (bombs, lava sharks, frogs, bees), landing ring for the lagoon shark, jet-ski help in screen space, C: FEED hint (S)",
+     "SHARK JUMP at the sandbar: the pack leaps over one at a time at a big ring with a dotted arc; fixes the stalled shark lock (M)",
+     "End scene: factory door, crates stamped TO: THE DEEP, the shipping tag flutters to the hero (M)",
+     "QUEEN BEE: WARNING, tune, checkpoint and HONEY RAIN below half, health left at 30 (M)",
+     "Crater: lava fall, swaying crane, embers; slow ash flakes over the lava rivers (S)",
+     "Longer jet-ski run with three robot mines to torpedo, traded against the three sharks after the sandbar (M)"
+    ],
+    "effortDays": 3,
+    "effect": "No more getting stuck or bombed with nothing to shoot, and more of exactly what the children love: lava and lagoon sharks leaping at a marked spot, now as a set piece. Ends with the clue in the hero's hand.",
+    "risk": "The mission is already at the top of the length bar (209.8 s): trade, do not add. Queen at hp 36 gave 10 of 20 seeds a continue, so no health raise. A shark leaping across the sandbar needs a new path (the sandbar is a wall today). Keep the whale's third act for later and carve it out of the 380 hp."
+   },
+   {
+    "mission": 4,
+    "tier": "small fixes",
+    "gapBosses": "INK CAPTAIN (hp 55) is over in 3-4 s (2.1 s in the sub) after one attack, with no WARNING or tune; MEGA OCTOPUS (250 hp, 51.3 s swimming, 29.7 s in the sub) repeats one three-attack loop: score 5.5.",
+    "gapRobots": "Six kinds plus the captain, all shown in Area 1; only 17 of 38 robots ever attack (7 of 38 against the sub): score 6.",
+    "gapDifficulty": "158.9 s and 10 hits swimming, 119.1 s and 8 hits in the mini-sub the children will take; the Deep before the boss is a 12 s corridor with 0 hits: score 6.",
+    "gapGraphics": "8.5/10 (art directors 9) with the most motion of any mission (6.2 %); only the Glowing Deep repeats one arch three screens running.",
+    "package": [
+     "Pearl handed over after the captain (takes the captain from 3 s to 10.6 s and lets 7 of 8 Area 3 robots attack), then WARNING, tune, checkpoint and a second attack INK DASH (M)",
+     "Tentacle row blink slowed under 3 a second; checkpoint in front of the lair; diver not the land hero on the win screen (S)",
+     "Tips: ENTER: PILOT near the sub, AIM AT THE GLASS DOME, SHOOT THE CLAW (S)",
+     "Let the robots act: +2-3 health in Areas 3-4, first warning after 40 frames, second wave in two locks (S)",
+     "Ending scene that hands over the LAUNCH PLAN, using a friend from G.freed (M)",
+     "Whale skeleton landmark in the Deep, fish school in the Ruins (S)"
+    ],
+    "effortDays": 2,
+    "effect": "The fights start to happen: a mini-boss that lasts long enough to be learned, robots that get to attack. It is already a fair, pretty mission the children enjoy in the sub, so the gain is moderate.",
+    "risk": "The two pearls and the sub decide the difficulty: measure both runs. The dolphin ride cannot leap as written (the surface is under the HUD) and the octopus side-switch is more work than stated: leave both."
+   },
+   {
+    "mission": 5,
+    "tier": "small fixes",
+    "gapBosses": "Best of the older missions (7.5): BIG SAUCER (hp 72, 22.3 s) and a two-phase MEGA OGGLE (235 hp, 49.5 s); no third act, and the eye can only be hurt by a jump shot that nothing explains.",
+    "gapRobots": "Four kinds, none new after the garden; the hull and bridge have no kind of their own: score 4.5.",
+    "gapDifficulty": "183.5 s but only 8.5 hits; one seed in eight ends in a GAME OVER at the boss and there is no checkpoint before either fight: score 6 (fairness 6.5).",
+    "gapGraphics": "7.5 (art directors 9-9.5): hangar and garden rich (edges 42 and 36 %), hull and bridge full to the eye but still (motion 1.6 %, bridge 0.2-1.3 %).",
+    "package": [
+     "Fairness pack: JUMP AND SHOOT THE EYE! at the entrance and after three PING!s, DOWN + X! tip for roly eyes, MINI UFO keys in screen space until used, dash tell about 96 frames, checkpoint at both arenas (S pack, about a day)",
+     "Reuse the sniper, sleeper, carrier and beam-saucer variants on the hull's three empty platforms and the bridge (S)",
+     "NECTAR SNAPPER: a robot fish leaping out of the pink pond at a ring (M)",
+     "End scene THE GREAT ESCAPE: the pod flies off and leaves the CAPTAIN'S LOG, cows float home (M)",
+     "Satellite, shooting star, scan line on the star map (S)"
+    ],
+    "effortDays": 2.25,
+    "effect": "Removes the two rules a child cannot see (0 damage standing at the boss in 40 s, 0 roly eyes beaten standing with the pistol), then adds one leaper of the kind they love and an ending that matches the next briefing.",
+    "risk": "Fairness before anything harder. The stampede box breaks by stray fire, so BIG BLOOM needs rework first; the SHIELD GUARD would add a third hidden rule. Keep the boss at 235 hp if an act is added later."
+   },
+   {
+    "mission": 6,
+    "tier": "upgrade next",
+    "gapBosses": "ROOST MATRIARCH (hp 50) arrives with no WARNING and her lock lasts 15.3 s; COUNT CLOCKFANG (300 hp) falls in 20.5 s with a full Echo Gun, 35-40 s with the bow, and his two promised heart drops are dead code: score 6.5.",
+    "gapRobots": "Four kinds, the same four from the second area to the end of 10,280 px, none new after x 4330: score 4.",
+    "gapDifficulty": "The least fair mission: 15.5 hits, 4.5 lives and a continue in the median run; one empty gun turns a win into a GAME OVER: challenge 4.5, fairness 5.",
+    "gapGraphics": "The richest paintings (8.5; edges 43.3 %, flat 1.5 %) but frozen (motion 0.5 %), with flat grey code props on top (art directors 8).",
+    "package": [
+     "Fairness day: wire the Count's two hearts, empty gun falls back to the best loaded gun with PRESS 2 / 3, Count's damage kept on a continue, SAFE GAP drawn in front of him, two platforms out of the Matriarch's lane, boxed GEARS!/MOVE!/DODGE! labels, railway bat aimed at the moving cart, longer opening captions (S pack, about a day)",
+     "COUNT CLOCKFANG in three acts (TICK, MIDNIGHT with BELL TOLL, last chime) at no more than about 320 hp (M)",
+     "Matriarch: WARNING card and ROOST RAIN third move; health raised only after measuring (M)",
+     "Motion over the paintings (waterfall streaks, lantern pulse, turning clock hands, ladle sparks) anchored to the world, and shading on slabs, frames and spikes (M)",
+     "Three new cave robots first, one per room, each added to the sunbell's stun list: STALAC-TICK, LANTERN THIEF and one for the Foundry (L)",
+     "Green engine glow in the Count's chest in the opening; STORM KEY dropped and lifted at the end (M)"
+    ],
+    "effortDays": 3.5,
+    "effect": "The mission with the most to do stops ending in a GAME OVER that feels unfair; the Count becomes a fight a child can learn and be proud of instead of 20 s or a continue. Biggest change in feeling per day of any mission, starting with day one.",
+    "risk": "Fairness first: above about 320 hp one death snowballs. Stretching the railway to 2,200 px moves every x after 5030: not now. The FORGEMASTER needs three one-mini-lock assumptions generalised: later. Baked layers already cost memory."
+   },
+   {
+    "mission": 7,
+    "tier": "small fixes",
+    "gapBosses": "BELL HERON (136 hp, lock 16.6-24.2 s) has no WARNING; STORM MANTA (180 hp) has two phases and falls in 21.4-29.5 s with one attack every 2.9 s: score 7.",
+    "gapRobots": "Six kinds, one harmless; about 25 robots a run against 45-58, never more than two at once, two locks in 10,000 px: score 5.",
+    "gapDifficulty": "Swings on the bell: 2 hits in 151.6 s with a perfect bell, 11.5 in 168.9 s without, 5-6 for a child-like bell; the Kite Run and the tower climb cannot hurt at all: score 5.",
+    "gapGraphics": "Prettiest plates but the stillest mission (motion 0.2 %); the last area x 8800-10480 is a bare stone deck (edges 20 %); art directors 7-7.5.",
+    "package": [
+     "Fairness touches: storm-door hint that does not stand the child in the lightning, coil warning at the bolt's real width, robot tips held 3 s, opening and ending captions about 2.5 s each, WARNING for the Heron (S)",
+     "Two new locks and a busier last approach with the six existing kinds (Orchard ambush x 2650, Coil Yard x 8320, a small lock near x 9500), one hint line per lock (M)",
+     "Switch on the already-coded lighthouse beam; rain and spray at the lighthouse, water and boats under the quay, a cable car on the empty span x 6500-7100 (M)",
+     "STORM CHASE: lantern gulls on dotted arcs on the Kite Run so the ride has stakes and something to shoot (M)"
+    ],
+    "effortDays": 2,
+    "effect": "Fills the empty walks and gives the popular kite ride something to dodge and shoot. The mission is already fair and has the best story link (8.5), so nothing here hurts a child today: it is only too quiet.",
+    "risk": "Manta above about 200 hp snowballs (one of eight seeds already continues at 180): get length from acts, not health. The belfry is a separate little engine with no hearts or robots: hazards there are custom code. Vertical bolt lanes on the ride need speed control the ride never teaches."
+   },
+   {
+    "mission": 8,
+    "tier": "upgrade now",
+    "gapBosses": "Close to the bar (8): CLUBTAIL (hp 56, 23.6 s), the Rex chase and OGGLE REX in three thirds (300 hp, 39.7 s); one mini-boss short, and the thirds pass in 9-11 s each with nothing changing in the arena.",
+    "gapRobots": "Seven kinds but compys are 56-60 % of everything beaten; nothing new in area 3 or the final approach: score 6.",
+    "gapDifficulty": "200.9 s and 10 hits (under 12-14), 0.9 of them in the first 57 s and 44 % in the last area; the ride the children love lasts 11.7 s of 207 s and its key help scrolls off in about a second: score 7.",
+    "gapGraphics": "Areas 1-4 are among the best, but the hatchery (x 5700-7100) repeats one bay (flat 19-22 %) and the launch pad is bare (flat 23.3 %, motion 0); whole mission motion 0.2 %; art directors 6.5-7.",
+    "package": [
+     "Words-and-roll pack: TOPS's keys in screen space with Z: HOP, a tip line per robot kind, JUMP! over the hero at CLUBTAIL's roll with a wider window, the cut texts (S)",
+     "REX RUN twice as long: a calm paddock to try X, C and Z, then a second leg added after x 5480 (L)",
+     "Hatchery and launch pad picture pass: four tube variants and a cracked tube, moving egg conveyor, window onto the volcano, Rex blueprint, slow searchlights, rocket steam, pad markings (M)",
+     "DINO FACT cards when each of the four baby kinds is first freed (S)",
+     "OGGLE REX: act cards at each roar and a TAIL SWEEP in act 3 (M)",
+     "SAILFIN, a second mini-boss who leaps out of the lagoon at a ring, with the lock moved to about x 1990 (L)",
+     "A tail to the derby on whichever card comes last: the egg with wheels rolls by (S)",
+     "Retune toward 12-13 hits on the notes' three test players (S)"
+    ],
+    "effortDays": 4,
+    "effect": "More of the mission they ask for: twice the triceratops ride with the keys finally readable, a second dinosaur boss that leaps at a marked spot like the lava sharks, and a finale that looks like a finale instead of six identical screens.",
+    "risk": "Mission 9 runs on Mission 8's ground and pictures up to x 5480: new ground only after it, everything behind shifts 1000 px (locks, gates, lamps), and derby-test must pass. Motion in areas 1-4 only through Mission 8's own hooks or a stampede would run through the race. Baked layers cost memory (about 190 MB today)."
+   },
+   {
+    "mission": 9,
+    "tier": "upgrade next",
+    "gapBosses": "TICKET PUNCH (2 rings, about 8 s, no WARNING) and PHOTO FINISH (3 rings, 15.9 s, each attack seen once, no acts): score 5.",
+    "gapRobots": "Only the film reel is new; the rest are Mission 8's dinosaurs with a key and Mission 6's bat; about 29 hostile robots against about 50: score 5.",
+    "gapDifficulty": "131.8 s and 8 hits of which about 3 cost a heart, no life lost in 8 runs; the egg chase is won about 5 s after it starts: score 3.5, the lowest in the game.",
+    "gapGraphics": "Measures level with Missions 10-11 (edges 42.8 %) but every backdrop is borrowed from Missions 8 and 6, the joins are flat grey wedges (x 4940-5110, 6190-6410, 6600-6680) and a derby has no crowd; art directors 6.5.",
+    "package": [
+     "Polish list: hero no longer blinks through the ending, the float carries a jumping hero, safe star clear of the egg cart, START sign, photo caption, print cue at about 27 frames, no start band over WARNING after a continue (S)",
+     "PHOTO FINISH in three acts, seven to nine rings (L)",
+     "TICKET PUNCH with four holes, WARNING and its own tune (M)",
+     "Tuning: lock 980 without the ptero wait, bats lowered and kept in the tunnel, fewer free hearts (S)",
+     "Grandstands with a bobbing crowd at start, tickets and finish; textured rock arches for the three wedges; a pterosaur towing a DERBY banner; confetti (M)",
+     "Opening in three readable beats and the egg-cup trophy handed over at the tape (S)"
+    ],
+    "effortDays": 3,
+    "effect": "The friendliest mission keeps its charm but ends with a boss worth beating (about 40 s instead of 16) and a crowd that cheers. A child who rides TOPS for fun now has something to be proud of at the tape.",
+    "risk": "The rival racer (TICK-TOCK JOCKEY) is the right idea for ride-lovers but the riskiest of the ten: hold it until the rest is in. On foot the mission swings from 12 to 24 hits by seed: judge on many seeds. Steam-note tokens do not work as written (the steam lifts a walker 13 px)."
+   },
+   {
+    "mission": 10,
+    "tier": "detail only",
+    "gapBosses": "Only the JACK-IN-THE-BOX KING (320 hp, three acts, 33.2 s) and no mini-boss before him; act 1 can vanish in 5.1 s because the H.M.G. is handed out at the hall door: score 5.5.",
+    "gapRobots": "At the bar: 12-13 kinds with different answers, new ones in three of four areas: score 8.5.",
+    "gapDifficulty": "12 hits is in band but the run is 138.8 s against 170-210; four of the twelve hits are rocks and gates; the sled run lasts 19.3 s: score 6.5.",
+    "gapGraphics": "Reviewers 8, art directors 6-6.5: the Sled Run is 3,300 px of one slope (flat 9 %), the hall's gears are baked still, the playroom's four furniture pieces come round twice (motion 0.8 %, 253 colours).",
+    "package": [
+     "Small fixes: H.M.G. moved away from the hall door, pet at x 7160 moved so the plane costs nothing, YELLOW EYES tip at the first Tick-Tock, tips held longer, a paper-plane sign for train riders (S)",
+     "Music Box Hall: gears turn, music-box cylinder and pendulum (S)",
+     "Sled Run landmarks: pond with a skating toy, bridge, ice arch, cabin with smoke, slow aurora (M)",
+     "Second furniture set in the playroom (doll's house, rocking horse that rocks, cuckoo clock), chimney smoke and a lit tree in the village (M)",
+     "Opening scene: the toys march off with the presents, one wriggles HELP!; a radio crackle at the end that points to Mission 11 (M)",
+     "Later, not counted in the days: DOBBIN the rocking horse as a mini-boss at the existing lock x 6340, answered with the train's whistle (L)"
+    ],
+    "effortDays": 2,
+    "effect": "The three-act King is fought in front of a hall that moves, the sled ride has things to look at, and the mission finally starts with a scene. Play is already near the bar, so the children gain atmosphere more than challenge until DOBBIN arrives.",
+    "risk": "ROLLO on the sled does not fit (needs about 5000 px of slope); raising the King to 400 hp pushes a pistol fight to about 85 s. Gears need six to eight baked turns each. One bot run says little here: judge on tools/m10/phases.mjs 4."
+   },
+   {
+    "mission": 11,
+    "tier": "detail only",
+    "gapBosses": "The bar: SCORPIO (hp 56, lock 10.4 s), KING COIL (hp 40, the same 20.1 s every time) and the three-act ROBO-MEGALODON (140 hp, 38.3 s): score 8; the acts flip quickly and the double leap is rarely seen.",
+    "gapRobots": "The bar: 12 kinds plus two mini-bosses, new ones in areas 1-3: score 9.",
+    "gapDifficulty": "On target (205.7 s, 13 hits, score 8), but the dive, the mission's own skill, fails against four sea robots when Down is pressed as the ring appears (56-frame dive), and tips are replaced after 1.7 s.",
+    "gapGraphics": "By eye the thinnest scenery in the game (both art directors 5.5/10, 201.5 colours): 57 s on open water with two hill silhouettes (x 1992-4440) and a cave of one repeated dark wall tile; the 46.3 % edges figure is dithering.",
+    "package": [
+     "A dive you can hold (about 130 frames, then a breath) and every tip on screen at least 3.5 s (S)",
+     "Fact cards one at a time and never over a boss bar (S)",
+     "Small repairs: torpedoes the right way round, jetty tip not during SCORPIO, KING COIL's eye not hidden behind Paddles, Megalodon ring matched to its hit area (S)",
+     "Sea ride picture: near layer of arches and tall stacks with pterosaur nests, a far long-neck herd, leaping ichthyosaurs, a reef band, drifting white caps (L)",
+     "Cave and shores: mosasaur skeleton landmark, roof holes with light shafts, pipes moved below the HUD, glow-worms, Oggle pump; broken pier and buoys in the lagoon; rolling surf and thicker cycads on the beach (M)",
+     "Opening scene (storm, the lab lights up, raft at dawn) and an ending with Paddles and the freed babies (M)",
+     "Pearl dives: five bubble-and-glint spots that give the dive a friendly use (S)"
+    ],
+    "effortDays": 2.75,
+    "effect": "The ride the mission is remembered for stops punishing a child who does what the yellow tip says, and the sea they cross for almost a minute fills with prehistoric animals. Answers the owner's last open complaint, 'too basic graphics'.",
+    "risk": "Dark shapes under Paddles would read as enemies (robots swim as a dark shape with a fin): keep new sea life far or above water. Bubble rings are already the Helicobot's warning: keep pearl marks distinct. Do not raise all three bosses' health together (about +50 s, breaking the accepted 200 s). The pause-screen FACT BOOK is engine-wide: later."
+   }
+  ],
+  "topThreeWhy": "Mission 1 first: it is the first impression and half of what the two children play together, and it has the widest gap in the game for a child (robots 2, things to do 2.5; 28 of 39 robots beaten are the same soldier, nothing to do but run and shoot) while its pictures are already at the bar, so every day goes straight into play. Its first step (sentry gun and roller mine on tells that already exist, plus the gift fix) is cheap. Mission 8 second: it is the mission they ask for, the triceratops ride lasts 11.7 s of 207 s with key help that scrolls off in a second, and its last two areas are the flattest pictures in the game (flat 19-23 %, motion 0) exactly where the 40 s Rex fight happens; a doubled ride, a leaping second mini-boss and a dressed finale give the most delight per day. Mission 2 third: the other co-op mission and the children's own home, with three robot kinds, a mid-boss gone in 4-11 s, no heart lost in Areas 3 and 4, and one tractor for two heroes, so one child rides and the other walks. Mission 6 comes straight after these because its one-day fairness pack (dead heart drops, silent gun fallback, a Count back at full health after GAME OVER) turns the only mission whose median run needs a continue into a fair one; that day belongs in the quick fixes before any upgrade.",
+  "quickFixesFirst": [
+   "Mission 6: wire Count Clockfang's two heart drops (dead code, one line), make an empty gun fall back to the best loaded gun with PRESS 2 / 3, keep the Count's damage on a continue, draw the SAFE GAP in front of him: the median bot run needs a continue and loses 4.5 lives today.",
+   "Mission 6: take the two platforms out of the Matriarch's lane (DUCK LOW is wrong on them) and aim the railway bat's reticle at the moving cart: two warnings that point the wrong way.",
+   "Mission 11: a dive that can be held (about 130 frames) and tips held at least 3.5 s: the only high-severity finding there; a child who presses Down as the ring appears is hit by four different sea robots.",
+   "Mission 11: fact cards one at a time and never over a boss bar: eight cards run back to back for 44 s over the bars and the Pterodrone.",
+   "Mission 5: JUMP AND SHOOT THE EYE! at MEGA OGGLE and DOWN + X! for roly eyes: standing fire does 0 damage to the boss in 40 s and beats 0 roly eyes in 30 s, and nothing says so; add a checkpoint at both arenas (one seed in eight ends in GAME OVER at the boss).",
+   "Mission 3: the lava lock cannot end while the hero waits on the columns (still open after 50 s, bombed every 3 s) and the shark pack lock stalls at the sandbar; a lava bomb and a lava shark warn at once; the lagoon shark's ring marks where it starts, not where it lands.",
+   "Mission 1: a freed prisoner throws the pre-boss HMG behind a running hero (the crab then takes 60 s instead of 36 s); the stomp's shadow is invisible on the dark floor; no checkpoint at the tank.",
+   "Mission 2: move the LOW laser to third place in phase 2 (one line) so JUMP! is seen at all; give a rider a fair Z: HOP! over the shockwave (today a window of about two frames); tractor key line hidden under the START band on a continue and no tractor on a continue from the orchard.",
+   "Mission 8: TOPS's key help scrolls off in about a second, and CLUBTAIL's roll has an 11-frame jump window with no JUMP! on screen.",
+   "Mission 9: the hero blinks on and off for 4 s through the ending, the parade float drops a hero who jumps as its hint says, and the safe star of the double picture is drawn on the egg cart.",
+   "No-flashing rule: Mission 4's tentacle row blinks ten times a second in dark red at the end of its warning (3.5 red flashes a second against a limit of 3); Mission 2 has a faint whole-picture flicker 15 times a second for half a second before the final blast; Mission 1's warnings blink at 10 changes a second: check all three with the flash meter.",
+   "Mission 10: the H.M.G. handed out at the hall door makes the King's act 1 vanish in 5.1 s, and the bonus paper plane leaves the pet at x 7160 behind for good.",
+   "Mission 7: the storm-door hint stands the child beside coils that strike (hit after 0.8 s), and the spider, snail and puffin tips show for under a second.",
+   "Campaign flow: story cards, briefings and the win screen advance on X and Z, so a child who keeps shooting sees the clue for a third of a second (Enter only, with a short guard); a window that loses focus drops the card and the briefing; the bridge card, ending card and CASE CLOSED are lost across a save. Fix these before building any cut scene or the scenes will be skipped unseen.",
+   "Card texts that are now wrong: ONE LAST MISSION: DINOSAUR VALLEY! (three missions follow), THE END on CASE CLOSED, EVERY OGGLE ROBOT IN THE WORLD FALLS ASLEEP, and the Chapter 2 card's derby trophy that Mission 9 never hands over."
+  ],
+  "crossNotes": [
+   "Two different jobs, not one: Missions 1-5 are the picture bar (art directors 8.5-9.5) but far below the play bar on cast (2 to 6 on robots); Missions 10 and 11 are the play bar but, by both art directors and by my own look at the frames, the coarsest pictures (5.5-6.5). Play upgrades go to 1, 2, then 6, 9; picture passes go to 11, 8, 10, 9. Picture passes touch only painters and can run alongside a play upgrade on another mission.",
+   "detail.md is fooled by dithering and paintings: Mission 11 measures 46.3 % edges yet its sea ride is open water with two hill silhouettes in the frames; Missions 2 (x 3150), 4 (x 4240) and 5 (x 5700) are listed emptiest and look full. Trust it for Mission 8 areas 5-6 and for motion (Missions 6, 7, 8 at 0.2-0.5 %).",
+   "What a child feels as boredom is 'the same robot again': Mission 1 (soldiers 72 %), Mission 8 (compys 56-60 %), Mission 6 (four kinds over 10,280 px), Mission 2 (three kinds). The cheapest cure is one new kind per area that teaches one move, replacing existing robots rather than adding, as a second cast file like Missions 10 and 11.",
+   "The leaper at a marked ring is the children's favourite and reviewers proposed it for seven missions (3, 5, 6, 7, 8, 9, 11). Do not put it everywhere or it becomes the new soldier: build it where it belongs (Mission 3 sandbar set piece, Mission 8 SAILFIN, Mission 5 nectar snapper) and skip the Mission 6, 7 and 9 copies.",
+   "One shared mini-boss recipe: WARNING, own tune and checkpoint set in the level's update as Mission 11 does (src/level11.js:147-158). It turns six fights that exist already into real mini-bosses with little art: the Mission 1 tank, ROBO BEAR, QUEEN BEE, INK CAPTAIN, ROOST MATRIARCH, BELL HERON, TICKET PUNCH. Respect the recorded health cliffs: Queen 36 gave 10 of 20 seeds a continue, the Count snowballs above about 320, the Manta above about 200. Get length from acts, not from health.",
+   "Tips are an engine-wide weakness: ride keys fixed to the world scroll off (Mission 3 jet-ski, Mission 5 UFO, Mission 8 TOPS), tips are replaced after 1.6-1.7 s (Missions 10, 11), and Missions 6-8 time their captions at two to five times an 8-year-old's reading speed. One shared rule (ride keys in screen space until used, a minimum of about 3.5 s per tip, 2.5 s per caption) fixes a dozen findings at once.",
+   "Cut scenes: the story is carried almost entirely by text cards a child can skip with the fire button. Missions 1-5 each need a short closing scene that puts the clue in the hero's hand (green-eye chip, star map, shipping tag, launch plan, captain's log) and Missions 10 and 11 have empty opening slots (intro: null). The engine has no end-scene hook, so write one shared helper that holds the win timer and skips on Enter, then the scenes are M each. Fix the skip-with-X and lost-card bugs first. A link that must not be missed belongs in a TALES card, the only slot that replays after a save.",
+   "Co-op constrains Missions 1 and 2: every change there must pass node tools/coop/campaign-test.mjs, vigo-combat-test.mjs and rescue-test.mjs, new attacks must handle two heroes, and Mission 1's opening is skipped in co-op today. The pony in Mission 2 is worth its L because it ends 'one child rides, one walks'.",
+   "Mission 9 is built on Mission 8's ground and pictures up to x 5480: do Mission 8's ride first and run node tools/m9/derby-test.mjs after it, then give the derby its own crowd and rock arches so it stops looking like Mission 8 again.",
+   "Keep the ramp: Mission 1 easier than Mission 2 (keep it near 160-170 s and 11-12 hits), Mission 2 not at 190-200 s, Mission 3 already at the top of the length bar (209.8 s). Too easy matters less to a child than unfair: fix fairness in 6, 5 and 3 before making anything harder.",
+   "The bot understates or overstates some missions: Mission 7 swings from 2 to 11.5 hits on the bell (a child lands at 5-6), Mission 4's eight seeds are one run and the sub halves it, Mission 9's riding is a free shield, Mission 10 needs phases.mjs. Judge those on their own tools.",
+   "Suggested order: days 1-2 the quick-fix list across missions (Mission 6's fairness day first); then Mission 1 (about 4 days), Mission 8 (about 4), Mission 2 (about 4.5), with the Mission 11 picture pass (about 2.75) running alongside; then Mission 6's Count and Matriarch, Mission 3's shark set piece and end scene, Mission 9's Photo Finish, and the smaller packs for 5, 10, 7 and 4.",
+   "Effort scale used for the days: S about a quarter of a day, M about half a day, L about one day, in the same build-days as the one-day Mission 11 upgrade and the reviewers' 'about a day' fairness packs; measuring on eight seeds and the mission tests are included. The days are my estimate from the reviewers' S/M/L, not a measured figure."
+  ]
+ },
+ {
+  "lens": "value",
+  "playRanking": [
+   1,
+   2,
+   9,
+   6,
+   4,
+   5,
+   7,
+   3,
+   8,
+   10,
+   11
+  ],
+  "overallRanking": [
+   11,
+   6,
+   1,
+   4,
+   8,
+   5,
+   10,
+   3,
+   9,
+   2,
+   7
+  ],
+  "missions": [
+   {
+    "mission": 1,
+    "tier": "upgrade now",
+    "gapBosses": "One boss in two nearly identical phases (MEGA CRAB, 330 hp, 48.8 s) and a bridge tank (hp 40, 19.4 s lock) that is a mini-boss with no name, WARNING, tune or checkpoint; score 5 against Mission 11's 8.",
+    "gapRobots": "3 kinds against 12-14 at the bar; 28 of 39 robots beaten are the same soldier and area 1 is soldiers only; score 2, the lowest in the game.",
+    "gapDifficulty": "134.9 s and 11.5 hits (anchor 170-210 s, 12-14): hits are fine for a first mission, but 83 % fall in the last two areas (area 1: 0.4) and the crab lasts 36 or 60 s depending on an H.M.G. the prisoner throws behind the runner (pistol in 7 of 8 runs).",
+    "gapGraphics": "None: 8.5 from the reviewers, 9 from both art directors, and to my eye the picture bar of the game (edges 35.8 %, flat 2.4 %, motion 3.5 %); only the base corridor x 4400-5000 repeats one wall bay.",
+    "package": [
+     "Gift fix: the freed prisoner's present flies to the hero (H.M.G. at x 4480 reaches the crab), phase-2 missile spacing, a visible stomp shadow - S",
+     "Two new robots that reuse tells the mission already has: SENTRY GUN in the camp (DUCK!) and ROLLER MINE on the bridge (JUMP!), replacing soldiers, not adding - M",
+     "Bridge tank becomes IRON TUSK: WARNING, name bar, own tune, checkpoint at the 3720 lock, RAM as third move after CRACK! (Mission 11 pattern, src/level11.js:147-158) - M",
+     "Closing scene of 7-8 s with its own hold on G.winT, Enter skips: the green-eye chip bounces out of the wreck, the hero holds it up, the yellow plane comes back; written as the shared end-scene helper - M",
+     "Tip signs for a first mission (own board painter for the jungle, no WALK TO FREE, signs at 1900 and 1950 spaced apart) - M",
+     "Retune on 8 jittered seeds (area 1 under 1 hit, about 165 s, 12 hits) and re-run tools/coop/campaign-test.mjs, rescue-test.mjs and tools/audit/story-test.mjs - S",
+     "Second step, after the fortnight: three more robot kinds (L) and a third act for the MEGA CRAB at the same 330 hp (M)"
+    ],
+    "effortDays": 4,
+    "effect": "Robot kinds 3 to 5 with soldiers under 60 %, a named mini-boss with a checkpoint, the chip seen in the world (the first real cut-scene link, 1 to 2), about 165 s. My estimate: robots 2 to 4, bosses 5 to 6.5, story 6.5 to 8. It is the mission every child and every co-op session starts with, so each day here is seen most often.",
+    "risk": "Co-op: both heroes, the host's picture, the claw and warnings must pass both players; it must stay the gentlest mission (area 1 under one hit); about 7,700 lines and no test of its own beyond the co-op and story tests; every new warning through the flash gate."
+   },
+   {
+    "mission": 2,
+    "tier": "upgrade next",
+    "gapBosses": "ROBO BEAR (hp 45) has no attack, WARNING, tune or checkpoint of its own and falls in 4-11 s (lock 13.3 s, ending on two wolves); MEGA BEAR (480 hp, 48.5 s) has two phases, the second about 20 s, and its LOW laser usually never fires; score 6.5.",
+    "gapRobots": "3 kinds plus one scaled-up bear (score 3); nothing new after Area 3.",
+    "gapDifficulty": "161.7 s and 11 hits, but 7.5 of them (68 %) in the final area, about 6 of 11 are tractor armour, Areas 1, 3 and 4 cost 0.3, 1 and 0.4 and the orchard is a 16.6 s stroll; the ceiling is about 170-175 s and 12 hits or the campaign ramp breaks.",
+    "gapGraphics": "None worth days: 8 from the reviewers, 9 from the art directors; only the Chestnut Woods x 1650-2700 (three screens alike, motion 0.6-1.6 %) and a boss arena without a landmark.",
+    "package": [
+     "One-line and small fixes: LOW laser to third place in phase 2 (src/level2_boss.js:795), a heart during the 48-64 s boss fight, landing marks for the bears' boulder and log, no 15-per-second whole-picture flicker before the final blast, tractor texts clear of the START band on a continue - S",
+     "ROBO BEAR as a real mini-boss: WARNING, tune, checkpoint, one attack of its own, both wolves before its half health - M",
+     "Four robot kinds in a second-cast file, the two that reach a rider first (mole in the farm field, squirrel in the tree tops), then boar and scarecrow - L",
+     "MEGA BEAR in three acts with the total kept near 50 s - M",
+     "Closing scene: the dog drops the star-map scrap, only the animals really freed, both heroes handled - M",
+     "Retune to about 170-175 s and 12 hits judged on hearts lost, with vigo-combat-test and campaign-test after every step - S"
+    ],
+    "effortDays": 6,
+    "effect": "Kinds 3 to 7, a mid-boss a child can see, a third act and the star map shown: robots 3 to about 6, bosses 6.5 to 8, story 5.5 to 7.5. Large gain, but the dearest per point in the game.",
+    "risk": "Highest of all eleven: co-op with one tractor for two heroes, rider fairness (shockwave, HIGH beam), three of the first reviewer's ideas judged not sound as written (Harvester sweep, golden chestnuts, beam over the tractor), a ramp ceiling. Do it after Mission 1 has proven the second-cast pattern in co-op."
+   },
+   {
+    "mission": 3,
+    "tier": "small fixes",
+    "gapBosses": "QUEEN BEE (hp 30) has no WARNING, tune or checkpoint and can fall in 10.2 s (lock 19.4 s, 10.2-35.4); MEGA WHALE SHARK (380 hp) has two phases and is long and slow at 63.8 s (54.3-90.7), one attack every 6-7 s; score 6.5.",
+    "gapRobots": "5 kinds plus the Queen (score 4.5), nothing new in the last area.",
+    "gapDifficulty": "None in size: 209.8 s and 13.5 hits spread over four areas, the top of the bar; the gap is fairness (7) and polish (6.5): two locks that stall, two pairs of warnings that overlap, a lagoon shark ring that marks the start and not the landing.",
+    "gapGraphics": "None: 8 from the reviewers, 8.5-9 from the art directors; only the crater wall behind the boss ledge x 5900-6200 has no landmark and the whale's belly is a flat slab.",
+    "package": [
+     "Fix pack, widened: the lava lock's bee leaves and the doubled bombs stop, lava sharks wait for bombs and for the whale's vacuum, frogs join the one-danger rule, a landing ring for the lagoon shark, jet-ski help in screen space, the grenade hint - S",
+     "QUEEN BEE: WARNING, own tune and checkpoint in the level's code, hp unchanged (hp 36 gave 10 of 20 seeds a continue) - S",
+     "SHARK JUMP at the sandbar: the pack leaps over it one at a time at a ring with a dotted arc; fixes the stalled lock; traded against the three sharks after the sandbar so the area stays about 35 s - M",
+     "End scene: crates stamped TO: THE DEEP, the shipping tag flutters to the hero, only freed animals - M",
+     "Crater boss wall: lava fall, embers, a slow crane - S"
+    ],
+    "effortDays": 3.5,
+    "effect": "No place left where a child is stuck or hit by two things at once (fairness 7 to 8, polish 6.5 to 7.5), a set piece built on the children's favourite robot, and the factory and the clue shown (story 5.5 to 7.5).",
+    "risk": "About 10,800 lines; the mission is already at the top of the length bar and the whale over 60 s, so nothing may add seconds; recorded retune results limit the Queen; nothing new may stand in front of the hero in the Queen's arena or on the ringed columns. Five new robots and a third act (both L) are poor value here now."
+   },
+   {
+    "mission": 4,
+    "tier": "upgrade now",
+    "gapBosses": "INK CAPTAIN (hp 55) is over in 3-4 s after one attack (lock 4.1 s swimming, 2.1 s in the sub) with no WARNING or tune; MEGA OCTOPUS (250 hp, 51.3 s swimming, 29.7 s in the sub) repeats one three-attack loop and two of its attacks never touch a child who holds X; score 5.5.",
+    "gapRobots": "6 kinds plus the captain (score 6), all shown in Area 1, and only 17 of 38 ever attack (7 of 38 against the sub).",
+    "gapDifficulty": "158.9 s and 10 hits swimming, 119.1 s and 8 hits (4 hearts lost) in the sub children will take; the Deep before the boss is a 12 s corridor with 0 hits.",
+    "gapGraphics": "None: 8.5 from the reviewers, 9 from the art directors, the most motion in the game (6.2 %); only the Glowing Deep repeats one arch.",
+    "package": [
+     "The dolphin hands its pearl over after the captain, TRIPLE BUBBLES 20 s to 12 s: measured, captain 3 s to 10.6 s, 7 of 8 Area 3 robots attack instead of 1, run 163 s and 11 hits - S",
+     "Tentacle row no longer blinks ten times a second in dark red (meter 3.5 red flashes a second, limit 3); tips AIM AT THE GLASS DOME, SHOOT THE CLAW and SWIM TO THE SUB; SINGLE instead of AIR; the diver on the win screen; a checkpoint in front of the lair (x 5850) - S",
+     "INK CAPTAIN as a real mini-boss at the x 4000 lock: WARNING, tune, checkpoint, about 120 hp in two halves with a heart at half, INK DASH as second attack (src/level11.js:154 pattern) - M",
+     "Tuning pass so robots act: Areas 3-4 robots +2 to +3 hp, first warning 40 frames after waking, a weaker sub; measured in both modes - S",
+     "Next: ending scene that hands over the LAUNCH PLAN (hooks exist: updateScene, drawWinExtras) - M"
+    ],
+    "effortDays": 2.5,
+    "effect": "The cheapest real play upgrade in the game: a mini-boss worth the name and robots that get to act, about 165-170 s. Bosses 5.5 to 7, challenge 6 to 7; the first quarter-day already buys most of it.",
+    "risk": "Low: 19 of 19 tests pass and the picture needs nothing. Every change must be measured swimming and in the sub (tools/m4polish/sim-nododge.mjs; the land bot cannot steer here, and the pack's eight seeds are one run). Leave the octopus's side switch, the dolphin ride (cannot leap: the surface sits under the HUD) and five new kinds alone."
+   },
+   {
+    "mission": 5,
+    "tier": "upgrade next",
+    "gapBosses": "The closest of the older missions: BIG SAUCER (hp 72) lasts 22.3 s and shows each attack about once, MEGA OGGLE (235 hp, 49.5 s) has two phases; score 7.5; no checkpoint before either fight, no third act.",
+    "gapRobots": "4 kinds (score 4.5), none new after the garden: hull and bridge spawn only oggle, roller and eye saucer.",
+    "gapDifficulty": "183.5 s but only 8.5 hits (floor 12); and two rules a child cannot see make it unfair instead of hard: 0 damage to the boss's eye from the deck in 40 s, 0 roly eyes beaten standing in 30 s.",
+    "gapGraphics": "Small: 7.5 from the reviewers, 9-9.5 from the art directors; hangar and garden are at the picture bar, the hull and bridge only lack motion (1.6 %; bridge 0.2-1.3 %).",
+    "package": [
+     "Fairness pack, a day: JUMP AND SHOOT THE EYE! at the entrance and after three PING!s, DOWN + X! for roly eyes, the MINI UFO keys in screen space until used, a dash tell of about 96 frames, a checkpoint at each arena - S",
+     "Use the variants that already exist (sniper, sleeper, carrier, beam saucer) on the hull's three empty platforms and on the bridge - S",
+     "NECTAR SNAPPER: a robot fish that leaps at a ring in the three nectar gaps (Mission 3 shark pattern) - M",
+     "RED ALERT lock on the empty red carpet x 5650-5900 - M",
+     "End scene THE GREAT ESCAPE: the pod flies off, the CAPTAIN'S LOG is picked up; ends the contradiction with briefing 6 - M",
+     "BIG SAUCER hp 72 to about 110 (about 34 s) with a marked-gap PINCER SWEEP and its own tune - M"
+    ],
+    "effortDays": 4.5,
+    "effect": "After day one no child is stuck at the boss or the roly eyes (fairness 6.5 to 8). The rest gives the hull and bridge something of their own, about 10-11 hits, and repairs the weakest link of the case (5 to 6): robots 4.5 to 6, story 6 to 8.",
+    "risk": "The largest mission code (about 11,700 lines) and no test script of its own, so every change is judged on harness seeds; one seed in eight already ends in GAME OVER at the boss, so the fairness pack must land before anything harder. BIG BLOOM is not ready (the control box breaks by stray fire)."
+   },
+   {
+    "mission": 6,
+    "tier": "small fixes",
+    "gapBosses": "ROOST MATRIARCH (hp 50) arrives with no WARNING and is gone in 8-15 s before her second attack; COUNT CLOCKFANG (300 hp) falls in 20.5 s with a full Echo Gun but takes 35-40 s with the bow, two phases, and his two heart drops are dead code; score 6.5.",
+    "gapRobots": "4 kinds (score 4), the same four from x 4330 to the end; the Foundry lock is two still targets and 2.3 s.",
+    "gapDifficulty": "Hard for the wrong reasons: 197.4 s, 15.5 hits, 4.5 lives and a continue in the median run, the only mission that needs one (challenge 4.5, fairness 5, the lowest); the same bot pressing 2 or 3 goes from 19 hits and a continue to 7 hits and none.",
+    "gapGraphics": "The richest paintings (8.5; edges 43.3 %) but frozen (motion 0.5 %), with flat single-colour code props on top; art directors 8, effort M, motion only.",
+    "package": [
+     "Fairness day: call bossHeart (one line, src/level6_bosses.js:468); an empty gun falls back to the best loaded gun with PRESS 2 / 3; the Count keeps his damage after a GAME OVER (25-75 % rule as Mission 10); SAFE GAP drawn in front of and away from the Count; the two platforms out of the Matriarch's lane; boxed labels and a DODGE! that says what works; the railway bat aimed at the moving cart; WARNING for the Matriarch; longer opening captions - S",
+     "Motion over the paintings, anchored to the world: waterfall streaks, lantern pulse, ladle sparks, clock hands, one swinging bell; highlight and shadow edges on slabs, gantries and spikes - M",
+     "After the fix day is measured: the Count in three acts at 300 hp with a heart at each act change (not 360: one death snowballs above about 320) - M",
+     "Fill the dull stretch from x 8680 to the Count's door (vents moved before the lock, a small guard fight) - S"
+    ],
+    "effortDays": 3.5,
+    "effect": "The single best day in the whole plan: the continue leaves the median run and fairness goes from 5 to about 7.5. The motion day answers both art directors. The acts later bring the Count from 20 s to the 30-45 s band.",
+    "risk": "Painted backdrops cannot be extended in code (overlays only), a recorded hp cliff at about 320, one fixture (clockfang-check). The big pieces are poor value: the Forgemaster needs the one-mini-lock assumption generalised in three places, new robots must be added to the sunbell's list, a longer railway shifts every x after 5030."
+   },
+   {
+    "mission": 7,
+    "tier": "small fixes",
+    "gapBosses": "At the old anchor: BELL HERON (hp 136) 16.6-24.2 s with no WARNING; STORM MANTA (180 hp) two phases, 21.4 s with the bell and 29.5 s without, one attack every 2.9 s, its WARNING cut to 0.75 s; score 7.",
+    "gapRobots": "6 kinds, one harmless (score 5): about 25 robots a run against 45-58, never more than two on screen, two locks in 10,000 px.",
+    "gapDifficulty": "151.6 s and 2 hits with the bell, 168.9 s and 11.5 hits without, 5-6 for a child who uses the bell; the Kite Run (15 s) and the tower climb (9 s) cannot hurt.",
+    "gapGraphics": "The prettiest plates but the stillest picture (motion 0.2 %), a bare sky bridge at x 6500-7000 and a bare stone deck under the boss at x 8800-10480; reviewers 7, art directors 7-7.5, effort M.",
+    "package": [
+     "Fairness and polish touches: the storm-door coils stop striking (or the hint says NEAR), robot tips held 3 s, the coil warning at the bolt's real 26 px width, CLEAR THE LANDING on the Manta's mark, WARNING for the Heron and the full one for the Manta, the already-coded lighthouse beam switched on, captions of about 2.5 s - S",
+     "Three new locks with the six existing kinds and no new art: Orchard ambush near x 2650, Coil Yard near x 8320, a small one near x 9500, robots winding up two at a time, a hint per lock - M",
+     "Motion over the plates: water and boats under the quay, a cable car on the sky bridge, rain and spray at the lighthouse; grain and brackets on the grey planks - M"
+    ],
+    "effortDays": 3,
+    "effect": "More robots at once where one bell cannot answer everything: the child-with-bell case from 5-6 hits toward 9-10, hits spread out of the last area (57 % there today). Robots 5 to 6, challenge 5 to 6.5, picture 7 to 8.",
+    "risk": "The lowest value per day: painted plates, an hp cliff at about 200 (at 180 one seed in eight already continues), a belfry that is a separate little engine, and balance that swings on one button, so every change needs three test players. Things to do (8.5) and story (8.5) are already the best of the old missions: the Manta's third act, the Storm Chase and five new robots can wait."
+   },
+   {
+    "mission": 8,
+    "tier": "detail only",
+    "gapBosses": "Close to the bar: CLUBTAIL (hp 56, lock 23.6 s), the Rex chase and OGGLE REX in three thirds (300 hp, 39.7 s); score 8; one mini-boss where the bar has two, and the thirds pass in 9-11 s each with nothing changing in the arena.",
+    "gapRobots": "7 kinds (score 6), but compys are 56-60 % of everything beaten; one swooper and two spitters in the whole mission.",
+    "gapDifficulty": "200.9 s and 10 hits (bar 12-14), 0.9 of them in the first 57 s and 44 % in the last area, a 7 s empty walk; the ride the children love lasts 11.7 s of 200.",
+    "gapGraphics": "Areas 1-4 are fine; the hatchery x 5700-7100 is one bay with the same tube and silhouette repeated eleven times (flat 19-22 %) and the pad where the 50 s boss fight happens is sky, a rocket and a fence (flat 19-23 %, motion 0); art directors 6.5-7, the least alive mission (motion 0.2 %). The frames confirm it.",
+    "package": [
+     "Words and roll: TOPS's keys kept on screen on a dark strip with Z: HOP, JUMP! and a lower or ramped ball for CLUBTAIL's roll (an 11-frame window today) with the cases added to paths-test, one tip per robot kind, the two cut texts - S",
+     "Picture pass on the hatchery and the pad (nothing right of x 5700 is shared with the derby): four tube variants and a cracked one, an egg conveyor, a window onto the volcano, a blueprint board; on the pad a countdown board, fuel hoses, rocket steam, slow searchlights, pad markings - M",
+     "DINO FACT cards for the four baby kinds, as Mission 11's TRUE FACT card - S",
+     "Act cards at each Rex roar and the tail to the derby on the last card (THAT EGG HAS WHEELS!) - S",
+     "Next, the one large piece: REX RUN with a second leg added after x 5480 and a TOPS paddock in the 345 px that are already calm - L"
+    ],
+    "effortDays": 3,
+    "effect": "The children's favourite gets its weakest third fixed where 90 s of play happen (picture 7 to about 8.5), TOPS explained (fairness 7.5 to 8.5) and the link to the derby. The longer ride (3 more days) is the right second step: things to do 6.5 to 7.5.",
+    "risk": "Mission 9 runs on Mission 8's ground and pictures up to x 5480: anything left of it changes the derby, and a longer chase shifts every lock, gate and lamp behind it by about 1000 px (run tools/m9/derby-test.mjs after every change). Baked layers cost memory (about 190 MB a game). The 264 path checks protect the fairness work."
+   },
+   {
+    "mission": 9,
+    "tier": "upgrade next",
+    "gapBosses": "PHOTO FINISH is a 15.9 s tutorial (3 rings, each attack once, no acts) and TICKET PUNCH 8.1 s with no WARNING or tune of its own; score 5.",
+    "gapRobots": "One new kind (the reel); the rest are Mission 8's dinosaurs with a key and Mission 6's bat; about 29 hostile robots against about 50; the last 1150 px hold one reel; score 5.",
+    "gapDifficulty": "The easiest mission (3.5): 131.8 s, 8 hits of which about 3 cost a heart, no life lost in 8 runs; on foot it swings from 12 to 24 hits because of two bats.",
+    "gapGraphics": "By measure level with the bar (edges 42.8 %), by eye borrowed: Mission 8's four backdrops in the same order straight after Mission 8, three flat grey rock wedges at x 4940-5110, 6190-6410 and 6600-6680, and a derby with no crowd; art directors 6.5.",
+    "package": [
+     "Polish list: the hero no longer blinks for 4 s through the ending, the float carries a jumping hero, the safe star clear of the egg cart, print cue from 16 to about 27 frames, START sign, photo caption, no start band over WARNING after a continue, opening skipped with Enter only - S",
+     "PHOTO FINISH in three acts, 7-9 rings, 35-45 s; the machine already picks its picture from a table by rings left and rings survive a continue - M",
+     "Tuning: lock 980 without the 10 s wait for the ptero, bats lowered and kept in the tunnel, four of the eight amber blocks no longer hearts - S",
+     "A derby of its own: grandstands with a bobbing crowd at start, ticket gate and finish, rock arches in place of the three wedges, a banner pterosaur - M",
+     "TICKET PUNCH with four holes, WARNING and its own tune - M"
+    ],
+    "effortDays": 4,
+    "effect": "A real final fight (16 s to about 40 s, three or four real hits on foot), ten visible defects gone (polish 6 to 7.5) and a crowd: bosses 5 to 7, challenge 3.5 to 5.5. Cheap, because the code is about 1,200 lines and tested.",
+    "risk": "Low in code (derby-test, flash meter and glint test pass). Limits: it is a friendly race by design, so hardness has a ceiling; on TOPS horns held down beat almost everything; the pictures belong to Mission 8. The rival jockey (L) is the riskiest idea of the ten and is not in this package."
+   },
+   {
+    "mission": 10,
+    "tier": "upgrade next",
+    "gapBosses": "One boss and nothing before it: both earlier locks are plain waves; the KING (320 hp, three acts, 33.2 s) can lose act 1 in 5.1 s because the H.M.G. is handed out at the hall's door; score 5.5 against Mission 11's 8.",
+    "gapRobots": "None: 12-13 kinds, score 8.5; only the sled run is thin (a harmless snowman and two variants that landed nothing on the bot).",
+    "gapDifficulty": "Hits in band (12, 8-15) but 138.8 s, 60-70 s short of Mission 11's 205.7 s; four of the twelve hits are rocks and gates.",
+    "gapGraphics": "A bar for play, not for pictures: the sled run x 2000-5300 is 3,300 px of one white slope and the same pines, the room's four pieces of furniture come round twice (motion 0.0 % at x 6580-6800), and the hall's gears stand still behind a 42 s boss fight; art directors 6-6.5, 253 colours. I agree from the frames.",
+    "package": [
+     "Small fixes: swap the H.M.G. at 7960 with the shotgun at 6500, move the pet at x 7160 to about 6840, a YELLOW EYES tip at the first Tick-Tock, tips held longer - S",
+     "Turn the hall's four gears (six to eight baked turns each) and add a music-box cylinder: the cheapest big picture win - S",
+     "DOBBIN the rocking horse as mini-boss at the existing lock x 6340: WARNING, tune, checkpoint, the train's whistle answers his gallop; about 25 s more play - L",
+     "Sled-run landmarks (pond with a skater, bridge, ice arch, viaduct, slow aurora) and a second set of room furniture - M",
+     "Opening scene in the free intro slot (the toys march off with the presents, the King's laugh) and an ending that leads to the Lost Island radio - M"
+    ],
+    "effortDays": 5,
+    "effect": "The bar itself gets its missing mini-boss and reaches about 165 s; bosses 5.5 to 7.5, picture 6-6.5 to about 7.5, story 4.5 to 7.",
+    "risk": "The safest mission to change: 363 checks and tools/m10/phases.mjs. To settle: DOBBIN's locked screen 6340-6820 has no letter block, so the on-foot way out must be designed; no mini-boss was a recorded choice, so it is the owner's call. Not ROLLO (needs about 5000 px of slope) and not a 400 hp King (a pistol fight would reach about 85 s)."
+   },
+   {
+    "mission": 11,
+    "tier": "detail only",
+    "gapBosses": "The structure is the bar (two mini-bosses, three acts; score 8) but what plays is thinner: SCORPIO falls in 10.4 s, KING COIL is the same 20.1 s every time, and the Megalodon (140 hp, 38.3 s) shows act 3's double leap at most once.",
+    "gapRobots": "None: 12 kinds plus 2 mini-bosses, score 9.",
+    "gapDifficulty": "On the bar (205.7 s, 13 hits); the fault is fairness: the dive the tips teach lasts 56 frames against warnings of 50-56 plus the flight, so a child who presses Down as the ring appears is hit by four different sea robots, and tips are replaced after 1.7 s.",
+    "gapGraphics": "The thinnest picture in the game: 5.5 from both art directors (effort L, 201.5 colours), and the frames agree: the sea ride x 1992-4440, 57 s long, is a gradient sky, two hill silhouettes and one dithered band, the cave x 4456-6300 a dark wall with specks; the measured edges of 46.3 % are dither noise.",
+    "package": [
+     "A dive you can hold (up to about 130 frames, a breath bar, a pause for air), the Skipper tip reworded, every tip at least 3.5 s, and a probe that dives 20 frames after each sea warning - S",
+     "Small repairs: fact cards one at a time and never over a boss bar, torpedoes the right way round, the Megalodon's ring 4 px wider, KING COIL's eye drawn in front of Paddles, the shotgun cage away from SCORPIO, a 1-UP shell on the lagoon shore - S",
+     "Modest boss tuning inside the 200 s the owner accepted: SCORPIO plays two rounds, each Megalodon act held until its stuck window ends, KING COIL's order varied - S",
+     "Sea picture: a near layer of sea stacks and arches with nesting pterosaurs every 500 px, a far long-neck herd, porpoising ichthyosaurs, white caps, a volcano island, a reef band under the surface (no dark fish shapes: they read as enemies) - L",
+     "Cave and lagoon: a mosasaur skeleton at x 5000, a giant ammonite at x 5600, roof holes with light shafts, stalactites below the HUD line, an Oggle pump; a broken pier, buoys and a ribcage in the lagoon; thicker cycads and rolling surf on the beach - M",
+     "Opening scene in the free intro slot (src/level11.js:135), an ending scene and a CHAPTER 3 tale card: today nothing links Mission 10 to 11 - M"
+    ],
+    "effortDays": 5,
+    "effect": "The mission the owner just judged finally looks like its play: picture 5.5 to about 8, story 3.5 (the lowest in the game) to about 7, fairness 7 to 8.5, polish 6.5 to 8. It answers the owner's own fourth point, too basic graphics, which the upgrade left open.",
+    "risk": "The lowest after Mission 10: about 3,000 lines of new code, a 48-seed balance script, a browser check, no co-op and nothing shared. Watch the memory of baked layers and keep the run near 200 s. Not now: the tide run (needs platforms and re-aimed robots), a new lagoon robot, the fact book page."
+   }
+  ],
+  "topThreeWhy": "Overall order by gain per day. Mission 11 first: five days at the lowest risk in the game repair its only high-severity fault (the dive fails when pressed as the ring appears), lift the thinnest picture of all eleven (5.5 from both art directors, and the 57 s sea ride is empty in the frames) and give it the scenes it lacks (story 3.5, the lowest). It is the mission the owner called too basic, and the upgrade changed its play, not its picture. Mission 6 second: one day of verified fixes is the best single day available. The Count's two hearts are dead code (one line), an empty gun silently hands back the bow, and the median bot run needs a continue (15.5 hits, 4.5 lives); with the gun switch one seed drops from 19 hits and a continue to 7 hits and none. After that day and a day of motion, stop: its big pieces are dear because of the painted backdrops and the hp cliff at about 320. Mission 1 third: the largest play gap (3 robot kinds, 28 of 39 the same soldier, robots 2, things to do 2.5) in the mission every child and every co-op session starts with. A four-day slice that reuses what exists (two robots on the DUCK! and JUMP! tells, the tank as IRON TUSK, the chip scene) lifts it most per day; the co-op risk is why it is not first. Mission 4 follows closely: a quarter-day pearl change takes the INK CAPTAIN from 3 s to 10.6 s, and one more day makes him a real mini-boss, with 19 tests behind it.",
+  "quickFixesFirst": [
+   "Mission 6: call bossHeart(e) in the Count's update (src/level6_bosses.js:468). His two heart drops at 2/3 and 1/3 health are dead code: no heart fell in any boss fight. One line.",
+   "Mission 6: when a gun runs dry, fall back to the loaded gun with the most rounds and show PRESS 2 / 3 (src/level6_gear.js:244-252). Today the bow comes back silently with 120 Sunflare or 64 Echo rounds unused; fixing it takes seed 3 from 19 hits and a continue to 7 hits and none.",
+   "Mission 6: the Count keeps his damage after a GAME OVER (25-75 % rule as Mission 10; today back to 300 from 12), the SAFE GAP drawn in front of and away from him, the two platforms out of the Matriarch's lane (crouched on them: hit 4 of 4), the railway bat aimed at the moving cart.",
+   "Mission 11: let the dive last while Down is held (up to about 130 frames). Pressed 0 to 60 frames after the Skipper dots it ends in a hit, and the tips teach exactly that reaction. With it, give every tip at least 3.5 s (today replaced after 1.7 s, the ride's own keys included).",
+   "Mission 5: a JUMP AND SHOOT THE EYE! tip at MEGA OGGLE (deck fire for 40 s: 235 to 235 hp) and a DOWN + X! tip for roly eyes (0 beaten standing in 30 s); MINI UFO keys in screen space (whole on screen for 1.1 s); a checkpoint at each arena.",
+   "Mission 4: the dolphin hands its pearl over after the INK CAPTAIN: his fight goes from 3 s to 10.6 s, 7 of 8 Area 3 robots attack instead of 1, the run reaches 163 s and 11 hits. In the same change stop the tentacle row blinking ten times a second in dark red (meter 3.5 red flashes a second, limit 3: the no-flashing rule).",
+   "Mission 3: end the two stalls (the lava lock cannot end while the hero waits on the columns and is bombed every 3 s; the shark pack never attacks a hero on the sandbar), make lava sharks wait for bombs and for the whale's vacuum, and give the lagoon shark a ring on its landing spot.",
+   "Mission 1: the freed prisoner's gift flies to the hero. Today it is thrown behind a running child, so the bot starts the crab with the pistol in 7 of 8 runs and the fight is 60.1 s instead of 35.6 s.",
+   "Mission 2: move the LOW laser to third place in phase 2 (one line, src/level2_boss.js:795) so the JUMP! attack is seen at all, drop a heart during the 48-64 s boss fight, and remove the whole-picture flicker 15 times a second before the final blast (no-flashing rule).",
+   "Mission 8: keep TOPS's key help on screen with Z: HOP (it scrolls off in about a second, and the ride is what the children love) and show JUMP! for CLUBTAIL's roll with a lower or ramped ball (an 11-frame window today).",
+   "Mission 9: stop the hero blinking for 4 s through the ending, let the parade float carry a jumping hero (following its hint drops you off the back), and draw the safe star clear of the egg cart.",
+   "Mission 10: swap the H.M.G. at the hall's door (x 7960) with the shotgun at 6500 so act 1 no longer vanishes in 5.1 s, and move the pet at x 7160 so the bonus paper plane does not cost a rescue.",
+   "Mission 7: the storm-door hint stands the child beside coils that strike (hit after 0.8 s): stop those coils or say RING V NEAR; hold the spider, snail and puffin tips for 3 s instead of 0.7-0.8 s.",
+   "All missions (story and win screens): cards, briefings and the win screen advance on the fire and jump keys as well as Enter (bridge card gone in 0.93 s, briefing in 0.53 s), and CLUE FOUND! appears at 1.7 s on a screen that closes at 2.0 s. Take Enter only and show the clue before a key counts: it makes every existing link readable before any new cut scene is built."
+  ],
+  "crossNotes": [
+   "Sizes used: S = up to half a day, M = about a day, L = two to three days, tests and bot retune included. effortDays is the package listed, not the first reviewer's full wish list.",
+   "First two weeks, in order. Days 1-4, the fix sweep: Mission 6 fairness day; Mission 11 dive and tips plus Mission 4 pearl and blink; Mission 5 fairness pack plus the one-line fixes in Missions 1, 2, 8, 9, 10 and the story-card keys; Mission 3 fix pack. Days 5-8: Mission 11 sea, cave and lagoon pictures, then its opening and ending scenes, written as a shared end-scene helper. Days 9-10: Mission 1, the two new robots and IRON TUSK. Week 3 opens with Mission 1's chip scene and retune, then the one-day jobs: INK CAPTAIN (Mission 4), hatchery and pad (Mission 8), the hall's gears (Mission 10).",
+   "Only one boss is the cheapest of the owner's four points to fix: the Mission 11 mini-boss kit (WARNING, tune and checkpoint set in the level's own code, src/level11.js:147-158) turns fights that already exist into named mini-bosses for about a day each: IRON TUSK (1), ROBO BEAR (2), QUEEN BEE (3), INK CAPTAIN (4), Matriarch and Heron (6, 7: a WARNING line). Do these before any new cast; a second cast costs two to three days per mission.",
+   "Cut scenes: build one end-scene helper once (hold G.winT, Enter only, only the animals really freed, the clue icon drawn big) and reuse it for Missions 1, 2, 3, 4, 5 and 10; opening slots are free in Missions 10 and 11. Weakest links first: 10 to 11 (nothing links them), 5 to 6 (flattened on screen, escaped in a pod on the card), 9 to 10, then 1 to 2 for co-op. Text that contradicts the game is a half-day job: ONE LAST MISSION with three to follow, THE END before the derby, EVERY OGGLE ROBOT FALLS ASLEEP.",
+   "Pictures: Missions 1-5 are the picture bar and need no days; Missions 10 and 11 are the play bar but the coarsest pictures (253 and 201.5 colours). Do not steer by detail.md's edges figure: it rewards dither and paintings (Mission 11 46.3 %, Mission 6 43.3 %). Order for detail work: 11 (sea and cave), 8 (hatchery and pad), 10 (gears, sled run), 9 (crowd, wedges); Missions 6 and 7 need only motion laid over their paintings.",
+   "Fairness before difficulty, in every mission: the hardest-looking numbers (Mission 6: 15.5 hits and a continue) and the easiest (Mission 5: 8.5 hits) both hide rules a child cannot see. Retune a mission only after its fix pack is measured, and lengthen fights with acts and shorter rests, not health: Mission 6 snowballs above about 320 hp, Mission 7 above about 200, Mission 3's Queen at 36.",
+   "Risk order for play upgrades: Mission 1 before Mission 2 (prove the second-cast file and the end scene in co-op once, then reuse); Mission 8's ground left of x 5480 is the derby's course; Missions 6 and 7 cannot grow their painted rooms. Missions 10, 11, 4 and 9 are the cheap and safe ones (363 checks, a 48-seed script, 19 tests, about 1,200 lines).",
+   "Leapers at a ring are proposed for seven missions because the children love Mission 3's lava sharks. Build them where they are cheapest and fit the place (the sandbar in Mission 3, the nectar ponds in Mission 5), not everywhere, or the favourite trick wears out.",
+   "The campaign ramp needs a written target per mission before retunes: about 165 s and 12 hits for Mission 1, 170-175 s and 12 for Mission 2, about 200 s and 12-14 from Mission 3 on. AGENTS.md still names Mission 2 (150-170 s, 10-14 hits) as the bar and should change in the same commit.",
+   "Measurement cautions when judging the results: Mission 4's eight seeds are one run and must be read in both modes; Mission 7 has three cases (bell, no bell, a child-like bell at 5-6 hits); Mission 10 is judged on phases.mjs, not one run; Mission 9 on foot swings from 12 to 24 hits by seed; in Mission 2 about 6 of 11 hits are tractor armour, so count hearts lost."
+  ]
+ }
+]

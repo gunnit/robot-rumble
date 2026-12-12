@@ -1,0 +1,27 @@
+{
+  "out": "proposal-sheet-2-detail.png",
+  "title": "MORE DETAIL: BEFORE AND AFTER",
+  "sub": "LEFT: THE GAME TODAY. RIGHT: THE SAME SPOT WITH THE ADDED SCENERY (A MOCK). MUCH OF IT MOVES.",
+  "rows": [
+    [
+      { "frame": "proposals/next-steps/shots/detail-m11-2700-before.png", "tag": "BEFORE", "tagColor": "#4a5070", "title": "MISSION 11, THE SEA RIDE TODAY", "lines": ["57 SECONDS OF OPEN WATER AND TWO HILLS: THE EMPTIEST STRETCH OF THE GAME."] },
+      { "frame": "proposals/next-steps/shots/detail-m11-2700-after.png", "tag": "AFTER", "tagColor": "#2e8b57", "title": "A PREHISTORIC SEA FULL OF LIFE", "lines": ["A SEA ARCH WITH PTEROSAUR NESTS, A LONG-NECK HERD, LEAPING ICHTHYOSAURS, A GIANT AMMONITE.", "KELP AND FISH UNDER THE RIDE. ABOUT 4 DAYS WITH THE CAVE BELOW."] }
+    ],
+    [
+      { "frame": "proposals/next-steps/shots/detail-m11-5000-before.png", "tag": "BEFORE", "tagColor": "#4a5070", "title": "MISSION 11, THE SEA CAVE TODAY", "lines": ["A DARK FLAT WALL WITH SPECKS."] },
+      { "frame": "proposals/next-steps/shots/detail-m11-5000-after.png", "tag": "AFTER", "tagColor": "#2e8b57", "title": "A SKY HOLE AND A GIANT FOSSIL", "lines": ["A ROOF HOLE WITH A LIGHT SHAFT AND A WATERFALL, A MOSASAUR SKELETON IN THE ROCK,", "GLOW-WORMS AND GLOWING TIDE POOLS."] }
+    ],
+    [
+      { "frame": "proposals/next-steps/shots/detail-m8-6400-before.png", "tag": "BEFORE", "tagColor": "#4a5070", "title": "MISSION 8, THE ROBO HATCHERY TODAY", "lines": ["ONE BAY REPEATED ELEVEN TIMES, FOR ABOUT 39 SECONDS."] },
+      { "frame": "proposals/next-steps/shots/detail-m8-6400-after.png", "tag": "AFTER", "tagColor": "#2e8b57", "title": "EVERY TUBE TELLS A STORY", "lines": ["FOUR KINDS OF SLEEPING ROBOT, A CRACKED TUBE, A WINDOW ONTO THE VOLCANO, THE REX BLUEPRINT.", "PLUS A NIGHT LAUNCH PAD WITH SEARCHLIGHTS AND A COUNTDOWN. ABOUT 3.5 DAYS."] }
+    ],
+    [
+      { "frame": "proposals/next-steps/shots/detail-m10-3000-before.png", "tag": "BEFORE", "tagColor": "#4a5070", "title": "MISSION 10, THE SLED RUN TODAY", "lines": ["3300 PIXELS OF THE SAME SLOPE AND PINES, NO LANDMARK."] },
+      { "frame": "proposals/next-steps/shots/detail-m10-3000-after.png", "tag": "AFTER", "tagColor": "#2e8b57", "title": "A PLACE TO PASS", "lines": ["A SKI LIFT WITH TOY GONDOLAS, A LOG CABIN, PENGUINS SKATING ON A POND, NORTHERN LIGHTS.", "AND IN THE BOSS HALL THE BRASS GEARS TURN AND A MUSIC BOX PLAYS. ABOUT 5 DAYS."] }
+    ],
+    [
+      { "frame": "proposals/next-steps/shots/detail-m9-330-before.png", "tag": "BEFORE", "tagColor": "#4a5070", "title": "MISSION 9, THE DERBY START TODAY", "lines": ["A RACE WITH NOBODY WATCHING."] },
+      { "frame": "proposals/next-steps/shots/detail-m9-330-after.png", "tag": "AFTER", "tagColor": "#2e8b57", "title": "A DERBY WITH A CROWD", "lines": ["A GRANDSTAND OF CHEERING HATCHLINGS THAT HOP IN A WAVE, BUNTING, BALLOONS.", "THE FLAT GREY ROCK WEDGES BECOME REAL ROCK. ABOUT 3.5 DAYS."] }
+    ]
+  ]
+}

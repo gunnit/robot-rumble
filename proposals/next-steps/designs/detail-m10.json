@@ -1,0 +1,45 @@
+{
+ "mission": 10,
+ "detailFile": "C:/Users/maric/Documents/robot-rumble/proposals/next-steps/detail/m10.js",
+ "pairs": [
+  {
+   "x": 3000,
+   "before": "C:/Users/maric/Documents/robot-rumble/proposals/next-steps/shots/detail-m10-3000-before.png",
+   "after": "C:/Users/maric/Documents/robot-rumble/proposals/next-steps/shots/detail-m10-3000-after.png",
+   "added": [
+    "Northern lights over the ridge: two baked bands (teal at the foot, violet at the top) drawn in 8-px slices that ride a slow wave, kept away from the moon, between the sky and the mountains",
+    "A ski lift in the mid layer (parallax 0.5): steel lattice pylons standing on the slope line, with snow caps and a small lit lamp, a near and a far cable, and toy gondolas in red, teal and gold with lit windows going both ways (the far ones dimmer)",
+    "A log cabin on a snowy knoll: thick snow roof with icicles, a warm lit window, a red door with a wreath, a porch lantern, skis against the wall, stacked firewood, chimney smoke drifting with the wind, window light spilling on the snow",
+    "A frozen pond on a snow terrace beside the track: dark glassy ice with the moon's streak and skate tracks, a snow lip, a bench, rocks under snow, its own back row of pines",
+    "Three wind-up penguin skaters with scarves and keys (two circle the pond, one skates a figure eight), each with a shadow and a spray of ice",
+    "A string of fairy lights between two posts over the pond, slowly cycling, their colours reflected on the ice",
+    "Sled ruts in the track's snow (on the ground, under everyone)"
+   ],
+   "title": "THE SLED RUN GETS A PLACE TO PASS",
+   "caption1": "A SKI LIFT WITH TOY GONDOLAS, A LOG CABIN AND PENGUINS SKATING ON A FROZEN POND",
+   "caption2": "NORTHERN LIGHTS DRIFT OVER THE RIDGE. ALL OF IT STAYS BEHIND THE TRACK"
+  },
+  {
+   "x": 8660,
+   "before": "C:/Users/maric/Documents/robot-rumble/proposals/next-steps/shots/detail-m10-8660-before.png",
+   "after": "C:/Users/maric/Documents/robot-rumble/proposals/next-steps/shots/detail-m10-8660-after.png",
+   "added": [
+    "The four brass gears turn: big gear one turn in 12 s, its partner the other way at the right tooth ratio, both pairs meshing (24 baked steps per gear, each throwing a shadow on the brick, iron axles). The right pair is 14 px higher to make room for the music box",
+    "A music-box cylinder above the present belt: a brass barrel on two iron stands, end rings, seams that turn, steel pins that come over the top and pluck a 30-tooth steel comb. A plucked tooth springs up and shines for a moment",
+    "Small notes in three colours rise from plucked teeth and fade",
+    "A wind-up dancer in a pink tutu turning on a brass turntable on the music box (four views)",
+    "A brass wall clock between the gear and the first window: cream face with marks, hands that move, a pendulum swinging in a case",
+    "The bunting is drawn again over the turning gears so the room still reads the same"
+   ],
+   "title": "THE MUSIC BOX HALL COMES TO LIFE",
+   "caption1": "THE BRASS GEARS TURN AND A GIANT MUSIC BOX PLAYS ABOVE THE BELT OF PRESENTS",
+   "caption2": "STEEL PINS PLUCK THE COMB, NOTES FLOAT UP, A DANCER SPINS, THE CLOCK TICKS"
+  }
+ ],
+ "best": 0,
+ "moves": "Sled Run: the northern lights drift sideways (about 0.05 px a frame) and ripple up and down by 4 px over a 2-second wave, and their brightness rises and falls over about 16 s. Gondolas travel 0.42 px a frame both ways, swaying 1 px. Cabin smoke rises and drifts over about 3.5 s. The penguins take about 5.5 s for a lap of the pond, and the figure-eight skater about 5.7 s. Their legs change pose every 22 to 26 frames. One fairy bulb in five dims for 40 frames at a time, slowly cycling. Music Box Hall: the big gears make one turn in 12 to 14 s, and the small gears turn faster the other way. The cylinder turns once in 7 s. Each pin plucks its tooth as it passes the top, and the tooth shines for 10 frames. Notes rise about 0.3 px a frame and fade over about 1.6 s. The dancer changes view every 15 frames (one turn per second, small, only 13 px wide). The pendulum swings once in 2.4 s. The clock's long hand goes round in 20 s and the short hand in 4 min. Nothing flashes: no full-screen or large-area light changes.",
+ "buildNotes": "How the real build differs: the mock wraps LEVELS[9].drawBG and watches ctx.drawImage. That puts the aurora after the sky, leaves out the game's mid pines inside the pond terrace and swaps the hall wall picture for one without gears. The real build needs none of that. Everything goes into src/level10_scenery.js:\n(1) Aurora: in outdoors(), right after img(SKY()) and before RIDGE.draw. Bake the two 960x112 strips with job() so L10.bakeSome warms them.\n(2) Lift, pond terrace and cabin: in outdoors(), inside the mid-pine pass at the same 0.5 parallax. The pine loop skips its hashed pines inside the terrace span. Place the cabin in a gap between the slalom flags of drawBehind, which sit every 300 px; in the mock it can slide behind a flag at some camera positions.\n(3) Ruts: in L10.drawGround, under the track's snow.\n(4) Hall: remove the four gear() calls from the HALL layer. In hall(), after drawing the wall and before the present belt, draw the gear frames, the clock and pendulum, the music box, the dancer and the bunting.\nCost per frame (canvas calls at 480x270):\n- Sled Run: about 90 aurora slice blits (lighter mode), about 500 one-pixel cable fillRects (a real build should draw the cables as baked spans or 2 lineTo paths: about 10 calls), 10 to 14 gondolas, 4 sprites for the terrace and cabin, about 60 small rects for smoke, lights and skaters, and about 240 rut rects (or bake the ruts into the ground strip). About 250 draw calls once tidied, well under 1 ms.\n- Hall: 4 gear blits from a cache of 4x24 baked frames (about 1 MB, baked during the Shrinking Room), 1 barrel and 1 comb sprite, about 40 pin rects, 90 tooth rects, a few notes, the dancer, clock hands and pendulum. About 200 calls.\nEffort for the whole mission, not just these two spots: about 5 days.\n- These two spots, made real and tested: 1.5 days.\n- Sled Run landmarks at the other spots (the wooden bridge the track passes under, an ice arch, the toy-train viaduct, reindeer on the ridge, signposts counting down to the Toy Works): 1.5 days.\n- Village square (lit tree, market stall, snowman, chimney smoke, a third cottage): 1 day.\n- Second set of Shrinking Room furniture (doll's house, rocking horse, toy chest, wall clock, mobile): 1 day.\n- Running m10-test and phases.mjs: included in the above.",
+ "effortDays": 5,
+ "rounds": 5,
+ "weak": "- Hall still picture: it gains less at a glance than the Sled Run, because its biggest change, the turning gears, only shows in motion. The music box, dancer and clock carry the still picture. The dancer is small (about 24 px), and the organ pipes and stage curtain the art directors suggested are not painted.\n- Sled Run, right end of the terrace: at some camera positions (frame 300) it melts into the hillside as a dithered rag.\n- Sled Run, game pines: the mock leaves out the game's own mid pines inside the terrace span and replaces them with its own back row.\n- Sled Run, cabin and flags: the cabin lives at half the speed of the slalom flags, so it passes behind a flag at some positions. In the picture it sits just right of one.\n- Sled Run, colours: the near-cable gondolas are the brightest things in the sky. They might pull the eye from the avalanche warning on the left and could be toned down a step.\n- Sled Run, penguins: they skate on the mid layer just above the track line and next to the star pickup. At a glance a child could take them for robots, even though they are a third of a robot's size and behind the track.\n- Sled Run, ruts: they are faint and read as banding on the slope.\n- Both spots: the other art-director ideas (bridge, ice arch, viaduct, reindeer, village lights) are only in the plan, not in these pictures."
+}

@@ -1,0 +1,47 @@
+{
+ "mission": 11,
+ "detailFile": "C:/Users/maric/Documents/robot-rumble/proposals/next-steps/detail/m11.js",
+ "pairs": [
+  {
+   "x": 2700,
+   "before": "C:/Users/maric/Documents/robot-rumble/proposals/next-steps/shots/detail-m11-2700-before.png",
+   "after": "C:/Users/maric/Documents/robot-rumble/proposals/next-steps/shots/detail-m11-2700-after.png",
+   "added": [
+    "Far herd of three long-necks on the horizon (parallax 0.22) with ripple reflections. One at a time lowers its head to drink and leaves rings on the water",
+    "Pod of three ichthyosaurs (0.40) leaping in turn, with spray where they leave and re-enter the water",
+    "Arched sea stack 92 px tall plus a small second stack (0.45): sunlit fern tops, ledges, three pterosaur nests with eggs and white streaks, weed at the tide line, foam round its feet, a reflection",
+    "Five pterosaurs circling the arch with three wing beats, some behind it and some in front, plus two perched ones",
+    "Reef breaking the surface just behind the ride (0.70): paler shallows, small corals and sponges, foam lines, and a wave that sometimes breaks on its tallest rock",
+    "Giant ammonite shell afloat on its rim (0.70): ribbed whorls, a dark seam, its mouth, barnacles and weed, a pterosaur perched on top, gently bobbing",
+    "Under the surface (bottom band, 0.80): a dark reef with sea fans, tube sponges and lying ammonite shells, swaying kelp, a school of small fish and the slow shadow of a giant turtle"
+   ],
+   "title": "SEA RIDE: A PREHISTORIC SEA FULL OF LIFE",
+   "caption1": "NEW: SEA ARCH WITH PTEROSAUR NESTS, LONG-NECK HERD, LEAPING ICHTHYOSAURS",
+   "caption2": "A GIANT AMMONITE SHELL AFLOAT, SURF ON A REEF, KELP AND FISH UNDER THE RIDE"
+  },
+  {
+   "x": 5000,
+   "before": "C:/Users/maric/Documents/robot-rumble/proposals/next-steps/shots/detail-m11-5000-before.png",
+   "after": "C:/Users/maric/Documents/robot-rumble/proposals/next-steps/shots/detail-m11-5000-after.png",
+   "added": [
+    "Middle cave layer (parallax 0.5): a rock roof band with a row of stalactites (some with glowing drip tips) and two rock pillars with a rim of light and glowing specks",
+    "Roof hole open to the sky: pale sky with clouds seen from below, a lit inner rim, grass on the far rim, moss and ferns spilling over the near rim, hanging vines, and a small pterosaur crossing the sky outside",
+    "Light shaft falling from the hole to the floor (soft additive light, not flashing) with dust motes drifting down through it",
+    "Thin waterfall pouring over the near rim of the first roof hole, with spray and mist where it lands",
+    "Hanging rock face in the play plane's background with a 280 px mosasaur skeleton in place of the small fish fossil at x 5150: a toothed skull, 60 vertebrae, ribs and four paddles. Small ammonite and trilobite fossils sit in the rock round it",
+    "Glow-worm threads hanging under the rock face, with beads of light rippling slowly down them",
+    "Six tide pools in the floor with moving glints and glowing pink and teal anemones at their edges",
+    "Small fossils (trilobite, ammonite, fan shell, a row of backbones) in the floor's front face, and glowing algae at the tide line"
+   ],
+   "title": "SEA CAVE: A SKY HOLE AND A GIANT FOSSIL",
+   "caption1": "NEW: A ROOF HOLE TO THE SKY, A LIGHT SHAFT, A WATERFALL, STALACTITES",
+   "caption2": "A MOSASAUR SKELETON IN THE ROCK, GLOW-WORMS, GLOWING TIDE POOLS, FLOOR FOSSILS"
+  }
+ ],
+ "best": 0,
+ "moves": "Everything moves slowly and nothing flashes. SEA: pterosaurs circle the arch on 96-132-frame orbits and beat their wings every 7 frames. One long-neck at a time lowers its head to drink, taking about 2 s down and 2 s up in a 520-frame cycle, and leaves rings on the water. The three ichthyosaurs each leap every 150 frames (54-frame arc), staggered by 24 frames, with spray and rings. Foam at the arch, reef and shell shimmers on 12-18-frame sines. The reef's tallest rock throws a breaking-wave spray every 160 frames. The ammonite shell bobs 1 px on a 26-frame sine. Under the surface, kelp sways on a 34-frame sine, a fish school drifts left at 0.35 px/frame and the turtle shadow glides right at 0.12 px/frame paddling its flippers. Reflections ripple. With the camera moving, the layers scroll at 0.22, 0.40, 0.45, 0.70 and 0.80 of the ground's speed. CAVE: the waterfall streaks fall at 2.6-3.6 px/frame with landing spray. Dust motes drift down the light shaft over about 400-1000 frames. Glow-worm beads ripple along their threads on a 26-frame wave, and their glow breathes about ±0.04 alpha. Anemones sway every 20 frames and their glow pulses gently. Pool glints slide at 0.25 px/frame. Tide algae shimmer on a 30-frame sine. A pterosaur crosses the sky in the roof hole every 420 frames. The middle layer (roof, stalactites, pillars, holes, shaft, waterfall) scrolls at half the ground's speed, and the rock face with the mosasaur scrolls with the ground.",
+ "buildNotes": "WHERE IT PLUGS IN: everything goes into src/level11_scenery.js. Sprites are baked once with M11.sprite/layer, M8.px and memo, like the mission's own art. (1) SEA: add a SEA_SET table of [kind, world x, waterline y] to the sea ride scenery, painted in L11.drawBG after the existing horizon hills and sea band and before the ride. In the mock that table is seaLife(cx) with the lay(cx, at, par) parallax helper. The under-sea band (reef tile, kelp, fish, turtle) goes at the end of drawGround, clipped to SEA0..SEA1 and below SEA_Y, so actors, Paddles and the diving hero are still drawn on top. Placement rule: one near piece (reef or shell) about every 500 px, an arch around x 3030 and 4120, herds at 2200 and 3900, pods kept out of the screen column of Paddles' head. (2) CAVE: the middle layer (roof tile, stalactites, pillars, roof holes with shaft and waterfall) goes in drawBG over the cave's far wall, clipped to CAVE0..CAVE1. The rock face with the mosasaur is a world-space sprite. The real build should delete the small fish-fossil entry at x 5150 instead of the mock's ctx.drawImage interception. Tide pools, floor-face fossils and algae go at the end of drawGround. Nothing is painted in front of the play lane, and scenery has no outlines, unlike robots. COST PER FRAME: every big shape is a pre-baked canvas, so per frame it is about 15-30 drawImage calls (arch, reef, shell, stalactites, pillars, holes, face, under-reef tile) plus about 300-500 one-pixel or small fillRects (necks, foam, kelp, fish, turtle, motes, glow-worm beads, waterfall streaks) and 3 additive shaft polygons with 3-6 radial glows. That is roughly 0.3-0.6 ms on the kids' laptop. The one-time bake is about 40-80 ms at mission start, spread over first use by memo. No per-frame allocation besides small arrays for pterosaur orbits, which can be hoisted. EFFORT FOR THE WHOLE MISSION (not just these two spots): about 4 days. 1 day to port the sea ride set along all of x 1992-4440, with a second arch and herd and varied reef/shell placement up to the King Coil arena, checking that it does not crowd the mini-boss. 1 day for the whole cave x 4456-6300: a second hole without water, pillar spacing, matching the mosasaur to the tide rise, and checking the rising tide still reads over the pools. 1 day for the thinner ends the art directors also listed: beach details before 1992 and the boss arena backdrop past 6300, reusing pterosaurs, the far herd and foam. 1 day for checks: tools/m11/browser-check.mjs, bash tools/m11/seeds.sh 1 48 (balance unchanged), a frame-time check, the flash rule (the shaft and glows only breathe), and a look at every area at 2x.",
+ "effortDays": 4,
+ "rounds": 4,
+ "weak": "SEA: (1) The drinking long-neck bends into an arch shape that can read as a sea-serpent loop, and the far necks are thin (2-4 px) with small heads. A real build could give them a bigger head and a softer curve. (2) The leaping ichthyosaurs are animals, not robots, but children have learned that leaping sea creatures in this mission attack at a ring. In the real build they should stay small and far, never leap near a robot leaper's ring, and maybe be shown first on a calm stretch. (3) The arch stone is a little brighter than the far islands, which is fine for its depth but at the edge of the palette. (4) The under-surface reef and kelp sit in the dive lane. The hero and Paddles are drawn on top, but a diving child sees more busy pixels down there, so check this in the browser while diving. (5) The rest of the ride (x 3300-4440 near King Coil) was not looked at in these mocks. CAVE: (6) The roof hole sits just under the HUD band and its top edge brushes it. (7) The rock face's left end is a rounded blob rather than a crafted overhang. (8) The small ammonite and trilobite fossils in the rock are subtle by design and hard to spot at a glance. (9) The waterfall belongs to the half-speed layer, so it slides away from the floor tide pool under it while scrolling. In this still the two line up by chance. (10) The mock hides the old x 5150 fish fossil by intercepting drawImage, which is a hack the real build must replace by deleting the entry."
+}
