@@ -950,10 +950,10 @@ const L1 = {
     { t: 'soldier', x: 960, y: 188 }, { t: 'soldier', x: 1080 }, { t: 'soldier', x: 1370, y: 200 },
     { t: 'soldier', x: 1760 }, { t: 'soldier', x: 1828, y: 200 }, { t: 'drone', x: 1960 },
     { t: 'soldier', x: 2030, y: 192 }, { t: 'soldier', x: 2215, y: 184 }, { t: 'soldier', x: 2320 },
-    { t: 'drone', x: 2380 }, { t: 'soldier', x: 2435, y: 198 }, { t: 'soldier', x: 2760, y: 190 },
+    { t: 'drone', x: 2380 }, { t: 'soldier', x: 2435, y: 198 },
     { t: 'soldier', x: 2990 }, { t: 'drone', x: 3060 },
     { t: 'soldier', x: 3160 }, { t: 'soldier', x: 3236, y: 200 }, { t: 'drone', x: 3300 },
-    { t: 'soldier', x: 3430 }, { t: 'soldier', x: 3544, y: 184 }, { t: 'drone', x: 3620 },
+    { t: 'soldier', x: 3430 }, { t: 'soldier', x: 3544, y: 184 }, { t: 'drone', x: 4060 },
     { t: 'soldier', x: 4260 }, { t: 'drone', x: 4330 }, { t: 'soldier', x: 4380 }
   ],
   pows: [
@@ -970,8 +970,8 @@ const L1 = {
   // Camera locks: the screen stops scrolling until these waves are beaten
   locks: [
     { at: 1100, waves: [{ t: 'soldier', side: 1, d: 20 }, { t: 'soldier', side: 1, d: 80 }, { t: 'soldier', side: -1, d: 140 }, { t: 'soldier', side: 1, d: 200 }] },
-    { at: 2460, waves: [{ t: 'drone', side: 1, d: 10 }, { t: 'soldier', side: 1, d: 50 }, { t: 'soldier', side: -1, d: 110 }, { t: 'drone', side: 1, d: 170 }, { t: 'soldier', side: 1, d: 220 }] },
-    { at: 3720, waves: [{ t: 'tank', side: 1, d: 30 }, { t: 'soldier', side: -1, d: 260 }, { t: 'drone', side: 1, d: 420 }] },
+    { at: 2460, waves: [{ t: 'cratecopter', side: 1, d: 30 }] },   // CRATECOPTER, a mini-boss (level1_minis.js)
+    { at: 3720, waves: [{ t: 'tank', side: 1, d: 30 }] },   // IRON RAM, a mini-boss on its own (level1_minis.js)
     { at: 4620, boss: true, waves: [{ t: 'crab', side: 1, d: 60 }] }
   ],
   decor: [
@@ -988,7 +988,7 @@ const L1 = {
     { t: 'gate', x: 4400 }, { t: 'pipes', x: 4440 }, { t: 'wall', x: 4600 }
   ],
   // drawBG / drawBehind / drawGround / drawPlat / drawFront / preview: the painted scenery, set by level1_art.js
-  load() { G.door = 0; gateT = 0; rescueSec = -1; },
+  load() { G.door = 0; gateT = 0; rescueSec = -1; if (typeof L1M !== 'undefined') L1M.load(); },
   // the MEGA CRAB's three lamps under its name: which act is on (Mission 10's King pattern)
   drawHUD() {
     const e = G.enemies.find(o => o.type === 'crab' && !o.dead && o.state !== 'intro' && o.state !== 'dying');
@@ -998,6 +998,7 @@ const L1 = {
     for (let i = 0; i < 3; i++) { ctx.fillStyle = '#1a1020'; ctx.fillRect(212 + i * 10, 55, 7, 7); ctx.fillStyle = i < n ? '#ffe066' : '#3a3f5c'; ctx.fillRect(213 + i * 10, 56, 5, 5); }
   },
   update() {
+    if (typeof L1M !== 'undefined') L1M.update();
     giftsHome();
     flyHearts();
     // the base door rises once the crab's lock starts, shaking the screen
@@ -1008,5 +1009,7 @@ const L1 = {
   }
 };
 LEVELS.push(L1);
+// for level1_minis.js (the mini-bosses and the new robots of the 2026-12 upgrade)
+globalThis.L1K = { gateOpen, gate, MG_TELL, TANK_CD, drawTank, drawDrone, drawSoldier, heroHint, hintArrow, landRing, throwHeart, impact, rescueHeart, surfaceBelow, RING_R, RING_Y, L1 };
 
 }
