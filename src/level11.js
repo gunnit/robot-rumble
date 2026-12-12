@@ -182,7 +182,7 @@ L11.robotDown = function (e, cx, cy, gap = PITY) {
 // A line is left alone for TIP_READ frames before another may take its place; a tip for something that happens once
 // (tip() called from outside) waits in line meanwhile, a tip for something on the screen is asked again later.
 // ---------------------------------------------------------------------------------------------------------------------
-const TIP_READ = 100;
+const TIP_READ = 210;   // 3.5 s: a child reads two words a second (review 2026-12; it was 100)
 const tipBusy = () => !!ST.tip && ST.tip.t > 1 && ST.tip.t0 - ST.tip.t < TIP_READ;
 function showTip(s, t) {
   const p = G.p, cam = G.cam.x;
@@ -200,7 +200,7 @@ L11.paintTip = function (cx) {
   for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) text(t.s, x + dx, y + dy, '#000000', 1, 'center', null);
   text(t.s, x, y, t.c, 1, 'center', null);
 };
-function tip(id, s, t = 170) {
+function tip(id, s, t = 230) {
   if (ST.said[id]) return false;
   ST.said[id] = true;
   if (tipBusy()) ST.line.push({ id, s, t }); else showTip(s, t);
@@ -236,6 +236,7 @@ function tips() {
 // checked against museum and encyclopaedia pages (tools/m11/notes.md lists the sources). Once per try each.
 // ---------------------------------------------------------------------------------------------------------------------
 const FACT_T = 330;
+const FIGHT_FACTS = ['megalodon', 'scorp', 'ammo2', 'mixed'];   // the cards a boss or mini-boss shows of itself
 const FACTS = {
   turtle: ['SEA TURTLES SWAM IN THE SEA', 'WHEN DINOSAURS LIVED ON LAND!'],
   hatch: ['BABY SEA TURTLES HATCH ON THE BEACH', 'AND CRAWL STRAIGHT TO THE SEA.'],
@@ -264,8 +265,14 @@ function fact(id, t = FACT_T) {
 }
 L11.fact = fact;
 function facts() {
-  if (ST.fact) { if (G.state === 'play' && ++ST.fact.t >= ST.fact.T) ST.fact = null; return; }
-  if (ST.factQ.length && G.state === 'play' && !(G.banner && G.banner.t > 0) && !(G.big && G.big.t > 0)) { const q = ST.factQ.shift(); ST.fact = { id: q.id, T: q.T, t: 0 }; Snd.tone('triangle', 880, 1320, 0.12, 0.05); Snd.tone('triangle', 1320, 1760, 0.12, 0.05, 0.12); }
+  // never over a boss or mini-boss bar, and a short gap between two cards (review 2026-12)
+  // (the fight's own card, shown as the boss or mini-boss arrives, is the exception)
+  const fight = G.locks.some(l => l.active && !l.done && (l.boss || MINIS.includes(l.at)));
+  const own = id => FIGHT_FACTS.includes(id);
+  if (ST.fact) { if (G.state === 'play' && (++ST.fact.t >= ST.fact.T || (fight && !own(ST.fact.id)))) { ST.fact = null; ST.factGap = 90; } return; }
+  if (ST.factGap > 0) ST.factGap--;
+  if (fight && ST.factQ.length && !own(ST.factQ[0].id)) { const i = ST.factQ.findIndex(q => own(q.id)); if (i > 0) ST.factQ.unshift(ST.factQ.splice(i, 1)[0]); }
+  if (ST.factQ.length && G.state === 'play' && (!fight || own(ST.factQ[0].id)) && !(ST.factGap > 0) && !(G.banner && G.banner.t > 0) && !(G.big && G.big.t > 0)) { const q = ST.factQ.shift(); ST.fact = { id: q.id, T: q.T, t: 0 }; Snd.tone('triangle', 880, 1320, 0.12, 0.05); Snd.tone('triangle', 1320, 1760, 0.12, 0.05, 0.12); }
   const cam = G.cam.x;
   // a robot's fact, the first time one is on the screen
   for (const [t, id] of [['snapjaw', 'snapjaw'], ['rolly', 'rolly'], ['ironjaw', 'ironjaw']]) if (!ST.facts[id] && G.enemies.some(e => e.type === t && e.active && !e.dead && e.x > cam + 20 && e.x < cam + W - 20 && e.state !== 'swim')) fact(id);
