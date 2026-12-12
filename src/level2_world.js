@@ -1576,6 +1576,7 @@ function stripFor(d) {
 }
 
 L2.worldLoad = function (cp) {
+  L2.torn = null;   // the arena's big cherry tree stands again (the Mega Bear tears it out in its last act)
   if (builtFor !== LV.terrain) {
     builtFor = LV.terrain;
     buildChunks();
@@ -1806,6 +1807,7 @@ function drawDecor(d, cx) {
       break;
     }
     case 'btree': {
+      if (L2.torn === x) { blit(BIG_TRUNK, -999, 0); R(x - 16, g - 2, 32, 4, '#4a3020'); R(x - 10, g - 4, 20, 2, '#6b4a2e'); break; }   // torn out: a hole of earth
       const sk = Math.min(1, (G.treeShake || 0) / 20), dx = Math.round(Math.sin(G.t * 1.9 + x) * 3 * sk), dy = Math.round(Math.cos(G.t * 2.7 + x) * 1.5 * sk);
       blit(BIG_TRUNK, x + (sk > 0.5 ? Math.round(dx / 3) : 0), g + 2);
       swayBlit(BIG_TOP[a % 2], x + dx, g - 88 + dy, sway(x * 0.01, 2.5) + dx, 4);

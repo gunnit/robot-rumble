@@ -76,6 +76,15 @@ for (const k of ['wolf', 'eagle']) {
   T.contact = e => e.runOff ? 'none' : typeof ct === 'function' ? ct(e) : ct;
 }
 
+// ---- the MEGA BEAR's acts under its name bar -----------------------------------------------------------------------------
+L.drawHUD = function () {
+  const e = G.enemies.find(o => o.type === 'megabear' && !o.dead && o.state !== 'intro' && o.state !== 'dying');
+  if (!e || G.state === 'over') return;
+  const n = e.act || 1;
+  text('ACT ' + n + ' OF 3', 141, 55, '#ffe066');
+  for (let i = 0; i < 3; i++) { ctx.fillStyle = '#1a1020'; ctx.fillRect(212 + i * 10, 55, 7, 7); ctx.fillStyle = i < n ? '#ffe066' : '#3a3f5c'; ctx.fillRect(213 + i * 10, 56, 5, 5); }
+};
+
 // ---- the ROBO BEAR ------------------------------------------------------------------------------------------------------
 RB_T.hp = RB.HP;
 const baseUpd = RB_T.update, baseDraw = RB_T.draw, baseKill = RB_T.onKill, baseMake = RB_T.make;
@@ -192,7 +201,7 @@ function marks() {
   }
 }
 const baseOverlay = L.drawOverlay;
-L.drawOverlay = function (cx) { baseOverlay.call(this, cx); ctx.save(); ctx.translate(-cx, 0); marks(); ctx.restore(); };
+L.drawOverlay = function (cx) { baseOverlay.call(this, cx); ctx.save(); ctx.translate(-cx, 0); marks(); if (globalThis.MB_CLUB_MARKS) MB_CLUB_MARKS(); ctx.restore(); };
 
 RB_T.onKill = function (e, cx, cy, b) {
   e.rings = []; e.tree = null;
