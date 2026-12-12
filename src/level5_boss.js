@@ -1365,7 +1365,7 @@ function eyeDamage(e, d, x, y) {
 function ping(e, x, y) {
   sparks(x, y, 2, METL);
   if (G.t - e.sndT > 5) { e.sndT = G.t; Snd.clank(); }
-  if (G.t - e.pingT > 44) { e.pingT = G.t; G.texts.push({ x: x - 8, y: y - 8, s: 'PING!', t: 24, c: METL }); }
+  if (G.t - e.pingT > 44) { e.pingT = G.t; e.pings = (e.pings || 0) + 1; G.texts.push({ x: x - 8, y: y - 8, s: 'PING!', t: 24, c: METL }); }
 }
 function shots(e) {
   const ox = offX(e), oy = offY(e) + Math.round(e.by), gone = e.dying || e.state === 'dying' || e.sy < 0.9;
