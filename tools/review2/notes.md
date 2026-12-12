@@ -2,9 +2,9 @@
 
 STATUS: [2026-12-12] Review DONE; the owner approved the whole plan ("proceed", "lets merge everything"). Step 1, the
 fixes, is merged (PR 13; check: `node tools/review2/fixes-test.mjs`). Step 2: Mission 1's upgrade is merged (PR 14;
-`node tools/review2/m1-upgrade-test.mjs`), Mission 2's is built (branch `m2-upgrade`, see "Step 2: Mission 2 upgrade
-as built" at the end; `node tools/review2/m2-upgrade-test.mjs`). Next: Mission 9's play upgrade
-(`proposals/next-steps/designs/upgrade-m9.json`), then picture detail (11, 8, 10) and the cut scenes. To resume: read
+`node tools/review2/m1-upgrade-test.mjs`), Mission 2's (PR 15; `node tools/review2/m2-upgrade-test.mjs`), Mission 9's
+is built (branch `m9-upgrade`, see "Step 2: Mission 9 upgrade as built" at the end; `node tools/review2/m9-upgrade-test.mjs`
+and `node tools/m9/derby-test.mjs`). Next: picture detail (11, 8, 10), then the cut scenes. To resume: read
 `proposals/next-steps/proposal.md`, then the end of this file.
 
 The owner's ask (2026-12-11): "lets review it again", then "lets check if we should improve any other mission or
@@ -121,3 +121,25 @@ up only when it stands within 24 px of a flyer, so a 16 px squirrel in a tree dr
 wolves bit it (fixed with the design's rule that a shot into the canopy top counts). Not built from the design (left
 for later): the Z: HOP! cue and fairer shockwave for a rider, the tractor key strip, a spare tractor on a continue, the
 new scenery (water mill, deer, swallows, the giant arena tree with its swing), the per-hero warning gate.
+
+## Step 2: Mission 9 upgrade as built (2026-12-12)
+
+Design: `proposals/next-steps/designs/upgrade-m9.json`. Checks: `node tools/review2/m9-upgrade-test.mjs` (41 checks) and
+`node tools/m9/derby-test.mjs` (rewritten for four holes, seven rings and the new catch rule).
+
+| Part | Where | What |
+|---|---|---|
+| TICKET PUNCH as a mini-boss | `src/level9_machines.js` (`PUNCH_PLAN`), `src/level9.js` (`tick`) | WARNING and its own tune (`derbyPunch`) when the lock closes; the first stamp waits for the band. Four holes on its chest ticket: STAMP, TICKET ROLL, DOUBLE STAMP (two numbered frames 40 frames apart, the gap between them safe, the punch keeps its body clear), RETURN TICKET (a second roll from the far edge, timed to reach the hero about 60 frames after the first). One heart, after hole 2. |
+| BELLOWS, new | `src/level9_bellows.js`, lock at the tunnel entrance + 660 | The steam organ: WARNING, organ waltz (`derbyOrgan`), checkpoints 5760 and 5761. STEAM PIPE (ring 50 px, STEP OUT! bar 60, column 30), DO, MI, SOL (three rings with gaps, the balls burst 20 frames apart), and before the third ring HIGH NOTE: the bell climbs to 75 px and the grate in front lifts a walking hero about 60 px (`steamLift`, in the level's own `beforePlayerUpdate`; the grate is quiet in the fight until then, `DerbyTunnel.hooks`). One heart after ring 2. The organ counts as a flyer only at HIGH NOTE (so Up + X and the test bot aim at the bell). |
+| PHOTO FINISH in three acts | `src/level9_machines.js` (`PHOTO_PLAN`), `src/level9_art.js` | Seven rings; lamps under the bar. Act 1 PORTRAITS (portrait, double, low; the star never within 45 px of the egg cart), act 2 ACTION SHOTS after a 40-frame tell (DOUBLE EXPOSURE: frame 1 portrait, frame 2 low shot 40 frames later; TWO PRINTS from both sides about 60 frames apart), act 3 GROUP PHOTO (taller tripod; SAY CHEESE: the star hops over three mats, then a group frame covers the floor except that mat; QUICK SHOTS). The print's JUMP! comes 27 frames ahead (was 17). One heart at the end of acts 1 and 2. |
+| Four new robots | `src/level9_robots.js` | CORNY (popcorn wagon: three rings with gaps, kernels land 70 frames later; lock 980 instead of the egg ptero, 1340, 3020, the parade bank), SHUTTERBUG (flying box camera: dotted line and >>>, then a film strip; lock 2480 instead of the ptero, 2150, 3920, one over the float that aims only at the deck; it leaves after three strips or 15 s), SPRINGFIN (tin fish on a spring in a lava crack, 4330, 4680, 4870: ring for 56 frames, two boings, then the ring goes out), PEEPER (steam whistle on a roof pipe in the Whistle Works instead of Mission 6's bats: ring 50 frames, column 30, quiet 70). One warning at a time near the hero; none during a banner. Warnings are drawn over the grass (`drawOverlay`). |
+| The chase, the opening, the trophy | `src/level9.js` | The cart can no longer be caught before BELLOWS: it puts on a burst (WHEEE!) when a rider closes in and waits behind a steam valve past the tunnel; when the organ is beaten THE VALVE IS OPEN! and one charge before the net wins CLEAN CATCH!. The opening in three beats (ONE... TWO... THREE..., OOPS!, TOPS! AFTER THAT EGG!), Enter only, after 20 frames. Oggle hands the hero the EGG-CUP TROPHY with the baby in it; it is on the finish photo, whose caption is drawn unscaled. |
+| Fixes | `src/level9.js` | Four amber blocks hold a coin or a bomb (hearts stay before each fight and on the lava lane); START sign clear of the flag pole; the TOPS hint arrow points at her; the cart stops past the saucer after the opening. |
+
+Bot (8 jittered seeds, `bash tools/review2/runs.sh 9 1 8`): before 131.8 s and 8 hits; after 186.9 s and 15 hits, one
+or two lives lost, no continue (the design: about 190-200 s, 12-14 hits; Mission 11: 206 s). Found on the way: a flyer
+that keeps its distance held lock 2480 for ever against the bot (it aims up only within 24 px), so SHUTTERBUG fires at
+any distance and leaves after 15 s; BELLOWS's second ring has no steam pipe (the bot took 15+ hits with it). Not built
+from the design (left for later): the grandstand crowd at the ticket gate and finish, rock arches, the banner pterosaur,
+lap boards, embers, the organ wall, the float carrying a jumping hero, the fans moved into view, the sign spacing, and
+shooting BELLOWS's note balls.

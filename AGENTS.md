@@ -36,6 +36,11 @@ shake), four new robots (ZIPTAIL, HOOTBOT, DIGGER, SCAREBOT in `src/level2_robot
 last with the cherry tree it tears out as a club, `src/level2_boss.js`) and a closing scene (`src/level2_ending.js`:
 the freed animals, the dog finds the star map). Run `node tools/review2/m2-upgrade-test.mjs`.
 
+The derby (upgraded 2026-12) has the TICKET PUNCH as a mini-boss with four holes, BELLOWS the steam organ in the
+Whistle Works (`src/level9_bellows.js`), the PHOTO FINISH in three acts (`src/level9_machines.js`), four racecourse
+robots (CORNY, SHUTTERBUG, SPRINGFIN, PEEPER in `src/level9_robots.js`), a cart that can be caught only after BELLOWS, an
+opening in three beats and the egg-cup trophy. Run `node tools/review2/m9-upgrade-test.mjs`.
+
 Robot Jungle and Vigo Hills support two-computer co-op from **2 players online** on the title screen.
 Ines hosts and Mathias joins by invite or code. Ines presses Enter after Mission 1 to take both heroes
 and their team score into Mission 2 in the same room. Either hero can drive the farm tractor.

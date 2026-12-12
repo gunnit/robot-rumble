@@ -25,7 +25,7 @@ const releaseJump=()=>game.run('keys.KeyZ=false');
 // The full cutscene and an early skip both put the first switch within reach.
 for(const skip of [false,true]) {
   game.run('devStart({level:9,hero:1})');
-  step(20);if(skip)step(1,['enter']);until(()=>!G.intro,160);
+  step(25);if(skip)step(1,['enter']);until(()=>!G.intro,skip?5:380);
   assert.equal(G.big.s,'CATCH THAT EGG!');
 }
 for(const at of [400,1830]){
@@ -42,7 +42,8 @@ for(const at of [400,1830]){
 // Both machines telegraph a fixed location. Start moving a quarter second after the cue.
 for(const [at,type] of [[3300,'ticketPunch'],[photo,'photoFinish']]){
   const e=arena(at,type);
-  settle(at+205);until(()=>e.phase==='aim',140);
+  settle(at+205);until(()=>e.phase==='aim',340);
+  assert.equal(G.warnT,0,type+': the first aim waits until the WARNING band has gone');
   const mark=e.mark;settle(mark);step(15);step(39,['left']);assert.equal(e.mark,mark);
   until(()=>e.phase==='open',80);
   assert.equal(G.p.hearts,3,type+' late escape');
@@ -53,7 +54,7 @@ for(const [at,type] of [[3300,'ticketPunch'],[photo,'photoFinish']]){
   const again=G.enemies.find(o=>o.type===type);
   assert.equal(again.hp,again.max-1,'a continue preserves the ring');
   if(type==='ticketPunch') {
-    until(()=>again.phase==='feed',150);
+    until(()=>again.phase==='feed',340);
     settle(again.x+100*again.rollDir);
     until(()=>again.phase==='open',230);
     assert.equal(G.p.hearts,2,'a rolling ticket catches a stationary hero once');
@@ -66,10 +67,32 @@ for(const [at,type] of [[3300,'ticketPunch'],[photo,'photoFinish']]){
     const roll=again.spool;until(()=>roll.dead,75,['fire']);
     assert.ok(Math.abs(roll.x-G.p.x)>10,'two shots tear up the approaching reel');
     until(()=>again.phase==='open',5);
-    damage(again,1);game.get('continueGame')();
+    damage(again,1);
+    // Hole 3, DOUBLE STAMP: two frames struck 40 frames apart, the gap between them is safe.
+    until(()=>again.phase==='aim',400);
+    assert.equal(again.shot,'double');assert.equal(again.frames.map(f=>f.snap).join(),'72,112');
+    settle(again.mark);until(()=>again.phase==='open',160);
+    assert.equal(G.p.hearts,2,'the gap between the two stamps is safe');
+    damage(again,1);
+    // Hole 4, RETURN TICKET: one roll from the launcher, one from the far edge, about 60 frames apart; jump each.
+    until(()=>again.phase==='feed',400);
+    settle(G.cam.x+240);
+    const arrivals=[];let hold=0;
+    for(let f=0;f<400 && again.phase!=='open';f++) {
+      const p=G.p, near=again.spools.some(s=>!s.dead && !s.airborne && (p.x-s.x)*s.dir>8 && (p.x-s.x)*s.dir<34);
+      if(near && p.onGround && !hold) {jump();hold=24;}
+      if(hold && !--hold) releaseJump();
+      const alive=again.spools.filter(s=>!s.dead).length;step(1);
+      if(again.spools.filter(s=>!s.dead).length<alive) arrivals.push(G.time);
+    }
+    releaseJump();
+    assert.equal(again.phase,'open');assert.equal(arrivals.length,2,'two ticket rolls');
+    assert.ok(arrivals[1]-arrivals[0]>=45,'the two rolls arrive apart: '+(arrivals[1]-arrivals[0]));
+    assert.equal(G.p.hearts,2,'jump, then jump again clears RETURN TICKET');
+    damage(again,1);step(2);game.get('continueGame')();
     assert.ok(G.locks.find(l=>l.at===at).done,'a stamped ticket stays valid after a continue');
   } else {
-    until(()=>again.phase==='aim',140);assert.equal(again.shot,'double');
+    until(()=>again.phase==='aim',340);assert.equal(again.shot,'double');
     assert.ok(Math.abs(G.p.x-again.mark)>30,'the second shot gives the player a new position to find');
     until(()=>Math.abs(G.p.x-again.mark)<4,65,[G.p.x<again.mark?'right':'left']);
     until(()=>again.phase==='open',140);assert.equal(G.p.hearts,3,'walking to the star clears both exposures');
@@ -78,7 +101,7 @@ for(const [at,type] of [[3300,'ticketPunch'],[photo,'photoFinish']]){
     damage(again,1);G.checkpoint=at;game.get('continueGame')();
     until(()=>G.enemies.some(e=>e.type===type),120);
     const last=G.enemies.find(e=>e.type===type);
-    until(()=>last.phase==='aim'&&last.clock===61,250);settle(last.mark);
+    until(()=>last.phase==='aim'&&last.clock===61,450);settle(last.mark);
     assert.equal(last.shot,'low');
     jump();step(1);releaseJump();until(()=>last.phase==='open',70);
     assert.equal(G.p.hearts,3,'even a short tap at the beep clears the low shot');
@@ -89,13 +112,13 @@ for(const [at,type] of [[3300,'ticketPunch'],[photo,'photoFinish']]){
 // A loose print should say JUMP when a short press will work from the player's actual distance.
 for(const distance of [54,128,220]) {
   const e=arena(photo,'photoFinish');
-  until(()=>e.phase==='aim',140);step(40,['left']);until(()=>e.phase==='open',140);
+  until(()=>e.phase==='aim',340);step(40,['left']);until(()=>e.phase==='open',140);
   settle(e.x-distance);
   damage(e,1);
   assert.equal(game.get('DerbyMachines').hint(e),'PRINT COMING');
-  until(()=>e.wave?.cued,180);
+  until(()=>e.waves[0]?.cued,180);
   assert.equal(game.get('DerbyMachines').hint(e),'JUMP!');
-  jump();step(1);releaseJump();until(()=>e.wave.passed,45);
+  const w=e.waves[0];jump();step(22);releaseJump();until(()=>w.passed,45);
   assert.equal(G.p.hearts,3,'a short jump on the print cue clears it at distance '+distance);
 }
 // On foot, miss every chance to catch up. The net holds until the player reaches it.
@@ -106,21 +129,34 @@ settle(nearNet+10);step(240);assert.equal(G.winT,0);assert.equal(G.state,'play')
 until(()=>G.big?.s==='SAFE IN THE NET!',280,['right','fire']);
 assert.equal(G.p.ride,null);
 
-// An eager rider can overtake early on a checkpoint start. Overtaking still earns the catch.
+// An eager rider cannot catch the cart before BELLOWS (it puts on a burst and waits behind the steam valve); after the
+// organ goes quiet, one charge before the net wins CLEAN CATCH!.
+const organ=tunnel.entrance+660;
 for (const hero of [0,1]) {
-  game.start(9,3710,hero);
+  game.start(9,3710,hero);game.run('dbg.god=true');
   let charged=false;
-  for (let frame=0;frame<1100 && G.big?.s!=='CLEAN CATCH!';frame++) {
+  for (let frame=0;frame<2000 && G.p.x<organ-60;frame++) {
+    const ride=G.p.ride, ready=ride && !ride.charge && !ride.ccd;
+    const useCharge=ready && !charged;
+    step(1,useCharge?['right','fire','bomb']:['right','fire']);
+    charged=useCharge;
+    assert.ok(G.big?.s!=='CLEAN CATCH!','no catch before the Whistle Works');
+  }
+  assert.ok(G.p.x>=organ-60,'the rider reaches the organ');
+  G.checkpoint=3785;game.get('continueGame')();game.run('dbg.god=false');
+  assert.ok(!G.enemies.some(e=>e.type==='derbyBarrier'&&e.x===4140),'a demolished hurdle stays gone after a continue');
+  game.start(9,organ+210,hero);G.checkpoint=organ+1;game.get('continueGame')();
+  charged=false;
+  for (let frame=0;frame<700 && G.big?.s!=='CLEAN CATCH!';frame++) {
     const ride=G.p.ride, ready=ride && !ride.charge && !ride.ccd;
     const useCharge=ready && !charged;
     step(1,useCharge?['right','fire','bomb']:['right','fire']);
     charged=useCharge;
   }
-  assert.equal(G.big?.s,'CLEAN CATCH!','a fast rider catches the cart before the net');
-  assert.ok(G.p.x<5390 && G.p.ride);
-  G.checkpoint=3785;game.get('continueGame')();
-  assert.ok(!G.enemies.some(e=>e.type==='derbyBarrier'&&e.x===4140),'a demolished hurdle stays gone after a continue');
-  until(()=>G.p.x>=4310,600,['right','fire']);
+  assert.equal(G.big?.s,'CLEAN CATCH!','after BELLOWS a charging rider catches the cart before the net');
+  assert.ok(G.p.x<5410+tunnel.length && G.p.ride);
+  G.checkpoint=organ+1;game.get('continueGame')();
+  until(()=>G.p.x>=organ+300,600,['right','fire']);
   assert.ok(G.big?.s!=='CLEAN CATCH!','the early-catch prize cannot be paid twice');
 }
 
@@ -185,11 +221,12 @@ for(const [i,x] of [7348,7391,7431].entries()) {
 
 // Holding Right after the shutter opens must let the baby lead through the ribbon.
 const camera=arena(photo,'photoFinish');
-settle(photo+290);
-for(let i=0;i<3;i++) {
-  until(()=>camera.phase==='open',460);
+settle(photo+290);game.run('dbg.god=true');
+for(let i=0;i<7;i++) {
+  until(()=>camera.phase==='open',1200);
   damage(camera,1);
 }
+game.run('dbg.god=false');
 step(73,['right']);
 assert.ok(G.p.x<photo+316,'hero waits at the finish until the egg hatches');
 step(80,['right']);
