@@ -93,6 +93,7 @@
   "level8_backdrops.js",
   "level8_scenery.js",
   "level8_detail.js",
+  "level8_valley.js",
   "level8_music.js",
   "level8_story.js",
   "level8_intro.js",
