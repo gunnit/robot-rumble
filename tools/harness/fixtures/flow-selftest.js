@@ -95,13 +95,18 @@
   ok(G.cam.x === L8.CLUB_AT + 1 && L8.cageOpen() && !G.props.some(o => o.k === 'topscage') && G.props.some(o => o.k === 'tops'), 'continue after CLUBTAIL: no cage, TOPS waits for the hero');
   toWin(); step(130); step(1, 'Enter');
   ok(G.level === 8 && G.intro && G.hero === 1 && G.score === carriedScore, 'Dinosaur Valley leads to the derby with the same hero and score');
-  step(170);
-  ok(!G.intro && G.big?.s === 'CATCH THAT EGG!', 'the starter releases the cart and hands over control');
+  // the derby's opening has three beats since its upgrade (2026-12): wait for it, however long it runs
+  let n9 = 0, egg9 = false; while (G.intro && n9 < 1500) { step(1); n9++; if (G.big?.s === 'CATCH THAT EGG!') egg9 = true; }
+  for (let i = 0; i < 60 && !egg9; i++) { step(1); if (G.big?.s === 'CATCH THAT EGG!') egg9 = true; }
+  ok(!G.intro && egg9, 'the starter releases the cart and hands over control (after ' + n9 + ' frames; state ' + G.state + ', big ' + G.big?.s + ')');
   G.checkpoint = 3785; G.state = 'over'; G.overT = 500; step(1, 'Enter');
   ok(!G.intro && G.cam.x === 3785 && G.props.some(o=>o.k === 'tops'), 'TOPS waits at the derby chase checkpoint');
   // the derby -> Winter Toy Works, and its two checkpoints after the first: the hilltop of the sled run, the Toy Works
   toWin(); step(130); step(1, 'Enter');
-  ok(G.state === 'play' && G.level === 9 && LV === LEVELS[9] && G.hero === 1 && G.score === carriedScore && G.lives === 3 && !G.p.ride && !G.intro, 'the derby leads to Winter Toy Works with the same hero and score, on foot');
+  // a link scene plays before Winter Toy Works and the mission has an opening (2026-12): Enter skips the scene, then
+  // the opening runs out
+  let n10 = 0; while ((G.state !== 'play' || G.intro) && n10 < 2500) { step(1, G.state !== 'play' && n10 % 20 === 0 ? 'Enter' : undefined); n10++; }
+  ok(G.state === 'play' && G.level === 9 && LV === LEVELS[9] && G.hero === 1 && G.score === carriedScore && G.lives === 3 && !G.p.ride && !G.intro, 'the derby leads to Winter Toy Works with the same hero and score, on foot (after ' + n10 + ' frames; state ' + G.state + ', level ' + G.level + ', intro ' + G.intro + ')');
   G.checkpoint = 2000; G.state = 'over'; G.overT = 500; step(1, 'Enter');
   ok(LV === LEVELS[9] && G.cam.x === 2000 && G.section === 1 && !G.p.ride && !L10.run.state.started && !L10.run.state.done, 'continue at the sled run: on the hilltop, the run not begun (cam ' + G.cam.x + ')');
   G.checkpoint = 5300; G.state = 'over'; G.overT = 500; step(1, 'Enter');
