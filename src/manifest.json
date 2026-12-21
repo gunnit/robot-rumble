@@ -144,6 +144,7 @@
   "level12_routes.js",
   "level12_festival.js",
   "level12_scenery.js",
+  "react_life.js",
   "screens.js",
   "story.js",
   "campaign.js",
