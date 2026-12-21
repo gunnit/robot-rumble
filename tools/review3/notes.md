@@ -1,6 +1,6 @@
 # Graphics polish round (2026-12-19): notes
 
-STATUS: [2026-12-21] Order from the owner: A, D, B, C. A is merged (PR 19) with a fix for the mission select crash it caused (PR 20, `L8.card` indexed the jungle's layers). D is built (branch `gfx-effects`). Next: B (Mission 10's toy room), C (Mission 11's storm sea and arena). Lesson: run the FULL suite (`tools/review2/work/run-tests.sh`) before any merge, also for paint-only changes.
+STATUS: [2026-12-21] All four picks are built: A (PR 19), the card fix (PR 20) and D (PR 21) are merged; B and C are on branch `gfx-toyroom`. Open: 4 checks in the harness fixtures `flow-selftest` and `api-fixes` fail (they already failed on the PR 18 code; the fixtures exit 0, so the suite summary hides them; they need `RR_GAME` set). Lesson: run the FULL suite before any merge and grep its outputs for FAIL.
 
 The owner's ask: "lets run a round of polishing", "meaning improving grafics".
 
@@ -29,3 +29,15 @@ In `src/engine.js`: `boom()` also throws metal shards (they tumble and bounce), 
 drops a brass casing (pistol, H.M.G., shotgun; not in Missions 4 and 7); sparks are short streaks; smoke and dust have
 a lit side. `flashAt()` in `src/heroes.js` is a star with a tongue. The new particles roll `fxRand()`, not `rand()`, so
 the game's dice and the bot's numbers are as before. Full suite passes (m8-paths: the 6 known stale checks).
+
+## B as built: the playroom's wall (2026-12-21)
+
+`src/level10_room.js`, plugged into `room()` of `src/level10_scenery.js` through `L10.roomLive(off)`: bunting, moonlight
+with dust under each window, a wall lamp, a framed rocket picture over the bear, three crayon drawings under the shelf,
+a mobile over the block tower. The wall repeats every 970 px.
+
+## C as built: Mission 11's weather (2026-12-21)
+
+`src/level11_weather.js`, plugged into `outdoor()` of `src/level11_scenery.js` through `L11.weather(cx, storm, dusk)`:
+in the storm rain sheets, a waterspout, two far long necks, swells with crests, scud; at dusk cloud bars over the sun,
+the sun's path on the water, a flock. Checks: full suite exits 0, `tools/m10/m10-test.mjs` ALL 363 OK.

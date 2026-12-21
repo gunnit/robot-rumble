@@ -332,6 +332,7 @@ function room(cx) {
   const o = ((off % W) + W) % W, wall = WALL().img;
   ctx.drawImage(wall, -Math.round(o), 0); ctx.drawImage(wall, W - Math.round(o), 0);
   for (const [rx, pic, y] of FURN) { const sx = rx - off; if (sx > -320 && sx < W + 20) { const s = pic(); if (pic === WINDOW) glow(sx + 100, y + 34, 40, '#c8dcff', 0.25); img(s, sx, y); } }
+  if (L10.roomLive) L10.roomLive(off);                    // bunting, lamps, pictures, a mobile (src/level10_room.js)
   ctx.restore();
 }
 function hall(cx) {

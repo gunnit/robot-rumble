@@ -45,6 +45,9 @@ Missions 8, 10 and 11 have more picture detail (2026-12) in `src/level8_detail.j
 `src/level11_detail.js`; they only paint. Run `node tools/review2/detail-test.mjs`.
 The open-air backdrops of Mission 8 (and so the derby) have live details in `src/level8_valley.js` (graphics polish,
 2026-12-19; notes `tools/review3/notes.md`); it only paints.
+The same round dressed Mission 10's playroom wall (`src/level10_room.js`), gave Mission 11's storm and dusk their
+weather (`src/level11_weather.js`) and made the engine's effects richer (shards, embers, casings in `boom()` and
+`shoot()`; they roll `fxRand()`, never `rand()`, so the bot's numbers stay).
 
 Link scenes (2026-12, batch 1) play in place of the briefing card before Missions 6, 10 and 11 (`src/scenes.js`; the
 scene into Mission 10 now opens Chapter 2). Missions 10 and 11 have openings (`src/level10_opening.js`,
