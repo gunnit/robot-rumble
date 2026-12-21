@@ -214,9 +214,12 @@
 
   run('missions screen', () => {
     const key = c => { pressed[c] = true; keys[c] = true; update(); for (const k in pressed) delete pressed[k]; keys[c] = false; };
-    G.state = 'title'; key('Enter'); key('ArrowRight');
+    // the title has a menu since the campaign (NEW GAME, CONTINUE, CHOOSE MISSION): Right twice, then Enter; the
+    // padlock shakes when Right is pressed on the last mission
+    const toMissions = () => { G.state = 'title'; key('ArrowRight'); key('ArrowRight'); key('Enter'); };
+    toMissions(); for (let i = 0; i <= LEVELS.length; i++) key('ArrowRight');
     const shook = G.lockT; key('Enter');
-    G.state = 'title'; key('Enter');
+    toMissions();
     ok(shook > 0 && G.state === 'missions' && G.lockT === 0, 'the padlock shake does not carry over to the next visit (lockT ' + shook + ' -> ' + G.lockT + ')');
     LEVELS.push({ end: 2000, heroStart: 100, sections: [{ x: 0, name: 'A' }], terrain: null, plats: [], spawns: [], pows: [], props: [], locks: [], intro: null });
     let threw = null, got = [];

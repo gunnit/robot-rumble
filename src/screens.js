@@ -111,16 +111,37 @@ function drawHUD() {
   if (G.big) {
     const t = G.big.t, slide = Math.max(0, t - 95) * 30 - Math.max(0, 15 - t) * 30;
     ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(0, 96, W, 36);
+    for (let i = 0; i < 4; i++) { ctx.fillStyle = 'rgba(20,10,50,' + (0.3 - i * 0.07).toFixed(2) + ')'; ctx.fillRect(0, 98 + i * 3, W, 3); ctx.fillRect(0, 127 - i * 3, W, 3); }   // the band is darker at its edges
     ctx.fillStyle = '#ffd23f'; ctx.fillRect(0, 96, W, 2); ctx.fillRect(0, 130, W, 2);
+    ctx.fillStyle = '#fff1a0'; ctx.fillRect(0, 96, W, 1); ctx.fillStyle = '#b8860b'; ctx.fillRect(0, 131, W, 1); ctx.fillRect(0, 93, W, 1); ctx.fillRect(0, 134, W, 1);
     text(G.big.s, W / 2 + slide, 104, '#ffe066', 3, 'center');
   }
   if (G.goT > 0 && Math.floor(G.goT / 15) % 2) { text('GO', W - 40, 100, '#ffe066', 3, 'right'); text('>', W - 14, 100, '#ffe066', 3, 'right'); }
-  if (G.warnT > 0) {
-    const on = Math.floor(G.warnT / 10) % 2;
-    ctx.fillStyle = 'rgba(160,0,0,0.4)'; ctx.fillRect(0, 96, W, 40);
-    for (let x = -((G.t * 2) % 16); x < W; x += 16) { R(x, 96, 8, 3, '#ffd23f'); R(x, 133, 8, 3, '#ffd23f'); }
-    if (on) text('WARNING!', W / 2, 105, '#ff4d4d', 3, 'center');
+  if (G.warnT > 0) drawWarning();
+}
+// The boss warning (graphics polish, 2026-12): a dark band that glows red in the middle, hazard tape running along both
+// edges, a warning sign at each side and WARNING! breathing between red and gold. It used to blink on and off three
+// times a second; now the band and the word are always there and only their brightness swells, once a second.
+function drawWarning() {
+  const pul = 0.5 + 0.5 * Math.sin(G.t / 9.5), y0 = 94, hgt = 44;
+  for (let i = 0; i < 11; i++) { const k = 1 - Math.abs(i - 5) / 5.5; ctx.fillStyle = 'rgba(' + Math.round(40 + 130 * k) + ',0,' + Math.round(10 * k) + ',' + (0.5 + 0.12 * k).toFixed(2) + ')'; ctx.fillRect(0, y0 + i * 4, W, 4); }
+  ctx.fillStyle = 'rgba(255,60,40,' + (0.10 + 0.10 * pul).toFixed(2) + ')'; ctx.fillRect(0, y0 + 12, W, hgt - 24);
+  // hazard tape: slanted black and yellow, sliding opposite ways
+  for (const [y, dir] of [[y0, 1], [y0 + hgt - 5, -1]]) {
+    R(0, y, W, 5, '#ffd23f'); R(0, y, W, 1, '#fff1a0'); R(0, y + 4, W, 1, '#b8860b');
+    const o = ((G.t * dir) % 12 + 12) % 12;
+    ctx.fillStyle = '#16141e';
+    for (let x = -12 - o; x < W + 12; x += 12) for (let r = 0; r < 5; r++) ctx.fillRect(x + r * dir + (dir < 0 ? 4 : 0), y + r, 6, 1);
   }
+  // a warning sign at each side
+  for (const cx of [38, W - 38]) {
+    for (let r = 0; r < 19; r++) { const w = 2 + r; R(cx - w, y0 + 12 + r, w * 2, 1, r === 18 ? '#b8860b' : '#16141e'); }
+    for (let r = 2; r < 17; r++) { const w = r - 1; R(cx - w, y0 + 13 + r, w * 2, 1, pul > 0.5 ? '#ffe066' : '#ffd23f'); }
+    R(cx - 1, y0 + 19, 2, 7, '#16141e'); R(cx - 1, y0 + 27, 2, 2, '#16141e');
+  }
+  const g = Math.round(77 + 130 * pul), b2 = Math.round(77 - 40 * pul);
+  text('WARNING!', W / 2 + 1, 106, '#16141e', 3, 'center');
+  text('WARNING!', W / 2, 105, 'rgb(255,' + g + ',' + b2 + ')', 3, 'center');
 }
 
 // Name tags on team arrivals use the same colors as the two portraits.

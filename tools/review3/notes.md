@@ -1,6 +1,6 @@
 # Graphics polish round (2026-12-19): notes
 
-STATUS: [2026-12-21] All four picks are built: A (PR 19), the card fix (PR 20) and D (PR 21) are merged; B and C are on branch `gfx-toyroom`. Open: 4 checks in the harness fixtures `flow-selftest` and `api-fixes` fail (they already failed on the PR 18 code; the fixtures exit 0, so the suite summary hides them; they need `RR_GAME` set). Lesson: run the FULL suite before any merge and grep its outputs for FAIL.
+STATUS: [2026-12-21] The whole audit list is built: A (PR 19), the card fix (PR 20), D (PR 21), B and C (PR 22) are merged; E is on branch `gfx-warning`. The 4 failing fixture checks were stale tests (title menu, derby opening, link scene) and are fixed. Lesson: run the FULL suite with `RR_GAME` set before any merge and grep its outputs for FAIL (the fixtures exit 0).
 
 The owner's ask: "lets run a round of polishing", "meaning improving grafics".
 
@@ -41,3 +41,13 @@ a mobile over the block tower. The wall repeats every 970 px.
 `src/level11_weather.js`, plugged into `outdoor()` of `src/level11_scenery.js` through `L11.weather(cx, storm, dusk)`:
 in the storm rain sheets, a waterspout, two far long necks, swells with crests, scud; at dusk cloud bars over the sun,
 the sun's path on the water, a flock. Checks: full suite exits 0, `tools/m10/m10-test.mjs` ALL 363 OK.
+
+## E as built: the boss warning, the walkways (2026-12-21)
+
+- `drawWarning()` in `src/screens.js`: a band that glows red in the middle, hazard tape sliding along both edges, a
+  warning sign at each side, WARNING! breathing between red and gold once a second. It no longer blinks on and off
+  (it did, three times a second). The MISSION START band got shaded edges.
+- `src/walkway_lights.js` wraps `drawGround` of `LEVELS[5]` and `LEVELS[6]`: lantern pools, crystal chips and motes in
+  the cavern; puddles and a wet sheen on the quay (not in the tower). Strips follow `groundAt()`.
+- `detail-test`'s speed check (under 4 ms a frame) read 4.1 to 4.4 ms for Mission 8 on 2026-12-21, and 4.08 ms on the
+  code of PR 18 the same hour: the PC, not the change.
