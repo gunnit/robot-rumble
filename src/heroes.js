@@ -71,9 +71,13 @@ function heroLeg(h, lx, lift, back) {
   if (!back) R(lx + 1, y + 8, 3, 1, BOOTL);
 }
 function flashAt(x, y, big) {
+  // a star with a long tongue forward, a hot core and two stray sparks (graphics polish, 2026-12)
   const a = big ? 6 : 4;
-  R(x - a, y - 1, a * 2 + 1, 3, '#ffb52e'); R(x - 1, y - a, 3, a * 2 + 1, '#ffb52e');
-  R(x - 2, y - 2, 5, 5, '#ffe066'); R(x - 1, y - 1, 3, 3, '#ffffff');
+  R(x - a, y - 1, a * 2 + 1, 3, '#ff8c2e'); R(x - 1, y - a, 3, a * 2 + 1, '#ff8c2e');
+  R(x - a + 1, y, a * 2 + 4, 1, '#ffb52e'); R(x, y - a + 1, 1, a * 2 - 1, '#ffb52e');
+  R(x - 3, y - 3, 2, 2, '#ffb52e'); R(x + 2, y - 3, 2, 2, '#ffb52e'); R(x - 3, y + 2, 2, 2, '#ffb52e'); R(x + 2, y + 2, 2, 2, '#ffb52e');
+  R(x - 2, y - 2, 5, 5, '#ffe066'); R(x - 1, y - 1, 3, 3, '#ffffff'); R(x + 2, y, a + 1, 1, '#fff6c0');
+  R(x + a + 3, y - 3, 1, 1, '#ffe066'); R(x + a + 2, y + 3, 1, 1, '#ffe066');
 }
 
 // Draws a hero with feet at (x, y). o = { pose, t, aim, weapon, muzzle, knife, rot }
