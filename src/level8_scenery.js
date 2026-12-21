@@ -685,7 +685,7 @@ L8.vista = function (cx, actors) {
 // The mission card (screen space, clipped by the caller; no G.p, LV may be another mission): dawn, the volcano, the
 // hero and a baby dinosaur in the grass, and the OGGLE REX looking in
 L8.card = function (x, y, w, h) {
-  const A = L8.AREAS[0], gy = y + h - 13, far = A.layers[0].get(), near = A.layers[2].get(), s = A.sky(), t = groundTile(0);
+  const A = L8.AREAS[0], gy = y + h - 13, far = A.layers[0].get(), near = A.layers.filter(L => L.get)[2].get(), s = A.sky(), t = groundTile(0);
   ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h + 13); ctx.clip();
   ctx.drawImage(s.c, 78, 94, w, h + 13, x, y, w, h + 13);
   ctx.drawImage(far.c, 236, 0, 264, far.h, Math.round(x + w * 0.5) - 66, gy - Math.round((196 - far.y) / 2), 132, Math.round(far.h / 2));
