@@ -260,12 +260,13 @@ function outdoor(cx) {
   const mid = cx + W / 2, fade = (x, w) => clamp((mid - x) / w + 0.5, 0, 1);
   STORMNOW = 0;
   if (mid < SEA0 + 200) { scene('beach', cx, 1); scene('sea', cx, fade(SEA0, 400)); return; }
-  if (mid < CAVE1 - 400) { const k = fade(SEA1 - 700, 500); STORMNOW = mid < CAVE0 ? k : 0; scene('sea', cx, 1); scene('storm', cx, k); skyBolt(k); return; }
+  if (mid < CAVE1 - 400) { const k = fade(SEA1 - 700, 500); STORMNOW = mid < CAVE0 ? k : 0; scene('sea', cx, 1); scene('storm', cx, k); skyBolt(k); if (L11.weather) L11.weather(cx, k, 0); return; }
   const st = L11.stormK ? L11.stormK() : 0;
   STORMNOW = st; skyBolt(st);
   scene('dusk', cx, 1); scene('storm', cx, st);
   glow(400, 140, 60, '#ffb060', 0.35 * (1 - st));
   img(LAB(), 260 - (cx - BOSS_AT) * 0.25, 214);                    // the lab drifts slowly: x 260 on the screen at the boss
+  if (L11.weather) L11.weather(cx, st, 1 - st);                    // scud, swells, a waterspout; the sun's path at dusk (src/level11_weather.js)
 }
 L11.drawBG = function (cx) {
   L11.markRings();
