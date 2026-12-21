@@ -1,6 +1,6 @@
 # Graphics polish round (2026-12-19): notes
 
-STATUS: [2026-12-19] The owner said "lets proceed" (order: A, D, B, C). A is built (branch `gfx-valley`, `src/level8_valley.js`). Next: D (effects), B (Mission 10's toy room), C (Mission 11's storm sea and arena).
+STATUS: [2026-12-21] Order from the owner: A, D, B, C. A is merged (PR 19) with a fix for the mission select crash it caused (PR 20, `L8.card` indexed the jungle's layers). D is built (branch `gfx-effects`). Next: B (Mission 10's toy room), C (Mission 11's storm sea and arena). Lesson: run the FULL suite (`tools/review2/work/run-tests.sh`) before any merge, also for paint-only changes.
 
 The owner's ask: "lets run a round of polishing", "meaning improving grafics".
 
@@ -22,3 +22,10 @@ Proposed items A-E are in the thread reply of 2026-12-19.
 `src/level8_valley.js` wraps `L8.AREAS[0..3].live` and adds one live layer to the jungle; the derby gets it through
 `L8.vista`. Paint only, behind the play lane, `hsh()` and `G.t` only. Checks: `tools/m8/flash-meter-test.mjs`,
 `tools/m9/derby-test.mjs`, `tools/review2/m9-upgrade-test.mjs`, `tools/review2/detail-test.mjs` all pass.
+
+## D as built: effects in every mission (2026-12-21)
+
+In `src/engine.js`: `boom()` also throws metal shards (they tumble and bounce), embers and a second soft ring; `shoot()`
+drops a brass casing (pistol, H.M.G., shotgun; not in Missions 4 and 7); sparks are short streaks; smoke and dust have
+a lit side. `flashAt()` in `src/heroes.js` is a star with a tongue. The new particles roll `fxRand()`, not `rand()`, so
+the game's dice and the bot's numbers are as before. Full suite passes (m8-paths: the 6 known stale checks).

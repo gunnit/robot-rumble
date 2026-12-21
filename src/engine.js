@@ -169,6 +169,11 @@ function boom(x, y, s = 1) {
   for (let i = 0; i < n * 0.7; i++) G.parts.push({ type: 'smoke', x: x + rand(-8, 8) * s, y: y + rand(-8, 4) * s, vx: rand(-0.5, 0.5), vy: rand(-0.9, -0.3), life: rand(40, 70), max: 70, size: rand(4, 8) * s });
   for (let i = 0; i < n; i++) G.parts.push({ type: 'spark', x, y, vx: rand(-3.5, 3.5), vy: rand(-4, 1), g: 0.18, life: rand(15, 30), max: 30, size: 2 });
   G.rings.push({ x, y, r: 24 * s, t: 0, max: 10 });
+  // graphics polish (2026-12): metal shards that tumble and bounce, embers that hang in the air, a second slower ring.
+  // They take their chances from fxRand, not rand(), so the game's own dice roll as before.
+  for (let i = 0; i < Math.round(4 * s) + 2; i++) G.parts.push({ type: 'shard', x: x + (fxRand() - 0.5) * 8 * s, y: y + (fxRand() - 0.5) * 8 * s, vx: (fxRand() - 0.5) * 5.4, vy: -1.5 - fxRand() * 3.2, g: 0.2, rot: fxRand() * 6.28, vr: (fxRand() - 0.5) * 0.7, life: 46 + fxRand() * 34, max: 80, size: 2 + (fxRand() * 2.4 | 0), c: FX_METAL[fxRand() * FX_METAL.length | 0] });
+  for (let i = 0; i < Math.round(5 * s); i++) G.parts.push({ type: 'ember', x: x + (fxRand() - 0.5) * 14 * s, y: y + (fxRand() - 0.5) * 10 * s, vx: (fxRand() - 0.5) * 1.6, vy: -0.4 - fxRand() * 1.1, life: 34 + fxRand() * 40, max: 74, size: 1, ph: fxRand() * 6.28 });
+  G.rings.push({ x, y, r: 34 * s, t: -3, max: 16, soft: true });
   G.shake = Math.max(G.shake, 3 * s);
   if (s >= 1.5) lightUp(Math.min(0.6, s * 0.2));
   Snd.boom(s > 1.3);
@@ -186,6 +191,9 @@ function lightUp(a) {
   if (G.t - G.sfAt < LIGHT_GAP) return;
   G.sflash = a; G.sfAt = G.t;
 }
+let fxSeed = 0x2f6e2b1;
+function fxRand() { fxSeed = (Math.imul(fxSeed, 1664525) + 1013904223) >>> 0; return fxSeed / 4294967296; }
+const FX_METAL = ['#5a6478', '#7f8aa0', '#a9b4c8', '#3c4458', '#c9a24a'];
 function dust(x, y, n, dir = 0) {
   for (let i = 0; i < n; i++) G.parts.push({ type: 'dust', x: x + rand(-3, 3), y: y - rand(0, 3), vx: (dir || (i % 2 ? 1 : -1)) * rand(0.2, 0.9), vy: rand(-0.5, -0.1), life: rand(16, 26), max: 26, size: rand(2, 4) });
 }
@@ -319,6 +327,9 @@ function shoot(p) {
   const mx = p.x + (m[0] - (p.aim === 'fwd' ? 6 : 0)) * p.facing, my = p.y + m[1] + (p.crouch ? 8 : 0);
   wp.fire(p, mx, my, p.aim === 'fwd' ? p.facing : 0, p.aim === 'up' ? -1 : p.aim === 'down' ? 1 : 0);
   p.muzzle = 4; p.fireCd = wp.cd;
+  // a brass casing hops out behind the gun (graphics polish, 2026-12; fxRand: see boom)
+  // (bullet guns only; not under water in Mission 4 or with Mission 7's lamp gun)
+  if ((p.weapon === 'pistol' || p.weapon === 'hmg' || p.weapon === 'shotgun') && G.level !== 3 && G.level !== 6) G.parts.push({ type: 'shard', x: p.x + p.facing * 4, y: p.y - (p.crouch ? 9 : 17), vx: -p.facing * (0.6 + fxRand() * 0.9), vy: -1.6 - fxRand() * 1.2, g: 0.2, rot: 0, vr: (fxRand() - 0.5) * 0.9, life: 34, max: 34, size: 2, c: '#e8c060', thin: true });
   if (wp.ammo !== Infinity && --p.ammo <= 0) { p.weapon = 'pistol'; p.ammo = 0; }
 }
 
@@ -927,7 +938,9 @@ function drawMarkers() {
 
 function drawFx() {
   for (const r of G.rings) {
+    if (r.t < 0) continue;
     const k = r.t / r.max;
+    if (r.soft) { ctx.strokeStyle = 'rgba(255,244,214,' + ((1 - k) * 0.45).toFixed(2) + ')'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(r.x, r.y, r.r * (0.4 + k * 0.6), 0, Math.PI * 2); ctx.stroke(); continue; }
     ctx.strokeStyle = 'rgba(255,' + (200 - k * 120 | 0) + ',120,' + (1 - k) + ')'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.arc(r.x, r.y, r.r * (0.3 + k * 0.7), 0, Math.PI * 2); ctx.stroke();
   }
@@ -943,15 +956,34 @@ function drawFx() {
     } else if (p.type === 'flash') {
       ctx.fillStyle = 'rgba(255,255,240,' + k.toFixed(2) + ')'; circ(p.x, p.y, p.size * (1.2 - k * 0.4));
     } else if (p.type === 'dust') {
-      ctx.fillStyle = 'rgba(214,196,160,' + (k * 0.8).toFixed(2) + ')'; circ(Math.round(p.x), Math.round(p.y), p.size * (1.4 - k * 0.6));
+      const dr = p.size * (1.4 - k * 0.6), dx = Math.round(p.x), dy = Math.round(p.y);
+      ctx.fillStyle = 'rgba(214,196,160,' + (k * 0.8).toFixed(2) + ')'; circ(dx, dy, dr);
+      if (dr > 2) { ctx.fillStyle = 'rgba(246,236,210,' + (k * 0.7).toFixed(2) + ')'; circ(dx - dr * 0.3, dy - dr * 0.3, dr * 0.5); }
     } else if (p.type === 'sprite') {
       ctx.save(); ctx.translate(Math.round(p.x), Math.round(p.y)); ctx.rotate(p.rot);
       ctx.globalAlpha = Math.min(1, k * 4);
       ctx.drawImage(p.s.img, -Math.floor(p.s.w / 2), -Math.floor(p.s.h / 2));
       ctx.restore();
     } else if (p.type === 'smoke') {
-      ctx.fillStyle = 'rgba(64,62,70,' + (Math.min(1, k * 1.5) * 0.5).toFixed(2) + ')';
-      circ(Math.round(p.x), Math.round(p.y), p.size * 0.7);
+      const sa = Math.min(1, k * 1.5) * 0.5, sr = p.size * 0.7, sx = Math.round(p.x), sy = Math.round(p.y);
+      ctx.fillStyle = 'rgba(64,62,70,' + sa.toFixed(2) + ')'; circ(sx, sy, sr);
+      if (sr > 3) { ctx.fillStyle = 'rgba(112,108,120,' + (sa * 0.8).toFixed(2) + ')'; circ(sx - sr * 0.28, sy - sr * 0.3, sr * 0.55); }
+    } else if (p.type === 'shard') {
+      const c = Math.cos(p.rot), s2 = Math.sin(p.rot), w = p.thin ? 3 : p.size + 1, h = p.thin ? 1 : p.size;
+      if (p.life < 12 && (p.life & 2)) continue;
+      ctx.save(); ctx.translate(Math.round(p.x), Math.round(p.y) - 1); ctx.transform(c, s2, -s2, c, 0, 0);
+      ctx.fillStyle = '#16141e'; ctx.fillRect(-w / 2 - 1, -h / 2 - 1, w + 2, h + 2);
+      ctx.fillStyle = p.c; ctx.fillRect(-w / 2, -h / 2, w, h);
+      ctx.restore();
+    } else if (p.type === 'ember') {
+      const ex = Math.round(p.x + Math.sin(p.life / 7 + p.ph) * 2), ey = Math.round(p.y);
+      ctx.fillStyle = k > 0.6 ? '#fff1a0' : k > 0.3 ? '#ff9a3c' : '#c8431e';
+      ctx.fillRect(ex, ey, 1, 1); if (k > 0.5) ctx.fillRect(ex, ey - 1, 1, 1);
+    } else if (p.type === 'spark' && p.size <= 2) {
+      // a spark is a short streak along its way
+      const sp = Math.hypot(p.vx, p.vy) || 1, n2 = Math.min(4, 1 + Math.round(sp));
+      ctx.fillStyle = p.c || '#ffe066';
+      for (let j = 0; j < n2; j++) ctx.fillRect(Math.round(p.x - p.vx / sp * j), Math.round(p.y - p.vy / sp * j), p.size > 1 && j === 0 ? 2 : 1, p.size > 1 && j === 0 ? 2 : 1);
     } else {
       ctx.fillStyle = p.c || '#ffe066';
       ctx.fillRect(Math.round(p.x), Math.round(p.y), p.size, p.size);
