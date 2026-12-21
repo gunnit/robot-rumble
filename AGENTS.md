@@ -52,6 +52,8 @@ The boss WARNING band is `drawWarning()` in `src/screens.js` (it glows, it does 
 on their walkways from `src/walkway_lights.js`.
 Missions 1 to 5 have small living things in the air of each area (butterflies, leaves, embers, plankton...) from
 `src/early_life.js`; it only paints, after `drawBehind`.
+Coral Kingdom's sea life answers the hero (`src/level4_life.js`: a school that parts, kelp that bends, anemones that
+pull in, an octopus that changes colour, sea sparkle, bubble trails); it only paints.
 
 Link scenes (2026-12, batch 1) play in place of the briefing card before Missions 6, 10 and 11 (`src/scenes.js`; the
 scene into Mission 10 now opens Chapter 2). Missions 10 and 11 have openings (`src/level10_opening.js`,

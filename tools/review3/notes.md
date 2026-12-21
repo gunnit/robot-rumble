@@ -1,6 +1,6 @@
 # Graphics polish round (2026-12-19): notes
 
-STATUS: [2026-12-21] The audit list is built and merged (PR 19 to 23). A follow-up, air life in Missions 1 to 5 (`src/early_life.js`), is on branch `gfx-early-missions`. Lesson: run the FULL suite with `RR_GAME` set before any merge and grep its outputs for FAIL (the fixtures exit 0).
+STATUS: [2026-12-21] The audit list and the air life of Missions 1 to 5 are merged (PR 19 to 24). Coral Kingdom's reactive sea life (`src/level4_life.js`) is on branch `gfx-coral`. Lesson: run the FULL suite with `RR_GAME` set before any merge and grep its outputs for FAIL (the fixtures exit 0).
 
 The owner's ask: "lets run a round of polishing", "meaning improving grafics".
 
@@ -59,3 +59,16 @@ showed). Per area: butterflies, falling leaves or petals, dust, fireflies, ember
 chains, spores, shooting stars. One-pixel dots do not read on these busy backdrops: everything is 2 to 5 px with a
 dark rim or a soft halo. `dbg.noLife = true` switches it off; `node tools/review3/life.mjs` counts the pixels it
 changes per area (0 everywhere would mean it is covered again).
+
+## Coral Kingdom's reactive sea life as built (2026-12-21)
+
+The owner asked how Coral Kingdom could get more than plankton and bubbles and took the picks 1, 2, 4 and the bubble
+trail. `src/level4_life.js` wraps `drawGround` and `drawFront` of `LEVELS[3]`:
+- behind the players (after the ground): a fish school that parts around the hero, young kelp that bends away with
+  seahorses that look at the hero, sea sparkle in the deep that lights up near the hero, the bubble trail and (in the
+  deep) a glowing trail. The trails are a list kept in the file, fed in `draw` while the state is `play`.
+- with the front scenery: light ripples on the sand, anemones that pull in near the hero, an octopus on a rock at
+  x 2180, 2760 and 3220 that changes colour while the hero is near. The reef's own floor art covers anything drawn
+  at floor height in `drawGround`, hence the front pass.
+- no anglerfish lure: the deep already has anglerfish in its own art.
+- the harness draws only at a shot, so a probe of the trails must call `draw()` each step (`tools/review3/coral.mjs`).
