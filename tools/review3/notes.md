@@ -1,6 +1,6 @@
 # Graphics polish round (2026-12-19): notes
 
-STATUS: [2026-12-21] The whole audit list is built: A (PR 19), the card fix (PR 20), D (PR 21), B and C (PR 22) are merged; E is on branch `gfx-warning`. The 4 failing fixture checks were stale tests (title menu, derby opening, link scene) and are fixed. Lesson: run the FULL suite with `RR_GAME` set before any merge and grep its outputs for FAIL (the fixtures exit 0).
+STATUS: [2026-12-21] The audit list is built and merged (PR 19 to 23). A follow-up, air life in Missions 1 to 5 (`src/early_life.js`), is on branch `gfx-early-missions`. Lesson: run the FULL suite with `RR_GAME` set before any merge and grep its outputs for FAIL (the fixtures exit 0).
 
 The owner's ask: "lets run a round of polishing", "meaning improving grafics".
 
@@ -51,3 +51,11 @@ the sun's path on the water, a flock. Checks: full suite exits 0, `tools/m10/m10
   the cavern; puddles and a wet sheen on the quay (not in the tower). Strips follow `groundAt()`.
 - `detail-test`'s speed check (under 4 ms a frame) read 4.1 to 4.4 ms for Mission 8 on 2026-12-21, and 4.08 ms on the
   code of PR 18 the same hour: the PC, not the change.
+
+## Air life in Missions 1 to 5 as built (2026-12-21)
+
+`src/early_life.js` wraps `drawBehind` of `LEVELS[0..4]` (painting after `drawBG` put it under the trees: nothing
+showed). Per area: butterflies, falling leaves or petals, dust, fireflies, embers and ash, gulls, plankton and bubble
+chains, spores, shooting stars. One-pixel dots do not read on these busy backdrops: everything is 2 to 5 px with a
+dark rim or a soft halo. `dbg.noLife = true` switches it off; `node tools/review3/life.mjs` counts the pixels it
+changes per area (0 everywhere would mean it is covered again).

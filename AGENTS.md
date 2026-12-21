@@ -50,6 +50,8 @@ weather (`src/level11_weather.js`) and made the engine's effects richer (shards,
 `shoot()`; they roll `fxRand()`, never `rand()`, so the bot's numbers stay).
 The boss WARNING band is `drawWarning()` in `src/screens.js` (it glows, it does not blink); Missions 6 and 7 get light
 on their walkways from `src/walkway_lights.js`.
+Missions 1 to 5 have small living things in the air of each area (butterflies, leaves, embers, plankton...) from
+`src/early_life.js`; it only paints, after `drawBehind`.
 
 Link scenes (2026-12, batch 1) play in place of the briefing card before Missions 6, 10 and 11 (`src/scenes.js`; the
 scene into Mission 10 now opens Chapter 2). Missions 10 and 11 have openings (`src/level10_opening.js`,
