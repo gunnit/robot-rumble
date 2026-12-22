@@ -98,7 +98,7 @@ function step(e,id){
     if(t>=times[e.move]){
       S.wind=0;e.x=cam+e.home;go(e,'rest');
       if(mask)tip('THE LOCK IS DOWN!  FIRE!',155);
-      if(p.hearts===1&&!p.dead&&G.time-S.mercy>660){heart();S.mercy=G.time;}
+      if(DIFF.low(p)&&!p.dead&&G.time-S.mercy>DIFF.gap(660)){heart();S.mercy=G.time;}
     }
   }else if(e.state==='rest'&&e.st>=(mask?132:70))go(e,'ready');
   if(mask){

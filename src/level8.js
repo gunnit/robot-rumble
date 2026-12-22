@@ -201,7 +201,7 @@ L8.topsMay = function (p, r) {
 // ---------------------------------------------------------------------------------------------------------------------
 L8.robotDown = function (e, cx, cy) {
   const p = G.p;
-  if (!inM8() || !p || p.dead || p.hearts !== 1 || G.time - S.heartAt < PITY) return;
+  if (!inM8() || !p || p.dead || !DIFF.low(p) || G.time - S.heartAt < DIFF.gap(PITY)) return;
   S.heartAt = G.time;
   dropItem('heart', cx, Math.min(cy, groundAt(cx) - 12), 0);
 };

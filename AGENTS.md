@@ -117,6 +117,15 @@ link scene skips its tale: Chapter 2 now opens in the scene before Winter Toy Wo
 by itself. A test that goes from the title to the mission select presses Right twice (to CHOOSE MISSION) before Enter.
 Run `node tools/campaign/campaign-test.mjs` and `node tools/campaign/browser-check.mjs`.
 
+Difficulty (`src/difficulty.js`, 2026-12-22): EXPLORER, HERO and LEGEND, asked on NEW GAME and CONTINUE, UP / DOWN on the
+mission select. All dials are in `LEVELS_D` there, one number per chapter (Missions 1-4, 5-8, 9 and later), so the game
+gets harder as the story goes on. They count only in a game started from the menus: `devStart`, the harness and two
+players online play every mission as tuned (add `--diff hero` to the harness, `?diff=hero` in the browser). New code
+asks `DIFF.hearts()` for the full hearts of a hero, `DIFF.low(p)` before a helping heart and `DIFF.safe(n)` for safe time
+after a hit; never write 3 for full hearts. A new common robot goes into `COMMON`, a new straight shot into `STRAIGHT`.
+Run `node tools/difficulty/difficulty-test.mjs`; measure with `node tools/difficulty/measure.mjs`. Numbers:
+`tools/difficulty/notes.md`.
+
 For Coral Kingdom, run `node tools/mission4/test.mjs` for the swim controls, net and shipwreck.
 Use `node tools/m4polish/sim-nododge.mjs 0 1` for a full scuba run and append `sub` for the mini-sub.
 The land-mission bot cannot steer to the depth of the underwater objectives.

@@ -258,7 +258,8 @@ ENEMY_TYPES.scarebot = {
     };
     if (e.state === 'sleep') {
       e.inv = true; e.y = groundAt(e.hx);
-      if (!p.dead && Math.abs(p.x - e.hx) < SB.NEAR && onScreen(e.hx, 10)) { go(e, 'warn'); e.inv = false; rings(); SND.creak(); }
+      // in a locked fight it wakes by itself after 8 s: the way on must not wait for a scarecrow nobody walks up to
+      if (!p.dead && (Math.abs(p.x - e.hx) < SB.NEAR || (e.lock && e.st > 480)) && onScreen(e.hx, 10)) { go(e, 'warn'); e.inv = false; rings(); SND.creak(); }
     } else if (e.state === 'warn') {
       if (e.st >= SB.WARN) { go(e, 'hop'); e.from = e.hx; e.to = e.r1; e.leg = 1; }
     } else if (e.state === 'hop') {

@@ -219,7 +219,7 @@ for(const [id,c] of Object.entries(kinds)){
     update:e=>tick(e,id,c),draw:e=>draw(e,id,c),
     onKill(e,x,y){
       boom(x,y,.67);sparks(x,y,7,'#ffbc46');addScore(hp*40,x,y-14);
-      if(G.p.hearts===1&&!G.p.dead&&G.time-S.mercy>860){heart(x);S.mercy=G.time;}
+      if(DIFF.low(G.p)&&!G.p.dead&&G.time-S.mercy>DIFF.gap(860)){heart(x);S.mercy=G.time;}
     }
   };
 }

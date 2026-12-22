@@ -18,6 +18,7 @@ node $H/harness.mjs sim --level 2 --hero 1 --seed 2 --frames 30000
 node $H/harness.mjs sim --sandbox soldier,drone,tank --frames 3000 --god
 node $H/harness.mjs sim --level 2 --extra draft.js --extra other.js   # extra files load after the manifest
 node $H/harness.mjs sim --level 2 --x 2900 --seed 1                   # play on from x 2900 (no intro)
+node $H/harness.mjs sim --level 2 --seed 1 --diff legend              # on a level of src/difficulty.js (default: as tuned)
 ```
 
 Options: `--level N` (mission number, default 1), `--hero 0|1`, `--frames N` (default 30000),

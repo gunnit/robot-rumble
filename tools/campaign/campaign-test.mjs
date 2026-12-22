@@ -13,7 +13,7 @@ title();e.shot(out+'1-title-new.png');
 ok(!save()&&C.menu().pick===0,'no save: NEW GAME is highlighted');
 key('right');ok(C.menu().pick===2,'RIGHT skips the greyed CONTINUE to CHOOSE MISSION');
 key('left');ok(C.menu().pick===0,'LEFT: back to NEW GAME');
-key('enter');ok(G.state==='select','NEW GAME: hero select');
+key('enter');ok(G.state==='difficulty','NEW GAME: the level screen');key('enter');ok(G.state==='select','then the hero select');
 key('right');key('enter');
 ok(G.state==='play'&&G.level===0&&G.hero===1&&C.tale()&&C.tale().i===0&&S.briefing()&&S.briefing().i===0,'Enter: the prologue, with Mission 1 briefing waiting under it');
 ok(C.running()&&save()&&save().level===0&&save().cp===0&&save().score===0&&save().hero===1,'the run is saved at Mission 1 as Mathias');
@@ -31,14 +31,14 @@ G.score=1200;toWinScreen();ok(save().level===1&&save().cp===0&&save().score===12
 // quit to the title: CONTINUE is offered and highlighted
 title();e.shot(out+'5-title-continue.png');
 ok(!C.running()&&C.menu().pick===1,'title: CONTINUE highlighted');
-key('enter');ok(G.state==='select'&&G.hero===1,'CONTINUE: hero select on the saved hero');
+key('enter');ok(G.state==='difficulty','CONTINUE: the level screen');key('enter');ok(G.state==='select'&&G.hero===1,'CONTINUE: hero select on the saved hero');
 key('enter');ok(G.state==='play'&&G.level===1&&G.score===1200&&S.briefing()&&S.briefing().i===1&&!C.tale(),'Mission 2 from its start, its briefing, score 1200');
 e.step(300);key('enter');
 // a checkpoint in Mission 2, then GAME OVER runs out to the title: CONTINUE at the checkpoint
 G.intro=false;const cp2=LEVELS_X(1);G.score=1800;G.checkpoint=cp2;e.step(1);
 G.state='over';G.overT=1;e.step(2);ok(G.state==='title','GAME OVER runs out to the title');
 ok(C.menu().pick===1,'CONTINUE highlighted');
-key('enter');key('enter');
+key('enter');key('enter');key('enter');
 ok(G.state==='play'&&G.level===1&&G.cam.x===cp2&&G.lives===3&&G.score===1800&&G.checkpoint===cp2&&!S.briefing()&&!G.intro,'CONTINUE: Mission 2 at checkpoint '+cp2+' (cam '+G.cam.x+'), 3 lives, score 1800, no briefing');
 e.step(5);e.shot(out+'6-welcome-back.png');
 // NEW GAME over a save asks first; NO keeps it
@@ -51,7 +51,7 @@ key('right');key('right');key('enter');ok(G.state==='missions','CHOOSE MISSION: 
 G.level=4;key('enter');key('enter');ok(G.state==='play'&&G.level===4&&!C.running(),'a free pick plays Mission 5 outside the campaign');
 toWinScreen();ok(save().level===1&&save().cp===cp2,'its win leaves the save alone');
 // the chapter 2 tale after the derby's win, inside a run
-title();key('enter');key('enter');G.intro=false;
+title();key('enter');key('enter');key('enter');G.intro=false;
 G.level=8;g('LV=LEVELS[8]');C.running()&&g('startMission')(8);e.step(1);
 if(S.briefing())key('enter');
 toWinScreen();key('enter');
@@ -78,7 +78,7 @@ for(let i=0;i<N;i++){
   for(const s of g('LEVELS['+i+'].sections')){
     if(!(s.x>0))continue;
     e.storage[C.KEY]=JSON.stringify({level:i,cp:s.x,score:7,score0:3,hero:i%2});C.reload();title();
-    const n0=e.errors.length;key('enter');key('enter');
+    const n0=e.errors.length;key('enter');key('enter');key('enter');
     const good=G.state==='play'&&G.level===i&&G.cam.x===s.x&&G.score===7;
     e.step(240,['right']);
     if(!good||e.errors.length>n0||G.state!=='play'&&G.state!=='over'&&G.state!=='win')bad.push((i+1)+'@'+s.x+' '+G.state+' '+(e.errors[n0]||'').slice(0,160));

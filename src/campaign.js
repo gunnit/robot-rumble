@@ -8,6 +8,8 @@
 //  - CONTINUE resumes at the saved checkpoint (3 fresh lives, the saved score), or at the start of the saved
 //    mission (its tale, briefing and intro) when no checkpoint was reached yet. A campaign that won the last mission
 //    points past the end: CONTINUE comes back by itself the day a new mission is added to LEVELS.
+//  - NEW GAME and CONTINUE ask for the difficulty first (state 'difficulty': EXPLORER, HERO, LEGEND; src/difficulty.js).
+//    The save remembers it; a save from before the levels counts as HERO. On the mission select UP / DOWN change it.
 //  - CHOOSE MISSION is the old free mission select; it never touches the save. Online co-op never does either.
 //  - TALES[i] plays before mission i's briefing when the mission follows a win (or a NEW GAME / CONTINUE): the
 //    prologue before Mission 1, Chapter 2 before Winter Toy Works. A new mission needs no entry here; give it one
@@ -33,7 +35,7 @@ const CAMPAIGN = (() => {
   const ITEMS = ['NEW GAME', 'CONTINUE', 'CHOOSE MISSION'];
 
   let on = true;
-  let save = null;      // { v, level, cp, score, score0, hero }: the next place to play from
+  let save = null;      // { v, level, cp, score, score0, hero, diff }: the next place to play from
   let run = false;      // this game is a NEW GAME / CONTINUE run: it keeps the save up to date
   let pick = null;      // title menu: the highlighted item
   let ask = null;       // { yes: bool } while "START OVER?" is up
@@ -45,16 +47,17 @@ const CAMPAIGN = (() => {
     try {
       const s = JSON.parse(localStorage.getItem(KEY) || 'null');
       if (s && typeof s === 'object' && Number.isInteger(s.level) && s.level >= 0) {
-        save = { v: 1, level: s.level, cp: +s.cp || 0, score: +s.score || 0, score0: +s.score0 || 0, hero: s.hero ? 1 : 0 };
+        save = { v: 1, level: s.level, cp: +s.cp || 0, score: +s.score || 0, score0: +s.score0 || 0, hero: s.hero ? 1 : 0, diff: DIFF.LEVELS[DIFF.byId(s.diff)].id };
         if (s.progress !== undefined) save.progress = s.progress;
       }
     } catch (e) { save = null; }
   }
   function store(level, cp, score, score0) {
-    save = { v: 1, level, cp, score, score0, hero: G.hero ? 1 : 0 };
+    save = { v: 1, level, cp, score, score0, hero: G.hero ? 1 : 0, diff: DIFF.id };
     if (cp && LV.saveProgress) save.progress = LV.saveProgress();
-    try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {}
+    write();
   }
+  function write() { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} }
   load();
 
   const canContinue = () => !!save && save.level < LEVELS.length;
@@ -83,14 +86,65 @@ const CAMPAIGN = (() => {
       G.state = 'missions'; G.level = clamp(G.level, 0, LEVELS.length - 1); G.fade = 1; Snd.select();
       return;
     }
-    ask = null; G.state = 'select'; G.fade = 1; Snd.select();
+    toLevels();
+  }
+  // ---- HOW BRAVE ARE YOU?: the level of a NEW GAME, or of the saved game that goes on ----
+  function toLevels() {
+    if (pending === 'continue') DIFF.set(DIFF.byId(save.diff));
+    ask = null; G.state = 'difficulty'; G.fade = 1; Snd.select();
+  }
+  function changeLevel(d) {
+    const k = clamp(DIFF.level + d, 0, DIFF.LEVELS.length - 1);
+    if (k !== DIFF.level) { DIFF.set(k); Snd.select(); }
+  }
+  function updateLevels() {
+    idle();
+    if (tap('left') || tap('up')) changeLevel(-1);
+    if (tap('right') || tap('down')) changeLevel(1);
+    if (tap('pause') || tap('quit')) { pending = null; G.state = 'title'; G.fade = 1; Snd.select(); }
+    else if (tap('ok')) {
+      if (pending === 'continue') { save.diff = DIFF.id; write(); }
+      G.state = 'select'; G.fade = 1; Snd.select();
+    }
+  }
+  const LOOK = [
+    { col: '#2f8f57', light: '#8be0a8', lines: ['SLOWER SHOTS', 'BOSSES TIRE SOONER', 'MORE HEART GIFTS'] },
+    { col: '#2f73b8', light: '#bfe3ff', lines: ['STARTS GENTLE', 'GETS HARDER WITH', 'EVERY CHAPTER'] },
+    { col: '#b03a1e', light: '#ffc08a', lines: ['MORE ROBOTS', 'TOUGHER BOSSES', 'GOLD BADGE TO WIN'] }
+  ];
+  function levelHeroes(k, x, y, sel) {
+    const one = (h, dx, o) => drawHero(HEROES[h], dx, 0, 1, { t: G.t + h * 16, aim: 'fwd', muzzle: 0, ...o });
+    ctx.save(); ctx.translate(x, y); ctx.scale(2, 2);
+    if (!sel) ctx.globalAlpha = 0.55;
+    if (k === 0) one(0, 0, { pose: 'idle' });
+    else if (k === 1) { one(0, -13, { pose: sel ? 'run' : 'idle' }); one(1, 13, { pose: sel ? 'run' : 'idle' }); }
+    else one(1, 0, { pose: sel ? 'run' : 'idle', muzzle: sel && G.t % 24 < 3 ? 3 : 0 });
+    ctx.restore();
+  }
+  function drawLevels() {
+    menuBG();
+    ctx.fillStyle = 'rgba(10,10,30,0.62)'; ctx.fillRect(0, 0, W, H);
+    logoText('HOW BRAVE ARE YOU?', 14, 3, '#ff9a1f', '#ffe066', '#3a1200');
+    DIFF.LEVELS.forEach((d, k) => {
+      const L = LOOK[k], w = 136, h = 172, x = 20 + k * 152, y = 46, sel = k === DIFF.level, cx = x + w / 2;
+      RO(x, y, w, h, sel ? '#1a2350' : '#12142a'); R(x, y, w, 28, sel ? L.col : '#2a2e44'); R(x, y, w, 1, sel ? L.light : '#4a5070');
+      if (sel) { R(x - 2, y - 2, w + 4, 2, GOLD); R(x - 2, y + h, w + 4, 2, GOLD); R(x - 2, y, 2, h, GOLD); R(x + w, y, 2, h, GOLD); }
+      text(d.name, cx, y + 7, sel ? '#ffffff' : '#a9b0c8', 2, 'center');
+      levelHeroes(k, cx, y + 104, sel);
+      R(x + 10, y + 105, w - 20, 1, '#3a4270');
+      for (let j = 0; j < d.hearts; j++) drawHeart(Math.round(cx - d.hearts * 5 + j * 10), y + 111, 1, true);
+      L.lines.forEach((s, j) => text(s, cx, y + 127 + j * 13, sel ? L.light : '#8790b0', 1, 'center'));
+    });
+    if (blink(25)) text('LEFT / RIGHT: CHOOSE      ENTER: GO!', W / 2, 231, '#ffffff', 1, 'center');
+    R(W / 2 - 134, 244, 268, 13, 'rgba(10,10,30,0.7)');
+    text(pending === 'continue' ? 'YOUR SAVED GAME GOES ON AT THIS LEVEL' : 'YOU CAN CHANGE IT WHENEVER YOU CONTINUE', W / 2, 247, '#c8d0ec', 1, 'center', null);
   }
   function updateTitle() {
     idle(); menuStart();
     if (ask) {
       if (tap('left') || tap('right') || tap('up') || tap('down')) { ask.yes = !ask.yes; Snd.select(); }
       if (tap('pause') || tap('quit')) { ask = null; Snd.select(); }
-      else if (tap('ok')) { if (ask.yes) { ask = null; pending = 'new'; G.level = 0; G.state = 'select'; G.fade = 1; Snd.select(); } else { ask = null; Snd.select(); } }
+      else if (tap('ok')) { if (ask.yes) { pending = 'new'; G.level = 0; toLevels(); } else { ask = null; Snd.select(); } }
       return;
     }
     if (tap('left') || tap('up')) move(-1);
@@ -120,7 +174,7 @@ const CAMPAIGN = (() => {
     }
     let info = '', col = '#c8d0ec';
     if (pick === 0) info = save ? 'START AGAIN FROM MISSION 1' : 'START THE STORY FROM MISSION 1';
-    else if (pick === 1) info = missionName(save.level) + (save.cp ? ' - CHECKPOINT' : '') + '   SCORE ' + save.score;
+    else if (pick === 1) info = missionName(save.level) + (save.cp ? ' - CHECKPOINT' : '') + '   ' + DIFF.LEVELS[DIFF.byId(save.diff)].name;
     else info = 'PLAY ANY MISSION YOU LIKE';
     if (pick !== 1 && finished()) { info = 'ALL MISSIONS DONE! NEW ONES ARE COMING SOON'; col = '#8be0a8'; }
     R(W / 2 - 150, 137, 300, 11, 'rgba(10,10,30,0.6)');
@@ -130,6 +184,7 @@ const CAMPAIGN = (() => {
   // ---- starting a run ----
   const baseStartGame = startGame, baseStartMission = startMission;
   startGame = function () {
+    DIFF.active = on;
     if (!on || !pending) { run = false; pending = null; return baseStartGame(); }
     const how = pending; pending = null; run = true;
     if (how === 'new') {
@@ -265,7 +320,9 @@ const CAMPAIGN = (() => {
     }
     if (G.state !== 'play' && G.state !== 'pause') tale = null;   // a window losing focus pauses: keep the tale
     if (G.state !== 'title') { pick = null; ask = null; }
-    if (on && G.state === 'title') { run = false; updateTitle(); return; }
+    if (on && G.state === 'title') { run = false; DIFF.active = false; updateTitle(); return; }
+    if (on && G.state === 'difficulty') { updateLevels(); return; }
+    if (on && G.state === 'missions') { if (tap('up')) changeLevel(1); if (tap('down')) changeLevel(-1); }
     baseUpdate();
     // keep the save up to date during a NEW GAME / CONTINUE run (never online, never the test arena)
     if (!on || !run || !save || G.p2 || LEVELS[G.level] !== LV) return;
@@ -278,9 +335,19 @@ const CAMPAIGN = (() => {
       if (G.fade > 0) { ctx.fillStyle = 'rgba(0,0,0,' + G.fade.toFixed(2) + ')'; ctx.fillRect(0, 0, W, H); }
       return;
     }
+    if (on && G.state === 'difficulty') {
+      drawLevels();
+      if (!Music.on) text('MUSIC OFF', W - 6, H - 10, '#888888', 1, 'right');
+      if (G.fade > 0) { ctx.fillStyle = 'rgba(0,0,0,' + G.fade.toFixed(2) + ')'; ctx.fillRect(0, 0, W, H); }
+      return;
+    }
     baseDraw();
     if (!on) return;
     try {
+      if (G.state === 'missions') {
+        text('LEVEL: ' + DIFF.name, W - 20, 225, LOOK[DIFF.level].light, 1, 'right');
+        text('UP / DOWN', W - 20, 238, '#c8d0ec', 1, 'right');
+      }
       if (G.state === 'allclear' && run && G.endT > 60) {
         R(0, 146, W, 13, 'rgba(10,10,30,0.7)');
         text('TO BE CONTINUED... NEW MISSIONS ARE COMING!', W / 2, 149, '#8be0a8', 1, 'center');

@@ -1144,7 +1144,7 @@ function stepSlam(e) {
     dustAt(sx, 12, 1.3); earth(sx, 10); petals(sx, gy - 30, 20);
     G.treeShake = Math.max(G.treeShake || 0, 20);
     // a cherry shakes out of the club: a heart, while a hero is short of hearts (two at most in the act)
-    if (e.cherries < CLUB_HEARTS && missionPlayers().some(h => !h.dead && h.hearts < 3)) { e.cherries++; dropItem('heart', sx + 20, gy - 40, -1); }
+    if (e.cherries < CLUB_HEARTS && missionPlayers().some(h => !h.dead && h.hearts < DIFF.hearts())) { e.cherries++; dropItem('heart', sx + 20, gy - 40, -1); }
   }
   if (st >= 124) { e.slamX = null; toIdle(e); }
 }

@@ -415,7 +415,7 @@ function heartRule(names) {
       const p = G.p;
       if (LV !== MOTHERSHIP) return r;
       if (t === 'bigsaucer') dropItem('heart', cx, Math.min(cy, groundAt(cx) - 20), 0);
-      else if (p && !p.dead && p.hearts === 1 && S.heartSec !== G.section) { S.heartSec = G.section; dropItem('heart', cx, cy, 0); }
+      else if (p && !p.dead && DIFF.low(p) && S.heartSec !== G.section) { S.heartSec = G.section; dropItem('heart', cx, cy, 0); }
       return r;
     };
   }

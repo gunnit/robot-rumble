@@ -273,7 +273,7 @@ const L7Skiff = (() => {
     G.checkpoint=Math.max(G.checkpoint,quay);
     const bonus=(mail.size-delivered)*100 + (r.clean && !cleanPaid ? 200 : 0);
     if(bonus) addScore(bonus,quay,groundAt(quay)-42);
-    if(mail.size===3 && delivered<3) {p.hearts=Math.min(3,p.hearts+1); sparks(p.x,p.y-8,18,amber);}
+    if(mail.size===3 && delivered<3) {p.hearts=Math.min(DIFF.hearts(),p.hearts+1); sparks(p.x,p.y-8,18,amber);}
     delivered=mail.size;
     if(r.clean) cleanPaid=true;
     G.texts.push({x:quay+8,y:groundAt(quay)-57,s:'MAIL LANDED '+mail.size+'/3',t:94,c:cream});
@@ -310,7 +310,7 @@ const L7Skiff = (() => {
     },
     hurt(p,r) {
       p.hearts--; r.clean=false; r.drag=30; G.shake=Math.max(G.shake,4);
-      if(p.hearts>0) {p.inv=100; Snd.hurt(); return;}
+      if(p.hearts>0) {p.inv=DIFF.safe(100); Snd.hurt(); return;}
       exitRide(p,true); p.dead=1; p.vy=-4; p.vx=-1; p.rot=0; p.knife=0; p.muzzle=0; Snd.die();
     },
     draw(p,r) {drawSkiff(p.x,p.y,r.t,p,r);},

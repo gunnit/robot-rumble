@@ -109,6 +109,8 @@ function sandboxLevel(types) {
 // Runs `frames` updates synchronously, draws once and returns a summary.
 window.devStart = function (o = {}) {
   dbg.god = !!o.god;
+  DIFF.active = o.diff != null;               // the missions as tuned, unless a level is asked for
+  if (o.diff != null) DIFF.set(DIFF.byId(o.diff));
   G.hero = o.hero ? 1 : 0;
   G.score = 0;
   if (o.sandbox) LV = sandboxLevel([].concat(o.sandbox));
@@ -135,7 +137,7 @@ for (const kv of location.search.slice(1).split('&')) { const [k, v = ''] = kv.s
 if (devQuery.level || devQuery.sandbox) {
   try {
     devStart({
-      level: +devQuery.level || 1, hero: +devQuery.hero || 0, x: devQuery.x ? +devQuery.x : null, god: devQuery.god === '1',
+      level: +devQuery.level || 1, hero: +devQuery.hero || 0, x: devQuery.x ? +devQuery.x : null, god: devQuery.god === '1', diff: devQuery.diff || null,
       sandbox: devQuery.sandbox ? devQuery.sandbox.split(',') : null
     });
   } catch (err) {
