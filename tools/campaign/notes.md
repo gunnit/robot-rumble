@@ -15,9 +15,11 @@ STATUS (2026-12-11): built on branch `campaign-continue`, tests green, waiting f
   ("WELCOME BACK!"), or the start of the saved mission (tale, briefing, intro) when no checkpoint was reached.
   The owner chose "last checkpoint" on 2026-12-11.
 - CHOOSE MISSION: the old free mission select. It never reads or writes the save.
-- After the derby's win (any way of getting there): Chapter 2: New Adventures (the trophy on the sill, snow, winter
-  comes to Vigo Hills), then Winter Toy Works' briefing.
-- The last mission won inside a run: ALL MISSIONS COMPLETE shows "TO BE CONTINUED... NEW MISSIONS ARE COMING!" and
+- Since 2026-12-22 (`tools/story/notes.md`): after each win of a run, and on CONTINUE to a mission's start, the story map
+  comes first (Enter closes it), then the chapter card if the mission opens one (Missions 5 and 9), then the briefing
+  or link scene. The old "Chapter 2: New Adventures" card after the derby is gone.
+- The last mission won inside a run: ALL MISSIONS COMPLETE shows "TO BE CONTINUED: THE COUNT HAS THE KEY!" (with a
+  piece missing: "TO BE CONTINUED... NEW MISSIONS ARE COMING!") and
   the save points past the end. CONTINUE stays greyed ("ALL MISSIONS DONE! NEW ONES ARE COMING SOON") until a new
   mission is added to LEVELS: then CONTINUE starts it.
 

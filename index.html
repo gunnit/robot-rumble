@@ -80148,6 +80148,136 @@ window.draw = draw;
 }
 </script>
 <script>
+// ---- src/count_story.js ----
+'use strict';
+// ============================================================
+// Count Clockfang, the villain behind Missions 6 to 12 (story campaign, 2026-12-22): what story.js, campaign.js and
+// scenes.js paint of him, and the golden key.
+//  - He flies off after Mission 6 (scene into Mission 7, scenes.js), Mega Oggle names him after Mission 8, and each
+//    boss of Missions 9 to 12 leaves one of the four pieces of his golden key. After Mission 12 he snatches the whole
+//    key: the door to the last mission.
+//  - A piece is found when its mission was won: it reads the saved stars, so nothing new is stored and an older
+//    save already has the pieces it earned.
+// Paint and counting only: no game state changes here. Loads after screens.js and before story.js.
+// Global: COUNT.
+// ============================================================
+const COUNT = (() => {
+  const G1 = '#f1c40f', GL = '#fff3a0', GD = '#b7950b', DARK = '#1a1826', OFF = '#2a2e44';
+  const FIRST = 8, PIECES = 4;     // Missions 9 to 12
+  const has = k => !!(G.rec && G.rec[FIRST + k] && G.rec[FIRST + k].stars > 0);
+  const count = () => { let n = 0; for (let k = 0; k < PIECES; k++) if (has(k)) n++; return n; };
+  const all = () => [true, true, true, true];
+  const mine = () => [0, 1, 2, 3].map(has);
+
+  // the key, 80 x 26 at scale 1, middle of the ring at (x, y); have: four flags. A missing piece is a dotted outline.
+  // gap (0..1) pulls the pieces apart
+  function dots(list) {
+    for (const [x, y, w, h] of list) for (let q = 0; q < Math.max(w, h); q += 3) R(x + (w > h ? q : 0), y + (h > w ? q : 0), 1, 1, '#c9b96a');
+  }
+  function key(x, y, sc, have = mine(), gap = 0) {
+    ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.scale(sc, sc);
+    const at = (k, f) => { ctx.save(); ctx.translate(Math.round(k * gap * 9), Math.round((k % 2 ? 1 : -1) * gap * 7)); f(); ctx.restore(); };
+    at(0, () => {
+      if (!have[0]) { for (let a = 0; a < 20; a++) R(Math.round(Math.cos(a * Math.PI / 10) * 11), Math.round(Math.sin(a * Math.PI / 10) * 11), 1, 1, '#c9b96a'); return; }
+      ctx.lineWidth = 9; ctx.strokeStyle = DARK; ctx.beginPath(); ctx.arc(0, 0, 8.5, 0, Math.PI * 2); ctx.stroke();
+      ctx.lineWidth = 7; ctx.strokeStyle = G1; ctx.beginPath(); ctx.arc(0, 0, 8.5, 0, Math.PI * 2); ctx.stroke();
+      ctx.lineWidth = 2; ctx.strokeStyle = GL; ctx.beginPath(); ctx.arc(0, 0, 10, Math.PI, Math.PI * 1.6); ctx.stroke();
+    });
+    for (const k of [1, 2]) at(k, () => {
+      const px = 13 + (k - 1) * 18;
+      if (!have[k]) return dots([[px, -3, 16, 1], [px, 2, 16, 1], [px, -3, 1, 6], [px + 15, -3, 1, 6]]);
+      RO(px, -3, 17, 6, G1); R(px, -3, 17, 1, GL); R(px, 2, 17, 1, GD);
+      if (k === 1) R(px + 7, -3, 3, 6, GD);
+    });
+    at(3, () => {
+      if (!have[3]) return dots([[49, -3, 18, 1], [67, -3, 1, 14], [61, 10, 6, 1], [61, 4, 1, 6], [55, 4, 6, 1], [55, 4, 1, 5], [50, 8, 5, 1], [50, 2, 1, 6]]);
+      RO(49, -3, 18, 6, G1); RO(50, 3, 5, 6, G1); RO(60, 3, 7, 8, G1); R(49, -3, 18, 1, GL); R(50, 2, 5, 2, G1); R(60, 2, 7, 2, G1); R(66, -2, 1, 12, GD);
+    });
+    ctx.restore();
+  }
+  // the same key as a strip of four little pieces, 38 x 12 from (x, y), for the mission select and the map
+  function icon(x, y, have = mine()) {
+    const c = k => have[k] ? G1 : OFF, l = k => have[k] ? GL : '#3a4270';
+    RO(x + 1, y + 1, 9, 9, c(0)); R(x + 1, y + 1, 9, 1, l(0)); R(x + 4, y + 4, 3, 3, DARK);
+    for (const k of [1, 2]) { RO(x + 3 + k * 9, y + 4, 7, 3, c(k)); R(x + 3 + k * 9, y + 4, 7, 1, l(k)); }
+    RO(x + 30, y + 4, 8, 3, c(3)); R(x + 31, y + 7, 2, 3, c(3)); R(x + 35, y + 7, 3, 4, c(3)); R(x + 30, y + 4, 8, 1, l(3));
+  }
+
+  // the Count himself (Mission 6's own picture), feet at (x, y)
+  function draw(x, y, sc, facing, t) {
+    ctx.save();
+    try {
+      ctx.translate(Math.round(x), Math.round(y)); ctx.scale(sc, sc);
+      ENEMY_TYPES.countClockfang.draw({ x: 0, y: 0, t, timer: 20, state: 'rest', facing, hp: 80, max: 86, hitT: 0, turn: 0, attack: 'fan' });
+    } catch (err) { errorOnce(err); } finally { ctx.restore(); }
+  }
+  // far away: a small dark shape with beating wings, middle at (x, y), about 30 px wide at scale 1
+  function far(x, y, sc, t, col = '#0c0818') {
+    const f = Math.sin(t * 0.16);
+    ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.scale(sc, sc); ctx.fillStyle = col;
+    for (const s of [-1, 1]) {
+      ctx.beginPath(); ctx.moveTo(s * 2, -3); ctx.lineTo(s * 9, -8 - f * 5); ctx.lineTo(s * 17, -5 - f * 9); ctx.lineTo(s * 13, 0 - f * 4);
+      ctx.lineTo(s * 9, 1 - f * 2); ctx.lineTo(s * 5, 4); ctx.lineTo(s * 2, 5); ctx.closePath(); ctx.fill();
+    }
+    ctx.fillRect(-3, -6, 6, 14); ctx.fillRect(-2, -10, 4, 5); ctx.fillRect(-3, -12, 1, 2); ctx.fillRect(0, -13, 1, 3); ctx.fillRect(2, -12, 1, 2);
+    ctx.beginPath(); ctx.moveTo(-3, 6); ctx.lineTo(-6, 14); ctx.lineTo(6, 14); ctx.lineTo(3, 6); ctx.fill();
+    ctx.fillStyle = '#ff4a3a'; ctx.fillRect(-1, -8, 1, 1); ctx.fillRect(1, -8, 1, 1);
+    ctx.restore();
+  }
+  // his town at night: a moon with a clock's face, the hands creeping to midnight, dark clock towers
+  function town(t, late = 0) {
+    const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#141036'); g.addColorStop(1, '#3a2450');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    for (let i = 0; i < 60; i++) R(Math.floor(hsh(i) * W), Math.floor(hsh(i + 70) * 150) + 22, 1, 1, (t + i * 9) % 90 < 60 ? '#cfd2ff' : '#7a7aa0');
+    const mx = 330, my = 94;
+    ctx.fillStyle = 'rgba(233,239,208,0.10)'; circ(mx, my, 58); ctx.fillStyle = '#e9efd0'; circ(mx, my, 46);
+    for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6; R(Math.round(mx + Math.cos(a) * 39) - 1, Math.round(my + Math.sin(a) * 39) - 1, 3, 3, '#8a7a50'); }
+    const hand = (a, n, w) => { for (let i = 0; i < n; i++) R(Math.round(mx + Math.sin(a) * i) - 1, Math.round(my - Math.cos(a) * i) - 1, w, w, '#4a3a2a'); };
+    const left = 1 - late; hand(-left * 0.9, 34, 2); hand(-left * 0.12, 22, 3);
+    for (const [x, w, h] of [[20, 60, 70], [90, 46, 50], [150, 54, 86], [250, 170, 54], [425, 50, 76]]) {
+      R(x, 240 - h, w, h + 30, '#120c26'); for (let k = 0; k < w / 2; k += 2) R(x + k, Math.round(238 - h - k * 0.6), w - 2 * k, 2, '#120c26');
+      for (let y = 250 - h; y < 228; y += 16) R(x + w / 2 - 3, y, 5, 7, '#ffb84a');
+    }
+  }
+
+  // ---- the card after Mission 12 (story.js plays it): the pieces join, the Count takes the key, a tower to come ----
+  // k: the line on screen, u: frames since it came up
+  function snatch(k, u) {
+    const E = (a, b) => { const q = clamp((u - a) / (b - a), 0, 1); return q * q * (3 - 2 * q); };
+    town(G.t, k < 1 ? 0 : k > 1 ? 1 : E(60, 190));
+    const hero = (h, x, pose) => { ctx.save(); ctx.translate(x, 221); ctx.scale(2, 2); drawHero(HEROES[h], 0, 0, x < W / 2 ? 1 : -1, { pose, t: G.t + h * 16, aim: k ? 'up' : 'fwd', muzzle: 0, empty: true }); ctx.restore(); };
+    if (k === 0) {
+      const j = E(20, 90), y = 118 + Math.round(Math.sin(G.t * 0.06) * 2);
+      key(86, y, 1.6, all(), 1 - j);
+      if (j === 1) { const s = (u - 90) % 80; if (s < 24) { const x = 72 + s * 5; R(x, y - 8, 1, 5, '#ffffff'); R(x - 2, y - 6, 5, 1, '#ffffff'); } }
+      hero(0, 48, 'idle'); hero(1, 214, 'idle');
+    } else if (k === 1) {
+      const inn = E(0, 46), out = E(80, 200), x = 520 - inn * 330 + out * 150, y = 40 + inn * 170 - out * 34;
+      if (u < 46) key(86, 118, 1.6, all());
+      draw(x, y, 1.15, -1, G.t);
+      if (u >= 46) key(x - 74, y - 52, 1.1, all());
+      hero(0, 48, u > 46 ? 'jump' : 'idle'); hero(1, 90, 'idle');
+    } else {
+      // the tower he flies to: the great clock, its hands at midnight
+      const tx = 118, rise = E(0, 70), top = Math.round(238 - rise * 176);
+      ctx.save(); ctx.beginPath(); ctx.rect(0, 22, W, 214); ctx.clip();
+      RO(tx - 34, top + 26, 68, 230, '#2a1c44'); R(tx - 34, top + 26, 5, 230, '#4a3468');
+      for (let i = 0; i < 40; i += 2) R(tx - 40 + i, top + 26 - i, 80 - i * 2, 2, '#1a1030');
+      R(tx - 1, top - 30, 2, 18, GD);
+      ctx.fillStyle = DARK; circ(tx, top + 62, 27); ctx.fillStyle = GD; circ(tx, top + 62, 25); ctx.fillStyle = '#ffe9b0'; circ(tx, top + 62, 21);
+      for (let i = 0; i < 12; i++) R(Math.round(tx + Math.cos(i * Math.PI / 6) * 17) - 1, Math.round(top + 62 + Math.sin(i * Math.PI / 6) * 17) - 1, 2, 2, '#7a4a08');
+      R(tx - 1, top + 46, 2, 17, '#3a2a10'); R(tx, top + 51, 1, 12, '#a3151a');
+      for (let i = 0; i < 4; i++) { R(tx - 18, top + 104 + i * 28, 8, 12, '#ffb84a'); R(tx + 10, top + 104 + i * 28, 8, 12, '#ffb84a'); }
+      ctx.restore();
+      draw(330, 196 + Math.round(Math.sin(G.t * 0.05) * 3), 1.3, -1, G.t);
+      key(222, 128 + Math.round(Math.sin(G.t * 0.05) * 3), 0.9, all());
+    }
+  }
+  return { FIRST, PIECES, has, count, full: () => count() === PIECES, all, mine, key, icon, draw, far, town, snatch };
+})();
+window.COUNT = COUNT;
+</script>
+<script>
 // ---- src/story.js ----
 'use strict';
 // ============================================================
@@ -80158,6 +80288,8 @@ window.draw = draw;
 // After Mission 7 the pod tracker's trail plays (the night valley, a dinosaur with a green robot eye) and leads into
 // Mission 8's briefing. After Mission 8 the ending card plays (morning in the valley: level8_story.js paints it),
 // then CASE CLOSED for a full file. The next morning's derby awards a finish photo outside the case.
+// Missions 9 to 12 are the second case: Count Clockfang and the four pieces of his golden key (src/count_story.js).
+// With all four, the card after Mission 12 shows him snatching the key: the way to the last mission.
 // Loads after screens.js and before main.js: it wraps update, draw and startMission and changes nothing else.
 // The briefing only follows startMission (menus, the win screen): devStart and the harness never see it.
 // Global: STORY only.
@@ -80174,25 +80306,28 @@ const STORY = (() => {
     ['THE TAG SAYS: DELIVER TO THE DEEP.', 'THE ROBOT PARTS ARE GOING UNDER THE SEA.', 'DIVE IN AND FOLLOW THEM!'],
     ['THE PLAN SAYS: PICK-UP TONIGHT, VIGO HILLS.', 'SOMETHING IS COMING FROM THE SKY...', "IT'S THE OGGLES! THEY BUILT EVERY ROBOT!"],
     ['MEGA OGGLE GOT AWAY IN AN ESCAPE POD!', 'HIS SHIP DROPPED ITS ENGINE INTO A MOUNTAIN CAVE.', 'COUNT CLOCKFANG FOUND IT FIRST.'],
-    ['CLOCKFANG GAVE THE OGGLES A STORM KEY.', 'NOW THE STORM MANTA HIDES THE WHOLE COAST.', 'LIGHT THE LIGHTHOUSE. BRING THE SHIPS HOME!'],
+    ['COUNT CLOCKFANG FLEW OFF AND DROPPED A STORM KEY.', 'NOW HIS STORM MANTA HIDES THE WHOLE COAST.', 'LIGHT THE LIGHTHOUSE. BRING THE SHIPS HOME!'],
     ['THE TRACKER FOUND THE POD IN A VALLEY OF DINOSAURS!', 'MEGA OGGLE CAGED THE BABIES TO BUILD ROBOT COPIES.', 'FREE THEM AND SWITCH HIM OFF FOR GOOD!'],
-    ['MORNING IN THE VALLEY. OGGLE IS COUNTING EGGS.', 'A BABY PULLS THE OLD DERBY STARTER CORD.', 'THAT EGG HAS WHEELS! BRING IT HOME!'],
-    // from here on every mission is an adventure of its own: no clue, its own radio (the level's briefFrom, briefNote, briefGuide)
-    ['SNOW IS FALLING, BUT EVERY PRESENT IS GONE!', 'THE JACK-IN-THE-BOX KING TOOK THEM, PETS AND ALL.', 'SLED TO HIS TOY WORKS AND BRING THEM HOME!'],
-    ['LIGHTNING WOKE AN OLD OGGLE LAB ON A LOST ISLAND.', 'ITS ROBOT SEA CREATURES PUT THE BABIES IN CAGES!', 'RIDE THE LONG-NECK AND SET THEM FREE!'],
-    ['PADDLES FOUND WICK, A LITTLE LANTERN FISH.', 'A ROBOT MASK STOLE THE PARADE DRAGON AND ITS SONG!', 'WIN A NOTE IN EACH DISTRICT. FREE THE DRAGON!']
+    ['A BABY PULLS THE OLD DERBY STARTER CORD...', 'TICK TOCK! THE COUNT WOUND UP THE RACE ROBOTS!', 'THAT EGG HAS WHEELS! BRING IT HOME!'],
+    // from here on no clue of the Oggle case: a piece of the golden key instead, and the mission's own radio (the level's briefFrom, briefNote, briefGuide)
+    ['SNOW IS FALLING, BUT EVERY PRESENT IS GONE!', "THE COUNT'S JACK-IN-THE-BOX KING TOOK THEM ALL.", 'SLED TO HIS TOY WORKS AND BRING THEM HOME!'],
+    ["THE COUNT'S LIGHTNING WOKE A LAB ON A LOST ISLAND.", 'ITS ROBOT SEA CREATURES PUT THE BABIES IN CAGES!', 'RIDE THE LONG-NECK AND SET THEM FREE!'],
+    ['PADDLES FOUND WICK, A LITTLE LANTERN FISH.', "THE COUNT'S MASK STOLE THE PARADE DRAGON'S SONG!", 'WIN A NOTE IN EACH DISTRICT. FREE THE DRAGON!']
   ];
   // one line at a time (Enter: the next one): the trail after Mission 7, and CASE CLOSED after all eight clues
   const BRIDGE = ['THE POD TRACKER LEADS TO A HIDDEN VALLEY.', 'MEGA OGGLE IS THERE, BUILDING ROBOT DINOSAURS!', 'NEXT MISSION: DINOSAUR VALLEY!'];
   const EPILOGUE = ['ALL 8 CLUES FOUND! THE OGGLE CASE FILE IS CLOSED.', 'MEGA OGGLE HAS A NEW JOB: DINOSAUR BABYSITTER!', 'CASE CLOSED. WELL DONE, ' + HEROES.map(h => h.name).join(' AND ') + '!'];
   // typed into the box after Mission 8
-  const ENDING = ['THE MASTER SWITCH IS OFF!', 'EVERY ROBOT IN THE VALLEY FALLS ASLEEP.', 'THE DINOSAURS HAVE THEIR VALLEY BACK!'];
+  const ENDING = ['THE MASTER SWITCH IS OFF! THE DINOSAURS ARE FREE!', 'MEGA OGGLE SIGHS: I ONLY BOUGHT THE CLOCKWORK...', 'COUNT CLOCKFANG SOLD IT TO ME. HE IS STILL FREE!'];
+  // after Mission 12, with all four pieces of the golden key
+  const SNATCH = ['THE FOUR PIECES CLICK TOGETHER: A GOLDEN KEY!', 'COUNT CLOCKFANG SNATCHES IT! IT STARTS HIS GREAT CLOCK!', 'HE FLIES TO HIS CLOCK TOWER. TO BE CONTINUED!'];
 
   let on = true;      // STORY.enabled = false: the old flow, for the engine's own flow tests
   let scenesOn = true; // STORY.scenes = false: today's briefing card in place of every link scene (src/scenes.js)
   const sceneFor = i => scenesOn && typeof SCENES !== 'undefined' && SCENES.has(i);
   let brief = null;   // { i, t }: the briefing before mission i, shown over a paused mission start
   let card = null;    // { mode: 'bridge' | 'ending' | 'epilogue', t } while G.state === 'story'
+  let passed = false;  // the golden key's card has played for this win
   let collecting = false;  // a win in this mission can supply the last missing clue
 
   const found = i => !!(G.rec && G.rec[i] && G.rec[i].stars > 0);
@@ -80395,6 +80530,12 @@ const STORY = (() => {
   }
 
   // ---- CASE CLOSED (all eight clues): the full file, the stamp, and Mega Oggle's new job ----
+  function drawSnatch() {
+    const k = slideAt(SNATCH, card.t);
+    COUNT.snatch(k, card.t - slideStart(k));
+    bands("THE COUNT'S GOLDEN KEY", 'CHAPTER 3');
+    slides(SNATCH, card.t);
+  }
   function drawEpilogue() {
     const t = card.t, RED = '#d23a2a';
     screenBG('#1b2a3e', '#0a1018');
@@ -80440,13 +80581,15 @@ const STORY = (() => {
     if (G.state === 'story' && card) {
       idle(); card.t++;
       if (card.mode === 'epilogue' && card.t === 44) { Snd.noise(0.18, 0.4, 700); Snd.tone('sine', 120, 50, 0.2, 0.3); }   // the stamp
-      const lines = card.mode === 'bridge' ? BRIDGE : card.mode === 'epilogue' ? EPILOGUE : null;
+      const lines = card.mode === 'bridge' ? BRIDGE : card.mode === 'epilogue' ? EPILOGUE : card.mode === 'snatch' ? SNATCH : null;
+      if (card.mode === 'snatch' && card.t === slideStart(1) + 46) { Snd.clank(); Snd.tone('sawtooth', 260, 90, 0.5, 0.1); }
       const k0 = lines ? slideAt(lines, card.t) : 0, since = lines ? card.t - slideStart(k0) : card.t;
       if (card.t > 20 && storyKey(since)) {
         const k = k0;
         if (lines && k < lines.length - 1) { card.t = slideStart(k + 1); Snd.select(); }   // Enter: the next line
         else if (lines ? card.t < slideStart(k) + 20 : !done(ENDING, card.t)) { if (!lines) card.t = 1e4; }   // typed card: Enter first shows the whole message
         else if (card.mode === 'bridge') { card = null; startMission(FINAL); }
+        else if (card.mode === 'snatch') { card = null; passed = true; G.state = 'win'; G.endT = 1e4; baseUpdate(); }   // on to what the last win always led to
         else if (card.mode === 'ending' && full()) closeCase();
         else if (card.mode === 'epilogue' && G.level === FINAL-1) showBridge();
         else startMission(G.level+1);
@@ -80480,12 +80623,18 @@ const STORY = (() => {
       if (TRACKS.dinodawn) Music.play('dinodawn');
       return;
     }
+    // the last piece of the golden key: the Count comes for it
+    if (won && !passed && G.level === COUNT.FIRST + COUNT.PIECES - 1 && COUNT.full()) {
+      card = { mode: 'snatch', t: 0 }; G.state = 'story'; G.fade = 1; Snd.select();
+      return;
+    }
+    if (G.state !== 'win') passed = false;
     baseUpdate();
   };
 
   window.draw = function () {
     if (G.state === 'story' && card) {
-      if (card.mode === 'ending') drawEnding(); else if (card.mode === 'bridge') drawBridge(); else drawEpilogue();
+      if (card.mode === 'ending') drawEnding(); else if (card.mode === 'snatch') drawSnatch(); else if (card.mode === 'bridge') drawBridge(); else drawEpilogue();
       if (G.fade > 0) { ctx.fillStyle = 'rgba(0,0,0,' + G.fade.toFixed(2) + ')'; ctx.fillRect(0, 0, W, H); }
       return;
     }
@@ -80498,9 +80647,10 @@ const STORY = (() => {
     try {
       if (G.state === 'missions') {
         R(0, 247, W, 20, 'rgba(10,10,30,0.7)');
-        const w = 60 + CLUES.length * 17 + 46, x = Math.round(W / 2 - w / 2);
+        const w = 60 + CLUES.length * 17 + 46 + 108, x = Math.round(W / 2 - w / 2);
         const end = fileStrip(x, 250, true);
         text(count() + ' / ' + CLUES.length, end + 6, 254, count() === CLUES.length ? GOLD : '#c8cde0', 1, 'left', null);
+        text('GOLDEN KEY', end + 46, 254, DIM, 1, 'left', null); COUNT.icon(end + 110, 251);
       } else if (G.state === 'win' && G.level <= FINAL && LEVELS[G.level] === LV && G.endT > 20) {   // the clue from the first moment, not at 1.7 s on a screen that closes at 2 s
         const i = G.level, pop = G.endT < 32 ? 2 : 1;
         panel(352, 146, 120, 46);
@@ -80508,6 +80658,15 @@ const STORY = (() => {
         ctx.save(); ctx.translate(358 + 7, 166 + 7); ctx.scale(pop, pop); clueIcon(i, -7, -7, true); ctx.restore();
         text(CLUES[i], 376, 166, PAPER, 1, 'left');
         text('CASE FILE ' + count() + ' / ' + CLUES.length, 376, 179, DIM, 1, 'left', null);
+      } else if (G.state === 'win' && COUNT.has(G.level - COUNT.FIRST) && LEVELS[G.level] === LV && G.endT > 20) {   // a piece of the golden key (lower on the derby's screen: its photo hangs above)
+        const k = G.level - COUNT.FIRST, y = k === 0 ? 216 : 146;
+        panel(352, y, 120, 50);
+        text('KEY PIECE ' + (k + 1) + ' FOUND!', 412, y + 5, GOLD, 1, 'center');
+        COUNT.key(367, y + 28, 1, COUNT.mine());
+        text(COUNT.count() + ' / ' + COUNT.PIECES, 466, y + 38, DIM, 1, 'right', null);
+      } else if (G.state === 'allclear' && full() && !COUNT.full() && G.endT > 60) {
+        R(0, 236, W, 11, 'rgba(10,10,30,0.7)');
+        text('FIND ALL ' + COUNT.PIECES + ' PIECES OF THE GOLDEN KEY!', W / 2, 238, MINT, 1, 'center');
       } else if (G.state === 'allclear' && !full() && G.endT > 60) {
         R(0, 236, W, 11, 'rgba(10,10,30,0.7)');
         text('FIND ALL ' + CLUES.length + ' CLUES TO CLOSE THE CASE FILE!', W / 2, 238, MINT, 1, 'center');
@@ -80518,8 +80677,83 @@ const STORY = (() => {
   return { get enabled() { return on; }, set enabled(v) { on = !!v; if (!on) { brief = null; card = null; } },
     get scenes() { return scenesOn; }, set scenes(v) { scenesOn = !!v; },
     sceneFor, scene: () => brief && brief.sc ? SCENES.state(brief.sc) : null,
-    CLUES, BRIEF, count, full, briefing: () => brief, card: () => card, clueIcon };
+    CLUES, BRIEF, SNATCH, count, full, briefing: () => brief, card: () => card, clueIcon };
 })();
+</script>
+<script>
+// ---- src/story_map.js ----
+'use strict';
+// ============================================================
+// THE STORY SO FAR: the map between the missions of a NEW GAME / CONTINUE run (campaign.js shows it after a win and on
+// a CONTINUE to a mission's start). Three chapters, every mission's own card picture, its stars, the hero walking on to
+// the mission that comes next and, in Chapter 3, the pieces of the Count's golden key.
+// The pictures are painted once when the map opens and kept on a canvas of their own.
+// A new mission: add its short name to NAMES and raise its chapter's n.
+// Loads after count_story.js and before campaign.js. Global: STORYMAP.
+// ============================================================
+const STORYMAP = (() => {
+  const GOLD = '#ffe066', WALK = 60;
+  const CHAPTERS = [
+    { name: 'CHAPTER 1: WHO BUILT THE ROBOTS?', col: '#8be0a8', n: 4 },
+    { name: 'CHAPTER 2: THE HUNT FOR MEGA OGGLE', col: '#bfe3ff', n: 4 },
+    { name: "CHAPTER 3: THE COUNT'S GOLDEN KEY", col: '#ffc08a', n: 4 }
+  ];
+  const NAMES = ['ROBOT JUNGLE', 'VIGO HILLS', 'VOLCANO ISLAND', 'CORAL KINGDOM', 'MOTHERSHIP', 'CLOCKFANG', 'LIGHTHOUSE', 'DINO VALLEY', 'EGGCUP DERBY', 'TOY WORKS', 'LOST SEAS', 'SKY DRAGON'];
+  let still = null;
+
+  // where mission i's picture sits
+  function spot(i) {
+    let r = 0, c = i;
+    while (r < CHAPTERS.length - 1 && c >= CHAPTERS[r].n) c -= CHAPTERS[r++].n;
+    const n = Math.max(CHAPTERS[r].n, c + 1), step = Math.floor((W - 20) / n);
+    return { x: 14 + c * step, y: 36 + r * 82, w: step - 9, h: 46, r, c };
+  }
+  function paint(i) {
+    const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#1a1f42'); g.addColorStop(1, '#0b0d1c'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    CHAPTERS.forEach((ch, r) => { R(8, 20 + r * 82, W - 16, 78, 'rgba(255,255,255,0.05)'); text(ch.name, 14, 24 + r * 82, ch.col, 1, 'left'); });
+    for (let k = 0; k < LEVELS.length; k++) {
+      const s = spot(k), open = k <= i;
+      if (s.c > 0) R(s.x - 9, s.y + 22, 8, 3, open ? GOLD : '#3a4270');
+      RO(s.x, s.y, s.w, s.h, '#10122a');
+      ctx.save(); ctx.beginPath(); ctx.rect(s.x, s.y, s.w, s.h); ctx.clip();
+      const q = Math.max(s.w / 180, s.h / 96);
+      ctx.save(); ctx.translate(s.x, s.y - Math.round((96 * q - s.h) / 2)); ctx.scale(q, q);
+      try { if (LEVELS[k].preview) LEVELS[k].preview(0, 0, 180, 96); } catch (err) { errorOnce(err); }
+      ctx.restore();
+      if (!open) { ctx.fillStyle = 'rgba(10,12,34,0.62)'; ctx.fillRect(s.x, s.y, s.w, s.h); }
+      ctx.restore();
+      const rec = G.rec && G.rec[k];
+      if (rec && rec.stars > 0) {
+        R(s.x, s.y + s.h - 13, 38, 13, 'rgba(10,12,34,0.7)');
+        for (let j = 0; j < 3; j++) drawStar(s.x + 8 + j * 11, s.y + s.h - 6, 4, j < rec.stars ? '#ffd23f' : '#3a3a4a');
+      }
+      text((k + 1) + ' ' + (NAMES[k] || LEVELS[k].title || ''), s.x + s.w / 2, s.y + s.h + 5, open ? '#ffffff' : '#8790b0', 1, 'center');
+    }
+  }
+  const open = i => { still = null; return { i, t: 0 }; };
+  function draw(m) {
+    const { i, t } = m, to = spot(i), from = i > 0 ? spot(i - 1) : to, same = from.r === to.r;
+    if (!still) {   // the first frame: paint every card once and keep a copy of the screen
+      const now = G.t; G.t = 20;   // the same calm moment of every card, never a shot or a hit
+      try { paint(i); } finally { G.t = now; }
+      still = document.createElement('canvas'); still.width = cvs.width; still.height = cvs.height;
+      still.getContext('2d').drawImage(cvs, 0, 0);
+    } else ctx.drawImage(still, 0, 0, W, H);
+    text('THE STORY SO FAR', 12, 6, GOLD, 1, 'left');
+    text(DIFF.name + '   MISSION ' + (i + 1) + ' OF ' + LEVELS.length, W - 12, 6, '#bfe3ff', 1, 'right');
+    COUNT.icon(W - 54, 185);
+    // the frame of the next mission glows softly; the hero walks over from the one just won
+    const a = 0.65 + 0.35 * Math.sin(t * 0.08);
+    ctx.save(); ctx.globalAlpha = a;
+    R(to.x - 2, to.y - 2, to.w + 4, 2, GOLD); R(to.x - 2, to.y + to.h, to.w + 4, 2, GOLD); R(to.x - 2, to.y, 2, to.h, GOLD); R(to.x + to.w, to.y, 2, to.h, GOLD);
+    ctx.restore();
+    const k = clamp((t - 24) / WALK, 0, 1), mid = s => s.x + s.w / 2, x = same ? mid(from) + (mid(to) - mid(from)) * k : mid(to), y = to.y + to.h - 1;
+    ctx.save(); ctx.translate(Math.round(x), y); drawHero(HEROES[G.hero], 0, 0, 1, { pose: same && k > 0 && k < 1 ? 'run' : 'idle', t, aim: 'fwd', muzzle: 0, empty: true }); ctx.restore();
+    if (t > 24 + WALK && Math.floor(G.t / 25) % 2 === 0) { R(W / 2 - 40, 5, 80, 10, '#1a1f42'); text('PRESS ENTER', W / 2, 6, GOLD, 1, 'center'); }
+  }
+  return { open, draw, CHAPTERS, NAMES };
+})();
+window.STORYMAP = STORYMAP;
 </script>
 <script>
 // ---- src/campaign.js ----
@@ -80535,9 +80769,10 @@ const STORY = (() => {
 //    points past the end: CONTINUE comes back by itself the day a new mission is added to LEVELS.
 //  - NEW GAME and CONTINUE ask for the difficulty first (state 'difficulty': EXPLORER, HERO, LEGEND; src/difficulty.js).
 //    The save remembers it; a save from before the levels counts as HERO. On the mission select UP / DOWN change it.
+//  - Between two missions of a run the story map shows first (src/story_map.js), also on a CONTINUE to a mission's start.
 //  - CHOOSE MISSION is the old free mission select; it never touches the save. Online co-op never does either.
 //  - TALES[i] plays before mission i's briefing when the mission follows a win (or a NEW GAME / CONTINUE): the
-//    prologue before Mission 1, Chapter 2 before Winter Toy Works. A new mission needs no entry here; give it one
+//    prologue before Mission 1, Chapter 2 before the Mothership, Chapter 3 before the derby. A new mission needs no entry here; give it one
 //    only for a new chapter.
 // Loads after story.js and before main.js: it wraps update, draw, startGame and startMission, and the title screen
 // leaves its "PRESS ENTER" line to it (screens.js asks window.CAMPAIGN). Stars, records and the best score are
@@ -80548,14 +80783,18 @@ const CAMPAIGN = (() => {
   const KEY = 'robotRumbleCampaign', GOLD = '#ffe066', DIM = '#8a93b0', PAPER = '#f4e2b8';
   const NAMES = HEROES.map(h => h.name).join(' AND ');
   const TALES = {
-    0: { chapter: 'CHAPTER 1', name: 'THE OGGLE CASE', art: 'home', lines: [
+    0: { chapter: 'CHAPTER 1', name: 'WHO BUILT THE ROBOTS?', art: 'home', lines: [
       'IN VIGO HILLS LIVE TWO YOUNG HEROES: ' + NAMES + '.',
       'ONE MORNING THE RADIO CRACKLES: ROBOTS IN THE JUNGLE!',
       'GRAB YOUR GEAR. THE ADVENTURE BEGINS!'] },
-    9: { chapter: 'CHAPTER 2', name: 'NEW ADVENTURES', art: 'winter', lines: [
-      'THE DERBY TROPHY SHINES ON THE SHELF AT HOME.',
-      'THE LEAVES FALL. THE NIGHTS GET LONG AND COLD...',
-      'WINTER COMES TO VIGO HILLS. A NEW ADVENTURE BEGINS!'] }
+    4: { chapter: 'CHAPTER 2', name: 'THE HUNT FOR MEGA OGGLE', art: 'sky', lines: [
+      'THE JUNGLE, THE HILLS, THE ISLAND AND THE SEA ARE SAFE.',
+      'BUT THAT NIGHT GREEN LIGHTS COME DOWN OVER VIGO HILLS...',
+      'THE ROBOT BUILDERS ARE UP THERE. TIME TO MEET THEM!'] },
+    8: { chapter: 'CHAPTER 3', name: "THE COUNT'S GOLDEN KEY", art: 'count', lines: [
+      'COUNT CLOCKFANG SOLD MEGA OGGLE ALL HIS CLOCKWORK.',
+      'HIS NEW ROBOTS LOOK FOR FOUR PIECES OF A GOLDEN KEY.',
+      'FIND THEM FIRST, OR HIS GREAT CLOCK WILL STOP TIME!'] }
   };
   const ITEMS = ['NEW GAME', 'CONTINUE', 'CHOOSE MISSION'];
 
@@ -80565,6 +80804,7 @@ const CAMPAIGN = (() => {
   let pick = null;      // title menu: the highlighted item
   let ask = null;       // { yes: bool } while "START OVER?" is up
   let pending = null;   // 'new' | 'continue' between the title and the hero select's Enter
+  let map = null;       // { i, t }: THE STORY SO FAR, before the tale and the briefing of mission i
   let tale = null;      // { i, t } while a tale plays over a paused mission start
   let resuming = false; // the next startMission comes from CONTINUE (its tale plays)
 
@@ -80707,7 +80947,9 @@ const CAMPAIGN = (() => {
   }
 
   // ---- starting a run ----
-  const baseStartGame = startGame, baseStartMission = startMission;
+  const baseStartGame = startGame, baseStartMission = startMission, baseBegin = beginMission;
+  // a mission built anew (devStart too) closes an open map or chapter card; startMission opens its own afterwards
+  beginMission = function (...a) { tale = map = null; return baseBegin(...a); };
   startGame = function () {
     DIFF.active = on;
     if (!on || !pending) { run = false; pending = null; return baseStartGame(); }
@@ -80742,6 +80984,8 @@ const CAMPAIGN = (() => {
     baseStartMission(i);
     if (!on || LEVELS[i] !== LV) return;
     if (run && !G.p2) store(i, 0, G.score, G.score);
+    map = run && !G.p2 && i > 0 && (chained || resuming) ? STORYMAP.open(i) : null;
+    if (map) G.fade = 1;
     // a mission whose link scene opens the chapter (src/scenes.js) has no tale of its own
     if (TALES[i] && i > 0 && (chained || resuming) && !STORY.sceneFor(i)) { tale = { i, t: 0 }; G.fade = 1; }
   };
@@ -80814,9 +81058,31 @@ const CAMPAIGN = (() => {
     heroPair(W / 2 - 124, W / 2 + 124, GROUND, 3, true);
   }
 
+  function artSky(t) {   // Chapter 2: home at night, green lights over the hills, both heroes at the fence looking up
+    const L = LEVELS[1];
+    if (L.menuBG) L.menuBG(); else menuBG();
+    ctx.fillStyle = 'rgba(6,8,36,0.8)'; ctx.fillRect(0, 0, W, H);
+    for (let i = 0; i < 40; i++) R(Math.floor(hsh(i) * W), 24 + Math.floor(hsh(i + 40) * 80), 1, 1, (G.t + i * 9) % 80 < 50 ? '#ffffff' : '#7a7aa0');
+    const down = Math.min(1, t / 420);
+    for (let k = 0; k < 3; k++) {
+      const x = 120 + k * 120 + Math.sin((G.t + k * 70) * 0.02) * 12, y = 30 + k % 2 * 14 + down * 52 + Math.sin((G.t + k * 40) * 0.05) * 3;
+      const g = ctx.createLinearGradient(0, y, 0, y + 74); g.addColorStop(0, 'rgba(157,255,74,0.30)'); g.addColorStop(1, 'rgba(157,255,74,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x - 6, y + 4); ctx.lineTo(x + 6, y + 4); ctx.lineTo(x + 24, y + 74); ctx.lineTo(x - 24, y + 74); ctx.fill();
+      ctx.fillStyle = '#0c1020'; ctx.beginPath(); ctx.ellipse(x, y, 21, 6, 0, 0, Math.PI * 2); ctx.fill(); ctx.beginPath(); ctx.ellipse(x, y - 4, 9, 6, 0, 0, Math.PI * 2); ctx.fill();
+      for (let j = -2; j <= 2; j++) R(Math.round(x + j * 7) - 1, Math.round(y) + 1, 2, 2, Math.floor(G.t / 20 + j) % 2 ? '#9dff4a' : '#3c8a2c');
+    }
+    heroPair(W / 2 - 70, W / 2 + 70, GROUND, 3, true);
+  }
+  function artCount(t) {   // Chapter 3: the Count by the moon over his town, the key he is after still in dotted lines
+    COUNT.town(G.t);
+    const k = slideAt(TALES[8].lines, t), rise = clamp((t - 60) / 150, 0, 1), y = 214 + Math.round((1 - rise * rise * (3 - 2 * rise)) * 130 + Math.sin(G.t * 0.05) * 3);
+    COUNT.draw(330, y, 1.35, -1, G.t);
+    if (k > 0) COUNT.key(82, 118 + Math.round(Math.sin(G.t * 0.04) * 2), 1.7, [false, false, false, false]);
+  }
+
   function drawTale() {
     const T = TALES[tale.i], t = tale.t, lines = T.lines;
-    try { if (T.art === 'winter') artWinter(t); else artHome(t); } catch (err) { errorOnce(err); }
+    try { if (T.art === 'sky') artSky(t); else if (T.art === 'count') artCount(t); else artHome(t); } catch (err) { errorOnce(err); }
     R(0, 0, W, 22, '#0b0d1c'); R(0, 21, W, 1, '#3a4270');
     text(T.chapter, 12, 7, GOLD, 1, 'left');
     text(T.name, W - 12, 7, '#d9def5', 1, 'right', null);
@@ -80834,6 +81100,11 @@ const CAMPAIGN = (() => {
   // ---- hooks ----
   const baseUpdate = update, baseDraw = window.draw;
   update = function () {
+    if (on && map && G.state === 'play') {
+      idle(); map.t++;
+      if (map.t > 20 && storyKey(map.t)) { map = null; G.fade = 1; Snd.select(); }   // on to the tale or the briefing
+      return;
+    }
     if (on && tale && G.state === 'play') {
       idle(); tale.t++;
       const lines = TALES[tale.i].lines, k = slideAt(lines, tale.t);
@@ -80843,7 +81114,7 @@ const CAMPAIGN = (() => {
       }
       return;
     }
-    if (G.state !== 'play' && G.state !== 'pause') tale = null;   // a window losing focus pauses: keep the tale
+    if (G.state !== 'play' && G.state !== 'pause') tale = map = null;   // a window losing focus pauses: keep the tale
     if (G.state !== 'title') { pick = null; ask = null; }
     if (on && G.state === 'title') { run = false; DIFF.active = false; updateTitle(); return; }
     if (on && G.state === 'difficulty') { updateLevels(); return; }
@@ -80855,6 +81126,11 @@ const CAMPAIGN = (() => {
     else if (G.state === 'play' && !G.intro && save.level === G.level && G.checkpoint > 0 && G.checkpoint !== save.cp) store(G.level, G.checkpoint, G.score, G.score0);
   };
   window.draw = function () {
+    if (on && map && G.state === 'play') {
+      STORYMAP.draw(map);
+      if (G.fade > 0) { ctx.fillStyle = 'rgba(0,0,0,' + G.fade.toFixed(2) + ')'; ctx.fillRect(0, 0, W, H); }
+      return;
+    }
     if (on && tale && G.state === 'play') {
       drawTale();
       if (G.fade > 0) { ctx.fillStyle = 'rgba(0,0,0,' + G.fade.toFixed(2) + ')'; ctx.fillRect(0, 0, W, H); }
@@ -80875,15 +81151,15 @@ const CAMPAIGN = (() => {
       }
       if (G.state === 'allclear' && run && G.endT > 60) {
         R(0, 146, W, 13, 'rgba(10,10,30,0.7)');
-        text('TO BE CONTINUED... NEW MISSIONS ARE COMING!', W / 2, 149, '#8be0a8', 1, 'center');
+        text(COUNT.full() ? 'TO BE CONTINUED: THE COUNT HAS THE KEY!' : 'TO BE CONTINUED... NEW MISSIONS ARE COMING!', W / 2, 149, '#8be0a8', 1, 'center');
       }
     } catch (err) { errorOnce(err); }
   };
 
   return {
-    get enabled() { return on; }, set enabled(v) { on = !!v; if (!on) { tale = null; ask = null; pending = null; run = false; } },
+    get enabled() { return on; }, set enabled(v) { on = !!v; if (!on) { tale = map = null; ask = null; pending = null; run = false; } },
     drawMenu, TALES, KEY, art: { winter: artWinter, heroPair, trophy },
-    save: () => save, running: () => run, tale: () => tale, menu: () => ({ pick, ask: !!ask }),
+    save: () => save, running: () => run, tale: () => tale, map: () => map, menu: () => ({ pick, ask: !!ask }),
     reload: () => { save = null; load(); pick = null; }
   };
 })();
@@ -80903,8 +81179,9 @@ window.CAMPAIGN = CAMPAIGN;
 // and Enter starts the mission. X, Z and Space never end a shot: only once the last shot has played to its end does a
 // fresh press of one of them start the mission. A key that does nothing makes ENTER: SKIP glow gold for half a second.
 // Batch 1: into Mission 6 (HE GOT AWAY!, with the clue moment inside Mission 5's boss ending, src/level5_escape.js),
-// into Mission 10 (THE TOY TRAIN ROBBERY, the CHAPTER 2 room; its opening is src/level10_opening.js) and into Mission 11
-// (LOST ISLAND CALLING, the CHAPTER 3 room; its opening is src/level11_opening.js). Every other mission keeps its card.
+// into Mission 10 (THE TOY TRAIN ROBBERY, the winter room; its opening is src/level10_opening.js) and into Mission 11
+// (LOST ISLAND CALLING, the same room in spring; its opening is src/level11_opening.js). Into Mission 7 (THE COUNT
+// ESCAPES, 2026-12-22) the first shots show Count Clockfang fly off: he is behind every mission from here on. Every other mission keeps its card.
 // A scene paints only the mission that is loaded (any camera x) and still pictures. Deterministic: hsh() and frame
 // numbers only. STORY.scenes = false brings back the cards; STORY.scene() is null or { i, shot, t, held }.
 // Global: SCENES.
@@ -81126,14 +81403,6 @@ function room(t) {
     const x = k ? W / 2 + 124 : W / 2 - 124, face = turn ? (k ? -1 : 1) : (k ? 1 : -1);
     CUT.hero(k, x, GROUND, { pose: 'idle', facing: face, scale: 3, t: G.t + k * 16, empty: true });
   }
-  // the chapter's gold band over the whole first shot (2 s)
-  const a = Math.min(1, t / 10, (120 - t) / 10);
-  if (a > 0) {
-    ctx.save(); ctx.globalAlpha = a;
-    R(0, 30, W, 30, 'rgba(8,10,20,0.78)'); R(0, 30, W, 1, GOLD); R(0, 59, W, 1, GOLD);
-    text('CHAPTER 3: THE LOST ISLAND', W / 2, 38, GOLD, 2, 'center');
-    ctx.restore();
-  }
 }
 
 // ------------------------------------------------------------------------------------------- shot 2: the lab wakes
@@ -81200,6 +81469,8 @@ function lab(t) {
     R(lx - 1, base - 63 + Y, 2, 2, '#e8ffe8');
     ctx.restore();
   }
+  // the Count circles over his lightning
+  COUNT.far(lx - 74 + Math.sin(t * 0.03) * 26, 62 + Math.sin(t * 0.07) * 5, 1, t, '#05040c');
   // the robots' eyes and the baby's call stay readable in the dark
   if (t > 16) M8.bubble(gx, gy + Y - 34, 'HELP!');
 }
@@ -81210,7 +81481,7 @@ SCENES.def(10, {
   tag: 'AFTER MISSION 10',
   shots: [
     { frames: 120, line: 'SPRING. THE RADIO CRACKLES...', draw(t) { room(t); } },
-    { frames: 180, hold: 112, line: 'LIGHTNING WAKES AN OLD OGGLE LAB!', order: 'RIDE PADDLES. FREE THE BABY SEA ANIMALS!', draw(t) { lab(t); } }
+    { frames: 180, hold: 112, line: 'THE COUNT WAKES AN OLD LAB!', order: 'RIDE PADDLES. FREE THE BABY SEA ANIMALS!', draw(t) { lab(t); } }
   ]
 });
 
@@ -81218,7 +81489,8 @@ SCENES.def(10, {
 // shot 1: the room of the old Chapter 2 tale (campaign.js), the derby finish photo on the sill where the cup stood
 function winterRoom(t) {
   CAMPAIGN.art.winter(t + 120, (x, y) => photo(x + 34, y));
-  CUT.band('CHAPTER 2: NEW ADVENTURES', t);
+  // far off over the houses the Count flies past the window's upper right pane
+  ctx.save(); ctx.beginPath(); ctx.rect(242, 92, 88, 45); ctx.clip(); COUNT.far(338 - t * 0.55, 112 + Math.sin(t * 0.05) * 4, 0.8, t); ctx.restore();
 }
 // shot 2: Snowfall Village at night; the toy train puffs through, piled with presents, a puppy in a cage; on the last
 // wagon the King's box springs open and he laughs. It stops at the right with him bobbing: the held picture.
@@ -81265,7 +81537,7 @@ function train(t) {
 SCENES.def(9, {
   tag: 'AFTER THE DERBY',
   shots: [
-    { frames: 150, line: 'WINTER COMES TO VIGO HILLS.', draw(t) { winterRoom(t); } },
+    { frames: 210, line: 'WINTER! THE COUNT HAS A NEW TOY...', draw(t) { winterRoom(t); } },
     { frames: 210, hold: HOLD10, line: 'THE JACK-IN-THE-BOX KING TAKES THE PRESENTS!', order: 'SLED TO HIS TOY WORKS. BRING THEM HOME!', draw(t) { train(t); } }
   ]
 });
@@ -81495,6 +81767,63 @@ SCENES.def(9, {
     ]
   });
 }
+}
+
+// ------------------------------------------------------------------------- 6 > 7: THE COUNT ESCAPES
+{
+  const CUT = SCENES.CUT;
+  const lerp = (a, b, k) => a + (b - a) * k;
+  // cogs and springs of the broken clock rain down round him
+  function cogs(x, y, t, n) {
+    for (let i = 0; i < n; i++) {
+      const u = (t * 1.6 + i * 23) % 90, cx = Math.round(x + (hsh(i + 500) - 0.5) * 90), cy = Math.round(y + u * 1.5), r = 2 + i % 3;
+      ctx.globalAlpha = 1 - u / 90;
+      ctx.fillStyle = '#1a1826'; circ(cx, cy, r + 1); ctx.fillStyle = i % 2 ? '#d6a54a' : '#9fb0c4'; circ(cx, cy, r); R(cx, cy, 1, 1, '#1a1826');
+    }
+    ctx.globalAlpha = 1;
+  }
+  // the coast in his storm: Mission 7's own sky and sea, a dark wind over it, far lightning that only glows
+  function coast(t) {
+    CUT.menu(7);
+    ctx.fillStyle = 'rgba(16,26,52,0.72)'; ctx.fillRect(0, 0, W, H);
+    for (let i = 0; i < 9; i++) {   // low storm clouds and mist roll in from the right
+      const x = W + 60 - ((hsh(i + 640) * 620 + t * (0.5 + i % 3 * 0.25)) % 620), y = 34 + (i % 4) * 15 + (i > 5 ? 118 : 0), r = 26 + i % 3 * 9;
+      ctx.fillStyle = i > 5 ? 'rgba(120,140,170,0.16)' : 'rgba(26,34,58,0.55)';
+      for (let j = 0; j < 4; j++) { ctx.beginPath(); ctx.ellipse(x + j * r * 0.8, y + (j % 2) * 5, r, r * 0.42, 0, 0, Math.PI * 2); ctx.fill(); }
+    }
+    const glow = 0.10 + 0.08 * Math.sin(t * 0.045);
+    const g = ctx.createRadialGradient(330, 50, 8, 330, 50, 170); g.addColorStop(0, 'rgba(160,200,255,' + glow.toFixed(3) + ')'); g.addColorStop(1, 'rgba(160,200,255,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    for (let i = 0; i < 90; i++) {
+      const x = (hsh(i + 610) * (W + 80) - t * 5.5 * (0.7 + hsh(i) * 0.5)) % (W + 80), y = (hsh(i + 700) * H + t * 7) % H;
+      R(Math.round((x + W + 80) % (W + 80)) - 20, Math.round(y), 1, 5, 'rgba(190,215,240,0.45)');
+    }
+    const k = CUT.ease(t, 0, 200);
+    COUNT.far(lerp(70, 400, k), 92 - k * 22 + Math.sin(t * 0.08) * 5, lerp(2.2, 1.2, k), t, '#04030a');
+  }
+  SCENES.def(6, {
+    tag: 'AFTER MISSION 6',
+    shots: [
+      { frames: 180, line: 'HA HA! I CAN STILL FLY!', draw(t) {
+        CUT.menu(6); CUT.night(0.3);
+        const up = CUT.ease(t, 14, 170), x = lerp(210, 300, up), y = lerp(300, 176, up) + Math.sin(t * 0.09) * 3;
+        cogs(x, y - 60, t, 9);
+        COUNT.draw(x, y, 1.15, -1, t);
+        for (let k = 0; k < 2; k++) CUT.hero(k, 46 + k * 44, 236, { scale: 2, facing: 1, aim: 'up', pose: 'idle', t: t + k * 16 });
+      } },
+      { frames: 150, line: 'HE DROPPED HIS STORM KEY!', draw(t) {
+        CUT.menu(6); CUT.night(0.42);
+        COUNT.far(300 + t * 0.9, 84 - t * 0.22, 1.7 - t * 0.006, t);
+        // the key turns as it falls into the heroes' hands, then they hold it up in its glow
+        const f = Math.min(1, t / 54), y = lerp(40, 124, f * f) + (f === 1 ? Math.round(Math.sin(t / 12) * 2) : 0);
+        const g = ctx.createRadialGradient(W / 2, y, 4, W / 2, y, 58); g.addColorStop(0, 'rgba(156,242,255,0.34)'); g.addColorStop(1, 'rgba(156,242,255,0)');
+        ctx.fillStyle = g; ctx.fillRect(W / 2 - 60, y - 60, 120, 120);
+        ctx.save(); ctx.translate(W / 2, Math.round(y)); if (f < 1) ctx.rotate((1 - f) * 7); ctx.scale(4, 4); STORY.clueIcon(5, -7, -7, true); ctx.restore();
+        for (let k = 0; k < 2; k++) CUT.hero(k, k ? W / 2 + 62 : W / 2 - 62, 236, { scale: 3, facing: k ? -1 : 1, aim: 'up', pose: 'idle', t: t + k * 16, empty: true });
+      } },
+      { frames: 210, hold: 150, line: 'HIS STORM HIDES THE WHOLE COAST!', order: 'LIGHT THE LIGHTHOUSE!', draw(t) { coast(t); } }
+    ]
+  });
 }
 </script>
 <script>

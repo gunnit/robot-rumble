@@ -48,9 +48,8 @@ ok(G.state==='play'&&G.level===8&&S.briefing()?.i===8,'the next morning opens th
 const finishX=g('LEVELS[8].end')-100;
 g('devStart')({level:9,x:finishX,god:true});g('toWin')();e.step(130);e.shot(out+'story-finish-photo.png');enter();
 ok(G.state==='play'&&G.level===9&&S.briefing()?.i===9,'derby win opens the Toy Works briefing');
-// the link scene into the Toy Works (src/scenes.js) opens Chapter 2 in its first shot: no tale of its own any more
 const C=g('typeof CAMPAIGN==="undefined"?null:CAMPAIGN');
-ok(!(C&&C.tale())&&S.scene()?.i===9,'the derby win plays the scene into Mission 10 (CHAPTER 2 in it, no tale)');
+ok(!(C&&C.tale())&&S.scene()?.i===9,'the derby win plays the scene into Mission 10 (no tale)');
 // passScene: Enter after the first 30 frames jumps to the last shot, Enter 31 frames later starts the mission
 const passScene=()=>{for(let n=0;n<6&&S.scene();n++){e.step(31);enter();}};
 e.step(260);e.shot(out+'story-brief10-after-derby.png');passScene();ok(!S.briefing()&&G.intro,'the scene ends: Mission 10 starts with its opening');
@@ -63,12 +62,13 @@ g('toWin')();e.step(130);e.shot(out+'story-win11.png');
 ok(G.state==='win'&&G.rec[10]?.stars>0,'Mission 11 win saves its stars');
 enter();ok(G.state==='play'&&G.level===11&&S.briefing()?.i===11,'Mission 11 win opens the Mission 12 briefing');
 e.step(260);e.shot(out+'story-brief12.png');enter();ok(!S.briefing()&&G.intro,'Wick meets the hero');
- // Sky Dragon Parade closes Chapter 2 for now.
+ // Sky Dragon Parade closes Chapter 3 for now.
 const lastX=g('LEVELS['+(LAST-1)+'].end')-100;
 const lastWin=()=>{g('devStart')({level:LAST,x:lastX,god:true});g('toWin')();e.step(130);};
 lastWin();e.shot(out+'story-win12.png');
 ok(G.state==='win'&&G.rec[LAST-1]?.stars>0,'Mission 12 win saves its stars');
-enter();
+const passSnatch=()=>{for(let k=0;k<3;k++){e.step(150);e.shot(out+'story-snatch-'+k+'.png');enter();}};
+enter();ok(G.state==='story'&&S.card()?.mode==='snatch','all four key pieces, clues missing: the Count still comes for the key');passSnatch();
 ok(G.state==='allclear','the last mission reaches ALL MISSIONS COMPLETE');
 e.step(80);ok(g('Music.track')===g('TRACKS.victory'),'the victory tune plays under the fireworks');
 e.step(50);e.shot(out+'story-allclear-missing.png');enter();
@@ -87,6 +87,8 @@ g('devStart')({level:9,x:finishX,god:true});g('toWin')();e.step(130);enter();
 ok(G.state==='play'&&S.briefing()?.i===9,'second run: the derby leads on to the Toy Works');
 ok(G.rec[8]?.stars>0 && JSON.stringify(Array.from({length:N},(_,i)=>G.rec[i]))===prior,'finish photo has its own record alongside the original eight');
 enter();g('devStart')({level:10,x:g('LEVELS[9].end')-100,god:true});g('toWin')();e.step(130);enter();e.step(30);enter();g('toWin')();e.step(130);enter();e.step(30);enter();lastWin();enter();
+ok(G.state==='story'&&S.card()?.mode==='snatch','all four key pieces: the Count comes for the golden key');
+passSnatch();
 ok(G.state==='allclear','second run reaches ALL MISSIONS COMPLETE');
 ok(G.rec[9]?.stars>0 && G.rec[10]?.stars>0 && G.rec[11]?.stars>0 && JSON.stringify(Array.from({length:N},(_,i)=>G.rec[i]))===prior,'the Toy Works, Prehistoric Seas and Sky Dragon Parade have their own records alongside the original eight');
 e.step(130);enter();ok(G.state==='title','the fireworks lead back to title');
