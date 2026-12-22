@@ -12,7 +12,8 @@
 // Batch 1: into Mission 6 (HE GOT AWAY!, with the clue moment inside Mission 5's boss ending, src/level5_escape.js),
 // into Mission 10 (THE TOY TRAIN ROBBERY, the winter room; its opening is src/level10_opening.js) and into Mission 11
 // (LOST ISLAND CALLING, the same room in spring; its opening is src/level11_opening.js). Into Mission 7 (THE COUNT
-// ESCAPES, 2026-12-22) the first shots show Count Clockfang fly off: he is behind every mission from here on. Every other mission keeps its card.
+// ESCAPES, 2026-12-22) the first shots show Count Clockfang fly off: he is behind every mission from here on.
+// Batch 2 (into Missions 2, 3, 4 and 12) is in src/scenes_more.js. Every other mission keeps its card.
 // A scene paints only the mission that is loaded (any camera x) and still pictures. Deterministic: hsh() and frame
 // numbers only. STORY.scenes = false brings back the cards; STORY.scene() is null or { i, shot, t, held }.
 // Global: SCENES.
@@ -92,7 +93,7 @@ function frame(st) {
   try { s.draw(t, st); } catch (err) { errorOnce(err); } finally { ctx.restore(); ctx.globalAlpha = 1; }
   const held = isHeld(sc, k, t);
   if (held) heldCard(st.i, t - (s.hold || 0));
-  const a = 1 - Math.min(1, t / 8, last ? 1 : (s.frames - t) / 8);
+  const fd = sc.fade || 8, a = 1 - Math.min(1, t / fd, last ? 1 : (s.frames - t) / fd);   // fade: longer for bright pictures
   if (a > 0) { ctx.fillStyle = 'rgba(0,0,0,' + a.toFixed(2) + ')'; ctx.fillRect(0, 0, W, H); }
   R(0, 0, W, BAR_T, '#0b0d1c'); R(0, BAR_T - 1, W, 1, '#3a4270');
   R(0, H - BAR_B, W, BAR_B, '#0b0d1c'); R(0, H - BAR_B, W, 1, '#3a4270');

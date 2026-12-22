@@ -154,6 +154,7 @@
   "story_map.js",
   "campaign.js",
   "scenes.js",
+  "scenes_more.js",
   "online-picture.js",
   "online-room.js",
   "main.js"

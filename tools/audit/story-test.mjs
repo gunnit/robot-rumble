@@ -12,11 +12,13 @@ G.rec={0:{stars:3,best:1},1:{stars:2,best:1},2:{stars:1,best:1}};
 G.state='missions';G.level=2;e.step(5);e.shot(out+'story-missions.png');
 ok(S.count()===3,'the case file counts missions won (3)');
 // briefing from the hero select
+// passScene: Enter after the first 30 frames jumps to the last shot, Enter 31 frames later starts the mission
+const passScene=()=>{for(let n=0;n<6&&S.scene();n++){e.step(31);enter();}};
 G.state='select';enter();
 ok(G.state==='play'&&S.briefing()&&S.briefing().i===2,'Enter on hero select opens the Mission 3 briefing');
 const x0=G.p.x,t0=G.time;e.step(200);e.shot(out+'story-brief3.png');
 ok(G.time===t0&&G.p.x===x0,'the mission waits under the briefing');
-enter();ok(G.state==='play'&&!S.briefing(),'Enter closes the briefing');
+passScene();ok(G.state==='play'&&!S.briefing(),'Enter closes the scene that briefs Mission 3');
 e.step(30);ok(G.time>t0||G.intro,'the mission (or its intro) runs after the briefing');
 // a win shows the clue
 g('devStart')({level:3,x:5800,god:true});g('toWin')();e.step(130);e.shot(out+'story-win3.png');
@@ -50,8 +52,6 @@ g('devStart')({level:9,x:finishX,god:true});g('toWin')();e.step(130);e.shot(out+
 ok(G.state==='play'&&G.level===9&&S.briefing()?.i===9,'derby win opens the Toy Works briefing');
 const C=g('typeof CAMPAIGN==="undefined"?null:CAMPAIGN');
 ok(!(C&&C.tale())&&S.scene()?.i===9,'the derby win plays the scene into Mission 10 (no tale)');
-// passScene: Enter after the first 30 frames jumps to the last shot, Enter 31 frames later starts the mission
-const passScene=()=>{for(let n=0;n<6&&S.scene();n++){e.step(31);enter();}};
 e.step(260);e.shot(out+'story-brief10-after-derby.png');passScene();ok(!S.briefing()&&G.intro,'the scene ends: Mission 10 starts with its opening');
 // Mission 10 (an adventure of its own, no clue) leads to Mission 11's briefing (its three keys, like Mission 10's)
 g('devStart')({level:10,x:g('LEVELS[9].end')-100,god:true});g('toWin')();e.step(130);e.shot(out+'story-win10.png');
@@ -61,7 +61,7 @@ e.step(260);e.shot(out+'story-brief11.png');passScene();ok(!S.briefing()&&G.intr
 g('toWin')();e.step(130);e.shot(out+'story-win11.png');
 ok(G.state==='win'&&G.rec[10]?.stars>0,'Mission 11 win saves its stars');
 enter();ok(G.state==='play'&&G.level===11&&S.briefing()?.i===11,'Mission 11 win opens the Mission 12 briefing');
-e.step(260);e.shot(out+'story-brief12.png');enter();ok(!S.briefing()&&G.intro,'Wick meets the hero');
+e.step(260);e.shot(out+'story-brief12.png');passScene();ok(!S.briefing()&&G.intro,'Wick meets the hero');
  // Sky Dragon Parade closes Chapter 3 for now.
 const lastX=g('LEVELS['+(LAST-1)+'].end')-100;
 const lastWin=()=>{g('devStart')({level:LAST,x:lastX,god:true});g('toWin')();e.step(130);};
