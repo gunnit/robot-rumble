@@ -55,10 +55,17 @@ Missions 1 to 5 have small living things in the air of each area (butterflies, l
 Coral Kingdom's sea life answers the hero (`src/level4_life.js`: a school that parts, kelp that bends, anemones that
 pull in, an octopus that changes colour, sea sparkle, bubble trails); it only paints.
 
-Link scenes (2026-12, batch 1) play in place of the briefing card before Missions 6, 10 and 11 (`src/scenes.js`; the
-scene into Mission 10 now opens Chapter 2). Missions 10 and 11 have openings (`src/level10_opening.js`,
+Link scenes (2026-12, batch 1) play in place of the briefing card before Missions 6, 7, 10 and 11 (`src/scenes.js`; the
+scene into Mission 7 is the Count's escape). Missions 10 and 11 have openings (`src/level10_opening.js`,
 `src/level11_opening.js`) and Mission 5 a HE GOT AWAY! moment after the boss (`src/level5_escape.js`). Scenes never end
 on fire keys before their last shot; Enter skips. Run `node tools/audit/scenes-test.mjs`; notes in `tools/review2/notes.md`.
+
+Count Clockfang ties the missions together (2026-12-22, the owner's pick; notes `tools/story/notes.md`). Chapter 1 WHO BUILT
+THE ROBOTS? (Missions 1-4), Chapter 2 THE HUNT FOR MEGA OGGLE (5-8), Chapter 3 THE COUNT'S GOLDEN KEY (9-12). He escapes after
+Mission 6, the bosses of Missions 9 to 12 each leave a piece of his golden key (`src/count_story.js`, read from the saved
+stars) and he snatches the whole key after Mission 12. Mission 13, the Midnight Clock Tower, is planned, not built. The story
+map between missions of a campaign run is `src/story_map.js`: a new mission needs a place in its `CHAPTERS` and a name in
+`NAMES`. Run `node tools/story/count-test.mjs`.
 
 Robot Jungle and Vigo Hills support two-computer co-op from **2 players online** on the title screen.
 Ines hosts and Mathias joins by invite or code. Ines presses Enter after Mission 1 to take both heroes
@@ -112,8 +119,9 @@ The original eight clues are unchanged. Campaign checkpoints support optional `L
 
 Campaign (`src/campaign.js`, notes and checks in `tools/campaign/`): the title screen offers NEW GAME (Mission 1 onwards,
 with a prologue), CONTINUE (the saved checkpoint or mission, localStorage `robotRumbleCampaign`) and CHOOSE MISSION (the
-free mission select, which never touches the save). Story cards between chapters are `TALES` there (a mission with a
-link scene skips its tale: Chapter 2 now opens in the scene before Winter Toy Works). A new mission needs no change in it: a finished campaign's CONTINUE picks the new mission up
+free mission select, which never touches the save). Story cards between chapters are `TALES` there (they open
+Missions 1, 5 and 9; a mission with a link scene must not have one). In a run each win leads to the story map, so a walk
+from one mission to the next takes one Enter more. A new mission needs no change in it: a finished campaign's CONTINUE picks the new mission up
 by itself. A test that goes from the title to the mission select presses Right twice (to CHOOSE MISSION) before Enter.
 Run `node tools/campaign/campaign-test.mjs` and `node tools/campaign/browser-check.mjs`.
 

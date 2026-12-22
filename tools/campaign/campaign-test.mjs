@@ -32,8 +32,9 @@ G.score=1200;toWinScreen();ok(save().level===1&&save().cp===0&&save().score===12
 title();e.shot(out+'5-title-continue.png');
 ok(!C.running()&&C.menu().pick===1,'title: CONTINUE highlighted');
 key('enter');ok(G.state==='difficulty','CONTINUE: the level screen');key('enter');ok(G.state==='select'&&G.hero===1,'CONTINUE: hero select on the saved hero');
-key('enter');ok(G.state==='play'&&G.level===1&&G.score===1200&&S.briefing()&&S.briefing().i===1&&!C.tale(),'Mission 2 from its start, its briefing, score 1200');
-e.step(300);key('enter');
+key('enter');ok(G.state==='play'&&G.level===1&&G.score===1200&&S.briefing()&&S.briefing().i===1&&C.map()?.i===1&&!C.tale(),'Mission 2 from its start, its briefing, score 1200');
+e.step(90);e.shot(out+'5b-story-map.png');const m0=S.briefing().t;key('enter');ok(!C.map()&&S.briefing()&&m0===0,'Enter closes the story map; the briefing waited under it');
+e.step(300);key('enter');ok(!S.briefing(),'then the briefing');
 // a checkpoint in Mission 2, then GAME OVER runs out to the title: CONTINUE at the checkpoint
 G.intro=false;const cp2=LEVELS_X(1);G.score=1800;G.checkpoint=cp2;e.step(1);
 G.state='over';G.overT=1;e.step(2);ok(G.state==='title','GAME OVER runs out to the title');
@@ -57,15 +58,16 @@ if(S.briefing())key('enter');
 toWinScreen();key('enter');
 ok(G.state==='play'&&G.level===9&&!C.tale()&&S.scene()&&S.scene().i===9,'the derby win: the scene into the Toy Works (it opens Chapter 2; no tale)');
 ok(save().level===9&&save().cp===0,'saved at Mission 10');
-e.step(60);e.shot(out+'8-chapter2-1.png');key('enter');ok(S.scene()&&S.scene().shot===1,'Enter: the last shot (the train)');e.step(100);e.shot(out+'9-chapter2-2.png');
+ok(C.map()?.i===9,'the story map first');e.step(30);key('enter');e.step(60);e.shot(out+'8-chapter2-1.png');key('enter');ok(S.scene()&&S.scene().shot===1,'Enter: the last shot (the train)');e.step(100);e.shot(out+'9-chapter2-2.png');
 key('enter');ok(!S.briefing()&&G.intro,'Enter: Mission 10 with its opening');
 // the last mission's win: TO BE CONTINUED, then CONTINUE waits for a new mission
 toWinScreen();ok(save().level===10&&save().cp===0,'the Toy Works win saves Mission 11 as next');
-key('enter');ok(G.state==='play'&&G.level===10&&S.scene()&&S.scene().i===10&&!C.tale(),'then the scene into Mission 11 (no chapter card)');e.step(40);key('enter');e.step(40);key('enter');
+key('enter');ok(G.state==='play'&&G.level===10&&S.scene()&&S.scene().i===10&&!C.tale(),'then the scene into Mission 11 (no chapter card)');ok(C.map()?.i===10,'the story map first');e.step(30);key('enter');e.step(40);key('enter');e.step(40);key('enter');
 toWinScreen();ok(save().level===11&&save().cp===0,'Prehistoric Seas saves the parade as next');
-key('enter');ok(G.state==='play'&&G.level===11&&S.briefing()?.i===11,'Sky Dragon Parade briefing');key('enter');
+key('enter');ok(G.state==='play'&&G.level===11&&S.briefing()?.i===11,'Sky Dragon Parade briefing');ok(C.map()?.i===11,'the story map first');e.step(30);key('enter');key('enter');
 ok(N===12&&G.level===N-1,'Mission 12 is the last mission');toWinScreen();ok(save().level===N,'the last win saves past the end');
-key('enter');ok(G.state==='allclear','ALL MISSIONS COMPLETE');e.step(130);e.shot(out+'11-to-be-continued.png');
+key('enter');ok(G.state==='story'&&S.card()?.mode==='snatch','all four key pieces: the Count takes the golden key');for(let k=0;k<3;k++){e.step(60);key('enter');}
+ok(G.state==='allclear','ALL MISSIONS COMPLETE');e.step(130);e.shot(out+'11-to-be-continued.png');
 key('enter');e.step(2);ok(G.state==='title'&&C.menu().pick===0,'title: nothing to continue yet');e.shot(out+'12-title-all-done.png');
 g('LEVELS').push(g('LEVELS[0]'));C.reload();e.step(1);ok(C.menu().pick===1,'a new mission added: CONTINUE comes back for it');g('LEVELS').pop();C.reload();
 // a save from an older page load (localStorage) is read

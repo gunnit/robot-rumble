@@ -1,5 +1,5 @@
 // Link scenes (src/scenes.js, cut scenes batch 1): node tools/audit/scenes-test.mjs
-// For every scene (into Missions 6, 10 and 11), entered after the win, from CHOOSE MISSION (startMission) and from
+// For every scene (into Missions 6, 7, 10 and 11), entered after the win, from CHOOSE MISSION (startMission) and from
 // CONTINUE: the fire keys never end it before its last shot has played, an Enter held over from the screen before is
 // ignored, Enter after 30 frames jumps to the last shot and a second Enter starts the mission, untouched it reaches its
 // held picture, the mission under it is the one startMission builds (one loadLevel), captions follow the reading rule,
@@ -8,7 +8,7 @@ import { boot } from '../mission4/runtime.mjs';
 let fails = 0, n = 0;
 const ok = (c, m) => { n++; if (c) console.log('ok   ' + m); else { fails++; console.log('FAIL ' + m); } };
 const HTML = process.env.RR_HTML || null;
-const SC = [[5, 'MISSION 6'], [9, 'MISSION 10'], [10, 'MISSION 11']];
+const SC = [[5, 'MISSION 6'], [6, 'MISSION 7'], [9, 'MISSION 10'], [10, 'MISSION 11']];
 const lum = g => { const d = g.canvas.getContext('2d').getImageData(0, 0, 480, 270).data, L = new Float32Array(480 * 270); for (let i = 0; i < L.length; i++) L[i] = (0.2126 * d[i * 4] + 0.7152 * d[i * 4 + 1] + 0.0722 * d[i * 4 + 2]) / 255; return L; };
 const tap = (g, k) => { g.step(1, [k]); g.step(1, []); };
 function enterScene(i, how, hold = false) {

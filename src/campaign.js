@@ -10,9 +10,10 @@
 //    points past the end: CONTINUE comes back by itself the day a new mission is added to LEVELS.
 //  - NEW GAME and CONTINUE ask for the difficulty first (state 'difficulty': EXPLORER, HERO, LEGEND; src/difficulty.js).
 //    The save remembers it; a save from before the levels counts as HERO. On the mission select UP / DOWN change it.
+//  - Between two missions of a run the story map shows first (src/story_map.js), also on a CONTINUE to a mission's start.
 //  - CHOOSE MISSION is the old free mission select; it never touches the save. Online co-op never does either.
 //  - TALES[i] plays before mission i's briefing when the mission follows a win (or a NEW GAME / CONTINUE): the
-//    prologue before Mission 1, Chapter 2 before Winter Toy Works. A new mission needs no entry here; give it one
+//    prologue before Mission 1, Chapter 2 before the Mothership, Chapter 3 before the derby. A new mission needs no entry here; give it one
 //    only for a new chapter.
 // Loads after story.js and before main.js: it wraps update, draw, startGame and startMission, and the title screen
 // leaves its "PRESS ENTER" line to it (screens.js asks window.CAMPAIGN). Stars, records and the best score are
@@ -23,14 +24,18 @@ const CAMPAIGN = (() => {
   const KEY = 'robotRumbleCampaign', GOLD = '#ffe066', DIM = '#8a93b0', PAPER = '#f4e2b8';
   const NAMES = HEROES.map(h => h.name).join(' AND ');
   const TALES = {
-    0: { chapter: 'CHAPTER 1', name: 'THE OGGLE CASE', art: 'home', lines: [
+    0: { chapter: 'CHAPTER 1', name: 'WHO BUILT THE ROBOTS?', art: 'home', lines: [
       'IN VIGO HILLS LIVE TWO YOUNG HEROES: ' + NAMES + '.',
       'ONE MORNING THE RADIO CRACKLES: ROBOTS IN THE JUNGLE!',
       'GRAB YOUR GEAR. THE ADVENTURE BEGINS!'] },
-    9: { chapter: 'CHAPTER 2', name: 'NEW ADVENTURES', art: 'winter', lines: [
-      'THE DERBY TROPHY SHINES ON THE SHELF AT HOME.',
-      'THE LEAVES FALL. THE NIGHTS GET LONG AND COLD...',
-      'WINTER COMES TO VIGO HILLS. A NEW ADVENTURE BEGINS!'] }
+    4: { chapter: 'CHAPTER 2', name: 'THE HUNT FOR MEGA OGGLE', art: 'sky', lines: [
+      'THE JUNGLE, THE HILLS, THE ISLAND AND THE SEA ARE SAFE.',
+      'BUT THAT NIGHT GREEN LIGHTS COME DOWN OVER VIGO HILLS...',
+      'THE ROBOT BUILDERS ARE UP THERE. TIME TO MEET THEM!'] },
+    8: { chapter: 'CHAPTER 3', name: "THE COUNT'S GOLDEN KEY", art: 'count', lines: [
+      'COUNT CLOCKFANG SOLD MEGA OGGLE ALL HIS CLOCKWORK.',
+      'HIS NEW ROBOTS LOOK FOR FOUR PIECES OF A GOLDEN KEY.',
+      'FIND THEM FIRST, OR HIS GREAT CLOCK WILL STOP TIME!'] }
   };
   const ITEMS = ['NEW GAME', 'CONTINUE', 'CHOOSE MISSION'];
 
@@ -40,6 +45,7 @@ const CAMPAIGN = (() => {
   let pick = null;      // title menu: the highlighted item
   let ask = null;       // { yes: bool } while "START OVER?" is up
   let pending = null;   // 'new' | 'continue' between the title and the hero select's Enter
+  let map = null;       // { i, t }: THE STORY SO FAR, before the tale and the briefing of mission i
   let tale = null;      // { i, t } while a tale plays over a paused mission start
   let resuming = false; // the next startMission comes from CONTINUE (its tale plays)
 
@@ -182,7 +188,9 @@ const CAMPAIGN = (() => {
   }
 
   // ---- starting a run ----
-  const baseStartGame = startGame, baseStartMission = startMission;
+  const baseStartGame = startGame, baseStartMission = startMission, baseBegin = beginMission;
+  // a mission built anew (devStart too) closes an open map or chapter card; startMission opens its own afterwards
+  beginMission = function (...a) { tale = map = null; return baseBegin(...a); };
   startGame = function () {
     DIFF.active = on;
     if (!on || !pending) { run = false; pending = null; return baseStartGame(); }
@@ -217,6 +225,8 @@ const CAMPAIGN = (() => {
     baseStartMission(i);
     if (!on || LEVELS[i] !== LV) return;
     if (run && !G.p2) store(i, 0, G.score, G.score);
+    map = run && !G.p2 && i > 0 && (chained || resuming) ? STORYMAP.open(i) : null;
+    if (map) G.fade = 1;
     // a mission whose link scene opens the chapter (src/scenes.js) has no tale of its own
     if (TALES[i] && i > 0 && (chained || resuming) && !STORY.sceneFor(i)) { tale = { i, t: 0 }; G.fade = 1; }
   };
@@ -289,9 +299,31 @@ const CAMPAIGN = (() => {
     heroPair(W / 2 - 124, W / 2 + 124, GROUND, 3, true);
   }
 
+  function artSky(t) {   // Chapter 2: home at night, green lights over the hills, both heroes at the fence looking up
+    const L = LEVELS[1];
+    if (L.menuBG) L.menuBG(); else menuBG();
+    ctx.fillStyle = 'rgba(6,8,36,0.8)'; ctx.fillRect(0, 0, W, H);
+    for (let i = 0; i < 40; i++) R(Math.floor(hsh(i) * W), 24 + Math.floor(hsh(i + 40) * 80), 1, 1, (G.t + i * 9) % 80 < 50 ? '#ffffff' : '#7a7aa0');
+    const down = Math.min(1, t / 420);
+    for (let k = 0; k < 3; k++) {
+      const x = 120 + k * 120 + Math.sin((G.t + k * 70) * 0.02) * 12, y = 30 + k % 2 * 14 + down * 52 + Math.sin((G.t + k * 40) * 0.05) * 3;
+      const g = ctx.createLinearGradient(0, y, 0, y + 74); g.addColorStop(0, 'rgba(157,255,74,0.30)'); g.addColorStop(1, 'rgba(157,255,74,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x - 6, y + 4); ctx.lineTo(x + 6, y + 4); ctx.lineTo(x + 24, y + 74); ctx.lineTo(x - 24, y + 74); ctx.fill();
+      ctx.fillStyle = '#0c1020'; ctx.beginPath(); ctx.ellipse(x, y, 21, 6, 0, 0, Math.PI * 2); ctx.fill(); ctx.beginPath(); ctx.ellipse(x, y - 4, 9, 6, 0, 0, Math.PI * 2); ctx.fill();
+      for (let j = -2; j <= 2; j++) R(Math.round(x + j * 7) - 1, Math.round(y) + 1, 2, 2, Math.floor(G.t / 20 + j) % 2 ? '#9dff4a' : '#3c8a2c');
+    }
+    heroPair(W / 2 - 70, W / 2 + 70, GROUND, 3, true);
+  }
+  function artCount(t) {   // Chapter 3: the Count by the moon over his town, the key he is after still in dotted lines
+    COUNT.town(G.t);
+    const k = slideAt(TALES[8].lines, t), rise = clamp((t - 60) / 150, 0, 1), y = 214 + Math.round((1 - rise * rise * (3 - 2 * rise)) * 130 + Math.sin(G.t * 0.05) * 3);
+    COUNT.draw(330, y, 1.35, -1, G.t);
+    if (k > 0) COUNT.key(82, 118 + Math.round(Math.sin(G.t * 0.04) * 2), 1.7, [false, false, false, false]);
+  }
+
   function drawTale() {
     const T = TALES[tale.i], t = tale.t, lines = T.lines;
-    try { if (T.art === 'winter') artWinter(t); else artHome(t); } catch (err) { errorOnce(err); }
+    try { if (T.art === 'sky') artSky(t); else if (T.art === 'count') artCount(t); else artHome(t); } catch (err) { errorOnce(err); }
     R(0, 0, W, 22, '#0b0d1c'); R(0, 21, W, 1, '#3a4270');
     text(T.chapter, 12, 7, GOLD, 1, 'left');
     text(T.name, W - 12, 7, '#d9def5', 1, 'right', null);
@@ -309,6 +341,11 @@ const CAMPAIGN = (() => {
   // ---- hooks ----
   const baseUpdate = update, baseDraw = window.draw;
   update = function () {
+    if (on && map && G.state === 'play') {
+      idle(); map.t++;
+      if (map.t > 20 && storyKey(map.t)) { map = null; G.fade = 1; Snd.select(); }   // on to the tale or the briefing
+      return;
+    }
     if (on && tale && G.state === 'play') {
       idle(); tale.t++;
       const lines = TALES[tale.i].lines, k = slideAt(lines, tale.t);
@@ -318,7 +355,7 @@ const CAMPAIGN = (() => {
       }
       return;
     }
-    if (G.state !== 'play' && G.state !== 'pause') tale = null;   // a window losing focus pauses: keep the tale
+    if (G.state !== 'play' && G.state !== 'pause') tale = map = null;   // a window losing focus pauses: keep the tale
     if (G.state !== 'title') { pick = null; ask = null; }
     if (on && G.state === 'title') { run = false; DIFF.active = false; updateTitle(); return; }
     if (on && G.state === 'difficulty') { updateLevels(); return; }
@@ -330,6 +367,11 @@ const CAMPAIGN = (() => {
     else if (G.state === 'play' && !G.intro && save.level === G.level && G.checkpoint > 0 && G.checkpoint !== save.cp) store(G.level, G.checkpoint, G.score, G.score0);
   };
   window.draw = function () {
+    if (on && map && G.state === 'play') {
+      STORYMAP.draw(map);
+      if (G.fade > 0) { ctx.fillStyle = 'rgba(0,0,0,' + G.fade.toFixed(2) + ')'; ctx.fillRect(0, 0, W, H); }
+      return;
+    }
     if (on && tale && G.state === 'play') {
       drawTale();
       if (G.fade > 0) { ctx.fillStyle = 'rgba(0,0,0,' + G.fade.toFixed(2) + ')'; ctx.fillRect(0, 0, W, H); }
@@ -350,15 +392,15 @@ const CAMPAIGN = (() => {
       }
       if (G.state === 'allclear' && run && G.endT > 60) {
         R(0, 146, W, 13, 'rgba(10,10,30,0.7)');
-        text('TO BE CONTINUED... NEW MISSIONS ARE COMING!', W / 2, 149, '#8be0a8', 1, 'center');
+        text(COUNT.full() ? 'TO BE CONTINUED: THE COUNT HAS THE KEY!' : 'TO BE CONTINUED... NEW MISSIONS ARE COMING!', W / 2, 149, '#8be0a8', 1, 'center');
       }
     } catch (err) { errorOnce(err); }
   };
 
   return {
-    get enabled() { return on; }, set enabled(v) { on = !!v; if (!on) { tale = null; ask = null; pending = null; run = false; } },
+    get enabled() { return on; }, set enabled(v) { on = !!v; if (!on) { tale = map = null; ask = null; pending = null; run = false; } },
     drawMenu, TALES, KEY, art: { winter: artWinter, heroPair, trophy },
-    save: () => save, running: () => run, tale: () => tale, menu: () => ({ pick, ask: !!ask }),
+    save: () => save, running: () => run, tale: () => tale, map: () => map, menu: () => ({ pick, ask: !!ask }),
     reload: () => { save = null; load(); pick = null; }
   };
 })();
