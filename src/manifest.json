@@ -3,6 +3,7 @@
   "audio.js",
   "heroes.js",
   "weapons.js",
+  "difficulty.js",
   "engine.js",
   "coop-game.js",
   "level1.js",

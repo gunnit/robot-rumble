@@ -20,7 +20,7 @@ const CoopGame = (() => {
     Snd.pickup();
   }
   function start() {
-    clearInput(); active = true;
+    clearInput(); active = true; DIFF.active = false;   // two players: the missions as tuned
     G.level = 0; LV = LEVELS[0]; G.hero = 0; G.score = 0;
     beginMission(0, false);
   }

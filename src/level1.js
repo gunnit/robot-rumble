@@ -256,7 +256,7 @@ function flyHearts() {
 let rescueSec = -1;
 function rescueHeart(x, y) {
   const p = heartTarget(x);
-  if (p.dead || p.hearts !== 1 || rescueSec === G.section) return;
+  if (p.dead || !DIFF.low(p) || rescueSec === G.section) return;
   rescueSec = G.section; throwHeart(x, y);
 }
 // the first thing a falling bomb meets under (x, y): a platform top or the ground

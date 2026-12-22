@@ -156,7 +156,7 @@ RIDES.paddles11 = {
       exitRide(p, false);
       p.dead = 1; p.vy = -4.5; p.vx = -0.8; p.rot = 0; p.knife = 0; p.muzzle = 0;
       Snd.die();
-    } else { p.inv = 110; Snd.hurt(); }
+    } else { p.inv = DIFF.safe(110); Snd.hurt(); }
   },
   hud(r) {
     text('PADDLES', 131, 8, '#8be0a8');

@@ -33,7 +33,7 @@ function drawSoloStatus() {
   RO(8, 8, 18, 20, h.outD); R(8, 8, 18, 6, h.out);
   ctx.save(); ctx.beginPath(); ctx.rect(8, 8, 18, 20); ctx.clip(); spr(h.head, 10, 11); ctx.restore();
   text(h.name, 31, 8, h.col);
-  for (let i = 0; i < 3; i++) drawHeart(31 + i * 10, 19, 1, i < p.hearts);
+  for (let i = 0; i < DIFF.hearts(); i++) drawHeart(31 + i * 10, 19, 1, i < p.hearts);
   text('X' + G.lives, 117, 19, '#ffffff', 1, 'right');
   // weapon panel (a ride shows its own gauges here)
   panel(126, 4, 104, 28);
@@ -353,12 +353,19 @@ function miniStar(x, y, on) {
   drawStar(x, y, 7, OUT); drawStar(x, y, 5.5, on ? '#ffd23f' : '#3a3a4a');
   if (on) drawStar(x - 1, y - 1.5, 2, '#fff6c2');
 }
+// The gold badge of a mission won on LEGEND: a medal with an L on a red ribbon
+function legendBadge(x, y) {
+  R(x - 5, y + 2, 4, 7, '#c0392b'); R(x + 2, y + 2, 4, 7, '#c0392b');
+  drawStar(x, y - 1, 8, OUT); pixelDisc(x, y - 1, 6, OUT); pixelDisc(x, y - 1, 5, '#f1c40f'); pixelDisc(x - 1, y - 2, 3, '#ffe88a');
+  R(x - 1, y - 4, 2, 6, '#7a4a08'); R(x - 1, y, 4, 2, '#7a4a08');
+}
 // Strip along the bottom of a card's picture: the best stars and score of that mission, or NEW! before the first win
 function cardRecord(r, x, y, w, sel) {
   const stars = r ? r.stars | 0 : 0;
   ctx.fillStyle = 'rgba(8,8,24,0.78)'; ctx.fillRect(x, y, w, 19);
   R(x, y - 1, w, 1, OUT);
   for (let s = 0; s < 3; s++) miniStar(x + 12 + s * 16, y + 9, s < stars);
+  if (r && r.legend) legendBadge(x + 62, y + 9);
   if (stars) { text('BEST', x + w - 3, y + 2, '#9aa3c0', 1, 'right', null); text(String(r.best | 0), x + w - 3, y + 10, '#ffe066', 1, 'right', null); }
   else text('NEW!', x + w - 3, y + 6, sel && (G.t >> 4) & 1 ? '#ff9a1f' : '#ffe066', 1, 'right', null);
 }

@@ -45,13 +45,14 @@ function saveRecord() {
   const r = G.rec[G.level] || (G.rec[G.level] = { stars: 0, best: 0 });
   r.stars = Math.max(r.stars | 0, missionStars());
   r.best = Math.max(r.best | 0, G.score - G.score0);
+  if (DIFF.active && DIFF.id === 'legend') r.legend = true; // the gold badge on its card
   try { localStorage.setItem('robotRumbleRecords', JSON.stringify(G.rec)); } catch (e) {}
 }
 
 function newPlayer(x) {
   return {
     x, y: groundAt(x), vx: 0, vy: 0, kb: 0, facing: 1, onGround: true, onPlat: null, crouch: false, aim: 'fwd', t: 0,
-    hearts: 3, inv: 0, fireCd: 0, muzzle: 0, knife: 0, weapon: 'pistol', ammo: 0, bombs: 10, dropT: 0, dead: 0, rot: 0, ride: null
+    hearts: DIFF.hearts(), inv: 0, fireCd: 0, muzzle: 0, knife: 0, weapon: 'pistol', ammo: 0, bombs: 10, dropT: 0, dead: 0, rot: 0, ride: null
   };
 }
 
@@ -99,9 +100,9 @@ function loadLevel(cp) {
     CoopGame.clearInput();
     G.p.nameUntil = G.p2.nameUntil = G.t + 150;
   }
-  G.enemies = LV.spawns.filter(s => s.x >= cp + 40).map(s => makeEnemy(s)).filter(e => !e.dead);
+  G.enemies = DIFF.spawns(LV.spawns).filter(s => s.x >= cp + 40).map(s => makeEnemy(s)).filter(e => !e.dead);
   G.pows = LV.pows.map((o, i) => ({ id: i, x: o.x, y: groundAt(o.x), item: o.item, kind: powKind(o.kind), state: 'tied', t: 0 })).filter(o => o.x >= cp);
-  G.props = LV.props.filter(o => o.x >= cp).map(makeProp).filter(Boolean);
+  G.props = DIFF.props(LV.props).filter(o => o.x >= cp).map(makeProp).filter(Boolean);
   G.locks = LV.locks.map(l => ({ ...l, done: l.at < cp, active: false, t: 0, queue: [] }));
   G.pb = []; G.eb = []; G.grenades = []; G.items = []; G.parts = []; G.rings = [];
   G.texts = []; G.later = []; G.markers = [];
@@ -266,12 +267,12 @@ function hurtPlayer(p = G.p) {
     p.dead = 1; p.vy = -4.5; p.vx = -p.facing * 1.3; p.rot = 0; p.knife = 0; p.muzzle = 0;
     Snd.die();
   } else {
-    p.inv = 100; p.kb = -p.facing * 2.6; p.vy = -2.4; p.onGround = false;
+    p.inv = DIFF.safe(100); p.kb = -p.facing * 2.6; p.vy = -2.4; p.onGround = false;
     Snd.hurt();
   }
 }
 
-function revivePlayer(old, x, hearts = 3) {
+function revivePlayer(old, x, hearts = DIFF.hearts()) {
   const p = newPlayer(clamp(x, G.cam.x + 40, G.cam.x + W - 60));
   p.y = -20; p.onGround = false; p.inv = 180; p.hearts = hearts; p.bombs = Math.max(10, old.bombs);
   if (G.p2) p.nameUntil = G.t + 150;
@@ -393,6 +394,7 @@ function damageEnemy(e, d) {
   if (e.dead || e.inv || e.dying || e.state === 'dying') return false;
   // a type's own armour: shield(e, d) returns the damage that gets through (0 or less: the hit is turned away)
   const shield = ENEMY_TYPES[e.type].shield;
+  d = DIFF.damage(e, d);
   if (shield) { d = shield(e, d); if (!(d > 0)) return false; }
   e.hp -= d; e.hitT = 4;
   if (e.hp <= 0) killEnemy(e);
@@ -501,6 +503,7 @@ function updateEnemyBullets() {
 }
 function updateEnemyBullet(b, targets) {
   if (b.life <= 0) return; // shot down or dropped since the last update
+  if (!b.timed) { b.timed = true; DIFF.shot(b); }
   const type = EB_TYPES[b.k];
   if (!type && !EB_BUILTIN.has(b.k)) { warnOnce('enemy projectile', b.k); b.life = 0; return; }
   if (type && type.update) type.update(b);
@@ -650,7 +653,7 @@ ITEMS.B = {
 ITEMS.heart = {
   draw: it => drawHeart(Math.round(it.x) - 7, Math.round(it.y) - 12, 2, true),
   collect(it, p) {
-    if (p.hearts < 3) { p.hearts++; G.texts.push({ x: it.x, y: it.y - 24, s: '+1 HEART', t: 70, c: '#ff8a9a' }); }
+    if (p.hearts < DIFF.hearts()) { p.hearts++; G.texts.push({ x: it.x, y: it.y - 24, s: '+1 HEART', t: 70, c: '#ff8a9a' }); }
     else addScore(500, it.x, it.y - 20);
   }
 };

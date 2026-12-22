@@ -112,7 +112,7 @@ function boot(seed) {
 // world x (no intro, earlier locks done)
 function start(env, { x = null, frames = 0, god = false } = {}) {
   const { g, call, legacy } = env;
-  if (!legacy) return call(g('devStart'), { level, hero, x, god, sandbox, frames });
+  if (!legacy) return call(g('devStart'), { level, hero, x, god, sandbox, frames, diff: opt.diff || null });
   if (sandbox) throw new Error('--sandbox needs the new build');
   if (level !== 1) throw new Error('the legacy build only has mission 1');
   const G = g('G');
@@ -376,6 +376,8 @@ function makeBot(env) {
   let move = 1, turn = 0, aimUp = false, firing = false, wide = false, crouch = false, jumpT = 0;
   // rides: frames in position without hurting anything, frames left of getting out, frames before boarding again
   let rideT = 0, leaveT = 0, noRideT = 0, lastScore = 0;
+  // a ride that only goes forward (the toy train) never reaches a target behind it: after 3 s against the stop, drive on
+  let stallT = 0, stallX = 0, onT = 0;
   const seenHp = new WeakMap();
   const LVd = g('LV'), hops = LVd && Array.isArray(LVd.lava) && LVd.lava.length ? makeHops(env, LVd) : null;
   const lighthouse = LVd && LVd.mission === 'MISSION 7' && env.has('L7Signal') ? makeLighthousePilot(env) : null;
@@ -427,6 +429,9 @@ function makeBot(env) {
           // a ride's gun is its own (crouching does nothing): drive up to the target, right under a flyer (Up swings
           // up a gun that can aim up). When nothing gets hurt for 1.5 s there, get out and fight on foot.
           move = Math.abs(dx) > (flying(target) ? 24 : 60) ? dir : 0;
+          stallT = move < 0 && Math.abs(p.x - stallX) < 1 ? stallT + 6 : 0; stallX = p.x;
+          if (stallT >= 180) { stallT = 0; onT = 240; }
+          if (onT > 0) { onT -= 6; move = 1; }
           rideT = hurt || move || !open(target) ? 0 : rideT + 6;
           if (rideT >= 90) { rideT = 0; leaveT = 6; noRideT = 600; }
         } else {

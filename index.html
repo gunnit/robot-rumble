@@ -583,6 +583,111 @@ WEAPONS.hmg = {
 };
 </script>
 <script>
+// ---- src/difficulty.js ----
+'use strict';
+// ============================================================
+// Difficulty: EXPLORER, HERO and LEGEND, chosen on NEW GAME, CONTINUE and the mission select (campaign.js draws the
+// screens). Every level also gets harder from chapter to chapter (Missions 1-4, 5-8, 9-12 and later).
+//  - The dials are in LEVELS_D below; each list has one number per chapter.
+//  - The numbers count only in a game started from the menus. Everything else (devStart, the harness without --diff,
+//    two players online) plays the missions as they were tuned: every dial 1, 3 hearts.
+//  - Warnings are never shortened: a shot flies faster or slower, but it is announced for as long as before. Shots that
+//    must land on a ring at a set time (bombs, rocks, eggs) and rides keep their own speed.
+//  - Health is changed through the damage a robot takes, so every act, heart and checkpoint keeps its place on the
+//    bar. The derby's machines count holes, not damage: they stay as they are.
+// Loads before engine.js, which asks it. Notes and measured numbers: tools/difficulty/notes.md.
+// Global: DIFF only.
+// ============================================================
+const DIFF = (() => {
+  const KEY = 'robotRumbleLevel';
+  // hearts: hearts of a fresh hero   shot: speed of straight shots   boss: boss health
+  // tough: health of every other robot (it stays longer, so it fires more often)
+  // inv: safe time after a hit       last: hearts at which the game starts to help   gap: wait between two helping hearts
+  // crowd: more (0.25 = every fourth is doubled) or fewer (-0.25 = every fourth is left out) of the common robots
+  // gifts: 1 = some coin boxes hold a heart, -1 = some heart boxes hold a coin
+  const LEVELS_D = [
+    { id: 'explorer', name: 'EXPLORER', hearts: 5, last: 2, gap: 0.7, gifts: 1, shot: [0.75, 0.8, 0.85], boss: [0.7, 0.75, 0.8], tough: [0.7, 0.75, 0.8], inv: [1.4, 1.4, 1.4], crowd: [-0.5, -0.25, -0.2] },
+    { id: 'hero', name: 'HERO', hearts: 3, last: 1, gap: 1, gifts: 0, shot: [0.85, 1, 1.1], boss: [0.8, 1.05, 1.2], tough: [0.75, 1.1, 1.3], inv: [1.3, 1, 0.95], crowd: [-0.34, 0.25, 0.34] },
+    { id: 'legend', name: 'LEGEND', hearts: 3, last: 1, gap: 1.6, gifts: -1, shot: [1.1, 1.2, 1.3], boss: [1.1, 1.3, 1.4], tough: [1.1, 1.4, 1.5], inv: [0.95, 0.8, 0.8], crowd: [0.25, 0.5, 0.5] }
+  ];
+  const HERO = 1, NEUTRAL = { hearts: 3, last: 1, gap: 1, gifts: 0, shot: 1, boss: 1, tough: 1, inv: 1, crowd: 0 };
+  // Shots that only fly straight. Any other kind is timed to a ring, a jump cue or an animation of its own.
+  const STRAIGHT = new Set(['laser', 'orb', 'mg', 'stinger', 'oceanBolt', 'oceanInk', 'pufferSpike', 'crabShell', 'ogring',
+    'clockfangSpark', 'matriarchEcho', 'l7Spark', 'walnut10', 'spark12']);
+  // The common robots of each mission: they carry no lesson, no set piece and no prisoner, so one more or one less is safe
+  const COMMON = new Set(['soldier', 'drone', 'wolf', 'bee', 'frog', 'roboctopus', 'robojelly', 'roboray', 'oggle', 'roller',
+    'caveBat', 'caveRobotBat', 'quayCrab', 'coilKite', 'compy', 'derbyCompy', 'derbyReel', 'ticktock', 'skitock', 'bobble',
+    'clawbot', 'rolly', 'pterodrone', 'hare12', 'drone12', 'wheel12']);
+  const PLAIN = new Set(['t', 'x', 'y', 'cd', 'alt']);   // a spawn with any other key has a part to play: left alone
+
+  let level = HERO, active = false;
+  try { const s = localStorage.getItem(KEY), k = LEVELS_D.findIndex(d => d.id === s); if (k >= 0) level = k; } catch (e) {}
+  const chapter = i => clamp(Math.floor(i / 4), 0, 2);
+  // the dials of the mission being played
+  function now() {
+    if (!active || G.p2) return NEUTRAL;
+    const d = LEVELS_D[level], c = chapter(G.level);
+    return { ...d, shot: d.shot[c], boss: d.boss[c], tough: d.tough[c], inv: d.inv[c], crowd: d.crowd[c] };
+  }
+  // cached: the engine asks for every shot and every hit
+  let cache = NEUTRAL, stamp = '';
+  function dials() {
+    const s = active + '/' + level + '/' + G.level + '/' + !!G.p2;
+    if (s !== stamp) { stamp = s; cache = now(); }
+    return cache;
+  }
+  function set(k) {
+    level = clamp(k | 0, 0, LEVELS_D.length - 1);
+    try { localStorage.setItem(KEY, LEVELS_D[level].id); } catch (e) {}
+  }
+
+  return {
+    KEY, LEVELS: LEVELS_D, HERO, set, dials,
+    get level() { return level; }, get name() { return LEVELS_D[level].name; },
+    get active() { return active && !G.p2; }, set active(v) { active = !!v; },
+    byId: id => { const k = LEVELS_D.findIndex(d => d.id === id); return k < 0 ? HERO : k; },
+    get id() { return LEVELS_D[level].id; },
+    hearts: () => dials().hearts,
+    // is this hero down to the hearts at which a mission starts to help?
+    low: p => p.hearts > 0 && p.hearts <= dials().last,
+    gap: n => Math.round(n * dials().gap),
+    safe: n => Math.round(n * dials().inv),
+    // damage d on enemy e (a finishing blow of 90 and more stays one)
+    damage(e, d) { return d >= 90 ? d : d / (ENEMY_TYPES[e.type] && ENEMY_TYPES[e.type].boss ? dials().boss : dials().tough); },
+    // called once for every enemy shot, on its first frame
+    shot(b) {
+      const k = dials().shot;
+      if (k === 1 || !STRAIGHT.has(b.k)) return;
+      b.vx *= k; b.vy *= k; b.life = Math.ceil(b.life / k);
+    },
+    // the robots of a mission; the same ones every time, whatever the checkpoint
+    spawns(list) {
+      const c = dials().crowd;
+      if (!c) return list;
+      const every = Math.round(1 / Math.abs(c)), out = [];
+      let n = 0;
+      for (const s of list) {
+        const plain = COMMON.has(s.t) && Object.keys(s).every(k => PLAIN.has(k));
+        const turn = plain && ++n % every === 0;
+        if (turn && c < 0) continue;
+        out.push(s);
+        if (turn) out.push({ ...s, x: s.x + 46 });
+      }
+      return out;
+    },
+    // what is in the boxes: every second coin becomes a heart, or every second heart a coin
+    props(list) {
+      const g = dials().gifts;
+      if (!g) return list;
+      const from = g > 0 ? 'coin' : 'heart', to = g > 0 ? 'heart' : 'coin';
+      let n = 0;
+      return list.map(o => o.item === from && ++n % 2 === 0 ? { ...o, item: to } : o);
+    }
+  };
+})();
+window.DIFF = DIFF;
+</script>
+<script>
 // ---- src/engine.js ----
 'use strict';
 // ============================================================
@@ -631,13 +736,14 @@ function saveRecord() {
   const r = G.rec[G.level] || (G.rec[G.level] = { stars: 0, best: 0 });
   r.stars = Math.max(r.stars | 0, missionStars());
   r.best = Math.max(r.best | 0, G.score - G.score0);
+  if (DIFF.active && DIFF.id === 'legend') r.legend = true; // the gold badge on its card
   try { localStorage.setItem('robotRumbleRecords', JSON.stringify(G.rec)); } catch (e) {}
 }
 
 function newPlayer(x) {
   return {
     x, y: groundAt(x), vx: 0, vy: 0, kb: 0, facing: 1, onGround: true, onPlat: null, crouch: false, aim: 'fwd', t: 0,
-    hearts: 3, inv: 0, fireCd: 0, muzzle: 0, knife: 0, weapon: 'pistol', ammo: 0, bombs: 10, dropT: 0, dead: 0, rot: 0, ride: null
+    hearts: DIFF.hearts(), inv: 0, fireCd: 0, muzzle: 0, knife: 0, weapon: 'pistol', ammo: 0, bombs: 10, dropT: 0, dead: 0, rot: 0, ride: null
   };
 }
 
@@ -685,9 +791,9 @@ function loadLevel(cp) {
     CoopGame.clearInput();
     G.p.nameUntil = G.p2.nameUntil = G.t + 150;
   }
-  G.enemies = LV.spawns.filter(s => s.x >= cp + 40).map(s => makeEnemy(s)).filter(e => !e.dead);
+  G.enemies = DIFF.spawns(LV.spawns).filter(s => s.x >= cp + 40).map(s => makeEnemy(s)).filter(e => !e.dead);
   G.pows = LV.pows.map((o, i) => ({ id: i, x: o.x, y: groundAt(o.x), item: o.item, kind: powKind(o.kind), state: 'tied', t: 0 })).filter(o => o.x >= cp);
-  G.props = LV.props.filter(o => o.x >= cp).map(makeProp).filter(Boolean);
+  G.props = DIFF.props(LV.props).filter(o => o.x >= cp).map(makeProp).filter(Boolean);
   G.locks = LV.locks.map(l => ({ ...l, done: l.at < cp, active: false, t: 0, queue: [] }));
   G.pb = []; G.eb = []; G.grenades = []; G.items = []; G.parts = []; G.rings = [];
   G.texts = []; G.later = []; G.markers = [];
@@ -852,12 +958,12 @@ function hurtPlayer(p = G.p) {
     p.dead = 1; p.vy = -4.5; p.vx = -p.facing * 1.3; p.rot = 0; p.knife = 0; p.muzzle = 0;
     Snd.die();
   } else {
-    p.inv = 100; p.kb = -p.facing * 2.6; p.vy = -2.4; p.onGround = false;
+    p.inv = DIFF.safe(100); p.kb = -p.facing * 2.6; p.vy = -2.4; p.onGround = false;
     Snd.hurt();
   }
 }
 
-function revivePlayer(old, x, hearts = 3) {
+function revivePlayer(old, x, hearts = DIFF.hearts()) {
   const p = newPlayer(clamp(x, G.cam.x + 40, G.cam.x + W - 60));
   p.y = -20; p.onGround = false; p.inv = 180; p.hearts = hearts; p.bombs = Math.max(10, old.bombs);
   if (G.p2) p.nameUntil = G.t + 150;
@@ -979,6 +1085,7 @@ function damageEnemy(e, d) {
   if (e.dead || e.inv || e.dying || e.state === 'dying') return false;
   // a type's own armour: shield(e, d) returns the damage that gets through (0 or less: the hit is turned away)
   const shield = ENEMY_TYPES[e.type].shield;
+  d = DIFF.damage(e, d);
   if (shield) { d = shield(e, d); if (!(d > 0)) return false; }
   e.hp -= d; e.hitT = 4;
   if (e.hp <= 0) killEnemy(e);
@@ -1087,6 +1194,7 @@ function updateEnemyBullets() {
 }
 function updateEnemyBullet(b, targets) {
   if (b.life <= 0) return; // shot down or dropped since the last update
+  if (!b.timed) { b.timed = true; DIFF.shot(b); }
   const type = EB_TYPES[b.k];
   if (!type && !EB_BUILTIN.has(b.k)) { warnOnce('enemy projectile', b.k); b.life = 0; return; }
   if (type && type.update) type.update(b);
@@ -1236,7 +1344,7 @@ ITEMS.B = {
 ITEMS.heart = {
   draw: it => drawHeart(Math.round(it.x) - 7, Math.round(it.y) - 12, 2, true),
   collect(it, p) {
-    if (p.hearts < 3) { p.hearts++; G.texts.push({ x: it.x, y: it.y - 24, s: '+1 HEART', t: 70, c: '#ff8a9a' }); }
+    if (p.hearts < DIFF.hearts()) { p.hearts++; G.texts.push({ x: it.x, y: it.y - 24, s: '+1 HEART', t: 70, c: '#ff8a9a' }); }
     else addScore(500, it.x, it.y - 20);
   }
 };
@@ -1603,7 +1711,7 @@ const CoopGame = (() => {
     Snd.pickup();
   }
   function start() {
-    clearInput(); active = true;
+    clearInput(); active = true; DIFF.active = false;   // two players: the missions as tuned
     G.level = 0; LV = LEVELS[0]; G.hero = 0; G.score = 0;
     beginMission(0, false);
   }
@@ -1894,7 +2002,7 @@ function flyHearts() {
 let rescueSec = -1;
 function rescueHeart(x, y) {
   const p = heartTarget(x);
-  if (p.dead || p.hearts !== 1 || rescueSec === G.section) return;
+  if (p.dead || !DIFF.low(p) || rescueSec === G.section) return;
   rescueSec = G.section; throwHeart(x, y);
 }
 // the first thing a falling bomb meets under (x, y): a platform top or the ground
@@ -10748,7 +10856,7 @@ ITEMS.cherry = {
     if (it.t % 50 < 5) R(x - 5, y - 6 + bob, 1, 1, '#ffffff');
   },
   collect(it, p) {
-    if (p.hearts < 3) { p.hearts++; G.texts.push({ x: it.x, y: it.y - 24, s: '+1 HEART', t: 70, c: '#ff8a9a' }); }
+    if (p.hearts < DIFF.hearts()) { p.hearts++; G.texts.push({ x: it.x, y: it.y - 24, s: '+1 HEART', t: 70, c: '#ff8a9a' }); }
     else addScore(300, it.x, it.y - 20);
   }
 };
@@ -14070,7 +14178,7 @@ function stepSlam(e) {
     dustAt(sx, 12, 1.3); earth(sx, 10); petals(sx, gy - 30, 20);
     G.treeShake = Math.max(G.treeShake || 0, 20);
     // a cherry shakes out of the club: a heart, while a hero is short of hearts (two at most in the act)
-    if (e.cherries < CLUB_HEARTS && missionPlayers().some(h => !h.dead && h.hearts < 3)) { e.cherries++; dropItem('heart', sx + 20, gy - 40, -1); }
+    if (e.cherries < CLUB_HEARTS && missionPlayers().some(h => !h.dead && h.hearts < DIFF.hearts())) { e.cherries++; dropItem('heart', sx + 20, gy - 40, -1); }
   }
   if (st >= 124) { e.slamX = null; toIdle(e); }
 }
@@ -19821,7 +19929,8 @@ ENEMY_TYPES.scarebot = {
     };
     if (e.state === 'sleep') {
       e.inv = true; e.y = groundAt(e.hx);
-      if (!p.dead && Math.abs(p.x - e.hx) < SB.NEAR && onScreen(e.hx, 10)) { go(e, 'warn'); e.inv = false; rings(); SND.creak(); }
+      // in a locked fight it wakes by itself after 8 s: the way on must not wait for a scarecrow nobody walks up to
+      if (!p.dead && (Math.abs(p.x - e.hx) < SB.NEAR || (e.lock && e.st > 480)) && onScreen(e.hx, 10)) { go(e, 'warn'); e.inv = false; rings(); SND.creak(); }
     } else if (e.state === 'warn') {
       if (e.st >= SB.WARN) { go(e, 'hop'); e.from = e.hx; e.to = e.r1; e.leg = 1; }
     } else if (e.state === 'hop') {
@@ -24241,7 +24350,7 @@ ITEMS.honey = {
     addScore(1000, it.x, it.y - 20);
     G.texts.push({ x: it.x, y: it.y - 32, s: 'YUM! HONEY', t: 70, c: '#ffcf4a' });
     // retune: honey heals (a hive or the queen shot down pays back a heart): +1 heart when hurt, as a heart does
-    if (p.hearts < 3) { p.hearts++; G.texts.push({ x: it.x, y: it.y - 44, s: '+1 HEART', t: 70, c: '#ff8a9a' }); }
+    if (p.hearts < DIFF.hearts()) { p.hearts++; G.texts.push({ x: it.x, y: it.y - 44, s: '+1 HEART', t: 70, c: '#ff8a9a' }); }
     Snd.tone('triangle', 660, 990, 0.1, 0.06); Snd.tone('triangle', 880, 1320, 0.12, 0.06, 0.1);
   }
 };
@@ -38847,7 +38956,7 @@ for(const t of ['roboctopus','roboray','robojelly','robopuffer','robocrab','robo
   T.onKill=function(e,cx,cy,b){
     const r=kill?kill.call(this,e,cx,cy,b):undefined,p=G.p;
     if(t==='robocuttle')dropItem('heart',cx,cy,0);
-    else if(p&&!p.dead&&p.hearts===1&&rescueSec!==G.section){rescueSec=G.section;dropItem('heart',cx,cy,0);}
+    else if(p&&!p.dead&&DIFF.low(p)&&rescueSec!==G.section){rescueSec=G.section;dropItem('heart',cx,cy,0);}
     return r;
   };
 }
@@ -44521,7 +44630,7 @@ function release(e, c, oy) {
   c.held = false;
   if (c.kind === 'crate') c.b = { k: 'mocrate', x, y: oy + CARRY_Y + 44, vx: 0, vy: 0.8, g: 0.3, life: 400, land, t: 0, landed: false };
   else {
-    const p = G.p, item = p && p.hearts < 3 ? 'heart' : e.gifts++ % 2 ? 'B' : 'H';
+    const p = G.p, item = p && p.hearts < DIFF.hearts() ? 'heart' : e.gifts++ % 2 ? 'B' : 'H';
     c.b = { k: 'mopod', x, y: oy + CARRY_Y + 70, vx: 0, vy: 0.8, g: 0.26, life: 900, land, t: 0, ph: 'fall', landed: false, item };
   }
   G.eb.push(c.b); sfx.drop();
@@ -44781,6 +44890,7 @@ function solid(x, y, vx) {
   return true;
 }
 function eyeDamage(e, d, x, y) {
+  d = DIFF.damage(e, d);
   e.hp -= d; e.hitT = 4; e.eyeT = 6; e.shutDmg += d; e.hpSeen = e.hp;
   sparks(x, y, 3, '#ffe066'); sparks(x, y, 2, WHITE);
   if (e.hp <= 0) { killEnemy(e); return; }
@@ -51355,7 +51465,7 @@ function heartRule(names) {
       const p = G.p;
       if (LV !== MOTHERSHIP) return r;
       if (t === 'bigsaucer') dropItem('heart', cx, Math.min(cy, groundAt(cx) - 20), 0);
-      else if (p && !p.dead && p.hearts === 1 && S.heartSec !== G.section) { S.heartSec = G.section; dropItem('heart', cx, cy, 0); }
+      else if (p && !p.dead && DIFF.low(p) && S.heartSec !== G.section) { S.heartSec = G.section; dropItem('heart', cx, cy, 0); }
       return r;
     };
   }
@@ -54808,7 +54918,7 @@ const CaveRail6 = (() => {
     },
     hurt(p,r) {
       p.hearts--; r.brake=20; G.shake=Math.max(G.shake,4);
-      if (p.hearts>0) {p.inv=100; Snd.hurt(); return;}
+      if (p.hearts>0) {p.inv=DIFF.safe(100); Snd.hurt(); return;}
       exitRide(p,true); p.dead=1; p.vy=-4.5; p.vx=-1; p.rot=0; p.knife=0; p.muzzle=0; Snd.die();
     },
     draw(p,r) {cart(p.x,railY(p.x)-r.height,r.rotation,p);},
@@ -58147,7 +58257,7 @@ const L7Skiff = (() => {
     G.checkpoint=Math.max(G.checkpoint,quay);
     const bonus=(mail.size-delivered)*100 + (r.clean && !cleanPaid ? 200 : 0);
     if(bonus) addScore(bonus,quay,groundAt(quay)-42);
-    if(mail.size===3 && delivered<3) {p.hearts=Math.min(3,p.hearts+1); sparks(p.x,p.y-8,18,amber);}
+    if(mail.size===3 && delivered<3) {p.hearts=Math.min(DIFF.hearts(),p.hearts+1); sparks(p.x,p.y-8,18,amber);}
     delivered=mail.size;
     if(r.clean) cleanPaid=true;
     G.texts.push({x:quay+8,y:groundAt(quay)-57,s:'MAIL LANDED '+mail.size+'/3',t:94,c:cream});
@@ -58184,7 +58294,7 @@ const L7Skiff = (() => {
     },
     hurt(p,r) {
       p.hearts--; r.clean=false; r.drag=30; G.shake=Math.max(G.shake,4);
-      if(p.hearts>0) {p.inv=100; Snd.hurt(); return;}
+      if(p.hearts>0) {p.inv=DIFF.safe(100); Snd.hurt(); return;}
       exitRide(p,true); p.dead=1; p.vy=-4; p.vx=-1; p.rot=0; p.knife=0; p.muzzle=0; Snd.die();
     },
     draw(p,r) {drawSkiff(p.x,p.y,r.t,p,r);},
@@ -63423,7 +63533,7 @@ L8.topsMay = function (p, r) {
 // ---------------------------------------------------------------------------------------------------------------------
 L8.robotDown = function (e, cx, cy) {
   const p = G.p;
-  if (!inM8() || !p || p.dead || p.hearts !== 1 || G.time - S.heartAt < PITY) return;
+  if (!inM8() || !p || p.dead || !DIFF.low(p) || G.time - S.heartAt < DIFF.gap(PITY)) return;
   S.heartAt = G.time;
   dropItem('heart', cx, Math.min(cy, groundAt(cx) - 12), 0);
 };
@@ -67397,7 +67507,7 @@ const Derby = (() => {
       // The ticket inspector is a mini-boss now: its own WARNING band and tune (the camera's come with the boss lock).
       if(e.type!=='photoFinish') {G.warnT=160;Snd.noise(1.2,0.25,300);}
     }
-    if(G.p.hearts===1 && !G.p.dead && G.time-s.lastHeart>=1200 && !G.intro && !s.hatch) {
+    if(DIFF.low(G.p) && !G.p.dead && G.time-s.lastHeart>=DIFF.gap(1200) && !G.intro && !s.hatch) {
       s.lastHeart=G.time;dropItem('heart',G.p.x+30,groundAt(G.p.x+30)-40,0);
     }
     if(s.hatch)return;
@@ -68740,7 +68850,7 @@ L10.onRun = x => inM10() && x > S0 && x < S1;
 // ---------------------------------------------------------------------------------------------------------------------
 L10.robotDown = function (e, cx, cy, gap = PITY) {
   const p = G.p;
-  if (!inM10() || !p || p.dead || p.hearts !== 1 || G.time - ST.heartAt < gap) return;
+  if (!inM10() || !p || p.dead || !DIFF.low(p) || G.time - ST.heartAt < DIFF.gap(gap)) return;
   ST.heartAt = G.time;
   dropItem('heart', cx, Math.min(cy, groundAt(cx) - 12), 0);
 };
@@ -69921,7 +70031,7 @@ L10.run = {
     for (const q of RUN.picks) {
       if (q.got || Math.abs(p.x - q.x) > 18 || Math.abs(r.jy + 12 - q.h) > 24) continue;
       q.got = true; Snd.pickup();
-      if (q.k === 'heart') { if (p.hearts < 3) { p.hearts++; G.texts.push({ x: q.x, y: p.y - 30, s: '+1 HEART', t: 70, c: '#ff8a9a' }); } else addScore(500, q.x, p.y - 26); }
+      if (q.k === 'heart') { if (p.hearts < DIFF.hearts()) { p.hearts++; G.texts.push({ x: q.x, y: p.y - 30, s: '+1 HEART', t: 70, c: '#ff8a9a' }); } else addScore(500, q.x, p.y - 26); }
       else addScore(200, q.x, p.y - 26);
     }
     if (RUN.whee > 0) RUN.whee--;
@@ -70027,7 +70137,7 @@ RIDES.sled = {
       p.dead = 1; p.vy = -4.5; p.vx = 0.8; p.rot = 0; p.knife = 0; p.muzzle = 0;
       RUN.sledX = p.x; RUN.sledV = 0;
       Snd.die();
-    } else { p.inv = 110; Snd.hurt(); }
+    } else { p.inv = DIFF.safe(110); Snd.hurt(); }
   },
   hud() {
     text('SLED', 131, 8, '#ffe066');
@@ -72994,7 +73104,7 @@ L11.inCave = x => inM11() && x >= CAVE0 && x < CAVE1;
 // ---------------------------------------------------------------------------------------------------------------------
 L11.robotDown = function (e, cx, cy, gap = PITY) {
   const p = G.p;
-  if (!inM11() || !p || p.dead || p.hearts !== 1 || G.time - ST.heartAt < gap) return;
+  if (!inM11() || !p || p.dead || !DIFF.low(p) || G.time - ST.heartAt < DIFF.gap(gap)) return;
   ST.heartAt = G.time;
   dropItem('heart', cx, Math.min(cy, groundAt(cx) - 12), 0);
 };
@@ -73796,7 +73906,7 @@ RIDES.paddles11 = {
       exitRide(p, false);
       p.dead = 1; p.vy = -4.5; p.vx = -0.8; p.rot = 0; p.knife = 0; p.muzzle = 0;
       Snd.die();
-    } else { p.inv = 110; Snd.hurt(); }
+    } else { p.inv = DIFF.safe(110); Snd.hurt(); }
   },
   hud(r) {
     text('PADDLES', 131, 8, '#8be0a8');
@@ -77221,7 +77331,7 @@ for(const [id,c] of Object.entries(kinds)){
     update:e=>tick(e,id,c),draw:e=>draw(e,id,c),
     onKill(e,x,y){
       boom(x,y,.67);sparks(x,y,7,'#ffbc46');addScore(hp*40,x,y-14);
-      if(G.p.hearts===1&&!G.p.dead&&G.time-S.mercy>860){heart(x);S.mercy=G.time;}
+      if(DIFF.low(G.p)&&!G.p.dead&&G.time-S.mercy>DIFF.gap(860)){heart(x);S.mercy=G.time;}
     }
   };
 }
@@ -77329,7 +77439,7 @@ function step(e,id){
     if(t>=times[e.move]){
       S.wind=0;e.x=cam+e.home;go(e,'rest');
       if(mask)tip('THE LOCK IS DOWN!  FIRE!',155);
-      if(p.hearts===1&&!p.dead&&G.time-S.mercy>660){heart();S.mercy=G.time;}
+      if(DIFF.low(p)&&!p.dead&&G.time-S.mercy>DIFF.gap(660)){heart();S.mercy=G.time;}
     }
   }else if(e.state==='rest'&&e.st>=(mask?132:70))go(e,'ready');
   if(mask){
@@ -79483,7 +79593,7 @@ function drawSoloStatus() {
   RO(8, 8, 18, 20, h.outD); R(8, 8, 18, 6, h.out);
   ctx.save(); ctx.beginPath(); ctx.rect(8, 8, 18, 20); ctx.clip(); spr(h.head, 10, 11); ctx.restore();
   text(h.name, 31, 8, h.col);
-  for (let i = 0; i < 3; i++) drawHeart(31 + i * 10, 19, 1, i < p.hearts);
+  for (let i = 0; i < DIFF.hearts(); i++) drawHeart(31 + i * 10, 19, 1, i < p.hearts);
   text('X' + G.lives, 117, 19, '#ffffff', 1, 'right');
   // weapon panel (a ride shows its own gauges here)
   panel(126, 4, 104, 28);
@@ -79803,12 +79913,19 @@ function miniStar(x, y, on) {
   drawStar(x, y, 7, OUT); drawStar(x, y, 5.5, on ? '#ffd23f' : '#3a3a4a');
   if (on) drawStar(x - 1, y - 1.5, 2, '#fff6c2');
 }
+// The gold badge of a mission won on LEGEND: a medal with an L on a red ribbon
+function legendBadge(x, y) {
+  R(x - 5, y + 2, 4, 7, '#c0392b'); R(x + 2, y + 2, 4, 7, '#c0392b');
+  drawStar(x, y - 1, 8, OUT); pixelDisc(x, y - 1, 6, OUT); pixelDisc(x, y - 1, 5, '#f1c40f'); pixelDisc(x - 1, y - 2, 3, '#ffe88a');
+  R(x - 1, y - 4, 2, 6, '#7a4a08'); R(x - 1, y, 4, 2, '#7a4a08');
+}
 // Strip along the bottom of a card's picture: the best stars and score of that mission, or NEW! before the first win
 function cardRecord(r, x, y, w, sel) {
   const stars = r ? r.stars | 0 : 0;
   ctx.fillStyle = 'rgba(8,8,24,0.78)'; ctx.fillRect(x, y, w, 19);
   R(x, y - 1, w, 1, OUT);
   for (let s = 0; s < 3; s++) miniStar(x + 12 + s * 16, y + 9, s < stars);
+  if (r && r.legend) legendBadge(x + 62, y + 9);
   if (stars) { text('BEST', x + w - 3, y + 2, '#9aa3c0', 1, 'right', null); text(String(r.best | 0), x + w - 3, y + 10, '#ffe066', 1, 'right', null); }
   else text('NEW!', x + w - 3, y + 6, sel && (G.t >> 4) & 1 ? '#ff9a1f' : '#ffe066', 1, 'right', null);
 }
@@ -80416,6 +80533,8 @@ const STORY = (() => {
 //  - CONTINUE resumes at the saved checkpoint (3 fresh lives, the saved score), or at the start of the saved
 //    mission (its tale, briefing and intro) when no checkpoint was reached yet. A campaign that won the last mission
 //    points past the end: CONTINUE comes back by itself the day a new mission is added to LEVELS.
+//  - NEW GAME and CONTINUE ask for the difficulty first (state 'difficulty': EXPLORER, HERO, LEGEND; src/difficulty.js).
+//    The save remembers it; a save from before the levels counts as HERO. On the mission select UP / DOWN change it.
 //  - CHOOSE MISSION is the old free mission select; it never touches the save. Online co-op never does either.
 //  - TALES[i] plays before mission i's briefing when the mission follows a win (or a NEW GAME / CONTINUE): the
 //    prologue before Mission 1, Chapter 2 before Winter Toy Works. A new mission needs no entry here; give it one
@@ -80441,7 +80560,7 @@ const CAMPAIGN = (() => {
   const ITEMS = ['NEW GAME', 'CONTINUE', 'CHOOSE MISSION'];
 
   let on = true;
-  let save = null;      // { v, level, cp, score, score0, hero }: the next place to play from
+  let save = null;      // { v, level, cp, score, score0, hero, diff }: the next place to play from
   let run = false;      // this game is a NEW GAME / CONTINUE run: it keeps the save up to date
   let pick = null;      // title menu: the highlighted item
   let ask = null;       // { yes: bool } while "START OVER?" is up
@@ -80453,16 +80572,17 @@ const CAMPAIGN = (() => {
     try {
       const s = JSON.parse(localStorage.getItem(KEY) || 'null');
       if (s && typeof s === 'object' && Number.isInteger(s.level) && s.level >= 0) {
-        save = { v: 1, level: s.level, cp: +s.cp || 0, score: +s.score || 0, score0: +s.score0 || 0, hero: s.hero ? 1 : 0 };
+        save = { v: 1, level: s.level, cp: +s.cp || 0, score: +s.score || 0, score0: +s.score0 || 0, hero: s.hero ? 1 : 0, diff: DIFF.LEVELS[DIFF.byId(s.diff)].id };
         if (s.progress !== undefined) save.progress = s.progress;
       }
     } catch (e) { save = null; }
   }
   function store(level, cp, score, score0) {
-    save = { v: 1, level, cp, score, score0, hero: G.hero ? 1 : 0 };
+    save = { v: 1, level, cp, score, score0, hero: G.hero ? 1 : 0, diff: DIFF.id };
     if (cp && LV.saveProgress) save.progress = LV.saveProgress();
-    try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {}
+    write();
   }
+  function write() { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} }
   load();
 
   const canContinue = () => !!save && save.level < LEVELS.length;
@@ -80491,14 +80611,65 @@ const CAMPAIGN = (() => {
       G.state = 'missions'; G.level = clamp(G.level, 0, LEVELS.length - 1); G.fade = 1; Snd.select();
       return;
     }
-    ask = null; G.state = 'select'; G.fade = 1; Snd.select();
+    toLevels();
+  }
+  // ---- HOW BRAVE ARE YOU?: the level of a NEW GAME, or of the saved game that goes on ----
+  function toLevels() {
+    if (pending === 'continue') DIFF.set(DIFF.byId(save.diff));
+    ask = null; G.state = 'difficulty'; G.fade = 1; Snd.select();
+  }
+  function changeLevel(d) {
+    const k = clamp(DIFF.level + d, 0, DIFF.LEVELS.length - 1);
+    if (k !== DIFF.level) { DIFF.set(k); Snd.select(); }
+  }
+  function updateLevels() {
+    idle();
+    if (tap('left') || tap('up')) changeLevel(-1);
+    if (tap('right') || tap('down')) changeLevel(1);
+    if (tap('pause') || tap('quit')) { pending = null; G.state = 'title'; G.fade = 1; Snd.select(); }
+    else if (tap('ok')) {
+      if (pending === 'continue') { save.diff = DIFF.id; write(); }
+      G.state = 'select'; G.fade = 1; Snd.select();
+    }
+  }
+  const LOOK = [
+    { col: '#2f8f57', light: '#8be0a8', lines: ['SLOWER SHOTS', 'BOSSES TIRE SOONER', 'MORE HEART GIFTS'] },
+    { col: '#2f73b8', light: '#bfe3ff', lines: ['STARTS GENTLE', 'GETS HARDER WITH', 'EVERY CHAPTER'] },
+    { col: '#b03a1e', light: '#ffc08a', lines: ['MORE ROBOTS', 'TOUGHER BOSSES', 'GOLD BADGE TO WIN'] }
+  ];
+  function levelHeroes(k, x, y, sel) {
+    const one = (h, dx, o) => drawHero(HEROES[h], dx, 0, 1, { t: G.t + h * 16, aim: 'fwd', muzzle: 0, ...o });
+    ctx.save(); ctx.translate(x, y); ctx.scale(2, 2);
+    if (!sel) ctx.globalAlpha = 0.55;
+    if (k === 0) one(0, 0, { pose: 'idle' });
+    else if (k === 1) { one(0, -13, { pose: sel ? 'run' : 'idle' }); one(1, 13, { pose: sel ? 'run' : 'idle' }); }
+    else one(1, 0, { pose: sel ? 'run' : 'idle', muzzle: sel && G.t % 24 < 3 ? 3 : 0 });
+    ctx.restore();
+  }
+  function drawLevels() {
+    menuBG();
+    ctx.fillStyle = 'rgba(10,10,30,0.62)'; ctx.fillRect(0, 0, W, H);
+    logoText('HOW BRAVE ARE YOU?', 14, 3, '#ff9a1f', '#ffe066', '#3a1200');
+    DIFF.LEVELS.forEach((d, k) => {
+      const L = LOOK[k], w = 136, h = 172, x = 20 + k * 152, y = 46, sel = k === DIFF.level, cx = x + w / 2;
+      RO(x, y, w, h, sel ? '#1a2350' : '#12142a'); R(x, y, w, 28, sel ? L.col : '#2a2e44'); R(x, y, w, 1, sel ? L.light : '#4a5070');
+      if (sel) { R(x - 2, y - 2, w + 4, 2, GOLD); R(x - 2, y + h, w + 4, 2, GOLD); R(x - 2, y, 2, h, GOLD); R(x + w, y, 2, h, GOLD); }
+      text(d.name, cx, y + 7, sel ? '#ffffff' : '#a9b0c8', 2, 'center');
+      levelHeroes(k, cx, y + 104, sel);
+      R(x + 10, y + 105, w - 20, 1, '#3a4270');
+      for (let j = 0; j < d.hearts; j++) drawHeart(Math.round(cx - d.hearts * 5 + j * 10), y + 111, 1, true);
+      L.lines.forEach((s, j) => text(s, cx, y + 127 + j * 13, sel ? L.light : '#8790b0', 1, 'center'));
+    });
+    if (blink(25)) text('LEFT / RIGHT: CHOOSE      ENTER: GO!', W / 2, 231, '#ffffff', 1, 'center');
+    R(W / 2 - 134, 244, 268, 13, 'rgba(10,10,30,0.7)');
+    text(pending === 'continue' ? 'YOUR SAVED GAME GOES ON AT THIS LEVEL' : 'YOU CAN CHANGE IT WHENEVER YOU CONTINUE', W / 2, 247, '#c8d0ec', 1, 'center', null);
   }
   function updateTitle() {
     idle(); menuStart();
     if (ask) {
       if (tap('left') || tap('right') || tap('up') || tap('down')) { ask.yes = !ask.yes; Snd.select(); }
       if (tap('pause') || tap('quit')) { ask = null; Snd.select(); }
-      else if (tap('ok')) { if (ask.yes) { ask = null; pending = 'new'; G.level = 0; G.state = 'select'; G.fade = 1; Snd.select(); } else { ask = null; Snd.select(); } }
+      else if (tap('ok')) { if (ask.yes) { pending = 'new'; G.level = 0; toLevels(); } else { ask = null; Snd.select(); } }
       return;
     }
     if (tap('left') || tap('up')) move(-1);
@@ -80528,7 +80699,7 @@ const CAMPAIGN = (() => {
     }
     let info = '', col = '#c8d0ec';
     if (pick === 0) info = save ? 'START AGAIN FROM MISSION 1' : 'START THE STORY FROM MISSION 1';
-    else if (pick === 1) info = missionName(save.level) + (save.cp ? ' - CHECKPOINT' : '') + '   SCORE ' + save.score;
+    else if (pick === 1) info = missionName(save.level) + (save.cp ? ' - CHECKPOINT' : '') + '   ' + DIFF.LEVELS[DIFF.byId(save.diff)].name;
     else info = 'PLAY ANY MISSION YOU LIKE';
     if (pick !== 1 && finished()) { info = 'ALL MISSIONS DONE! NEW ONES ARE COMING SOON'; col = '#8be0a8'; }
     R(W / 2 - 150, 137, 300, 11, 'rgba(10,10,30,0.6)');
@@ -80538,6 +80709,7 @@ const CAMPAIGN = (() => {
   // ---- starting a run ----
   const baseStartGame = startGame, baseStartMission = startMission;
   startGame = function () {
+    DIFF.active = on;
     if (!on || !pending) { run = false; pending = null; return baseStartGame(); }
     const how = pending; pending = null; run = true;
     if (how === 'new') {
@@ -80673,7 +80845,9 @@ const CAMPAIGN = (() => {
     }
     if (G.state !== 'play' && G.state !== 'pause') tale = null;   // a window losing focus pauses: keep the tale
     if (G.state !== 'title') { pick = null; ask = null; }
-    if (on && G.state === 'title') { run = false; updateTitle(); return; }
+    if (on && G.state === 'title') { run = false; DIFF.active = false; updateTitle(); return; }
+    if (on && G.state === 'difficulty') { updateLevels(); return; }
+    if (on && G.state === 'missions') { if (tap('up')) changeLevel(1); if (tap('down')) changeLevel(-1); }
     baseUpdate();
     // keep the save up to date during a NEW GAME / CONTINUE run (never online, never the test arena)
     if (!on || !run || !save || G.p2 || LEVELS[G.level] !== LV) return;
@@ -80686,9 +80860,19 @@ const CAMPAIGN = (() => {
       if (G.fade > 0) { ctx.fillStyle = 'rgba(0,0,0,' + G.fade.toFixed(2) + ')'; ctx.fillRect(0, 0, W, H); }
       return;
     }
+    if (on && G.state === 'difficulty') {
+      drawLevels();
+      if (!Music.on) text('MUSIC OFF', W - 6, H - 10, '#888888', 1, 'right');
+      if (G.fade > 0) { ctx.fillStyle = 'rgba(0,0,0,' + G.fade.toFixed(2) + ')'; ctx.fillRect(0, 0, W, H); }
+      return;
+    }
     baseDraw();
     if (!on) return;
     try {
+      if (G.state === 'missions') {
+        text('LEVEL: ' + DIFF.name, W - 20, 225, LOOK[DIFF.level].light, 1, 'right');
+        text('UP / DOWN', W - 20, 238, '#c8d0ec', 1, 'right');
+      }
       if (G.state === 'allclear' && run && G.endT > 60) {
         R(0, 146, W, 13, 'rgba(10,10,30,0.7)');
         text('TO BE CONTINUED... NEW MISSIONS ARE COMING!', W / 2, 149, '#8be0a8', 1, 'center');
@@ -81967,6 +82151,8 @@ function sandboxLevel(types) {
 // Runs `frames` updates synchronously, draws once and returns a summary.
 window.devStart = function (o = {}) {
   dbg.god = !!o.god;
+  DIFF.active = o.diff != null;               // the missions as tuned, unless a level is asked for
+  if (o.diff != null) DIFF.set(DIFF.byId(o.diff));
   G.hero = o.hero ? 1 : 0;
   G.score = 0;
   if (o.sandbox) LV = sandboxLevel([].concat(o.sandbox));
@@ -81993,7 +82179,7 @@ for (const kv of location.search.slice(1).split('&')) { const [k, v = ''] = kv.s
 if (devQuery.level || devQuery.sandbox) {
   try {
     devStart({
-      level: +devQuery.level || 1, hero: +devQuery.hero || 0, x: devQuery.x ? +devQuery.x : null, god: devQuery.god === '1',
+      level: +devQuery.level || 1, hero: +devQuery.hero || 0, x: devQuery.x ? +devQuery.x : null, god: devQuery.god === '1', diff: devQuery.diff || null,
       sandbox: devQuery.sandbox ? devQuery.sandbox.split(',') : null
     });
   } catch (err) {
