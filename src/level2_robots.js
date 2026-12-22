@@ -97,17 +97,7 @@ ENEMY_TYPES.ziptail = {
     if (e.nut) { const n = e.nut; ctx.fillStyle = OUT; circ(n.x, n.y, 4); ctx.fillStyle = METL; circ(n.x, n.y, 3); R(Math.round(n.x) - 1, Math.round(n.y) - 5, 2, 2, '#ff8a2a'); }
   },
   draw(e) {
-    const x = Math.round(e.x), y = Math.round(e.y), wag = Math.round(Math.sin(e.t * 0.3) * (e.state === 'aim' ? 1 : 0.5));
-    // the spring tail: a coil of steel rings behind it, an orange tuft on top
-    for (let i = 0; i < 6; i++) { R(x + 3 + (i % 2), y - 4 - i * 3 + wag, 7, 3, OUT); R(x + 4 + (i % 2), y - 4 - i * 3 + wag, 5, 2, i % 2 ? MET : METL); }
-    R(x + 4, y - 23 + wag, 6, 4, OUT); R(x + 5, y - 22 + wag, 4, 3, '#ff8a2a');
-    // body, white belly plate, head, ear, lamp eye
-    R(x - 7, y - 11, 11, 10, OUT); R(x - 6, y - 10, 9, 8, ZO); R(x - 6, y - 10, 9, 2, ZOL); R(x - 5, y - 6, 4, 4, '#f2efe6');
-    R(x - 10, y - 16, 9, 7, OUT); R(x - 9, y - 15, 7, 5, ZO); R(x - 7, y - 18, 3, 3, ZOD);
-    R(x - 8, y - 13, 2, 2, WC);
-    R(x - 6, y - 2, 3, 2, ZOD); R(x - 1, y - 2, 3, 2, ZOD);
-    // the nut bomb it holds while it aims
-    if (e.state === 'aim' && !e.nut) { ctx.fillStyle = OUT; circ(x - 11, y - 6, 4); ctx.fillStyle = METL; circ(x - 11, y - 6, 3); R(x - 12, y - 11, 2, 2, '#ff8a2a'); }
+    CHR.robots.drawZiptail(e);
   },
   onKill(e, cx, cy, b) {
     bang(cx, cy, 0.5); debris(cx, cy, 6, ZO); debris(cx, cy, 4, MET);
@@ -170,27 +160,7 @@ ENEMY_TYPES.hootbot = {
     if (e.st >= HB.WARN - HB.DUCK) for (const h of heroes()) if (h.x > e.px - HB.RUN - 6 && h.x < e.px && e.st % 10 < 7) text('DUCK!', Math.round(h.x) + 1, Math.round(h.y) - 52, '#ffe066', 1, 'center');
   },
   draw(e) {
-    const x = Math.round(e.x), y = Math.round(e.y), lit = e.state === 'warn' || e.state === 'swoop';
-    if (e.state === 'swoop' && e.st > 6) {
-      // wings spread, gliding left
-      R(x - 16, y - 4, 32, 5, OUT); R(x - 15, y - 3, 30, 3, HG); R(x - 15, y - 3, 30, 1, HGL);
-      for (let i = -12; i <= 12; i += 6) R(x + i, y - 2, 1, 1, METL);
-      R(x - 7, y - 7, 12, 10, OUT); R(x - 6, y - 6, 10, 8, HG); R(x - 6, y - 5, 5, 5, FACE);
-      R(x - 5, y - 4, 2, 2, AMB); R(x - 2, y - 4, 2, 2, AMB); R(x - 8, y - 2, 2, 2, METL);
-      return;
-    }
-    const flap = e.state === 'back' ? Math.round(Math.sin(e.t * 0.6) * 4) : 0;
-    if (e.state !== 'perch' && e.state !== 'warn') { R(x - 14, y - 10 + flap, 8, 3, HGD); R(x + 6, y - 10 - flap, 8, 3, HGD); }
-    if (e.state === 'perch' || e.state === 'warn') { R(x - 10, y, 22, 3, OUT); R(x - 9, y, 20, 2, '#5a4030'); }   // the branch
-    const hunch = e.state === 'warn' ? 1 : 0;
-    ctx.fillStyle = OUT; circ(x, y - 8 + hunch, 8); ctx.fillStyle = HG; circ(x, y - 8 + hunch, 7); ctx.fillStyle = HGL; circ(x + 1, y - 10 + hunch, 3);
-    ctx.fillStyle = FACE; circ(x - 2, y - 9 + hunch, 5);
-    R(x - 5, y - 11 + hunch, 3, 3, OUT); R(x - 1, y - 11 + hunch, 3, 3, OUT);
-    R(x - 4, y - 10 + hunch, 2, 2, lit ? AMB : '#7a5a10'); R(x, y - 10 + hunch, 2, 2, lit ? AMB : '#7a5a10');
-    R(x - 3, y - 6 + hunch, 2, 2, METL);
-    R(x - 6, y - 17 + hunch, 2, 3, MET); R(x + 3, y - 17 + hunch, 2, 3, MET);
-    for (let i = -3; i <= 3; i += 3) R(x + i + 2, y - 4, 1, 1, METL);
-    R(x - 3, y - 1, 2, 2, METL); R(x + 1, y - 1, 2, 2, METL);
+    CHR.robots.drawOwl(e);
   },
   onKill(e, cx, cy, b) {
     bang(cx, cy, 0.6); debris(cx, cy, 6, HG); debris(cx, cy, 4, MET);
@@ -251,23 +221,12 @@ ENEMY_TYPES.digger = {
   draw(e) {
     const x = Math.round(e.mx), gy = Math.round(groundAt(e.mx));
     if (e.state === 'mound' || e.state === 'warn' || e.state === 'leave' || (e.state === 'dig' && e.st > 12)) {
-      // a travelling hump of earth with grass tufts
-      const b = Math.round(Math.sin(e.t * 0.4));
-      R(x - 14, gy - 5 + b, 28, 6, OUT); R(x - 13, gy - 4 + b, 26, 5, '#6b4a2e'); R(x - 9, gy - 7 + b, 18, 3, OUT); R(x - 8, gy - 6 + b, 16, 3, '#8a6a44');
-      R(x - 6, gy - 8 + b, 2, 2, '#4f8a3a'); R(x + 3, gy - 8 + b, 2, 2, '#4f8a3a');
+      CHR.robots.drawMound(e, x, gy);   // a travelling hump of earth with grass tufts
       return;
     }
     const rise = e.state === 'pop' ? Math.min(1, e.st / 6) : Math.max(0, 1 - e.st / 12);
     const y = gy - Math.round(18 * rise);
-    ctx.save(); ctx.beginPath(); ctx.rect(x - 20, gy - 40, 40, 40); ctx.clip();
-    ctx.fillStyle = OUT; circ(x, y + 8, 11); ctx.fillStyle = SL; circ(x, y + 8, 10); ctx.fillStyle = SLL; circ(x - 2, y + 5, 5);
-    // drill-cone nose pointing up, brow plate, amber eyes, shovel paws
-    for (let i = 0; i < 6; i++) R(x - 5 + i, y - 6 + i, 11 - i * 2 > 0 ? 11 - i * 2 : 1, 1, i % 2 ? DRILLD : DRILL);
-    R(x - 1, y - 8, 2, 3, DRILL);
-    R(x - 7, y + 1, 14, 2, METD); R(x - 5, y + 3, 3, 3, '#ffb000'); R(x + 2, y + 3, 3, 3, '#ffb000');
-    R(x - 15, y + 6, 6, 6, OUT); R(x - 14, y + 7, 4, 4, METL); R(x + 9, y + 6, 6, 6, OUT); R(x + 10, y + 7, 4, 4, METL);
-    ctx.restore();
-    R(x - 16, gy - 2, 32, 3, '#6b4a2e');
+    CHR.robots.drawMole(e, x, y, gy);
   },
   onKill(e, cx, cy, b) {
     bang(cx, cy, 0.6); debris(cx, cy, 6, SL); debris(cx, cy, 4, DRILL);
@@ -325,26 +284,9 @@ ENEMY_TYPES.scarebot = {
     if (e.state === 'warn') warnMark(e.hx, e.y - 66);
   },
   draw(e) {
-    const x = Math.round(e.hx), y = Math.round(e.y), awake = e.state !== 'sleep', stuck = e.state === 'stuck';
-    const droop = stuck ? 3 : 0, sq = e.state === 'hop' && (e.st < 4 || e.st > SB.HOP - 3) ? 2 : 0;
-    // pole leg and spring foot
-    R(x - 1, y - 16 + sq, 3, 16 - sq, OUT); R(x, y - 16 + sq, 1, 14 - sq, MET);
-    for (let i = 0; i < 3; i++) R(x - 3, y - 6 + i * 2, 7, 1, i % 2 ? METD : METL);
-    // patched blue-check shirt with straw at the cuffs, rake-tine hands
-    R(x - 9, y - 31 + sq, 18, 16, OUT); R(x - 8, y - 30 + sq, 16, 14, '#3a6fb0');
-    for (let j = 0; j < 14; j += 4) for (let i = 0; i < 16; i += 4) R(x - 8 + i, y - 30 + sq + j, 2, 2, '#6fa0d8');
-    R(x + 2, y - 24 + sq, 4, 4, '#c0392b');
-    const arm = stuck ? 4 : 0;
-    R(x - 20, y - 28 + sq + arm, 11, 3, OUT); R(x - 19, y - 27 + sq + arm, 10, 1, '#bf8f58'); R(x + 9, y - 28 + sq + arm, 11, 3, OUT); R(x + 9, y - 27 + sq + arm, 10, 1, '#bf8f58');
-    R(x - 21, y - 30 + sq + arm, 2, 2, '#e8c48c'); R(x + 19, y - 30 + sq + arm, 2, 2, '#e8c48c');
-    for (let i = 0; i < 3; i++) { R(x - 24, y - 30 + i * 2 + sq + arm, 3, 1, METL); R(x + 21, y - 30 + i * 2 + sq + arm, 3, 1, METL); }
-    // tin-can head, lamp eyes, floppy straw hat
-    const hy = y - 41 + sq + droop;
-    R(x - 6, hy, 12, 10, OUT); R(x - 5, hy + 1, 10, 8, METL); R(x - 5, hy + 1, 10, 2, '#e6edf3');
-    const eye = awake ? '#ffe066' : '#3a3f4a';
-    R(x - 4, hy + 4, 3, 2, eye); R(x + 1, hy + 4, 3, 2, eye);
-    if (stuck) R(x - 3, hy + 7, 6, 1, OUT);
-    R(x - 12, hy - 1, 24, 3, OUT); R(x - 11, hy - 1, 22, 2, '#e8c48c'); R(x - 6, hy - 6, 12, 6, OUT); R(x - 5, hy - 5, 10, 5, '#e8c48c'); R(x - 5, hy - 2, 10, 1, '#bf8f58');
+    const x = Math.round(e.hx), y = Math.round(e.y), sq = e.state === 'hop' && (e.st < 4 || e.st > SB.HOP - 3) ? 2 : 0;
+    CHR.robots.drawScare(e, x, y, sq);
+    const hy = y - 41 + sq + (e.state === 'stuck' ? 3 : 0);
     if (G.t % 40 < 20) R(x - 10 + (G.t % 20), hy + 2, 1, 2, '#9ec7e0');   // rain dripping from the brim
   },
   onKill(e, cx, cy, b) {

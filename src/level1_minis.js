@@ -126,25 +126,10 @@ L1M.ramTells = function (e) {
   }
   if (e.state === 'ram') for (const p of heroes()) if (p.x < e.x && p.x > e.stopX - 46) heroHint(p, 'JUMP!', true, '#ffe066');
 };
-// the ram on the front, the engine deck (plate on until the CRACK!, then glowing), and the glint
-function drawRam(e) {
-  ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y)); ctx.scale(e.facing, 1);
-  // the ram: a blunt riveted steel block with hazard stripes, on the front (the cannon's side, +x here)
-  RO(35, -21, 12, 17, '#d3dcde'); R(35, -12, 12, 8, '#95a5a6');
-  for (let i = 0; i < 3; i++) R(37 + i * 4, -19, 2, 15, i % 2 ? '#2c3e50' : '#f4d03f');
-  R(36, -20, 1, 1, '#ffffff'); R(45, -20, 1, 1, '#ffffff');
-  // the engine deck at the back (-x): a plate until the CRACK!, then a glowing grille
-  if (!e.gift) { RO(-31, -28, 14, 4, '#5e5427'); R(-30, -28, 12, 1, '#b3a55c'); R(-29, -26, 1, 1, '#3f381a'); R(-20, -26, 1, 1, '#3f381a'); }
-  else {
-    const g = e.open > 0 ? 1 : 0.55;
-    ctx.globalAlpha = g; R(-31, -28, 14, 4, '#ff7b6b'); for (let i = 0; i < 4; i++) R(-30 + i * 3, -27, 2, 2, '#ffb52e'); ctx.globalAlpha = 1;
-    if (e.open > 0) { ctx.fillStyle = 'rgba(255,181,46,0.3)'; ctx.fillRect(-36, -36, 22, 9); }
-  }
-  ctx.restore();
-}
+// the picture (ram, engine deck, tracks) is CHR.robots.drawTank's; the glint and the warnings are put on it here
 T.draw = function (e) {
   const h = e.hitT; e.hitT = 0;
-  paintGlintPieces(e, () => { drawTank(e); drawRam(e); });
+  paintGlintPieces(e, () => drawTank(e));
   e.hitT = h;
   L1M.ramTells(e);
 };
@@ -262,29 +247,9 @@ function copterTells(e) {
   }
   if (e.state === 'swoop' && e.st >= CC.T_SWOOP + 16 && e.st < CC.T_SWOOP + 216) for (const p of heroes()) if ((p.x - e.x) * -e.sx > 0) heroHint(p, 'DUCK!', false, '#ffe066');
 }
-// the picture: a khaki cargo drone, two rotors on outriggers, a camera eye, a winch and hook (local: origin its middle)
+// the picture: a khaki cargo flyer with two rotors on outriggers, a glass nose, a winch and hook (its origin its middle)
 function drawCopter(e) {
-  ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y)); ctx.rotate(e.tilt);
-  const KH = '#8c7e3e', KHL = '#b3a55c', KHD = '#5e5427', KHDD = '#3f381a', f = Math.floor(G.t / 2) % 3;
-  // outriggers and rotors
-  RO(-30, -10, 60, 3, '#5d6d7e');
-  for (const rx of [-28, 28]) {
-    RO(rx - 2, -15, 4, 6, '#5d6d7e');
-    const bw = [26, 10, 18][f];
-    R(rx - bw / 2, -16, bw, 1, '#e8eef3'); R(rx - 13, -16, 26, 1, 'rgba(230,238,243,0.25)');
-  }
-  // hull
-  RO(-22, -8, 44, 16, KH); R(-22, -8, 44, 3, KHL); R(-22, 5, 44, 3, KHD);
-  for (let i = 0; i < 5; i++) R(-18 + i * 9, -3, 1, 1, KHDD);
-  text('CC-1', -6, -1, KHDD, 1, 'left');
-  // the camera eye under the nose, following the hero
-  RO(-14, 6, 9, 6, '#22303c'); R(-11 + Math.round(e.look * 0.6), 8, 3, 3, '#d62a20'); R(-11 + Math.round(e.look * 0.6), 8, 1, 1, '#ffd0cc');
-  // winch, cable and hook (with what hangs on it)
-  RO(6, 8, 8, 4, '#5d6d7e');
-  const ry = 14 + (e.state === 'soldier' ? 0 : 0);
-  R(10, 12, 1, 6, '#333333'); R(8, 18, 5, 2, '#95a5a6'); R(8, 20, 1, 2, '#d3dcde');
-  if (e.cargo === 'crate') { RO(3, 21, 14, 12, '#b7792b'); R(3, 21, 14, 2, '#d89a48'); R(9, 21, 2, 12, '#7a4f1c'); }
-  ctx.restore();
+  CHR.robots.drawCopter(e);
   // the soldier's rope (world space)
   if (e.hang && !e.hang.dead) { const s = e.hang; R(Math.round(e.x + 10), Math.round(e.y + 12), 1, Math.max(0, Math.round(s.y - 30 - e.y - 12)), '#333333'); }
 }

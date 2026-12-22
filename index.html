@@ -474,29 +474,13 @@ const Music = {
 // ============================================================
 const SKIN = '#f8cfa8', SKIND = '#d9a07c';
 const BOOT = '#5b3a26', BOOTD = '#3f281a', BOOTL = '#7d5236', SOLE = '#2a1a12';
-const FACE = { k: OUT, s: SKIN, S: SKIND, w: '#ffffff', e: '#2b1d14', m: '#b0473a', p: '#f4978e' };
 const INES_HAIR = { h: '#e8762c', H: '#b4521a', j: '#ffab5e', y: '#ffd84d' };
 const HEROES = [
   {
     name: 'INES', col: '#d7a6ef',
     out: '#9b59b6', outD: '#6c3483', outL: '#c58fe0', pants: '#33467d', pantsD: '#243258',
     strap: '#7a5230', acc: '#ffd84d', pack: '#6b7a3a', packL: '#8a9a4e',
-    head: makeSprite([
-      '....kkkkkk....',
-      '..kkhhjjjhkk..',
-      '.khhhjjjhhhhk.',
-      '.khhhhhhhhhhhk',
-      'khhhhhhhhhhhhk',
-      'khhhhhhhhhHhhk',
-      'khhhhhhHsHsHsk',
-      'khhhhhHsssHHk.',
-      'khHhhhsssswek.',
-      'khHhhSssssweSk',
-      '.kHhhSsssssssk',
-      '.kHHkSssspssk.',
-      '..kk.kSssmsk..',
-      '......kkkkk...'
-    ], { ...FACE, ...INES_HAIR }),
+    head: null,   // src/characters.js
     tail: makeSprite([
       '....kk.',
       '...kyyk',
@@ -512,34 +496,9 @@ const HEROES = [
     name: 'MATHIAS', col: '#8be0a8',
     out: '#2ecc71', outD: '#1d8a4a', outL: '#7be3a6', pants: '#6b6b45', pantsD: '#4d4d31',
     strap: '#6b4423', acc: '#ffd84d', pack: '#7a5a3a', packL: '#9a7a52',
-    head: makeSprite([
-      '...kkkkkkk.....',
-      '..kcqqqccck....',
-      '.kcqqcccccck...',
-      '.kcccccccccckkk',
-      'kCcccccccccCCCk',
-      'kCCCCCCCCCCkkk.',
-      'khhhhhhsssHHk..',
-      'khHhhhsssswek..',
-      'khHhhSssssweSk.',
-      '.kHhhSsssssssk.',
-      '.kHhkSsssssk...',
-      '..kk.kSssmsk...',
-      '......kkkkk....'
-    ], { ...FACE, h: '#6e4b2a', H: '#4a3019', c: '#e03b3b', C: '#962323', q: '#ff8080' })
+    head: null   // src/characters.js
   }
 ];
-// 6-frame run cycle: [backLeg, frontLeg] as [x, lift]
-const RUN6 = [[[-6, 0], [2, 0]], [[-4, 1], [1, 0]], [[-2, 3], [-1, 0]], [[2, 0], [-6, 0]], [[1, 0], [-4, 1]], [[-1, 0], [-2, 3]]];
-
-function heroLeg(h, lx, lift, back) {
-  const y = -11 - lift;
-  RO(lx, y, 4, 8, back ? h.pantsD : h.pants);
-  if (!back) R(lx, y, 1, 8, h.pantsD);
-  RO(lx, y + 8, 5, 3, back ? BOOTD : BOOT);
-  R(lx, y + 10, 5, 1, SOLE);
-  if (!back) R(lx + 1, y + 8, 3, 1, BOOTL);
-}
 function flashAt(x, y, big) {
   // a star with a long tongue forward, a hot core and two stray sparks (graphics polish, 2026-12)
   const a = big ? 6 : 4;
@@ -550,62 +509,9 @@ function flashAt(x, y, big) {
   R(x + a + 3, y - 3, 1, 1, '#ffe066'); R(x + a + 2, y + 3, 1, 1, '#ffe066');
 }
 
-// Draws a hero with feet at (x, y). o = { pose, t, aim, weapon, muzzle, knife, rot }
-function drawHero(h, x, y, facing, o) {
-  ctx.save();
-  ctx.translate(Math.round(x), Math.round(y));
-  ctx.scale(facing, 1);
-  if (o.rot) { ctx.translate(0, -14); ctx.rotate(o.rot); ctx.translate(0, 14); }
-  const crouch = o.pose === 'crouch';
-  let legs = [[-4, 0], [0, 0]], bob = 0;
-  if (o.pose === 'run') { const f = Math.floor(o.t / 4) % 6; legs = RUN6[f]; bob = f === 2 || f === 5 ? -1 : 0; }
-  else if (o.pose === 'jump') legs = [[-5, 3], [1, 1]];
-  else if (o.pose === 'idle') bob = Math.floor(o.t / 32) % 2;
-  const dy = (crouch ? 8 : 0) + bob, ty = -21 + dy;
-  const r = o.muzzle > 2 ? 1 : 0; // recoil
-
-  // back leg
-  if (crouch) { RO(-8, -6, 7, 3, h.pantsD); RO(-9, -3, 5, 3, BOOTD); R(-9, -1, 5, 1, SOLE); }
-  else heroLeg(h, legs[0][0], legs[0][1], true);
-  // backpack + ponytail
-  RO(-9, ty + 1, 4, 7, h.pack); R(-9, ty + 1, 4, 1, h.packL); R(-8, ty + 4, 2, 1, OUT);
-  if (h.tail) spr(h.tail, -13, ty - 11 + (o.pose === 'run' ? Math.floor(o.t / 6) % 2 : 0) - (o.pose === 'jump' ? 1 : 0));
-  // rear arm: its hand steadies the gun
-  // (o.empty: empty hands, arms at the sides, for the story's rooms)
-  if (o.empty) { RO(-4, ty + 2, 3, 7, h.outD); RO(-4, ty + 9, 3, 2, SKIND); }
-  else if (!o.knife && o.aim === 'fwd') { RO(-2, ty + 4, 8, 2, h.outD); RO(6 - r, ty + 4, 2, 2, SKIND); }
-  // hips + torso
-  RO(-5, -13 + dy, 10, 2, h.pants);
-  RO(-5, ty, 10, 9, h.out);
-  R(-5, ty, 2, 9, h.outD); R(-3, ty, 7, 1, h.outL); R(4, ty + 1, 1, 6, h.outL);
-  R(-1, ty, 3, 1, SKIND);
-  for (let i = 0; i < 7; i++) R(-4 + i, ty + 1 + i, 2, 1, h.strap);
-  R(-5, ty + 7, 10, 2, '#4a2f1b'); R(1, ty + 7, 2, 2, h.acc);
-  // head
-  spr(h.head, -7, ty - h.head.h + 1);
-  // front leg
-  if (crouch) { RO(-1, -7, 7, 3, h.pants); RO(4, -5, 3, 3, h.pants); RO(3, -3, 6, 3, BOOT); R(3, -1, 6, 1, SOLE); R(4, -3, 4, 1, BOOTL); }
-  else heroLeg(h, legs[1][0], legs[1][1], false);
-  // front arm + weapon
-  if (o.empty) { RO(1, ty + 2, 3, 7, h.out); R(1, ty + 2, 3, 1, h.outL); RO(1, ty + 9, 3, 2, SKIN); }
-  else if (o.knife > 0) {
-    RO(-1, ty + 2, 5, 3, h.out); RO(4, ty + 3, 5, 2, SKIN);
-    RO(9, ty + 2, 8, 2, '#dfe6e9'); R(9, ty + 3, 8, 1, '#95a5a6'); RO(7, ty + 2, 2, 3, '#5b3a1e');
-    ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(4, ty + 4, 17, -1.3, 1.1); ctx.stroke();
-  } else {
-    const wp = weaponOf(o.weapon);
-    if (o.aim === 'up') { RO(1, ty - 2, 3, 5, h.out); RO(4, ty - 5, 3, 3, SKIN); }
-    else if (o.aim === 'down') { RO(0, ty + 3, 3, 5, h.out); RO(0, ty + 8, 3, 2, SKIN); }
-    else { R(-1, ty + 2, 5, 3, h.out); R(-1, ty + 2, 5, 1, h.outL); R(-1, ty + 5, 5, 1, OUT); R(-2, ty + 2, 1, 3, h.outD); RO(4 - r, ty + 3, 3, 2, SKIN); }
-    wp.drawGun(o.aim, ty, r);
-    if (o.muzzle > 0) {
-      const m = wp.muzzle(o.aim);
-      if (wp.flash) wp.flash(m[0], m[1] + dy - bob, o.aim); else flashAt(m[0], m[1] + dy - bob, wp.bigFlash);
-    }
-  }
-  ctx.restore();
-}
+// Draws a hero with feet at (x, y). o = { pose, t, aim, weapon, muzzle, knife, rot, empty, vy }
+// (empty: empty hands, arms at the sides, for the story's rooms). The picture is painted in src/characters.js.
+function drawHero(h, x, y, facing, o) { CHR.drawHero(h, x, y, facing, o); }
 </script>
 <script>
 // ---- src/weapons.js ----
@@ -1566,9 +1472,10 @@ function paintGlintPieces(e, paint, tint = glintTint(e)) {
 function drawPlayer(p = G.p, hero = G.hero) {
   if (p.ride) { RIDES[p.ride.type].draw(p, p.ride, hero); return; }
   if (p.hidden) return; // out of sight, e.g. still inside the house during Mission 2's intro
+  CHR.floorShadow(p);
   if (p.inv > 0 && !p.dead && !p.steady && Math.floor(p.inv / 3) % 2) return;   // p.steady: kept safe without blinking (a level's ending)
   const pose = p.dead ? 'jump' : p.crouch ? 'crouch' : !p.onGround ? 'jump' : p.vx ? 'run' : 'idle';
-  drawHero(HEROES[hero], p.x, p.y, p.facing, { pose, t: p.t, aim: p.aim, weapon: p.weapon, muzzle: p.muzzle, knife: p.knife, rot: p.dead ? p.rot : 0 });
+  drawHero(HEROES[hero], p.x, p.y, p.facing, { pose, t: p.t, vy: p.vy, aim: p.aim, weapon: p.weapon, muzzle: p.muzzle, knife: p.knife, rot: p.dead ? p.rot : 0 });
 }
 
 function drawGrenades() {
@@ -1742,119 +1649,43 @@ window.CoopGame = CoopGame;
 // Enemy sprites
 // ============================================================
 const ROBOT_HEAD = makeSprite([
-  '....kkkkk....',
-  '..kkmllllkk..',
-  '.kmmlllmmmmk.',
-  '.kmllmmmmmmmk',
-  'kmmlmmmmmmmmk',
-  'kmmmmmkkkkkkk',
-  'kdmmmkrrrRRRk',
-  'kddmmkrrrrrrk',
-  'kdddmkkkkkkkk',
-  '.kdddmmmmmdk.',
-  '..kkkkkkkkk..'
-], { k: OUT, m: MET, l: METL, d: METD, r: '#d62a20', R: '#ffb3a8' });
+  '.....kkk.......',
+  '....krrrk......',
+  '..kkkkkkkkk....',
+  '.klllmmmmmmk...',
+  'klllmmmmmmmmk..',
+  'kllmmmmmmmmmmk.',
+  'klmmmkkkkkkkkk.',
+  'kmmmmkeerrrrrk.',
+  'kmdmmkRReeeeek.',
+  'kddmmkkkkkkkkk.',
+  '.kdddmmmmmmdk..',
+  '..kkkgkgkgkk...',
+  '....kkkkkkk....'
+], { k: OUT, m: '#8a97a8', l: '#dfe8f0', d: '#56606e', g: '#76849a', r: '#a81f1c', e: '#ff5a3c', R: '#ffd0c4' });
 
-function robotLeg(lx, lift, back) {
-  const y = -11 - lift, c = back ? METD : MET;
-  RO(lx, y, 3, 4, c); RO(lx, y + 4, 2, 1, METDD); RO(lx, y + 5, 4, 4, c);
-  if (!back) R(lx + 3, y + 5, 1, 4, METL);
-  RO(lx - 1, y + 9, 7, 2, back ? METDD : METD);
-}
-
+// The pictures of the soldier, the drone, the tank and the prisoner are painted in src/characters_robots.js.
 function drawSoldier(e) {
+  CHR.robots.drawSoldier(e);
+  if (e.state === 'aim') soldierCharge(e);
+}
+// the aim flash: a red charge at the muzzle that grows and blinks faster until the shot
+function soldierCharge(e) {
   ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y)); ctx.scale(e.facing, 1);
-  FLASH = e.hitT > 0;
-  let legs = [[-5, 0], [1, 0]], bob = 0;
-  if (e.moving) { const f = Math.floor(e.t / 6) % 6; legs = RUN6[f]; bob = f === 2 || f === 5 ? -1 : 0; }
-  const ty = -21 + bob, aiming = e.state === 'aim';
-  robotLeg(legs[0][0], legs[0][1], true);
-  // back shoulder + arm
-  RO(-6, ty + 1, 4, 4, METD);
-  RO(-2, ty + 5, 9, 2, METDD);
-  // pelvis + torso
-  RO(-5, -13 + bob, 10, 2, METDD);
-  RO(-6, ty, 12, 9, MET); R(-6, ty, 2, 9, METD); R(-4, ty, 9, 1, METL);
-  RO(-2, ty + 2, 6, 5, METL); R(-2, ty + 6, 6, 1, METD);
-  R(0, ty + 3, 2, 2, e.t % 40 < 20 ? EVIL : '#7a1f1f');
-  // head + antenna
-  spr(ROBOT_HEAD, -6, ty - 10);
-  R(-3, ty - 13, 1, 3, METDD); R(-3, ty - 14, 1, 1, e.t % 30 < 15 ? EVIL : '#ffd0cc');
-  if (!FLASH) { const sx = 1 + Math.floor(e.t / 5) % 5; R(sx, ty - 4, 1, 1, aiming ? '#ffffff' : '#ff8a80'); }
-  robotLeg(legs[1][0], legs[1][1], false);
-  // shoulder pad + rifle
-  RO(-2, ty, 6, 4, METL); R(-2, ty + 3, 6, 1, METD);
-  RO(2, ty + 4, 13, 3, '#2c3440'); R(3, ty + 4, 11, 1, '#4d5866'); RO(15, ty + 5, 4, 1, METDD);
-  RO(5, ty + 7, 2, 3, '#2c3440');
-  R(18, ty + 5, 1, 1, EVIL);
-  // the aim flash: a red charge at the muzzle that grows and blinks faster until the shot
-  if (aiming) {
-    const k = clamp(1 - e.st / SOLDIER_AIM, 0, 1), on = e.st % (e.st < 16 ? 4 : 8) < (e.st < 16 ? 2 : 4), r = 2 + Math.round(k * 3);
-    ctx.fillStyle = 'rgba(255,70,50,' + (on ? 0.55 : 0.3) + ')'; circ(20, ty + 5, r + 2);
-    ctx.fillStyle = on ? '#ffffff' : '#ff8a80'; circ(20, ty + 5, r);
-    ctx.fillStyle = on ? '#ff8a80' : '#ff3b30'; circ(20, ty + 5, Math.max(1, r - 2));
-    for (let i = 0; i < 3; i++) R(23 + r + i * 4, ty + 5, 2, 1, on ? '#ffffff' : '#ff3b30');
-  }
-  FLASH = false; ctx.restore();
-  if (aiming && e.st % 10 < 7) text('!', Math.round(e.x) + 1, Math.round(e.y) - 49 + bob, e.st < 16 ? '#ffe066' : '#ff3b30', 1, 'center');
+  const k = clamp(1 - e.st / SOLDIER_AIM, 0, 1), on = e.st % (e.st < 16 ? 4 : 8) < (e.st < 16 ? 2 : 4), r = 2 + Math.round(k * 3);
+  ctx.fillStyle = 'rgba(255,70,50,' + (on ? 0.55 : 0.3) + ')'; circ(20, -16, r + 2);
+  ctx.fillStyle = on ? '#ffffff' : '#ff8a80'; circ(20, -16, r);
+  ctx.fillStyle = on ? '#ff8a80' : '#ff3b30'; circ(20, -16, Math.max(1, r - 2));
+  for (let i = 0; i < 3; i++) R(23 + r + i * 4, -16, 2, 1, on ? '#ffffff' : '#ff3b30');
+  ctx.restore();
+  if (e.st % 10 < 7) text('!', Math.round(e.x) + 1, Math.round(e.y) - 49, e.st < 16 ? '#ffe066' : '#ff3b30', 1, 'center');
 }
 
-function drawDrone(e) {
-  ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y)); ctx.scale(e.facing, 1);
-  FLASH = e.hitT > 0;
-  const f = Math.floor(e.t / 2) % 3;
-  // arms + rotors
-  RO(-13, -16, 26, 2, METDD);
-  for (const rx of [-12, 12]) {
-    RO(rx - 1, -19, 2, 3, METD);
-    const bw = [14, 6, 10][f];
-    R(rx - bw / 2, -20, bw, 1, '#e8eef3'); R(rx - 7, -20, 14, 1, 'rgba(230,238,243,0.25)');
-  }
-  // body
-  RO(-9, -14, 18, 8, MET); R(-9, -14, 18, 2, METL); R(-9, -8, 18, 2, METD);
-  R(-7, -12, 2, 2, e.t % 30 < 15 ? EVIL : '#5a1a1a'); R(5, -12, 2, 2, e.t % 30 >= 15 ? EVIL : '#5a1a1a');
-  // eye lens follows the player
-  RO(-3, -11, 7, 5, '#22303c');
-  const look = clamp(Math.round((nearestPlayer(e.x).x - e.x) * e.facing / 20), -2, 2);
-  R(look + 0, -10, 2, 3, EVIL); R(look + 0, -10, 1, 1, '#ffd0cc');
-  // bomb bay + hanging bomb when ready
-  RO(-3, -6, 6, 2, METDD);
-  if (e.cd < 40) { RO(-2, -4, 4, 4, '#2c3e50'); R(-1, -1, 2, 1, e.t % 10 < 5 ? EVIL : '#2c3e50'); }
-  FLASH = false; ctx.restore();
-}
+function drawDrone(e) { CHR.robots.drawDrone(e); }
 
 function drawTank(e) {
+  CHR.robots.drawTank(e);
   ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y)); ctx.scale(e.facing, 1);
-  FLASH = e.hitT > 0;
-  const KH = '#8c7e3e', KHL = '#b3a55c', KHD = '#5e5427', KHDD = '#3f381a';
-  // tracks
-  RO(-34, -12, 68, 12, '#2b2b2b');
-  const off = Math.floor(e.tread) % 6;
-  for (let i = -34 + ((off + 6) % 6); i < 34; i += 6) { R(i, -12, 3, 1, '#666666'); R(i, -1, 3, 1, '#666666'); }
-  for (let i = 0; i < 6; i++) {
-    const wx = -29 + i * 11;
-    RO(wx, -9, 8, 7, '#7f8c8d'); R(wx + 1, -9, 6, 1, '#a9b4b5');
-    const sp = Math.floor(e.tread / 2) % 2;
-    R(wx + 3, -7, 2, 3, '#2b2b2b'); R(wx + (sp ? 2 : 1), -6, sp ? 4 : 6, 1, '#4a4a4a');
-  }
-  RO(-35, -14, 70, 2, KHD);
-  // hull
-  RO(-30, -24, 58, 10, KH); R(-30, -24, 58, 2, KHL); R(-30, -16, 58, 2, KHD);
-  RO(28, -22, 4, 8, KH); RO(32, -19, 2, 5, KHD);
-  for (let i = 0; i < 6; i++) R(-26 + i * 9, -20, 1, 1, KHDD);
-  RO(-24, -21, 9, 5, '#2c2c2c'); R(-23, -20, 3, 2, EVIL); R(-19, -20, 3, 2, EVIL);
-  // exhaust
-  RO(-36, -30, 4, 8, '#4a4a4a'); R(-36, -30, 4, 1, '#777777');
-  // turret
-  RO(-16, -34, 30, 10, KHD); R(-16, -34, 30, 2, KH); R(-16, -26, 30, 2, KHDD);
-  RO(-6, -38, 12, 4, KHD); R(-6, -38, 12, 1, KH);
-  R(-12, -46, 1, 12, '#333333'); R(-12, -47, 1, 1, e.t % 30 < 15 ? EVIL : '#ffd0cc');
-  RO(6, -31, 6, 3, '#22303c'); R(7, -30, 4, 1, EVIL);
-  // machine gun + cannon
-  RO(26, -29, 10, 3, '#333333');
-  const rc = Math.round(e.recoil || 0);
-  RO(14 - rc, -32, 28, 5, '#4a4420'); R(14 - rc, -32, 28, 1, '#6a6430');
-  RO(42 - rc, -33, 5, 7, '#2f2f2f');
   // machine gun warning: the muzzle blinks and a red sight line shows where the burst will fly (duck under it)
   const mg = e.mgT > 0 || e.burst > 0;
   if (mg) {
@@ -1862,7 +1693,7 @@ function drawTank(e) {
     R(35, -30, 4, 5, on ? '#ffffff' : '#ff3b30');
     for (let i = 4 + (G.t >> 1) % 8; i < len; i += 8) { R(37 + i, -30, 6, 4, 'rgba(30,10,10,0.5)'); R(38 + i, -29, 4, 2, on ? '#ff3b30' : '#ffe066'); }
   }
-  FLASH = false; ctx.restore();
+  ctx.restore();
   for (const p of missionPlayers()) {
     if (mg || G.eb.some(b => b.k === 'mg' && (p.x - b.x) * b.vx > 0)) heroHint(p, 'DUCK!', false, '#ffe066', e.y - 28);
   }
@@ -1943,50 +1774,22 @@ function drawCrab(e) {
 
 const POW_HEAD = makeSprite([
   '...kkkkkk...',
-  '..khhjhhhk..',
-  '.khhhhhhhhk.',
-  '.khhhhssssk.',
-  'khhhhsssHHk.',
-  'khhhSssswek.',
-  'khhhSssswesk',
-  'khhbSsssssbk',
-  '.kbbbbbbbbk.',
-  '.kbbbmmbbbk.',
-  '..kbbbbbbk..',
-  '...kbbbbk...',
-  '....kkkk....'
-], { ...FACE, h: '#5d4037', H: '#3e2a24', j: '#8d6e63', b: '#7b5a48' });
+  '..khjjjhhk..',
+  '.khjhhhhhhk.',
+  '.krrrrrrrrk.',
+  'khhhHssssSk.',
+  'khhHSssbbsbk',
+  'kHhSSswesewk',
+  'kHBbSssssssk',
+  '.kBbbLLssLbk',
+  '.kBbbbbmmbbk',
+  '..kBbbbbbbk.',
+  '...kBBbbkk..',
+  '....kkkk....'], { k: OUT, s: '#f8cfa8', S: '#dfa57e', D: '#b97a58', w: '#ffffff', e: '#2b1d14', m: '#a83c3c', h: '#6b4a3c', H: '#3e2a24', j: '#94705f', b: '#86624e', B: '#5d4236', L: '#a88470', g: '#e8d9b0', G: '#b89c5c', r: '#c0392b' });
 
 function drawPrisoner(o) {
-  ctx.save(); ctx.translate(Math.round(o.x), Math.round(o.y));
-  const SH = '#f2efe6', SHD = '#c9c3b3', PN = '#8a6b4a', PND = '#6b5236', ROPE = '#c49a5a';
-  if (o.state === 'tied') {
-    const w = Math.floor(o.t / 18) % 4 === 0 ? 1 : 0;
-    // post
-    RO(-11, -36, 5, 36, '#7a5230'); R(-11, -36, 1, 36, '#5b3a1e'); R(-10, -36, 3, 1, '#9a7048');
-    // sitting legs + bare feet
-    RO(-3, -5, 11, 5, PN); R(-3, -5, 11, 1, '#a88760'); RO(8, -4, 3, 4, SKIN);
-    // torso + ropes
-    RO(-6, -19 + w, 10, 14, SH); R(-6, -19 + w, 2, 14, SHD); R(-2, -14 + w, 2, 2, '#d8d2c0');
-    R(-11, -15 + w, 15, 2, ROPE); R(-11, -10 + w, 15, 2, ROPE); R(-11, -13 + w, 15, 1, '#8a6a3a');
-    spr(POW_HEAD, -6, -31 + w);
-    if (Math.floor(o.t / 40) % 2 === 0) text('HELP!', 0, -46, '#ffffff', 1, 'center');
-  } else {
-    const run = o.state === 'run';
-    if (run) ctx.scale(-1, 1);
-    let legs = [[-4, 0], [0, 0]], bob = 0;
-    if (run) { const f = Math.floor(o.t / 3) % 6; legs = RUN6[f]; bob = f === 2 || f === 5 ? -1 : 0; }
-    else if (o.state === 'free') bob = -Math.round(Math.abs(Math.sin(o.t * 0.25)) * 4);
-    ctx.translate(0, bob);
-    for (const [i, lg] of legs.entries()) { RO(lg[0], -11 - lg[1], 3, 8, i ? PN : PND); RO(lg[0], -3 - lg[1], 4, 3, SKIN); }
-    RO(-5, -21, 10, 10, SH); R(-5, -21, 2, 10, SHD); R(-3, -21, 1, 6, '#8a6b4a'); R(2, -21, 1, 6, '#8a6b4a');
-    RO(-5, -13, 10, 2, PN);
-    spr(POW_HEAD, -6, -33);
-    if (o.state === 'salute') { RO(3, -23, 2, 6, SKIN); RO(4, -30, 2, 7, SKIN); }
-    else if (o.state === 'free') { RO(-8, -27, 2, 8, SKIN); RO(5, -27, 2, 8, SKIN); }
-    else RO(1, -19, 2, 7, SKIN);
-  }
-  ctx.restore();
+  CHR.robots.drawPrisoner(o);
+  if (o.state === 'tied' && Math.floor(o.t / 40) % 2 === 0) text('HELP!', Math.round(o.x), Math.round(o.y) - 46, '#ffffff', 1, 'center');
 }
 
 // ============================================================
@@ -2743,7 +2546,7 @@ const L1 = {
 };
 LEVELS.push(L1);
 // for level1_minis.js (the mini-bosses and the new robots of the 2026-12 upgrade)
-globalThis.L1K = { POW_HEAD, SOLDIER_AIM, GATE_SOLDIER, gateOpen, gate, MG_TELL, TANK_CD, drawTank, drawDrone, drawSoldier, heroHint, hintArrow, landRing, throwHeart, impact, rescueHeart, surfaceBelow, RING_R, RING_Y, L1 };
+globalThis.L1K = { POW_HEAD, ROBOT_HEAD, SOLDIER_AIM, GATE_SOLDIER, gateOpen, gate, MG_TELL, TANK_CD, drawTank, drawDrone, drawSoldier, soldierCharge, heroHint, hintArrow, landRing, throwHeart, impact, rescueHeart, surfaceBelow, RING_R, RING_Y, L1 };
 
 }
 </script>
@@ -9658,14 +9461,7 @@ ENEMY_TYPES.dangler = {
     for (let yy = 0; yy < vy; yy += 2) R(x + (e.state === 'shake' ? (G.t >> 1) % 2 : 0), yy, 1, 2, '#4a6b2a');
     for (let yy = 8; yy < vy; yy += 14) R(x + 1, yy, 3, 2, '#6fae3a');
     if (e.state === 'shake') return;
-    ctx.save(); ctx.translate(x, y);
-    FLASH = e.hitT > 0;
-    // grippers on the vine
-    R(-3, -11, 2, 3, METD); R(1, -11, 2, 3, METD);
-    RO(-7, -8, 14, 14, MET); R(-7, -8, 14, 3, METL); R(-7, 3, 14, 3, METD); R(-6, -6, 1, 9, METL);
-    RO(-3, -3, 6, 5, '#22303c'); R(-1 + (e.facing > 0 ? 1 : -1), -2, 2, 3, '#d62a20'); R(-1 + (e.facing > 0 ? 1 : -1), -2, 1, 1, '#ffb3a8');
-    RO(-2, 6, 4, 3, METDD); R(e.facing > 0 ? 2 : -5, 7, 3, 1, '#2c3440');
-    FLASH = false; ctx.restore();
+    CHR.robots.drawDangler(e);
     if (e.state === 'aim') chargeDot(x + e.facing * 6, y + 8, e.st);
   },
   onKill(e, cx, cy, b) { boom(cx, cy, 0.6); debris(cx, cy, 6, MET); addScore(150, cx, b.y); L1K.rescueHeart(cx, cy); }
@@ -9695,16 +9491,10 @@ ENEMY_TYPES.nestgun = {
     }
   },
   draw(e) {
-    const x = Math.round(e.x), y = Math.round(e.y), KH = '#8c7e3e';
-    paintGlintPieces(e, () => {
-      RO(x - 7, y - 16, 14, 4, '#5d6d7e');
-      RO(x - 10, y - 28, 20, 12, KH); R(x - 9, y - 28, 18, 3, '#b3a55c'); R(x - 10, y - 19, 20, 3, '#5e5427');
-      RO(x - 3 + Math.round(e.look), y - 26, 7, 6, '#22303c'); R(x - 1 + Math.round(e.look), y - 24, 3, 3, '#d62a20');
-      RO(x + (e.facing > 0 ? 9 : -19), y - 29, 10, 2, '#333333'); RO(x + (e.facing > 0 ? 9 : -19), y - 26, 10, 2, '#333333');
-    });
-    // its sandbags in front
-    for (let i = 0; i < 3; i++) { RO(x - 14 + i * 10, y - 8, 9, 8, '#a8935c'); R(x - 13 + i * 10, y - 8, 7, 2, '#c9b47a'); }
-    RO(x - 9, y - 15, 9, 7, '#a8935c'); RO(x + 1, y - 15, 9, 7, '#a8935c');
+    const x = Math.round(e.x), y = Math.round(e.y);
+    CHR.shadow(x, y, 18);
+    paintGlintPieces(e, () => CHR.robots.drawNest(e));
+    CHR.at(CHR.robots.bags(), x, y);   // its sandbags in front
     const mg = e.mgT > 0 || e.burst > 0;
     if (mg) {
       const on = G.t % 20 < 10, mx = x + e.facing * 20, end = e.facing > 0 ? G.cam.x + W : G.cam.x;
@@ -9754,15 +9544,12 @@ ENEMY_TYPES.basher = {
     const py = e.y; e.vy = Math.min(e.vy + 0.26, 6); e.y += e.vy; land(e, py);
   },
   draw(e) {
-    drawSoldier(e);
+    CHR.robots.drawSoldier(e, 'b');
+    if (e.state === 'aim') L1K.soldierCharge(e);
     // the riot shield: up in front, or lowered while it aims
     const x = Math.round(e.x), y = Math.round(e.y), f = e.facing, down = e.state === 'aim' ? 1 : e.state === 'plant' || e.state === 'lift' ? 0.5 : 0;
     const sy = Math.round(y - 29 + down * 12), sx = x + f * 9 - (f > 0 ? 0 : 6);
-    FLASH = e.hitT > 0;
-    RO(sx, sy, 6, 24, '#5d6d7e'); R(sx + (f > 0 ? 5 : 0), sy, 1, 24, '#95a5a6');
-    R(sx, sy + 15, 6, 2, '#f4d03f'); R(sx, sy + 17, 6, 1, '#2c3e50'); R(sx, sy + 19, 6, 2, '#f4d03f');
-    R(sx + 1, sy + 5, 4, 2, '#22303c'); R(sx + 2, sy + 5, 2, 1, e.sleep ? '#5a1a1a' : EVIL);
-    FLASH = false;
+    CHR.robots.drawShield(e, sx, sy);
     if (e.sleep) text('Z', x + 6, y - 44 - (G.t >> 4) % 3, '#c3cdd8', 1, 'center');
   },
   onKill(e, cx, cy, b) { boom(cx, cy, 0.7); debris(cx, cy, 7, MET); debris(cx, cy, 4, '#5d6d7e'); addScore(200, cx, b.y); L1K.rescueHeart(cx, cy); }
@@ -9805,13 +9592,7 @@ ENEMY_TYPES.buzzwheel = {
     }
     if (e.state !== 'roll') return;
     const x = Math.round(e.x), y = Math.round(e.y) - 7;
-    ctx.save(); ctx.translate(x, y); ctx.rotate(e.rot);
-    FLASH = e.hitT > 0;
-    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; R(Math.round(Math.cos(a) * 7) - 1, Math.round(Math.sin(a) * 7) - 1, 2, 2, '#d3dcde'); }
-    ctx.fillStyle = OUT; circ(0, 0, 6); ctx.fillStyle = '#3d4a57'; circ(0, 0, 5);
-    ctx.fillStyle = '#f4d03f'; ctx.fillRect(-5, -1, 10, 2);
-    ctx.fillStyle = '#d62a20'; ctx.fillRect(-1, -1, 2, 2);
-    FLASH = false; ctx.restore();
+    CHR.shadow(x, y + 7, 7); CHR.robots.drawWheel(e, x, y);
     for (const p of heroes()) {
       const left = (e.x - p.x) * e.side;
       if (left <= -6) continue;
@@ -9954,25 +9735,10 @@ L1M.ramTells = function (e) {
   }
   if (e.state === 'ram') for (const p of heroes()) if (p.x < e.x && p.x > e.stopX - 46) heroHint(p, 'JUMP!', true, '#ffe066');
 };
-// the ram on the front, the engine deck (plate on until the CRACK!, then glowing), and the glint
-function drawRam(e) {
-  ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y)); ctx.scale(e.facing, 1);
-  // the ram: a blunt riveted steel block with hazard stripes, on the front (the cannon's side, +x here)
-  RO(35, -21, 12, 17, '#d3dcde'); R(35, -12, 12, 8, '#95a5a6');
-  for (let i = 0; i < 3; i++) R(37 + i * 4, -19, 2, 15, i % 2 ? '#2c3e50' : '#f4d03f');
-  R(36, -20, 1, 1, '#ffffff'); R(45, -20, 1, 1, '#ffffff');
-  // the engine deck at the back (-x): a plate until the CRACK!, then a glowing grille
-  if (!e.gift) { RO(-31, -28, 14, 4, '#5e5427'); R(-30, -28, 12, 1, '#b3a55c'); R(-29, -26, 1, 1, '#3f381a'); R(-20, -26, 1, 1, '#3f381a'); }
-  else {
-    const g = e.open > 0 ? 1 : 0.55;
-    ctx.globalAlpha = g; R(-31, -28, 14, 4, '#ff7b6b'); for (let i = 0; i < 4; i++) R(-30 + i * 3, -27, 2, 2, '#ffb52e'); ctx.globalAlpha = 1;
-    if (e.open > 0) { ctx.fillStyle = 'rgba(255,181,46,0.3)'; ctx.fillRect(-36, -36, 22, 9); }
-  }
-  ctx.restore();
-}
+// the picture (ram, engine deck, tracks) is CHR.robots.drawTank's; the glint and the warnings are put on it here
 T.draw = function (e) {
   const h = e.hitT; e.hitT = 0;
-  paintGlintPieces(e, () => { drawTank(e); drawRam(e); });
+  paintGlintPieces(e, () => drawTank(e));
   e.hitT = h;
   L1M.ramTells(e);
 };
@@ -10090,29 +9856,9 @@ function copterTells(e) {
   }
   if (e.state === 'swoop' && e.st >= CC.T_SWOOP + 16 && e.st < CC.T_SWOOP + 216) for (const p of heroes()) if ((p.x - e.x) * -e.sx > 0) heroHint(p, 'DUCK!', false, '#ffe066');
 }
-// the picture: a khaki cargo drone, two rotors on outriggers, a camera eye, a winch and hook (local: origin its middle)
+// the picture: a khaki cargo flyer with two rotors on outriggers, a glass nose, a winch and hook (its origin its middle)
 function drawCopter(e) {
-  ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y)); ctx.rotate(e.tilt);
-  const KH = '#8c7e3e', KHL = '#b3a55c', KHD = '#5e5427', KHDD = '#3f381a', f = Math.floor(G.t / 2) % 3;
-  // outriggers and rotors
-  RO(-30, -10, 60, 3, '#5d6d7e');
-  for (const rx of [-28, 28]) {
-    RO(rx - 2, -15, 4, 6, '#5d6d7e');
-    const bw = [26, 10, 18][f];
-    R(rx - bw / 2, -16, bw, 1, '#e8eef3'); R(rx - 13, -16, 26, 1, 'rgba(230,238,243,0.25)');
-  }
-  // hull
-  RO(-22, -8, 44, 16, KH); R(-22, -8, 44, 3, KHL); R(-22, 5, 44, 3, KHD);
-  for (let i = 0; i < 5; i++) R(-18 + i * 9, -3, 1, 1, KHDD);
-  text('CC-1', -6, -1, KHDD, 1, 'left');
-  // the camera eye under the nose, following the hero
-  RO(-14, 6, 9, 6, '#22303c'); R(-11 + Math.round(e.look * 0.6), 8, 3, 3, '#d62a20'); R(-11 + Math.round(e.look * 0.6), 8, 1, 1, '#ffd0cc');
-  // winch, cable and hook (with what hangs on it)
-  RO(6, 8, 8, 4, '#5d6d7e');
-  const ry = 14 + (e.state === 'soldier' ? 0 : 0);
-  R(10, 12, 1, 6, '#333333'); R(8, 18, 5, 2, '#95a5a6'); R(8, 20, 1, 2, '#d3dcde');
-  if (e.cargo === 'crate') { RO(3, 21, 14, 12, '#b7792b'); R(3, 21, 14, 2, '#d89a48'); R(9, 21, 2, 12, '#7a4f1c'); }
-  ctx.restore();
+  CHR.robots.drawCopter(e);
   // the soldier's rope (world space)
   if (e.hang && !e.hang.dead) { const s = e.hang; R(Math.round(e.x + 10), Math.round(e.y + 12), 1, Math.max(0, Math.round(s.y - 30 - e.y - 12)), '#333333'); }
 }
@@ -17409,27 +17155,6 @@ function cornBuf(seed) {
   return b;
 }
 const CORN = [141, 142].map(s => mk(cornBuf(s), 8, 49));
-function scarecrowBuf() {
-  const b = buf(34, 52), cx = 17;
-  rect(b, cx - 1, 18, 3, 34, WOOD[1]); put(b, cx + 1, 30, WOOD[0]);
-  rect(b, 3, 21, 28, 2, WOOD[2]);
-  // checked shirt with sleeves along the bar
-  for (let y = 19; y < 36; y++) for (let x = 7; x < 28; x++) {
-    if (y < 25 ? false : (x < 11 || x > 23)) continue;
-    const ck = ((x >> 1) + (y >> 1)) % 2;
-    put(b, x, y, ck ? I('#d83a30') : I('#f0e6d8'));
-    if (x % 4 === 0 || y % 4 === 0) put(b, x, y, I('#a82a24'));
-  }
-  rect(b, 4, 19, 3, 5, I('#e0c878')); rect(b, 28, 19, 3, 5, I('#e0c878')); put(b, 3, 23, I('#c8a858')); put(b, 31, 22, I('#c8a858'));
-  rect(b, 11, 36, 4, 8, I('#4a6aa8')); rect(b, 19, 36, 4, 8, I('#4a6aa8')); put(b, 12, 44, I('#e0c878')); put(b, 21, 44, I('#e0c878')); put(b, 20, 40, I('#e8b84a'));
-  // sack head with a stitched smile and a straw hat
-  oval(b, cx, 13, 5, 5, I('#d8c8a0')); put(b, cx - 2, 12, OUTI); put(b, cx + 2, 12, OUTI);
-  for (const x of [-2, -1, 0, 1, 2]) put(b, cx + x, 15 + (Math.abs(x) === 2 ? -1 : 0), I('#7a4a2a'));
-  rect(b, cx - 9, 7, 19, 2, I('#e8c860')); rect(b, cx - 5, 2, 11, 5, I('#d8b048')); rect(b, cx - 5, 5, 11, 1, I('#c03a2a')); put(b, cx + 9, 7, I('#c8a040'));
-  outline(b);
-  return b;
-}
-const SCARECROW = mk(scarecrowBuf(), 17, 51);
 function palleiroBuf() {
   const b = buf(34, 46), cx = 17, by = 45;
   for (let y = 8; y <= by; y++) {
@@ -18070,7 +17795,7 @@ function drawDecor(d, cx) {
       }
       break;
     }
-    case 'scarecrow': if (L2.scareUp) break; swayBlit(SCARECROW, x, g + 2, sway(2.1, 0.8), 6); break;
+    case 'scarecrow': if (!L2.scareUp) CHR.at(CHR.robots.scare(false, false, 0), x, g); break;   // SCAREBOT asleep: the same picture it wakes up from
     case 'backrow': {
       const pf = 0.86, x0 = Math.floor((cx * pf - 50 - x) / 62);
       for (let i = Math.max(0, x0); ; i++) {
@@ -19935,17 +19660,7 @@ ENEMY_TYPES.ziptail = {
     if (e.nut) { const n = e.nut; ctx.fillStyle = OUT; circ(n.x, n.y, 4); ctx.fillStyle = METL; circ(n.x, n.y, 3); R(Math.round(n.x) - 1, Math.round(n.y) - 5, 2, 2, '#ff8a2a'); }
   },
   draw(e) {
-    const x = Math.round(e.x), y = Math.round(e.y), wag = Math.round(Math.sin(e.t * 0.3) * (e.state === 'aim' ? 1 : 0.5));
-    // the spring tail: a coil of steel rings behind it, an orange tuft on top
-    for (let i = 0; i < 6; i++) { R(x + 3 + (i % 2), y - 4 - i * 3 + wag, 7, 3, OUT); R(x + 4 + (i % 2), y - 4 - i * 3 + wag, 5, 2, i % 2 ? MET : METL); }
-    R(x + 4, y - 23 + wag, 6, 4, OUT); R(x + 5, y - 22 + wag, 4, 3, '#ff8a2a');
-    // body, white belly plate, head, ear, lamp eye
-    R(x - 7, y - 11, 11, 10, OUT); R(x - 6, y - 10, 9, 8, ZO); R(x - 6, y - 10, 9, 2, ZOL); R(x - 5, y - 6, 4, 4, '#f2efe6');
-    R(x - 10, y - 16, 9, 7, OUT); R(x - 9, y - 15, 7, 5, ZO); R(x - 7, y - 18, 3, 3, ZOD);
-    R(x - 8, y - 13, 2, 2, WC);
-    R(x - 6, y - 2, 3, 2, ZOD); R(x - 1, y - 2, 3, 2, ZOD);
-    // the nut bomb it holds while it aims
-    if (e.state === 'aim' && !e.nut) { ctx.fillStyle = OUT; circ(x - 11, y - 6, 4); ctx.fillStyle = METL; circ(x - 11, y - 6, 3); R(x - 12, y - 11, 2, 2, '#ff8a2a'); }
+    CHR.robots.drawZiptail(e);
   },
   onKill(e, cx, cy, b) {
     bang(cx, cy, 0.5); debris(cx, cy, 6, ZO); debris(cx, cy, 4, MET);
@@ -20008,27 +19723,7 @@ ENEMY_TYPES.hootbot = {
     if (e.st >= HB.WARN - HB.DUCK) for (const h of heroes()) if (h.x > e.px - HB.RUN - 6 && h.x < e.px && e.st % 10 < 7) text('DUCK!', Math.round(h.x) + 1, Math.round(h.y) - 52, '#ffe066', 1, 'center');
   },
   draw(e) {
-    const x = Math.round(e.x), y = Math.round(e.y), lit = e.state === 'warn' || e.state === 'swoop';
-    if (e.state === 'swoop' && e.st > 6) {
-      // wings spread, gliding left
-      R(x - 16, y - 4, 32, 5, OUT); R(x - 15, y - 3, 30, 3, HG); R(x - 15, y - 3, 30, 1, HGL);
-      for (let i = -12; i <= 12; i += 6) R(x + i, y - 2, 1, 1, METL);
-      R(x - 7, y - 7, 12, 10, OUT); R(x - 6, y - 6, 10, 8, HG); R(x - 6, y - 5, 5, 5, FACE);
-      R(x - 5, y - 4, 2, 2, AMB); R(x - 2, y - 4, 2, 2, AMB); R(x - 8, y - 2, 2, 2, METL);
-      return;
-    }
-    const flap = e.state === 'back' ? Math.round(Math.sin(e.t * 0.6) * 4) : 0;
-    if (e.state !== 'perch' && e.state !== 'warn') { R(x - 14, y - 10 + flap, 8, 3, HGD); R(x + 6, y - 10 - flap, 8, 3, HGD); }
-    if (e.state === 'perch' || e.state === 'warn') { R(x - 10, y, 22, 3, OUT); R(x - 9, y, 20, 2, '#5a4030'); }   // the branch
-    const hunch = e.state === 'warn' ? 1 : 0;
-    ctx.fillStyle = OUT; circ(x, y - 8 + hunch, 8); ctx.fillStyle = HG; circ(x, y - 8 + hunch, 7); ctx.fillStyle = HGL; circ(x + 1, y - 10 + hunch, 3);
-    ctx.fillStyle = FACE; circ(x - 2, y - 9 + hunch, 5);
-    R(x - 5, y - 11 + hunch, 3, 3, OUT); R(x - 1, y - 11 + hunch, 3, 3, OUT);
-    R(x - 4, y - 10 + hunch, 2, 2, lit ? AMB : '#7a5a10'); R(x, y - 10 + hunch, 2, 2, lit ? AMB : '#7a5a10');
-    R(x - 3, y - 6 + hunch, 2, 2, METL);
-    R(x - 6, y - 17 + hunch, 2, 3, MET); R(x + 3, y - 17 + hunch, 2, 3, MET);
-    for (let i = -3; i <= 3; i += 3) R(x + i + 2, y - 4, 1, 1, METL);
-    R(x - 3, y - 1, 2, 2, METL); R(x + 1, y - 1, 2, 2, METL);
+    CHR.robots.drawOwl(e);
   },
   onKill(e, cx, cy, b) {
     bang(cx, cy, 0.6); debris(cx, cy, 6, HG); debris(cx, cy, 4, MET);
@@ -20089,23 +19784,12 @@ ENEMY_TYPES.digger = {
   draw(e) {
     const x = Math.round(e.mx), gy = Math.round(groundAt(e.mx));
     if (e.state === 'mound' || e.state === 'warn' || e.state === 'leave' || (e.state === 'dig' && e.st > 12)) {
-      // a travelling hump of earth with grass tufts
-      const b = Math.round(Math.sin(e.t * 0.4));
-      R(x - 14, gy - 5 + b, 28, 6, OUT); R(x - 13, gy - 4 + b, 26, 5, '#6b4a2e'); R(x - 9, gy - 7 + b, 18, 3, OUT); R(x - 8, gy - 6 + b, 16, 3, '#8a6a44');
-      R(x - 6, gy - 8 + b, 2, 2, '#4f8a3a'); R(x + 3, gy - 8 + b, 2, 2, '#4f8a3a');
+      CHR.robots.drawMound(e, x, gy);   // a travelling hump of earth with grass tufts
       return;
     }
     const rise = e.state === 'pop' ? Math.min(1, e.st / 6) : Math.max(0, 1 - e.st / 12);
     const y = gy - Math.round(18 * rise);
-    ctx.save(); ctx.beginPath(); ctx.rect(x - 20, gy - 40, 40, 40); ctx.clip();
-    ctx.fillStyle = OUT; circ(x, y + 8, 11); ctx.fillStyle = SL; circ(x, y + 8, 10); ctx.fillStyle = SLL; circ(x - 2, y + 5, 5);
-    // drill-cone nose pointing up, brow plate, amber eyes, shovel paws
-    for (let i = 0; i < 6; i++) R(x - 5 + i, y - 6 + i, 11 - i * 2 > 0 ? 11 - i * 2 : 1, 1, i % 2 ? DRILLD : DRILL);
-    R(x - 1, y - 8, 2, 3, DRILL);
-    R(x - 7, y + 1, 14, 2, METD); R(x - 5, y + 3, 3, 3, '#ffb000'); R(x + 2, y + 3, 3, 3, '#ffb000');
-    R(x - 15, y + 6, 6, 6, OUT); R(x - 14, y + 7, 4, 4, METL); R(x + 9, y + 6, 6, 6, OUT); R(x + 10, y + 7, 4, 4, METL);
-    ctx.restore();
-    R(x - 16, gy - 2, 32, 3, '#6b4a2e');
+    CHR.robots.drawMole(e, x, y, gy);
   },
   onKill(e, cx, cy, b) {
     bang(cx, cy, 0.6); debris(cx, cy, 6, SL); debris(cx, cy, 4, DRILL);
@@ -20163,26 +19847,9 @@ ENEMY_TYPES.scarebot = {
     if (e.state === 'warn') warnMark(e.hx, e.y - 66);
   },
   draw(e) {
-    const x = Math.round(e.hx), y = Math.round(e.y), awake = e.state !== 'sleep', stuck = e.state === 'stuck';
-    const droop = stuck ? 3 : 0, sq = e.state === 'hop' && (e.st < 4 || e.st > SB.HOP - 3) ? 2 : 0;
-    // pole leg and spring foot
-    R(x - 1, y - 16 + sq, 3, 16 - sq, OUT); R(x, y - 16 + sq, 1, 14 - sq, MET);
-    for (let i = 0; i < 3; i++) R(x - 3, y - 6 + i * 2, 7, 1, i % 2 ? METD : METL);
-    // patched blue-check shirt with straw at the cuffs, rake-tine hands
-    R(x - 9, y - 31 + sq, 18, 16, OUT); R(x - 8, y - 30 + sq, 16, 14, '#3a6fb0');
-    for (let j = 0; j < 14; j += 4) for (let i = 0; i < 16; i += 4) R(x - 8 + i, y - 30 + sq + j, 2, 2, '#6fa0d8');
-    R(x + 2, y - 24 + sq, 4, 4, '#c0392b');
-    const arm = stuck ? 4 : 0;
-    R(x - 20, y - 28 + sq + arm, 11, 3, OUT); R(x - 19, y - 27 + sq + arm, 10, 1, '#bf8f58'); R(x + 9, y - 28 + sq + arm, 11, 3, OUT); R(x + 9, y - 27 + sq + arm, 10, 1, '#bf8f58');
-    R(x - 21, y - 30 + sq + arm, 2, 2, '#e8c48c'); R(x + 19, y - 30 + sq + arm, 2, 2, '#e8c48c');
-    for (let i = 0; i < 3; i++) { R(x - 24, y - 30 + i * 2 + sq + arm, 3, 1, METL); R(x + 21, y - 30 + i * 2 + sq + arm, 3, 1, METL); }
-    // tin-can head, lamp eyes, floppy straw hat
-    const hy = y - 41 + sq + droop;
-    R(x - 6, hy, 12, 10, OUT); R(x - 5, hy + 1, 10, 8, METL); R(x - 5, hy + 1, 10, 2, '#e6edf3');
-    const eye = awake ? '#ffe066' : '#3a3f4a';
-    R(x - 4, hy + 4, 3, 2, eye); R(x + 1, hy + 4, 3, 2, eye);
-    if (stuck) R(x - 3, hy + 7, 6, 1, OUT);
-    R(x - 12, hy - 1, 24, 3, OUT); R(x - 11, hy - 1, 22, 2, '#e8c48c'); R(x - 6, hy - 6, 12, 6, OUT); R(x - 5, hy - 5, 10, 5, '#e8c48c'); R(x - 5, hy - 2, 10, 1, '#bf8f58');
+    const x = Math.round(e.hx), y = Math.round(e.y), sq = e.state === 'hop' && (e.st < 4 || e.st > SB.HOP - 3) ? 2 : 0;
+    CHR.robots.drawScare(e, x, y, sq);
+    const hy = y - 41 + sq + (e.state === 'stuck' ? 3 : 0);
     if (G.t % 40 < 20) R(x - 10 + (G.t % 20), hy + 2, 1, 2, '#9ec7e0');   // rain dripping from the brim
   },
   onKill(e, cx, cy, b) {
@@ -66585,24 +66252,9 @@ const DerbyArt = (() => {
   function disk(x, y, r, colour) {
     ctx.fillStyle = colour; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
   }
-  function wheel(x, y, radius, turn) {
-    disk(x, y, radius, ink); disk(x, y, radius - 2, '#87765c');
-    for (let k = 0; k < 3; k++) {
-      const a = turn + k * Math.PI * 2 / 3;
-      line(x, y, x + Math.cos(a) * (radius-3), y + Math.sin(a) * (radius-3), 2, cream);
-    }
-    disk(x, y, 2, brass);
-  }
-  function egg(x, y, cracked, tilt = 0, peek = false) {
-    ctx.save(); ctx.translate(Math.round(x), Math.round(y)); if (tilt) ctx.rotate(tilt);
-    shape([[-12,0],[-15,-7],[-13,-17],[-7,-28],[-2,-31],[5,-29],[12,-19],[16,-8],[13,0]], ink);
-    shape([[-10,-2],[-12,-8],[-10,-17],[-4,-27],[1,-28],[6,-24],[12,-13],[12,-4]], '#a2cf9a');
-    shape([[-8,-5],[-10,-10],[-7,-18],[-2,-26],[2,-25],[8,-15],[8,-6]], '#f6e8aa');
-    for (const [a,b] of [[-5,-16],[2,-10],[3,-22]]) R(a,b,3,3,teal);
-    if (cracked) { line(-8,-16,-2,-12,2,ink); line(-2,-12,1,-17,2,ink); line(1,-17,6,-13,2,ink); }
-    if (peek) { R(-5,-15,3,3,ink); R(1,-16,3,3,ink); R(-4,-15,1,1,cream); R(2,-16,1,1,cream); }
-    ctx.restore();
-  }
+  // wheel, egg, cart, bell, key, ticket roll and the two machines: the pictures are painted in src/characters_derby.js
+  const wheel = (x, y, radius, turn) => CHR.derby.wheel(x, y, radius, turn);
+  const egg = (x, y, cracked, tilt = 0, peek = false) => CHR.derby.egg(x, y, cracked, tilt, peek);
   function cart(x, y, spin, hatch = 0, stir = 0) {
     wheel(x-15,y-4,6,spin); wheel(x+15,y-4,6,spin);
     // stir 0..1: now and then the egg rocks in its cup and hops; near the end a crack opens and two eyes look out
@@ -66610,22 +66262,10 @@ const DerbyArt = (() => {
     if (hatch < 75) egg(x, y-18-(hatch ? Math.abs(Math.sin(hatch/5))*3 : Math.abs(k)*stir*3), hatch > 20 || stir >= 0.6,
       k*stir*0.2, stir >= 1 && G.t % 300 < 150);
     else shape([[x-12,y-22],[x-14,y-34],[x-8,y-30],[x-4,y-35],[x,y-29],[x+5,y-34],[x+10,y-29],[x+14,y-34],[x+12,y-22]], cream);
-    shape([[x-26,y-25],[x+26,y-25],[x+20,y-9],[x-18,y-9]], ink);
-    shape([[x-23,y-23],[x+22,y-23],[x+18,y-12],[x-16,y-12]], red);
-    R(x-26,y-26,52,4,brass); R(x-14,y-14,28,2,'#963c46'); RO(x-5,y-23,10,12,cream);
-    text('1',x,y-21,ink,1,'center',null);
+    CHR.derby.cart(x, y);
   }
-  function bell(x,y,swing=0) {
-    ctx.save(); ctx.translate(Math.round(x),Math.round(y)); ctx.rotate(Math.sin(swing)*0.18);
-    shape([[-13,5],[-8,-1],[-7,-10],[-2,-14],[4,-14],[8,-10],[9,-1],[13,5]],ink);
-    shape([[-10,3],[-6,-2],[-5,-9],[-1,-12],[3,-11],[6,-7],[6,-2],[10,3]],brass);
-    R(-4,-9,3,8,cream); R(-12,3,24,2,cream); disk(0,7,3,brass); ctx.restore();
-  }
-  function key(x,y,t) {
-    line(x,y,x+12,y-7,4,brass);
-    const spread=2+Math.abs(Math.sin(t/12))*4;
-    for(const dir of [-1,1]) { disk(x+13+dir*3,y-9+dir*spread,5,ink); disk(x+13+dir*3,y-9+dir*spread,3,brass); }
-  }
+  const bell = (x, y, swing = 0) => CHR.derby.bell(x, y, swing);
+  const key = (x, y, t) => CHR.derby.key(x, y, t);
   function photograph(x,y,shot) {
     ctx.save();ctx.translate(Math.round(x),Math.round(y));
     RO(-13,-12,26,24,cream);R(-10,-9,20,15,'#46888c');
@@ -66659,84 +66299,23 @@ const DerbyArt = (() => {
       bell(x,y,e.t/6);
       for(const d of [-1,1]) line(x+d*16,y-10,x+d*20,y-14,2,cream);
     } else {
-      RO(x-12,y-11,24,18,'#36515a');R(x-9,y-9,18,2,'#90b8a7');
-      for(let i=0;i<3;i++) R(x-7+i*6,y-2,3,2,brass);
+      CHR.derby.hatch(x,y);
     }
   }
-  function ticketRoll(x,y,dir,turn) {
-    ctx.save();ctx.translate(Math.round(x),Math.round(y));ctx.scale(dir,1);
-    shape([[-25,7],[-13,3],[-5,4],[-5,10],[-15,9],[-26,13]],ink);
-    line(-24,10,-7,6,3,cream);disk(0,0,14,ink);disk(0,0,12,red);disk(0,0,9,cream);
-    ctx.rotate(turn);line(-7,-3,6,4,2,wood);disk(0,0,4,brass);disk(0,0,2,ink);
-    ctx.restore();
-  }
-  function camera(e) {
-    const x=e.x, y=e.y, active=e.phase==='open', tall=e.max-e.hp>=5?20:0;
-    const bob=(e.phase==='walk'? Math.sin(e.t/5)*3 : 0)-tall;
-    ctx.save();ctx.translate(x,y);
-    for(const side of [-1,1]) {
-      const dx=side*30, step=e.phase==='walk'?Math.sin(e.t/5+side)*8:0;
-      line(side*15,-48+bob,dx,-23,8,ink); line(dx,-23,dx+step,-4,7,ink);
-      line(side*15,-48+bob,dx,-23,4,brass); line(dx,-23,dx+step,-4,3,'#cfbe93');
-      RO(dx-10+step,-5,18,5,teal); disk(dx,-23,4,teal);
-    }
-    ctx.translate(0,bob); RO(-35,-92,71,45,teal); R(-32,-89,65,6,'#80c6a9');
-    // Three film windows fill as the exposures are taken.
-    for(let i=0;i<e.max;i++) {
-      RO(1+i*5,-83,5,10,'#174958');
-      R(2+i*5,-81,3,6,i<e.max-e.hp?cream:'#417572');
-    }
-    for(let i=0;i<3;i++)R(12,-68+i*4,15,2,'#184f56');
-    wheel(-16,-98,12,e.t/12); wheel(14,-98,12,e.t/12); key(35,-67,e.t);
-    disk(-29,-68,20,ink); disk(-29,-68,17,brass); disk(-29,-68,13,'#264456');
-    disk(-29,-68,active?3:9,active?ink:mint); R(-34,-74,4,4,cream);
-    if(e.phase==='aim') {
-      const gap=Math.max(1,Math.round(9-7*(e.clock%72)/72));
-      for(const side of [-1,1]) {
-        const dx=-29+side*(gap+4);
-        line(dx,-76,dx-side*4,-61,3,'#477478');
-      }
-    }
-    // The operator leans out of the dark cloth to wind the next exposure.
-    const head=e.phase==='reset'?2:0;
-    shape([[3,-92],[8,-103],[23,-105],[29,-98],[40,-87],[21,-91]],'#433653');
-    R(10,-100+head,14,9,'#a5cf95');R(7,-96+head,9,5,'#c7e4a6');
-    R(13,-98+head,3,3,ink);R(13,-98+head,1,1,cream);
-    line(7,-102,23,-104,3,red);
-    const extend=e.phase==='aim'?Math.min(11,e.clock/5):2;
-    for(let i=0;i<extend;i+=3) R(-44-i,-76,3,15,i%2?ink:'#5c777c');
-    RO(-46-extend,-78,5,19,brass);
-    R(-12,-47,24,4,ink);R(-10,-47,20,1,cream);
-    ctx.restore();
-    line(x,y-43-tall,x,y-28,3,ink);bellDoor(x,y-22,e);
-  }
+  const ticketRoll = (x, y, dir, turn) => CHR.derby.ticketRoll(x, y, dir, turn);
+  function camera(e) { CHR.derby.camera(e); bellDoor(Math.round(e.x),Math.round(e.y)-22,e); }
   function punch(e) {
-    const x=e.x,y=e.y,jaw=x-48,bed=groundAt(jaw);
+    const x=Math.round(e.x),y=Math.round(e.y);
     const lift=e.phase==='aim'&&e.shot==='stamp'&&e.clock>=66?Math.max(0,40-(e.clock-66)*7):
       e.phase==='open'&&e.shot==='stamp'?Math.min(40,e.clock*3):40;
-    // Wheels and a counterweight carry the overhanging die clear of the player.
-    for(const dx of [-13,25]) wheel(x+dx,y-6,8,e.x/7);
-    RO(x-23,y-21,58,12,teal);R(x-17,y-18,44,2,mint);
-    RO(x+14,y-90,12,71,'#446676');R(x+18,y-87,3,59,'#9cc8b6');
-    line(x+15,y-59,jaw+7,y-87,8,ink);line(x+15,y-59,jaw+7,y-87,4,teal);
-    RO(jaw-16,y-95,89,9,teal);R(jaw-13,y-94,82,2,mint);
-    RO(jaw-6,y-85,12,Math.max(4,bed-lift-19-(y-85)),'#a4b8aa');
-    RO(jaw-27,bed-lift-15,54,13,red);
-    for(let j=0;j<5;j++)line(jaw-23+j*9,bed-lift-5,jaw-17+j*9,bed-lift-13,3,brass);
-    RO(jaw-34,bed-4,66,5,cream);
-    for(let j=0;j<7;j++)R(jaw-29+j*9,bed-3,1,2,wood);
+    CHR.derby.punch(e,lift);
     // The ticket on its chest has four numbered holes, punched one by one.
-    RO(x-12,y-86,43,35,teal);R(x-9,y-82,37,8,'#193946');
-    for(const dx of [-4,16]) R(x+dx,y-80,5,e.phase==='aim'&&e.clock>=72?1:4,cream);
-    shape([[x-17,y-88],[x-8,y-99],[x+19,y-102],[x+30,y-91],[x+33,y-87]],ink);
-    line(x-16,y-88,x+29,y-89,3,brass);disk(x+7,y-96,3,brass);
-    RO(x-11,y-70,42,16,cream);R(x-9,y-56,38,1,wood);
     for(let i=0;i<4;i++){
       const tx=x-6+i*10;
       if(i<e.max-e.hp) disk(tx+2,y-62,3,ink);
       else text(String(i+1),tx+2,y-66,wood,1,'center',null);
     }
-    key(x+27,y-70,e.t);bellDoor(x+18,y-25,e);
+    bellDoor(x+18,y-25,e);
   }
   function flags(x,y,w) {
     for(let i=0;i<12;i++){
@@ -66922,7 +66501,7 @@ const DerbyMachines = (() => {
       }
     },
     draw(e) {
-      A.key(e.x+7,e.y-18,e.t); A.wheel(e.x,e.y-13,13,e.turn);
+      CHR.derby.reelBot(e);
       if(e.phase==='tell') { text('!',e.x,e.y-39,A.brass,1,'center'); text(e.facing<0?'<<<':'>>>',e.x+e.facing*26,e.y-9,A.cream,1,'center'); }
     },
     onKill(e) { debris(e.x,e.y-12,7,A.brass); sparks(e.x,e.y-13,6,A.mint); addScore(100,e.x,e.y-20); }
@@ -66930,9 +66509,7 @@ const DerbyMachines = (() => {
   ENEMY_TYPES.derbyBarrier = {
     hp:6, contact:'block', box:e=>({x:e.x-12,y:e.y-36,w:24,h:36}), update(){},
     draw(e) {
-      RO(e.x-9,e.y-27,6,27,A.wood); RO(e.x+6,e.y-27,6,27,A.wood);
-      RO(e.x-16,e.y-37,33,16,A.ink);
-      for(let i=0;i<4;i++) A.line(e.x-14+i*8,e.y-24,e.x-7+i*8,e.y-34,4,A.brass);
+      CHR.derby.barrier(e);
     },
     onKill(e) { debris(e.x,e.y-26,12,A.brass); Snd.noise(0.13,0.13,520); addScore(100,e.x,e.y-29); Derby.breakBarrier(e.x); }
   };
@@ -68088,17 +67665,7 @@ ENEMY_TYPES.corny = {
       const x = k.sx + (k.x - k.sx) * q, y = k.sy + (gy - k.sy) * q - Math.sin(q * Math.PI) * 90;
       A.disk(x, y, 4, A.ink); A.disk(x, y, 3, A.cream); R(x - 1, y - 2, 2, 1, '#ffe276');
     }
-    const x = Math.round(e.x), y = Math.round(e.y), f = e.facing, tell = e.state === 'tell' || e.kernels.length > 0;
-    for (const dx of [-8, 8]) A.wheel(x + dx, y - 6, 6, e.turn);
-    RO(x - 13, y - 28, 26, 20, A.ink);
-    for (let i = 0; i < 6; i++) R(x - 12 + i * 4, y - 27, 4, 18, i % 2 ? A.cream : A.red);
-    const lid = e.state === 'tell' ? 4 : 0;
-    RO(x - 8, y - 38 - lid, 16, 10, '#cfede5');
-    for (const [kx, ky] of [[-5, -33], [0, -35], [4, -32], [-2, -31], [3, -36]]) A.disk(x + kx, y + ky - lid, 2, A.cream);
-    R(x - 10, y - 40 - lid, 20, 3, A.ink);
-    R(x + f * 3 - 6, y - 22, 12, 7, A.ink);
-    for (const dx of [-3, 3]) R(x + f * 3 + dx - 1, y - 20, 3, 3, tell ? '#ffe276' : A.mint);
-    A.key(x - f * 14, y - 20, e.t);
+    CHR.derby.corny(e);
   },
   onKill(e) { debris(e.x, e.y - 18, 9, A.red); sparks(e.x, e.y - 20, 8, A.cream); addScore(200, e.x, e.y - 30); }
 };
@@ -68160,15 +67727,7 @@ ENEMY_TYPES.shutterbug = {
     }
   },
   draw(e) {
-    const x = Math.round(e.x), y = Math.round(e.y), f = e.facing, tilt = e.state === 'aim' ? 4 : 0;
-    // propeller
-    const spin = Math.sin(e.t / 2) * 6;
-    A.line(x - spin, y - 15, x + spin, y - 15, 3, A.brass); R(x - 1, y - 14, 2, 5, A.ink);
-    RO(x - 10, y - 9, 20, 16, A.teal); R(x - 8, y - 7, 16, 2, A.mint);
-    // accordion bellows and lens, tilting to the floor at a tell
-    for (let i = 0; i < 3; i++) RO(x + f * (10 + i * 3) - 2, y - 6 + i + tilt / 2, 4, 12 - i * 2, i % 2 ? A.ink : A.wood);
-    A.disk(x + f * 19, y + tilt, 5, A.ink); A.disk(x + f * 19, y + tilt, 3, A.mint);
-    A.key(x - f * 12, y - 2, e.t);
+    CHR.derby.shutterbug(e);
   },
   onKill(e) { debris(e.x, e.y, 7, A.teal); sparks(e.x, e.y, 6, A.brass); addScore(200, e.x, e.y - 12); }
 };
@@ -68220,15 +67779,7 @@ ENEMY_TYPES.springfin = {
     const x = Math.round(e.mx);
     if (e.state !== 'leap1' && e.state !== 'leap2') return;
     const y = Math.round(e.y), up = e.st < SF.LEAP / 2;
-    // spring below the fish
-    for (let i = 0; i < 4; i++) A.line(x - 4, y + 2 + i * 4, x + 4, y + 4 + i * 4, 2, i % 2 ? A.brass : A.ink);
-    A.disk(x, y - 8, 11, A.ink); A.disk(x, y - 8, 9, '#5c777c');
-    R(x - 7, y - 4, 14, 4, A.cream);
-    for (const dx of [-5, 0, 5]) R(x + dx, y - 13, 1, 1, A.brass);
-    A.disk(x + 4, y - 11, 4, A.red); A.disk(x + 4, y - 11, 3, A.cream); R(x + 4, y - 12, 2, 2, A.ink);
-    A.shape([[x - 9, y - 14], [x - 3, y - 22], [x + 1, y - 16]], A.brass);
-    A.key(x - 12, y - 9, e.t);
-    if (up) for (let i = 0; i < 3; i++) R(x - 6 + i * 5, y + 4 + i * 3, 2, 3, '#ff8a3d');
+    CHR.derby.springfin(e, x, y, up);
   },
   onKill(e) { debris(e.mx, e.y - 8, 8, A.brass); sparks(e.mx, e.y - 8, 8, A.brass); addScore(200, e.mx, e.y - 20); e.x = e.mx; }
 };
@@ -68262,12 +67813,7 @@ ENEMY_TYPES.peeper = {
       for (let yy = y + 12; yy < gy; yy += 8) { const w = 10 + ((yy + e.st * 3) % 16) / 2; R(x - w, yy, w * 2, 6, '#cfede5'); }
       ctx.globalAlpha = 1;
     }
-    const cap = e.state === 'warn' ? 3 : 0, wing = e.state === 'quiet' ? 0 : Math.sin(e.t / 2) * 3;
-    for (const d of [-1, 1]) A.shape([[x + d * 8, y - 4], [x + d * 16, y - 8 + wing], [x + d * 14, y + 2]], A.ink);
-    RO(x - 8, y - 12, 16, 22, A.brass); R(x - 6, y - 10, 2, 18, A.cream);
-    R(x - 5, y + 2, 10, 3, A.wood);
-    RO(x - 9, y - 15 - cap, 18, 4, '#b77a2c');
-    A.key(x + 8, y - 2, e.t);
+    CHR.derby.peeper(e, x, y);
     if (e.state !== 'blow') { ctx.globalAlpha = 0.6; A.disk(x + Math.sin(e.t / 20) * 3, y - 24 - (e.t % 40) / 4, 3, '#cfede5'); ctx.globalAlpha = 1; }
   },
   marks(e) {
@@ -68424,35 +67970,13 @@ ENEMY_TYPES.bellows = {
 function drawOrgan(e) {
   {
     const x = Math.round(e.x) + 30, gy = e.gy, tell = e.state === 'pipe' || e.state === 'notes' || (e.state === 'high' && e.st < BO.CLIMB);
-    // four brass wheels
-    for (const dx of [-36, -14, 14, 36]) A.wheel(x + dx, gy - 7, 7, e.t / 20);
-    // the cabinet
-    RO(x - 45, gy - 72, 90, 60, A.wood); R(x - 42, gy - 69, 84, 3, '#8a5a48');
-    for (const dx of [-38, -8, 22]) { RO(x + dx, gy - 62, 22, 34, A.teal); R(x + dx + 2, gy - 60, 18, 2, A.mint); }
-    // five brass pipes in a fan
-    for (let i = 0; i < 5; i++) {
-      const px = x - 30 + i * 15, h = 30 + [0, 10, 18, 10, 0][i] + 6, lean = (i - 2) * 3;
-      const cap = (e.state === 'pipe' && e.pipe === i && e.st < BO.PIPE) ? 4 : 0;
-      A.line(px, gy - 72, px + lean, gy - 72 - h, 9, A.ink); A.line(px, gy - 72, px + lean, gy - 72 - h, 6, A.brass);
-      A.line(px - 1, gy - 74, px - 1 + lean, gy - 70 - h, 1, A.cream);
-      RO(px + lean - 6, gy - 76 - h - cap, 12, 4, A.ink);
-      // steam puffs in time with its waltz
-      const f = (G.t + i * 12) % 36;
-      ctx.globalAlpha = (1 - f / 36) * 0.5; A.disk(px + lean, gy - 80 - h - f * 0.6, 2 + f * 0.08, '#cfede5'); ctx.globalAlpha = 1;
-    }
-    // dial eyes, yellow at a tell
-    for (const dx of [-14, 14]) { A.disk(x + dx, gy - 44, 8, A.ink); A.disk(x + dx, gy - 44, 6, tell ? '#ffe276' : A.mint); A.line(x + dx, gy - 44, x + dx + Math.cos(e.t / 9) * 5, gy - 44 + Math.sin(e.t / 9) * 5, 2, A.ink); }
-    // the red leather bellows pumping at its side, the wind-up key on its back
-    const pump = Math.sin(e.pump) * 5;
-    A.shape([[x + 45, gy - 60], [x + 58 + pump, gy - 50], [x + 45, gy - 40], [x + 58 + pump, gy - 30], [x + 45, gy - 20]], A.red);
-    A.line(x + 45, gy - 60, x + 58 + pump, gy - 50, 1, A.ink); A.line(x + 45, gy - 40, x + 58 + pump, gy - 30, 1, A.ink);
-    A.key(x + 50, gy - 74, e.t);
+    CHR.derby.organ(e, x, gy, tell, e.state === 'pipe' && e.st < BO.PIPE ? e.pipe : -1);
     // the brass bell door in front; at HIGH NOTE the bell climbs the pipes on a rail
     const b = bellPos(e), open = e.state === 'open' || (e.state === 'high' && e.st >= BO.CLIMB);
     if (e.state === 'high') { A.line(b.x, gy - 28, b.x, b.y, 3, A.ink); A.line(b.x, gy - 28, b.x, b.y, 1, A.brass); }
     if (open) { A.disk(b.x, b.y - 8, 5, A.brass); A.disk(b.x, b.y - 8, 2, A.ink); A.bell(b.x, b.y + 8, e.t / 6);
       const y = b.y - 32; RO(b.x - 19, y, 38, 12, A.ink); text('RING!', b.x, y + 3, A.cream, 1, 'center', null);
-    } else { RO(b.x - 12, b.y - 11, 24, 18, '#36515a'); R(b.x - 9, b.y - 9, 18, 2, '#90b8a7'); for (let i = 0; i < 3; i++) R(b.x - 7 + i * 6, b.y - 2, 3, 2, A.brass); }
+    } else CHR.derby.hatch(b.x, b.y);
     // the note balls falling onto their rings
     for (const n of e.notes) {
       if (n.t >= BO.FALL) continue;
@@ -78975,6 +78499,951 @@ Object.assign(lv,{
     }
   }
 });
+}
+</script>
+<script>
+// ---- src/characters.js ----
+'use strict';
+// =====================================================================================================================
+// The cast, repainted (characters polish, 2026-12-22): Ines and Mathias. Loaded after every mission, because it paints
+// with Mission 8's pixel kit (M8.px). drawHero() in src/heroes.js calls CHR.drawHero; the heads made here go into HEROES
+// for the HUD, the diver and the pilots. PAINT ONLY: same feet, height, hands and muzzle points, no
+// rand(), so hit boxes, rides, every weapon and the test bot's numbers stay as they were.
+//   CHR.drawHero(h, x, y, facing, o)   o as for drawHero, plus o.vy: falling faster than 0.6 shows the falling pose
+//   CHR.shadow(x, floorY, w, up)       a soft shadow on the floor under somebody `up` px in the air
+//   CHR.part / CHR.limb / CHR.ramp4    the kit the robots use too (src/characters_robots.js, src/characters_derby.js)
+// Notes and picture tools: tools/characters/notes.md.
+// =====================================================================================================================
+const CHR = {};
+{
+const { NONE, buf, put, get, rect, oval, poly, capsule, outline, form, mk } = M8.px, { I, P, mixI } = M8;
+const MARK = 0x1ff01ff, OUTI = M8.OUTI;
+// paint a shape (paint(colour)), light it with ramp (dark to light); sep: a dark line where it lies over earlier parts
+function part(b, ramp, paint, grow, o = {}) {
+  if (grow) { const under = b.d.slice(); grow(MARK); for (let i = 0; i < b.d.length; i++) if (b.d[i] === MARK) b.d[i] = under[i] === NONE ? NONE : (o.line ?? mixI(ramp[0], OUTI, 0.55)); }
+  paint(MARK); form(b, MARK, ramp, { depth: o.depth || 2.2, lx: o.lx ?? 0.5, ly: -0.8, amb: o.amb ?? 0.5, gain: o.gain ?? 0.62 });
+}
+const limb = (b, ramp, pts, r0, r1, o) => part(b, ramp,
+  c => { for (let i = 0; i + 1 < pts.length; i++) capsule(b, ...pts[i], ...pts[i + 1], i ? (r0 + r1) / 2 : r0, i + 2 === pts.length ? r1 : (r0 + r1) / 2, c); },
+  c => { for (let i = 0; i + 1 < pts.length; i++) capsule(b, ...pts[i], ...pts[i + 1], r0 + 0.9, r1 + 0.9, c); }, o);
+CHR.part = part; CHR.limb = limb;
+const ramp4 = (d, m, l) => [mixI(I(d), 0x1a1030, 0.35), I(d), I(m), I(l)];
+CHR.ramp4 = ramp4;
+
+// ---- heads: pixel maps with twice the tones, a real eye, a brow and an ear ------------------------------------------
+const map = (rows, pal) => { const b = buf(20, 20, 2, 4); rows.forEach((r, y) => { for (let x = 0; x < r.length; x++) if (pal[r[x]]) put(b, x, y, I(pal[r[x]])); }); return b; };
+const FC = { k: OUT, s: '#f8cfa8', S: '#dfa57e', L: '#ffe3c4', D: '#b97a58', w: '#ffffff', e: '#2b1d14', m: '#a83c3c', p: '#f59a8c' };
+const INES = { ...FC, h: '#e8762c', H: '#bd541c', d: '#8a3a14', j: '#ff9f4d', J: '#ffc988', i: '#2f9e6a', b: '#a4481a', y: '#ffd84d', Y: '#d99a1e' };
+const MATH = { ...FC, h: '#7a5430', H: '#543820', d: '#38240f', j: '#9c7146', i: '#4a7fd0', b: '#4a3019', c: '#e03b3b', C: '#b02828', q: '#ff8080', Q: '#ffc0b8', z: '#7a1a1f', y: '#ffd84d', W: '#ffd84d' };
+const INES_ROWS = [
+  '.....kkkkk....',
+  '...kkhjJjhkk..',
+  '..khhjJJjjhhk.',
+  '.khhjjjjhhhhhk',
+  'khhhhhhhhhjhhk',
+  'kHhhhhjhhhjjhk',
+  'kHhhhhhhhHhsHk',
+  'kHhHhhHhHssssk',
+  'kHhHhHssbbsbsk',
+  'kdHhHSDsweseSk',
+  '.kdHHSsswisisk',
+  '.kdHksssspssk.',
+  '..kkkSSsDmsk..',
+  '.....kkkkkk...'];
+const MATH_ROWS = [
+  '....kkkkk......',
+  '..kkcqQqckk....',
+  '.kccqqqccCck...',
+  'kccccccccCcckk.',
+  'kCcccccWWcCccck',
+  'kCCccccWWccqqQk',
+  'kzCCCCCCCzzzzzk',
+  'khhhHHssSSSSkk.',
+  'khhHhsssbbsbk..',
+  'kHhHSDsswesek..',
+  '.kHhSssswisik..',
+  '.kdHksssspssk..',
+  '..kkkSSsDmsk...',
+  '.....kkkkkk....'];
+function head(h, mood) {
+  const I0 = h.name === 'INES', rows = (I0 ? INES_ROWS : MATH_ROWS).slice(), r = (y, x, s) => { rows[y] = rows[y].slice(0, x) + s + rows[y].slice(x + s.length); };
+  if (mood === 'blink') { r(9, 8, 'ss'); r(9, 11, 's'); r(10, 8, 'ee'); r(10, 11, 'e'); }
+  if (mood === 'fire') { r(8, 8, 'ss'); r(8, 11, 's'); r(9, 8, 'bb'); r(9, 11, 'b'); r(12, 8, 'mm'); }
+  if (mood === 'hurt') { r(9, 8, 'es'); r(9, 11, 's'); r(10, 8, 'se'); r(10, 11, 'e'); r(12, 8, 'em'); }
+  return mk(map(rows, I0 ? INES : MATH));
+}
+HEROES[0].head = makeSprite(INES_ROWS, INES); HEROES[1].head = makeSprite(MATH_ROWS, MATH);
+
+// ---- body -----------------------------------------------------------------------------------------------------------
+const TAU2 = Math.PI * 2;
+// the run: 8 pictures in 24 steps (the old one had 6): each foot pushes back on the ground, then swings through with a bent knee
+const FOOT = [[6, 0], [3, 0], [-1, 0], [-5, 0], [-8, -3], [-6, -5], [-1, -4], [5, -3]];
+const BOB = [0, 1, 0, -1, 0, 1, 0, -1];
+function knee(hx, hy, fx, fy, L, f = 1) {
+  const dx = fx - hx, dy = fy - hy, d = Math.min(Math.hypot(dx, dy), L * 2 - 0.05), k = Math.sqrt(Math.max(0, L * L - d * d / 4));
+  return [(hx + fx) / 2 + dy / Math.hypot(dx, dy) * k * f, (hy + fy) / 2 - dx / Math.hypot(dx, dy) * k * f];
+}
+function leg(b, h, hx, hy, fx, fy, back, tilt = 0, L = 4.8) {
+  const pr = ramp4(h.pantsD, back ? h.pantsD : h.pants, back ? h.pants : (h.name === 'INES' ? '#5870b4' : '#93936a')), k = knee(hx, hy, fx, fy - 4, L);
+  limb(b, pr, [[hx, hy], k, [fx, fy - 4]], 2.4, 1.9, { gain: 0.5 });
+  if (!back) { const kx = Math.round(k[0] + 0.6), ky = Math.round(k[1]); rect(b, kx, ky - 1, 2, 3, I(h.name === 'INES' ? '#8a97a8' : '#c08a4a')); put(b, kx, ky - 1, I(h.name === 'INES' ? '#c3cdd8' : '#e0b070')); }
+  // boot: ankle cuff, toe cap, sole with a heel
+  const br = back ? P('#2c1a10', '#3f281a', '#4f3322', '#5b3a26') : P('#3f281a', '#5b3a26', '#7d5236', '#a3754c');
+  const X = Math.round(fx), Y = Math.round(fy);
+  if (tilt) { limb(b, br, [[X - 1, Y - 3], [X - 1, Y - 1.5]], 1.9, 1.6); rect(b, X - 3, Y, 3, 1, I(SOLE)); return; }
+  part(b, br, c => { rect(b, X - 2, Y - 5, 4, 4, c); rect(b, X - 2, Y - 3, 6, 2, c); put(b, X + 4, Y - 2, c); }, null, { depth: 1.6 });
+  rect(b, X - 2, Y - 1, 7, 1, I(SOLE)); if (!back) { rect(b, X - 2, Y - 5, 4, 1, I('#c9a070')); put(b, X + 1, Y - 3, I('#e8d0a8')); }
+}
+// the ponytail: a chain that hangs, streams back in a run and lifts in a fall
+function tail(b, ty, pose, f) {
+  const s = pose === 'run' ? [[-6, -6], [-10, -7 + Math.sin(f / 8 * TAU2 * 2) * 1], [-14, -5 + Math.sin(f / 8 * TAU2 * 2 - 1) * 1.6], [-17, -3 + Math.sin(f / 8 * TAU2 * 2 - 2) * 2.2]]
+    : pose === 'jump' ? [[-6, -6], [-9, -7], [-12, -4], [-13, 0]]
+    : pose === 'fall' ? [[-6, -6], [-9, -10], [-12, -13], [-14, -17]]
+    : [[-6, -6], [-9, -5], [-11, -1 + (f ? 0.6 : 0)], [-11, 4 + (f ? 0.6 : 0)]];
+  const q = s.map(p => [p[0], p[1] + ty]);
+  part(b, P('#8a3a14', '#bd541c', '#e8762c', '#ffab5e'), c => { capsule(b, ...q[0], ...q[1], 1.8, 2.7, c); capsule(b, ...q[1], ...q[2], 2.7, 2.3, c); capsule(b, ...q[2], ...q[3], 2.3, 0.6, c); }, null, { depth: 2.6 });
+  rect(b, Math.round(q[0][0]) - 2, Math.round(q[0][1]) - 2, 2, 4, I('#ffd84d')); put(b, Math.round(q[0][0]) - 2, Math.round(q[0][1]) + 1, I('#d99a1e'));
+}
+function body(h, pose, f, aim, arms) {
+  const b = buf(60, 64, 28, 52), crouch = pose === 'crouch', run = pose === 'run', air = pose === 'jump' || pose === 'fall';
+  const bob = run ? BOB[f] : pose === 'idle' ? f : 0, dy = (crouch ? 8 : 0) + bob, ty = -21 + dy, lean = run ? 1 : 0;
+  const ines = h.name === 'INES', cl = ramp4(h.outD, h.out, h.outL), sk = P('#b97a58', '#dfa57e', '#f8cfa8', '#ffe3c4');
+  // far leg
+  if (crouch) { limb(b, ramp4(h.pantsD, h.pantsD, h.pants), [[-2, -6], [-7, -5], [-7, -3]], 2.4, 1.8); part(b, P('#2c1a10', '#3f281a', '#4f3322'), c => rect(b, -10, -4, 6, 3, c)); rect(b, -10, -1, 6, 1, I(SOLE)); }
+  else if (run) leg(b, h, -1, -12 + bob, ...FOOT[(f + 4) % 8], true, (f + 4) % 8 > 3 && (f + 4) % 8 < 7);
+  else if (pose === 'jump') leg(b, h, -2, -12, -6, -3, true, 1);
+  else if (pose === 'fall') leg(b, h, -2, -12, -5, -1, true);
+  else leg(b, h, -2, -12 + bob, -4, 0, true, 0, 4.25);
+  // backpack: bed roll on top, a pocket, straps
+  if (ines) tail(b, ty, pose, f);
+  part(b, ramp4(ines ? '#4c5828' : '#5a3f28', h.pack, h.packL), c => rect(b, -10, ty + 1, 5, 8, c), null, { depth: 2 });
+  rect(b, -10, ty + 5, 4, 1, I(ines ? '#4c5828' : '#5a3f28')); put(b, -8, ty + 6, I('#ffd84d'));
+  part(b, ines ? P('#7a4a30', '#b06a44', '#d99468') : P('#2c4a78', '#3f6aa8', '#7aa2dc'), c => capsule(b, -9.5, ty + 0.2, -5.5, ty + 0.2, 1.6, 1.6, c)); 
+  // rear arm
+  const dark = cl.map(c => mixI(c, 0x1a1030, 0.28)), dsk = sk.map(c => mixI(c, 0x6a3020, 0.2));
+  if (arms === 'empty') { const a = run ? Math.sin(f / 8 * TAU2) * 4 : 0; limb(b, dark, [[-2, ty + 2.5], [-3 + a * 0.4, ty + 6], [-3 + a, ty + 9]], 1.7, 1.5); oval(b, -3 + a, ty + 10.5, 1.5, 1.5, dsk[1]); }
+  else if (arms === 'gun' && aim === 'fwd') { limb(b, dark, [[-1, ty + 3], [2, ty + 6.5], [6, ty + 5]], 1.6, 1.4); oval(b, 7.5, ty + 4.8, 1.5, 1.4, dsk[2]); }
+  // hips + torso
+  part(b, ramp4(h.pantsD, h.pants, h.pants), c => rect(b, -5, ty + 8, 10, 3, c));
+  part(b, cl, c => { poly(b, [[-5 + lean, ty], [5 + lean, ty], [6 + lean, ty + 3], [5, ty + 9], [-5, ty + 9], [-6 + lean, ty + 3]], c); }, null, { depth: 3.4, gain: 0.7 });
+  // jacket: open collar over a light shirt, a zip, a chest pocket
+  const x = lean, sh = I(ines ? '#fff2d0' : '#f4f0e0'), shD = I('#cbbf9c');
+  rect(b, 1 + x, ty, 3, 1, sk[1]); rect(b, 2 + x, ty + 1, 3, 2, sh); rect(b, 3 + x, ty + 3, 2, 3, sh); put(b, 3 + x, ty + 6, shD); put(b, 4 + x, ty + 5, shD);
+  put(b, x, ty, cl[3]); put(b, 1 + x, ty + 1, cl[3]); put(b, 2 + x, ty + 3, cl[0]); put(b, 2 + x, ty + 4, cl[0]); put(b, 2 + x, ty + 5, cl[0]);
+  // strap across, with a lit edge
+  for (let i = 0; i < 7; i++) { put(b, -4 + i + x, ty + 1 + i, I(h.strap)); put(b, -3 + i + x, ty + 1 + i, mixI(I(h.strap), 0xffe0a0, 0.3)); }
+  // belt: buckle and pouches
+  rect(b, -5, ty + 7, 10, 2, I('#4a2f1b')); rect(b, -5, ty + 7, 10, 1, I('#6b4628')); rect(b, 2, ty + 7, 2, 2, I(h.acc)); put(b, 2, ty + 7, 0xfff2b0); rect(b, -4, ty + 7, 2, 3, I('#7d5236')); put(b, -4, ty + 7, I('#a3754c'));
+  // near leg
+  if (crouch) { limb(b, ramp4(h.pantsD, h.pants, ines ? '#5870b4' : '#93936a'), [[0, -6], [6, -7], [5, -3]], 2.4, 1.9); part(b, P('#3f281a', '#5b3a26', '#7d5236', '#a3754c'), c => { rect(b, 3, -4, 4, 3, c); rect(b, 3, -3, 6, 2, c); }); rect(b, 3, -1, 7, 1, I(SOLE)); }
+  else if (run) leg(b, h, 1, -12 + bob, ...FOOT[f], false, f > 3 && f < 7);
+  else if (pose === 'jump') leg(b, h, 1, -12, 4, -3, false);
+  else if (pose === 'fall') leg(b, h, 1, -12, 3, 1, false);
+  else leg(b, h, 1.5, -12 + bob, 2, 0, false, 0, 4.25);
+  // head
+  outline(b);
+  const base = mk(b);
+  // near arm (its own picture: it lies over the head's chin)
+  const a = buf(40, 50, 16, 40);
+  if (arms === 'empty') { const s = run ? -Math.sin(f / 8 * TAU2) * 4 : 0; limb(a, cl, [[1, ty + 2.5], [1 + s * 0.4, ty + 6], [1.5 + s, ty + 8.5]], 1.9, 1.6); oval(a, 1.5 + s, ty + 10.5, 1.7, 1.7, sk[2]); }
+  else if (arms === 'knife') { limb(a, cl, [[-1, ty + 3], [4, ty + 4]], 2, 1.7); oval(a, 6.5, ty + 4, 2, 1.7, sk[2]); }
+  else if (aim === 'up') { limb(a, cl, [[0, ty + 3], [3.5, ty + 1.5], [4.5, ty - 2]], 2, 1.6); oval(a, 5.5, ty - 3.8, 1.8, 1.8, sk[2]); put(a, 5, ty - 5, sk[3]); }
+  else if (aim === 'down') { limb(a, cl, [[0, ty + 3], [2.5, ty + 5.5], [1.5, ty + 8]], 2, 1.6); oval(a, 1.5, ty + 9.5, 1.7, 1.6, sk[2]); }
+  else { limb(a, cl, [[-1, ty + 3], [1, ty + 6.5], [4, ty + 5.2]], 2, 1.6); oval(a, 5.6, ty + 4.6, 1.7, 1.6, sk[2]); put(a, 5, ty + 3, sk[3]); }
+  outline(a);
+  return { base, hx: -7 + lean, hy: ty - 13 + (run && (f === 1 || f === 5) ? 1 : 0), arm: mk(a) };
+}
+// sprites are baked when first needed and kept
+const memoK = f => { const m = new Map(); return (...a) => { const k = a.join(); let v = m.get(k); if (!v) m.set(k, v = f(...a)); return v; }; };
+CHR.memoK = memoK;
+CHR.body = memoK((i, pose, f, aim, arms) => body(HEROES[i], pose, f, aim, arms));
+CHR.head = memoK((i, mood) => head(HEROES[i], mood));
+const put2 = (s, x, y) => ctx.drawImage(s.img, Math.round(x) - s.ox, Math.round(y) - s.oy);
+
+// ---- guns: the same places and lengths as src/weapons.js ------------------------------------------------------------
+function gun(len, w, build) { const b = buf(44, 24, 12, 12); build(b); outline(b); return mk(b); }
+const STEEL = P('#3c434d', '#6f7a86', '#b8c2cc', '#eef3f7');
+let G1, G2;
+const guns = () => { if (!G1) {
+  G1 = gun(0, 0, b => { part(b, STEEL, c => rect(b, 0, 0, 9, 3, c), null, { depth: 1.5 }); rect(b, 1, 2, 5, 1, I('#3c434d')); put(b, 8, 1, I('#ff9f1c')); part(b, P('#3a2416', '#6b4423', '#94663a'), c => { rect(b, 1, 3, 3, 3, c); rect(b, 0, 5, 3, 1, c); }); put(b, 4, 3, I('#3c434d')); });
+  G2 = gun(0, 0, b => { part(b, STEEL, c => { rect(b, 0, 0, 13, 5, c); rect(b, 13, 1, 7, 3, c); }, null, { depth: 2 }); rect(b, 2, 2, 8, 1, I('#262b33')); for (let x = 14; x < 19; x += 2) put(b, x, 2, I('#262b33')); rect(b, 19, 0, 2, 5, I('#3c434d')); part(b, P('#7a5a14', '#c9a24a', '#ffe08a'), c => rect(b, 3, 5, 5, 4, c)); rect(b, 5, 5, 1, 4, I('#7a5a14')); });
+} };
+CHR.gun = (name, aim, ty, r) => {
+  guns(); const s = name === 'hmg' ? G2 : G1, big = name === 'hmg';
+  if (aim === 'fwd') { put2(s, (big ? 2 : 6) - r, ty + (big ? 0 : 1)); return; }
+  ctx.save();
+  if (aim === 'up') { ctx.translate(big ? 3 : 4, ty - (big ? 4 : 5) + r); ctx.rotate(-Math.PI / 2); } else { ctx.translate(big ? 4 : 3, ty + 9 - r); ctx.rotate(Math.PI / 2); }
+  ctx.drawImage(s.img, -s.ox, -s.oy); ctx.restore();
+};
+
+CHR.drawHero = function (h, x, y, facing, o) {
+  ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.scale(facing, 1);
+  if (o.rot) { ctx.translate(0, -14); ctx.rotate(o.rot); ctx.translate(0, 14); }
+  const pose = o.pose === 'jump' && o.vy > 0.6 ? 'fall' : o.pose, f = pose === 'run' ? Math.floor(o.t / 3) % 8 : pose === 'idle' ? Math.floor(o.t / 32) % 2 : 0;
+  const arms = o.empty ? 'empty' : o.knife > 0 ? 'knife' : 'gun', aim = o.aim || 'fwd';
+  const mood = o.rot ? 'hurt' : o.muzzle > 0 || o.knife > 0 ? 'fire' : (o.t % 190) < 7 && pose === 'idle' ? 'blink' : 'calm';
+  const i = h === HEROES[1] ? 1 : 0, s = CHR.body(i, pose, f, aim, arms), bob = pose === 'run' ? BOB[f] : pose === 'idle' ? f : 0, dy = (pose === 'crouch' ? 8 : 0) + bob, ty = -21 + dy, r = o.muzzle > 2 ? 1 : 0;
+  put2(s.base, 0, 0); put2(CHR.head(i, mood), s.hx, s.hy); put2(s.arm, -r * (aim === 'fwd' ? 1 : 0), 0);
+  if (arms === 'knife') {
+    RO(9, ty + 2, 8, 2, '#dfe6e9'); R(9, ty + 3, 8, 1, '#95a5a6'); RO(7, ty + 2, 2, 3, '#5b3a1e');
+    ctx.strokeStyle = 'rgba(190,240,255,0.55)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(4, ty + 4, 16, -1.2, 0.9); ctx.stroke();
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(4, ty + 4, 17, -1.3, 1.1); ctx.stroke();
+  } else if (arms === 'gun') {
+    const wp = weaponOf(o.weapon), n = o.weapon || 'pistol';
+    if (n === 'pistol' || n === 'hmg') CHR.gun(n, aim, ty, r); else wp.drawGun(aim, ty, r);
+    if (o.muzzle > 0) { const m = wp.muzzle(aim); if (wp.flash) wp.flash(m[0], m[1] + dy - bob, aim); else flashAt(m[0], m[1] + dy - bob, wp.bigFlash); }
+  }
+  ctx.restore();
+};
+// a soft shadow on the floor under a character standing or flying at height up
+CHR.shadow = (x, gy, w, up = 0) => { const k = clamp(1 - up / 90, 0.25, 1), r = Math.round(w * (0.6 + 0.4 * k)); ctx.fillStyle = `rgba(14,10,30,${0.34 * k})`; for (let i = -1; i < 2; i++) { const q = r - (i ? 3 : 0); ctx.fillRect(Math.round(x) - q, Math.round(gy) + i, q * 2, 1); } };
+
+// the floor under a hero in the air: the ground or the highest platform below the feet
+function floorUnder(x, y) {
+  let f = groundAt(x);
+  for (const pl of LV.plats || []) if (x > pl.x && x < pl.x + pl.w && pl.y >= y - 2 && pl.y < f) f = pl.y;
+  return f;
+}
+CHR.floorShadow = p => { const fy = p.onGround ? p.y : floorUnder(p.x, p.y); if (fy < H + 10 && fy - p.y < 100) CHR.shadow(p.x, fy, 9, fy - p.y); };
+}
+</script>
+<script>
+// ---- src/characters_robots.js ----
+'use strict';
+// =====================================================================================================================
+// The cast, repainted (characters polish, 2026-12-22): the robots of Missions 1 and 2 and the prisoner. PAINT ONLY:
+// each type's draw (src/level1*.js, src/level2_robots.js) calls its painter here and then draws its own warnings (charge,
+// '!', sight lines, rings, ropes). Small robots turn white at a hit (FLASH); IRON RAM, CRATECOPTER and the nest gun glint.
+// Needs src/characters.js. Notes and picture tools: tools/characters/notes.md.
+// =====================================================================================================================
+{
+const { buf, put, rect, oval, poly, capsule, tube, outline, line, mk } = M8.px, { I, P, memo } = M8, { part, limb, memoK, shadow } = CHR;
+const ST = P('#2b3140', '#56606e', '#8a97a8', '#c3cdd8', '#f2f7fb'), STD = P('#1f2430', '#3b424d', '#56606e', '#7f8c9c'), GD = P('#1c222c', '#2c3440', '#4d5866', '#76849a');
+const KH = P('#3f381a', '#6b6030', '#978845', '#c0b065', '#e8dc98'), RB = P('#14151c', '#24252e', '#3a3c48', '#5a5d6c'), RED = P('#5a0f12', '#a81f1c', '#e8382c', '#ff8a70', '#ffd0c4');
+const OR = P('#7a2f0c', '#c2541a', '#f0802c', '#ffb060', '#ffe0a8'), WD = P('#5b3a1e', '#8a5a1e', '#b7792b', '#e0a656'), GOLD = P('#7a5410', '#c98f24', '#ffcf4a', '#fff0b0');
+const rv = (b, x, y, c = '#2b3140', l = '#f2f7fb') => { put(b, x, y, I(l)); put(b, x + 1, y + 1, I(c)); };
+const eye = (b, x, y, r, on = true) => { oval(b, x, y, r + 1.2, r + 1.2, I('#14151c')); part(b, on ? RED : P('#2a0c0e', '#5a1a1a', '#7a2a24'), c => oval(b, x, y, r, r, c), null, { depth: r, amb: 0.6 }); if (on) put(b, x - 1, y - r + 1, 0xffffff); };
+// a sprite with its origin at (x, y): white at a hit, a glint over it while a big robot glints
+const at = (s, x, y) => { x = Math.round(x) - s.ox; y = Math.round(y) - s.oy; ctx.drawImage(FLASH ? s.white : s.img, x, y); if (GLINT) glintOver(s.white, x, y); };
+// paint(), mirrored when facing left, white while hit
+const posed = (e, x, y, f, paint) => { ctx.save(); ctx.translate(Math.round(x), Math.round(y)); if (f < 0) ctx.scale(-1, 1); FLASH = e.hitT > 0; paint(); FLASH = false; ctx.restore(); };
+const PX = CHR.robots = {};
+Object.assign(CHR, { at, posed, rv, eye });
+
+// ---- SOLDIER: a dented tin trooper, round helmet, glowing visor slit, ball joints, a coil pack on its back -----------
+const FOOT = [[6, 0], [3, 0], [-1, 0], [-5, 0], [-7, -2], [-5, -4], [0, -4], [5, -2]], BOB = [0, 1, 0, -1, 0, 1, 0, -1];
+const sLeg = (b, hx, hy, fx, fy, back) => {
+  const r = back ? STD : ST, kx = (hx + fx) / 2 + 1.8, ky = (hy + fy - 3) / 2;
+  limb(b, r, [[hx, hy], [kx, ky]], 1.7, 1.5); limb(b, r, [[kx, ky], [fx, fy - 3]], 1.4, 2);
+  oval(b, kx, ky, 1.7, 1.7, I(back ? '#3b424d' : '#56606e')); if (!back) put(b, kx, ky - 1, I('#f2f7fb'));
+  part(b, back ? STD : GD, c => { rect(b, Math.round(fx) - 3, Math.round(fy) - 3, 6, 3, c); rect(b, Math.round(fx) + 2, Math.round(fy) - 2, 3, 2, c); }); if (!back) rect(b, Math.round(fx) - 2, Math.round(fy) - 3, 4, 1, I('#76849a'));
+};
+// kind: '' the soldier, 'b' the shield bearer (a brass crest and shoulder); off: asleep, its lights out
+PX.soldier = memoK((f, aim, blink, kind, off) => {
+  const b = buf(64, 64, 26, 54), bob = f < 0 ? 0 : BOB[f], ty = -21 + bob;
+  const B = f < 0 ? [-4, 0] : FOOT[(f + 4) % 8], F = f < 0 ? [3, 0] : FOOT[f];
+  sLeg(b, -2, -12 + bob, B[0], B[1], true);
+  // back pack with a coil and a lamp
+  part(b, STD, c => rect(b, -10, ty + 1, 5, 9, c)); for (let i = 0; i < 3; i++) rect(b, -10, ty + 2 + i * 3, 4, 1, I('#c98f24'));
+  limb(b, STD, [[-3, ty + 3], [1, ty + 7], [8, ty + 6]], 1.4, 1.3);
+  // pelvis, barrel chest with a glowing gauge
+  part(b, GD, c => rect(b, -4, ty + 8, 9, 3, c));
+  part(b, ST, c => { oval(b, 0, ty + 4.5, 7, 5.6, c); }, null, { depth: 5, gain: 0.8 });
+  rect(b, -5, ty + 7, 10, 1, I('#56606e'));
+  oval(b, 3, ty + 4, 2.6, 2.6, I('#2b3140')); oval(b, 3, ty + 4, 1.7, 1.7, I(blink ? '#ff5a3c' : '#a81f1c')); put(b, 2, ty + 3, I('#ffd0c4'));
+  rv(b, -4, ty + 1); rv(b, -5, ty + 5);
+  sLeg(b, 1, -12 + bob, F[0], F[1], false);
+  // helmet: dome, crest, brim, visor, jaw grille, ear bolt
+  part(b, STD, c => rect(b, -4, ty - 2, 8, 3, c));
+  part(b, ST, c => { oval(b, 0, ty - 6, 7, 6.2, c); rect(b, -6, ty - 6, 13, 4, c); }, null, { depth: 5.5, gain: 0.85 });
+  part(b, kind ? GOLD : RED, c => { rect(b, -3, ty - 13, 6, 2, c); rect(b, -5, ty - 12, 3, 2, c); }, null, { depth: 1.5 });
+  rect(b, -1, ty - 8, 9, 5, I('#14151c')); rect(b, 0, ty - 7, 8, 3, I(off ? '#3a1216' : '#a81f1c'));
+  if (!off) {
+    rect(b, 1, ty - 6, 7, 1, I('#ff5a3c')); rect(b, 0, ty - 7, 8, 1, I('#e8382c'));
+    const ex = aim ? 4 : 2 + (blink ? 2 : 0); rect(b, ex, ty - 7, 3, 3, I('#ffd0c4')); put(b, ex + 1, ty - 6, 0xffffff);
+  }
+  rect(b, 0, ty - 2, 7, 2, I('#56606e')); for (let i = 0; i < 3; i++) rect(b, 1 + i * 2, ty - 2, 1, 2, I('#14151c'));
+  oval(b, -4, ty - 4, 2, 2, I('#56606e')); put(b, -5, ty - 5, I('#f2f7fb'));
+  for (let i = 0; i < 3; i++) put(b, -4 + i, ty - 10 - (i > 1 ? 0 : 0), I('#f2f7fb'));
+  // rifle and near arm
+  part(b, GD, c => { rect(b, 3, ty + 4, 12, 3, c); rect(b, 1, ty + 5, 3, 3, c); rect(b, 6, ty + 7, 2, 3, c); }, c => rect(b, 2, ty + 3, 14, 5, c), { line: M8.OUTI }); rect(b, 15, ty + 5, 4, 1, I('#4d5866')); rect(b, 8, ty + 5, 5, 1, I('#ff5a3c')); put(b, 9, ty + 5, I('#ffd0c4'));
+  limb(b, ST, [[-2, ty + 3], [-1, ty + 7], [4, ty + 7]], 1.7, 1.5, { line: M8.OUTI });
+  part(b, ST, c => oval(b, -2, ty + 2, 3.6, 3, c), c => oval(b, -2, ty + 2, 4.4, 3.8, c), { depth: 3, gain: 0.9 }); rect(b, -4, ty + 4, 4, 1, I('#e8b43a'));
+  outline(b);
+  return mk(b);
+});
+PX.drawSoldier = (e, kind = '') => {
+  if (!e.dangle) shadow(e.x, e.y, 9);
+  posed(e, e.x, e.y, e.facing, () => at(PX.soldier(e.moving ? Math.floor(e.t / 4) % 8 : -1, e.state === 'aim', !e.sleep && e.t % 40 < 20, kind, !!e.sleep), 0, 0));
+};
+
+// ---- DRONE: a beetle-shaped flyer: shell, one big lens, ducted rotors, a bomb held in claws ---------------------------
+PX.drone = memoK((look, lamp, bomb) => {
+  const b = buf(60, 40, 30, 28);
+  for (const s of [-1, 1]) { limb(b, STD, [[s * 6, -12], [s * 12, -16]], 1.5, 1.2); part(b, GD, c => rect(b, s * 12 - 2, -20, 4, 5, c)); part(b, ST, c => rect(b, s * 12 - 3, -16, 6, 2, c)); }
+  if (bomb) { part(b, GD, c => oval(b, 0, -2.5, 3, 3.4, c), null, { depth: 3 }); rect(b, -3, -3, 6, 1, I('#ffcf4a')); put(b, 0, 0, I(lamp ? '#ff5a3c' : '#5a1a1a')); }
+  limb(b, STD, [[-4, -6], [-5, -4], [-3, -2]], 1, 0.8); limb(b, STD, [[4, -6], [5, -4], [3, -2]], 1, 0.8);
+  part(b, ST, c => { oval(b, 0, -10.5, 10, 5.5, c); }, null, { depth: 5, gain: 0.9 });
+  part(b, RED, c => { poly(b, [[-9, -12], [-6, -16], [6, -16], [9, -12], [5, -13], [-5, -13]], c); }, null, { depth: 2 });
+  rect(b, -9, -9, 18, 1, I('#56606e'));
+  eye(b, 0.5, -9, 4); oval(b, 0.5 + look, -8.6, 1.2, 1.6, I('#5a0f12')); put(b, look - 1, -11, 0xffffff);
+  put(b, -8, -10, I(lamp ? '#ffcf4a' : '#7a5410')); put(b, 7, -10, I(lamp ? '#7a5410' : '#ffcf4a')); rv(b, -6, -8); 
+  outline(b); return mk(b);
+});
+PX.drawDrone = function (e) {
+  ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y)); ctx.scale(e.facing, 1); FLASH = e.hitT > 0;
+  const look = clamp(Math.round((nearestPlayer(e.x).x - e.x) * e.facing / 20), -2, 2), f = Math.floor(e.t / 2) % 3;
+  at(PX.drone(look, e.t % 30 < 15, e.cd < 40), 0, 0); FLASH = false;
+  for (const rx of [-12, 12]) { const w = [18, 10, 14][f]; R(rx - 9, -21, 18, 1, 'rgba(220,240,255,0.35)'); R(rx - 9, -20, 18, 1, 'rgba(40,60,80,0.25)'); R(rx - w / 2, -21, w, 1, '#ffffff'); R(rx - w / 2, -20, w / 2, 1, '#9fb4c8'); }
+  ctx.restore();
+};
+
+// ---- IRON RAM: cast turret, sloped armour, sprung road wheels, a real ram -------------------------------------------
+PX.tank = memoK((off, spin, hot) => {
+  const b = buf(150, 80, 60, 66);
+  // track: links round the wheels
+  part(b, RB, c => { capsule(b, -29, -7, 29, -7, 6.6, 6.6, c); }, null, { depth: 3 });
+  for (let i = -34 + off; i < 35; i += 6) { rect(b, i, -14, 3, 2, I('#5a5d6c')); rect(b, i + (off ? 1 : 0), -2, 3, 2, I('#5a5d6c')); }
+  oval(b, 0, -7, 30, 4.8, I('#14151c'));
+  for (let i = 0; i < 6; i++) { const x = -27.5 + i * 11, r = 4.6; part(b, KH, c => oval(b, x, -6.8, r, r, c), c => oval(b, x, -6.8, r + 1, r + 1, c), { depth: 2.4, line: 0x14151c }); oval(b, x, -6.8, 2, 2, I('#3f381a')); put(b, x + (spin ? -1 : 0), -7 + (spin ? 0 : -1), I('#e8dc98')); }
+  // side skirt with stripes worn off
+  part(b, KH, c => poly(b, [[-37, -17], [37, -17], [35, -12], [-35, -12]], c), null, { depth: 2 });
+  for (let x = -30; x < 32; x += 12) { rect(b, x, -16, 1, 4, I('#3f381a')); put(b, x + 6, -15, I('#e8dc98')); }
+  // hull: sloped glacis at the front
+  part(b, KH, c => poly(b, [[-33, -27], [22, -27], [35, -18], [35, -16], [-34, -16]], c), null, { depth: 4, gain: 0.8 });
+  rect(b, -31, -21, 56, 1, I('#6b6030')); for (let x = -29; x < 24; x += 7) rv(b, x, -19, '#3f381a', '#e8dc98');
+  // two painted chevrons (the same from both sides: the picture is mirrored when it turns)
+  for (const y of [-26, -23]) for (let i = 0; i < 4; i++) { put(b, -2 - i, y + i, I('#e8e0c8')); put(b, -2 + i, y + i, I('#e8e0c8')); }
+  rect(b, -26, -25, 10, 5, I('#14151c')); rect(b, -25, -24, 3, 3, I('#e8382c')); rect(b, -20, -24, 3, 3, I('#e8382c')); put(b, -25, -24, I('#ffd0c4')); put(b, -20, -24, I('#ffd0c4'));
+  // exhausts
+  for (const x of [-37, -33]) { part(b, GD, c => rect(b, x, -33, 3, 9, c)); rect(b, x, -33, 3, 1, I('#76849a')); }
+  // engine deck
+  if (hot) { rect(b, -31, -29, 14, 3, I(hot > 1 ? '#ff7b3c' : '#a8421c')); for (let i = 0; i < 4; i++) rect(b, -30 + i * 3, -29, 2, 2, I(hot > 1 ? '#ffe08a' : '#e07a2c')); } else { part(b, KH, c => rect(b, -31, -29, 14, 3, c)); for (let i = 0; i < 4; i++) rect(b, -29 + i * 3, -28, 1, 2, I('#3f381a')); }
+  // turret: a cast dome with a hatch and an angry pair of lamps
+  part(b, KH, c => { poly(b, [[-17, -28], [-15, -36], [-8, -39], [6, -39], [13, -35], [16, -28]], c); }, null, { depth: 5, gain: 0.95 });
+  part(b, STD, c => rect(b, -7, -42, 11, 3, c)); rect(b, -6, -42, 9, 1, I('#c3cdd8'));
+  rect(b, 1, -35, 13, 5, I('#14151c')); poly(b, [[2, -35], [7, -33], [7, -31], [2, -31]], I('#e8382c')); poly(b, [[13, -35], [9, -33], [9, -31], [13, -31]], I('#e8382c')); put(b, 4, -32, I('#ffd0c4')); put(b, 10, -32, I('#ffd0c4'));
+  rv(b, -13, -33, '#3f381a', '#e8dc98'); rv(b, -10, -30, '#3f381a', '#e8dc98'); rv(b, -5, -36, '#3f381a', '#e8dc98');
+  // machine gun
+  part(b, GD, c => rect(b, 24, -30, 12, 3, c)); part(b, GD, c => oval(b, 24, -28, 3, 3, c));
+  // the ram: wedge of steel with teeth and hazard paint
+  part(b, ST, c => poly(b, [[35, -22], [43, -23], [49, -13], [43, -3], [35, -4]], c), null, { depth: 4, gain: 0.9 });
+  for (let i = 0; i < 4; i++) poly(b, [[36 + i * 3, -21], [38 + i * 3, -21], [36 + i * 3, -14], [34.5 + i * 3, -14]], I(i % 2 ? '#24252e' : '#ffcf4a'));
+  for (const y of [-19, -13, -7]) part(b, P('#7f8c9c', '#c3cdd8', '#ffffff'), c => poly(b, [[45, y - 3], [54, y], [45, y + 3]], c), c => poly(b, [[43.5, y - 4], [55, y], [43.5, y + 4]], c), { depth: 2, line: 0x2b3140 }); rv(b, 37, -8); rv(b, 41, -8);
+  outline(b); return mk(b);
+});
+PX.cannon = memo(() => { const b = buf(50, 16, 2, 8); part(b, KH, c => { rect(b, 0, -3, 27, 5, c); rect(b, 6, -4, 4, 7, c); }, null, { depth: 2.5 }); part(b, GD, c => rect(b, 27, -4, 6, 7, c)); rect(b, 31, -2, 2, 3, I('#14151c')); rect(b, 28, -4, 4, 1, I('#76849a')); outline(b); return mk(b); });
+PX.drawTank = function (e) {
+  shadow(e.x, e.y, 40);
+  ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y)); ctx.scale(e.facing, 1);
+  at(PX.cannon(), 14 - Math.round(e.recoil || 0), -30); at(PX.tank((Math.floor(e.tread || 0) % 6 + 6) % 6, Math.abs(Math.floor((e.tread || 0) / 2) % 2), e.gift ? (e.open > 0 ? 2 : 1) : 0), 0, 0);
+  if (e.open > 0) { ctx.fillStyle = 'rgba(255,181,46,0.3)'; ctx.fillRect(-36, -36, 22, 9); }
+  R(-12, -50, 1, 12, '#24252e'); R(-13, -51, 3, 2, OUT); R(-12, -51, 1, 1, e.t % 30 < 15 ? '#ff5a3c' : '#ffd0cc');
+  ctx.restore();
+};
+
+// ---- CRATECOPTER: a fat cargo flyer with a glass nose, a grin of rivets, ducted rotors, a claw winch ----------------
+PX.copter = memoK((look, crate) => {
+  const b = buf(100, 80, 50, 34);
+  for (const s of [-1, 1]) { limb(b, STD, [[s * 16, -5], [s * 28, -10]], 2.4, 1.8); part(b, GD, c => rect(b, s * 28 - 3, -15, 6, 9, c)); part(b, P('#7a5410', '#c98f24', '#ffcf4a'), c => rect(b, s * 28 - 3, -11, 6, 2, c)); }
+  // skids and the winch with a claw
+  part(b, STD, c => rect(b, 5, 7, 11, 5, c)); rect(b, 10, 12, 1, 6, I('#14151c')); part(b, GOLD, c => { rect(b, 6, 17, 9, 2, c); }); 
+  if (crate) { part(b, WD, c => rect(b, 3, 21, 15, 12, c), null, { depth: 2 }); rect(b, 3, 24, 15, 1, I('#5b3a1e')); rect(b, 3, 29, 15, 1, I('#5b3a1e')); rect(b, 9, 21, 3, 12, I('#8a5a1e')); rect(b, 9, 21, 1, 12, I('#e0a656')); for (const [x, y] of [[4, 22], [16, 22], [4, 31], [16, 31]]) put(b, x, y, I('#ffe08a')); }
+  limb(b, STD, [[6, 18], [2, 20], [3, 24]], 1, 0.8); limb(b, STD, [[15, 18], [19, 20], [18, 24]], 1, 0.8);
+  // hull: rounded, a darker belly, a hazard stripe
+  part(b, KH, c => { oval(b, 0, 0, 24, 10, c); rect(b, -18, -9, 34, 6, c); }, null, { depth: 7, gain: 0.95 });
+  for (let x = -20; x < 21; x++) for (let y = 3; y < 6; y++) if (b.d[(y + b.oy) * b.w + x + b.ox] !== -1) put(b, x, y, I(((x + y + 40) >> 2) % 2 ? '#24252e' : '#e8b43a'));
+  part(b, KH, c => rect(b, -8, -13, 16, 4, c), null, { depth: 2 }); rect(b, -6, -12, 3, 2, I('#14151c')); rect(b, -1, -12, 3, 2, I('#14151c')); rect(b, 4, -12, 3, 2, I('#14151c'));
+  for (const x of [-4, 2, 8, 14]) rv(b, x, -6, '#3f381a', '#e8dc98');
+  // glass nose with a big worried-looking lens under a heavy brow
+  oval(b, -14, 0, 8, 7, I('#14151c')); part(b, P('#1c3a4c', '#2f6478', '#58a0b0', '#b8ecf0'), c => oval(b, -14, 0, 7, 6, c), null, { depth: 5 });
+  eye(b, -14 + look * 0.7, 0.5, 3.2); put(b, -14 + look, 1, I('#5a0f12')); rect(b, -19, -4, 4, 1, 0xffffff); put(b, -19, -3, 0xffffff);
+  part(b, STD, c => poly(b, [[-23, -5], [-8, -8], [-6, -5], [-21, -2]], c), null, { depth: 2 });
+  // number plate
+  rect(b, 1, -3, 15, 5, I('#e8e0c8')); rect(b, 3, -2, 2, 3, I('#3f381a')); rect(b, 7, -2, 2, 3, I('#3f381a')); rect(b, 11, -2, 1, 3, I('#a81f1c')); rect(b, 13, -2, 1, 3, I('#a81f1c'));
+  outline(b); return mk(b);
+});
+PX.drawCopter = function (e) {
+  ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y)); ctx.rotate(e.tilt || 0);
+  at(PX.copter(clamp(Math.round(e.look || 0), -3, 3), e.cargo === 'crate'), 0, 0);
+  const f = Math.floor(G.t / 2) % 3;
+  for (const rx of [-28, 28]) { const w = [30, 16, 24][f]; R(rx - 16, -17, 32, 1, 'rgba(220,240,255,0.4)'); R(rx - 16, -16, 32, 1, 'rgba(40,60,80,0.25)'); R(rx - w / 2, -17, w, 1, '#ffffff'); R(rx - w / 2, -16, w / 2, 1, '#9fb4c8'); }
+  ctx.restore();
+};
+
+// ---- ZIPTAIL: a wind-up squirrel: cheeks, ear tufts, buck teeth, a real spring for a tail ----------------------------
+PX.ziptail = memoK((wag, aim, nut, blink) => {
+  const b = buf(60, 56, 30, 44);           // painted facing LEFT, as the game's own
+  for (let i = 0; i < 7; i++) { const x = 8 + Math.sin(i * 0.55 + 0.4) * 3 + wag * i * 0.18, y = -4 - i * 2.7; part(b, i % 2 ? STD : ST, c => capsule(b, x - 3.4, y + 0.8, x + 3.4, y - 0.8, 1.2, 1.2, c), null, { depth: 1.2 }); }
+  const tx = 9 + wag * 1.3; part(b, OR, c => { oval(b, tx, -25, 5, 4.6, c); oval(b, tx - 4, -27, 3, 2.6, c); poly(b, [[tx - 2, -28], [tx + 2, -33], [tx + 5, -26]], c); }, null, { depth: 4 }); 
+  part(b, OR, c => oval(b, 2.5, -5, 4.4, 4.6, c), null, { depth: 4 });                                          // haunch
+  part(b, OR, c => oval(b, -2, -7.5, 5, 6, c), null, { depth: 4 });                                             // body
+  part(b, P('#b89a78', '#f2e6d0', '#ffffff'), c => oval(b, -4, -6, 2.8, 4, c), null, { depth: 2 }); rv(b, -4, -5, '#b89a78', '#8a97a8');
+  part(b, GD, c => { rect(b, -7, -2, 5, 2, c); rect(b, 0, -2, 6, 2, c); });
+  part(b, OR, c => { poly(b, [[-7, -18], [-6, -24], [-3, -18]], c); poly(b, [[-3, -18], [-1, -23], [0.5, -17]], c); }, null, { depth: 2 }); put(b, -6, -21, I('#7a2f0c')); put(b, -2, -20, I('#7a2f0c'));
+  part(b, OR, c => { oval(b, -5.5, -14.5, 6, 5, c); }, c => oval(b, -5.5, -14.5, 6.8, 5.8, c), { depth: 4.5, gain: 0.8 });
+  part(b, P('#b89a78', '#f2e6d0', '#ffffff'), c => oval(b, -8.6, -12, 3, 2.4, c), null, { depth: 2 });
+  put(b, -12, -14, I('#2b1d14')); rect(b, -11, -14, 1, 1, I('#2b1d14')); rect(b, -10, -11, 2, 2, 0xffffff); put(b, -9, -11, I('#c3cdd8'));
+  if (blink) rect(b, -8, -15, 4, 1, I('#7a2f0c')); else { oval(b, -6.5, -15, 2.6, 2.6, I('#14151c')); oval(b, -6.5, -15, 1.8, 1.8, I(aim ? '#ff5a3c' : '#38c8e8')); put(b, -8, -17, 0xffffff); put(b, -7, -16, I(aim ? '#ffd0c4' : '#c8f6ff')); }
+  limb(b, OR, [[-1, -9], [-5, -7], [-8, aim ? -8 : -6]], 1.5, 1.3);
+  if (nut) { part(b, ST, c => oval(b, -11, -7, 3.6, 3.6, c), null, { depth: 3 }); part(b, WD, c => rect(b, -14, -11, 7, 2, c)); put(b, -11, -12, I('#ffcf4a')); }
+  outline(b); return mk(b);
+});
+PX.drawZiptail = e => posed(e, e.x, e.y, 1, () => at(PX.ziptail(Math.round(Math.sin(e.t * 0.3) * (e.state === 'aim' ? 2 : 1)), e.state === 'aim', e.state === 'aim' && !e.nut, e.t % 110 < 5), 0, 0));
+
+// ---- DANGLER: a pod like an iron acorn: a cap with two claws round its vine, one wide eye, a stub gun -----------------
+PX.dangler = memoK((aim, blink) => {
+  const b = buf(40, 40, 20, 20);
+  for (const s of [-1, 1]) limb(b, STD, [[s * 3, -8], [s * 3.6, -11], [s * 1.2, -13]], 1.1, 0.8);
+  part(b, STD, c => rect(b, -2, 5, 5, 3, c)); part(b, GD, c => rect(b, 0, 6, 6, 3, c)); put(b, 5, 7, I(aim ? '#ff5a3c' : '#14151c'));
+  for (const s of [-1, 1]) limb(b, STD, [[s * 6, 1], [s * 8, 4], [s * 7, 7]], 1.2, 0.8);                               // two idle arms
+  part(b, ST, c => { oval(b, 0, 0, 7.2, 7, c); }, null, { depth: 5, gain: 0.9 });
+  part(b, OR, c => { oval(b, 0, -4, 7.8, 4.4, c); rect(b, -7, -4, 15, 2, c); }, c => { oval(b, 0, -3.5, 7.8, 5, c); }, { depth: 3 });
+  for (let i = -5; i < 6; i += 3) put(b, i, -3, I('#7a2f0c'));
+  rect(b, -4, -1, 10, 6, I('#14151c')); rect(b, -3, 0, 8, 4, I('#3a1216'));
+  if (blink) rect(b, -2, 2, 6, 1, I('#a81f1c')); else { rect(b, aim ? 1 : 0, 0, 4, 4, I('#e8382c')); rect(b, aim ? 2 : 1, 1, 2, 2, I(aim ? '#ffffff' : '#ffd0c4')); }
+  rv(b, -6, 1);
+  outline(b); return mk(b);
+});
+PX.drawDangler = e => posed(e, e.x, e.y, e.facing, () => at(PX.dangler(e.state === 'aim', e.t % 90 < 5), 0, 0));
+
+// ---- NESTGUN: a cast dome with a visor that follows the hero, twin barrels with cooling rings, a nest of sandbags ------
+PX.nest = memoK((look, hot) => {
+  const b = buf(60, 50, 26, 40);
+  part(b, STD, c => rect(b, -7, -17, 14, 6, c));
+  for (const y of [-29, -26]) { part(b, GD, c => rect(b, 7, y, 12, 2, c)); rect(b, 18, y - 1 + (y === -26 ? 1 : 0), 2, 3, I('#4d5866')); for (let x = 11; x < 17; x += 3) put(b, x, y, I('#76849a')); if (hot) put(b, 19, y, I('#ff5a3c')); }
+  part(b, KH, c => { oval(b, 0, -17, 10.5, 12.5, c); }, null, { depth: 6, gain: 0.95 });
+  for (let y = -16; y < -3; y++) for (let x = -12; x < 12; x++) if (y > -15) put(b, x, y, M8.px.NONE);
+  part(b, KH, c => rect(b, -11, -17, 22, 3, c), null, { depth: 1.6 }); for (let x = -9; x < 10; x += 4) put(b, x, -16, I('#3f381a'));
+  rect(b, -4, -26, 13, 6, I('#14151c')); rect(b, -3, -25, 11, 4, I('#3a1216')); const ex = 1 + look; rect(b, ex, -25, 4, 4, I('#e8382c')); rect(b, ex + 1, -24, 2, 2, I(hot ? '#ffffff' : '#ffd0c4'));
+  part(b, KH, c => rect(b, -5, -28, 14, 2, c), null, { depth: 1.2 });                                                    // brow
+  part(b, STD, c => rect(b, -5, -31, 5, 2, c)); put(b, -4, -31, I('#c3cdd8'));                                          // hatch
+  rv(b, -8, -22, '#3f381a', '#e8dc98'); rv(b, -8, -19, '#3f381a', '#e8dc98');
+  outline(b); return mk(b);
+});
+PX.bags = memo(() => {
+  const b = buf(50, 24, 25, 20), SB = P('#5b4c2a', '#8a7748', '#b09a62', '#d6c38c');
+  const bag = (x, y, w) => { part(b, SB, c => { oval(b, x, y, w, 4, c); }, c => oval(b, x, y, w + 0.9, 4.9, c), { depth: 3, gain: 0.8 }); put(b, x - w + 1, y, I('#5b4c2a')); for (let i = -2; i < 3; i += 2) put(b, x + i, y + 1, I('#8a7748')); };
+  bag(-5, -11.5, 5.6); bag(5, -11.5, 5.6); bag(-10.5, -4, 5.8); bag(10.5, -4, 5.8); bag(0, -4, 5.8);
+  // a sprig of camouflage leaves
+  for (const [x, y, c] of [[-14, -9, '#4a6b2a'], [-13, -10, '#6fae3a'], [-12, -9, '#4a6b2a'], [-15, -8, '#6fae3a'], [12, -10, '#4a6b2a'], [13, -11, '#6fae3a'], [14, -10, '#4a6b2a']]) put(b, x, y, I(c));
+  outline(b); return mk(b);
+});
+PX.drawNest = e => { ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y)); if (e.facing < 0) ctx.scale(-1, 1); at(PX.nest(clamp(Math.round(e.look * e.facing), -2, 2), e.mgT > 0 || e.burst > 0), 0, 0); ctx.restore(); };
+
+// ---- the BASHER's riot shield: a curved steel door with a window, a worn hazard band and a dent ------------------------
+PX.shield = memoK(asleep => {
+  const b = buf(16, 34, 4, 4);
+  part(b, P('#26303c', '#4c5c6e', '#7f93a8', '#c8d8e6'), c => poly(b, [[0, 1], [4, 0], [7, 4], [7, 20], [4, 24], [0, 23]], c), null, { depth: 3, gain: 0.9 });
+  for (let y = 14; y < 20; y++) for (let x = 0; x < 7; x++) put(b, x, y, I(((x + y) >> 1) % 2 ? '#24252e' : '#ffcf4a'));
+  rect(b, 1, 4, 5, 4, I('#14151c')); rect(b, 2, 5, 3, 2, I(asleep ? '#5a1a1a' : '#e8382c')); if (!asleep) put(b, 3, 5, I('#ffd0c4'));
+  rv(b, 1, 10); rv(b, 4, 21); put(b, 3, 11, I('#26303c')); put(b, 4, 12, I('#c8d8e6'));
+  outline(b); return mk(b);
+});
+// (sx, sy): the shield's top left corner as the game places it, 6 px wide
+PX.drawShield = (e, sx, sy) => {
+  ctx.save(); ctx.beginPath(); ctx.rect(sx - 4, sy - 4, 16, Math.max(0, Math.round(e.y) + 5 - sy)); ctx.clip();   // planted: its foot is in the ground
+  posed(e, e.facing > 0 ? sx : sx + 6, sy, e.facing, () => at(PX.shield(!!e.sleep), 0, 0)); ctx.restore();
+};
+
+// ---- BUZZWHEEL: a spiked tyre that turns round an angry eye that does not ----------------------------------------------
+PX.wheel = memoK(f => {
+  const b = buf(30, 30, 15, 15), a0 = f * Math.PI / 32;
+  for (let i = 0; i < 8; i++) { const a = a0 + i * Math.PI / 4, c = Math.cos(a), s = Math.sin(a), q = 0.3; poly(b, [[Math.cos(a - q) * 5.5, Math.sin(a - q) * 5.5], [c * 9.6, s * 9.6], [Math.cos(a + q) * 5.5, Math.sin(a + q) * 5.5]], I(s - c < 0.2 ? '#f2f7fb' : '#8a97a8')); }
+  part(b, RB, c => oval(b, 0, 0, 6.8, 6.8, c), null, { depth: 2.6, gain: 0.9 });
+  for (let i = 0; i < 8; i++) { const a = a0 + i * Math.PI / 4; put(b, Math.cos(a) * 5.4 - 0.5, Math.sin(a) * 5.4 - 0.5, I('#ffcf4a')); }
+  part(b, ST, c => oval(b, 0, 0, 4.2, 4.2, c), null, { depth: 2 });
+  oval(b, 0, 0, 2.9, 2.9, I('#14151c')); oval(b, 0, 0.4, 2.1, 1.9, I('#e8382c')); put(b, -1, 0, I('#ffd0c4')); line(b, -3, -2, 2, -1, I('#14151c'));
+  outline(b); return mk(b);
+});
+PX.drawWheel = (e, x, y) => posed(e, x, y, 1, () => at(PX.wheel(((Math.round(e.rot / (Math.PI / 32)) % 8) + 8) % 8), 0, 0));
+
+// ---- the PRISONER: a bearded explorer in a torn shirt -----------------------------------------------------------------
+PX.pow = memoK((pose, f) => {
+  const b = buf(60, 60, 30, 48), SH = P('#a89c84', '#d2c8b0', '#f2efe6', '#ffffff'), PN = P('#4a3522', '#6b5236', '#8a6b4a', '#b08e64'), SK = P('#b97a58', '#dfa57e', '#f8cfa8', '#ffe3c4'), RO_ = I('#c49a5a'), ROD = I('#8a6a3a');
+  const foot = (x, y) => { part(b, SK, c => { rect(b, x - 2, y - 3, 4, 2, c); rect(b, x - 2, y - 2, 6, 2, c); }); };
+  if (pose === 'tied') {
+    part(b, WD, c => rect(b, -11, -36, 5, 36, c), null, { depth: 2 }); for (const y of [-32, -25, -6]) put(b, -9, y, I('#5b3a1e'));
+    limb(b, PN, [[-2, -5], [4, -7], [8, -3]], 2.6, 2); foot(9, 0); limb(b, PN, [[-3, -3.5], [3, -3.5], [6, -2]], 2.4, 2);
+    part(b, SH, c => poly(b, [[-6, -19 + f], [4, -19 + f], [5, -12 + f], [4, -5], [-6, -5]], c), null, { depth: 3 }); put(b, 1, -7, I('#b97a58')); put(b, 2, -8, I('#dfa57e'));
+    limb(b, SH, [[0, -16 + f], [1, -11 + f], [-4, -9 + f]], 1.8, 1.5);
+    for (const y of [-15, -12, -9]) { rect(b, -12, y + f, 17, 2, RO_); rect(b, -12, y + 1 + f, 17, 1, ROD); for (let x = -11; x < 5; x += 3) put(b, x, y + f, I('#e8c88a')); }
+  } else {
+    const run = pose === 'run', bob = run ? BOB[f] : 0, ty = -21 + bob, B = run ? FOOT[(f + 4) % 8] : [-3, 0], F = run ? FOOT[f] : [2, 0];
+    const lg = (hx, q, r) => { limb(b, r, [[hx, -11 + bob], [(hx + q[0]) / 2 + 1.6, (-14 + bob + q[1]) / 2], [q[0], q[1] - 4]], 2.2, 1.7); foot(Math.round(q[0]), Math.round(q[1])); };
+    lg(-2, B, P('#3a2918', '#4a3522', '#6b5236')); lg(1, F, PN);
+    if (pose === 'free') limb(b, SH, [[-4, ty + 2], [-7, ty - 1], [-8, ty - 5]], 1.7, 1.4), oval(b, -8, ty - 7, 1.7, 1.7, I('#f8cfa8'));
+    part(b, SH, c => poly(b, [[-5, ty], [5, ty], [5, ty + 9], [2, ty + 11], [0, ty + 9], [-3, ty + 11], [-6, ty + 9]], c), null, { depth: 3 });
+    rect(b, 1, ty, 3, 2, I('#dfa57e')); put(b, 2, ty + 2, I('#dfa57e')); rect(b, -4, ty, 1, 7, I('#8a6b4a')); put(b, 3, ty + 6, I('#b97a58'));
+    if (pose === 'salute') limb(b, SH, [[2, ty + 2], [6, ty], [5, ty - 4]], 1.8, 1.4), limb(b, SK, [[5, ty - 5], [4, ty - 9]], 1.3, 1.2);
+    else if (pose === 'free') limb(b, SH, [[3, ty + 2], [6, ty - 1], [7, ty - 5]], 1.8, 1.5), oval(b, 7, ty - 7, 1.7, 1.7, I('#f8cfa8'));
+    else { const s = run ? -Math.sin(f / 8 * Math.PI * 2) * 4 : 0; limb(b, SH, [[1, ty + 2], [1.4 + s * 0.4, ty + 5]], 1.9, 1.6); limb(b, SK, [[1.4 + s * 0.5, ty + 7], [2 + s, ty + 9]], 1.3, 1.3); }
+  }
+  outline(b); return mk(b);
+});
+PX.drawPrisoner = o => {
+  const tied = o.state === 'tied', run = o.state === 'run', free = o.state === 'free', f = tied ? (Math.floor(o.t / 18) % 4 === 0 ? 1 : 0) : run ? Math.floor(o.t / 3) % 8 : 0;
+  const hop = free ? Math.round(Math.abs(Math.sin(o.t * 0.25)) * 4) : 0;
+  if (!tied) shadow(o.x, o.y, 8, hop);
+  ctx.save(); ctx.translate(Math.round(o.x), Math.round(o.y) - hop); if (run) ctx.scale(-1, 1);
+  at(PX.pow(tied || run || free || o.state === 'salute' ? o.state : 'stand', f), 0, 0); spr(L1K.POW_HEAD, -6, tied ? -31 + f : -33 + (run ? BOB[f] : 0));
+  ctx.restore();
+};
+
+// ---- HOOTBOT: a round tin owl: feather plates, a face of two big lamps, ear horns, a brass beak ------------------------
+const MOSS = P('#29321f', '#46543a', '#69795a', '#98aa7c', '#c8d6a4'), FACEC = P('#8a7a4c', '#c9b98a', '#efe4bc'), LAMP = '#ffb000';
+const lamp = (b, x, y, r, lit) => { oval(b, x, y, r + 1, r + 1, I('#14151c')); oval(b, x, y, r, r, I(lit ? LAMP : '#6a4e10')); if (lit) { oval(b, x, y, r * 0.55, r * 0.55, I('#fff0b0')); } else put(b, x - 1, y - 1, I('#c98f24')); };
+PX.owl = memoK((pose, lit, k) => {              // painted facing LEFT, as the game's own
+  const b = buf(56, 44, 28, 30);
+  if (pose === 'swoop') {
+    for (const s of [-1, 1]) for (let i = 2; i >= 0; i--) part(b, i ? MOSS : ST, c => poly(b, [[s * 3, -5 + i], [s * (16 - i * 3), -6 + i * 2.4], [s * (15 - i * 3), -3 + i * 2.6], [s * 4, 0 + i]], c), null, { depth: 1.6 });
+    part(b, MOSS, c => poly(b, [[3, -3], [12, 1], [11, 4], [2, 2]], c));                                                    // tail
+    part(b, MOSS, c => oval(b, -1, -2, 7, 5, c), null, { depth: 4 });
+    part(b, FACEC, c => oval(b, -5, -3, 4.4, 4, c), null, { depth: 2 }); lamp(b, -7, -4, 1.6, true); lamp(b, -2.6, -4, 1.6, true);
+    part(b, GOLD, c => poly(b, [[-7, -2], [-3, -2], [-6, 2]], c)); part(b, STD, c => { rect(b, -5, -9, 2, 3, c); rect(b, 0, -9, 2, 3, c); });
+    for (const x of [-4, 0]) { rect(b, x, 3, 2, 2, I('#c98f24')); put(b, x, 5, I('#ffcf4a')); }
+    outline(b); return mk(b);
+  }
+  const h = pose === 'warn' ? 1 : 0;
+  if (pose === 'fly') for (const s of [-1, 1]) for (let i = 1; i >= 0; i--) part(b, i ? MOSS : ST, c => poly(b, [[s * 6, -11 + i * 2], [s * 16, -11 + s * k * 0 - k + i * 2], [s * 14, -6 - k + i * 2], [s * 6, -5 + i]], c), null, { depth: 1.6 });
+  else { part(b, WD, c => { capsule(b, -11, 1.5, 12, 1.5, 1.8, 1.3, c); }, null, { depth: 1.6 }); limb(b, WD, [[8, 1], [11, -2]], 0.9, 0.6); put(b, 11, -4, I('#6fae3a')); put(b, 12, -3, I('#4a6b2a')); }
+  part(b, MOSS, c => { rect(b, -7, -17 + h, 3, 4, c); rect(b, 4, -17 + h, 3, 4, c); poly(b, [[-7, -20 + h], [-7, -14 + h], [-3, -15 + h]], c); poly(b, [[7, -20 + h], [7, -14 + h], [3, -15 + h]], c); }, null, { depth: 1.6 });
+  part(b, MOSS, c => { oval(b, 0, -8 + h, 8, 8.2, c); }, null, { depth: 6, gain: 0.9 });
+  // breast plates like feathers
+  for (let j = 0; j < 3; j++) for (let i = -1; i < 2; i++) { const x = i * 3 - 1 + (j % 2), y = -5 + j * 2 + h; put(b, x, y, I('#c8d6a4')); put(b, x + 1, y, I('#c8d6a4')); put(b, x, y + 1, I('#46543a')); }
+  if (pose !== 'fly') part(b, MOSS, c => oval(b, 6.4, -6 + h, 2.8, 5.4, c), c => oval(b, 6.4, -6 + h, 3.6, 6.2, c), { depth: 2 });   // folded wing
+  part(b, FACEC, c => { oval(b, -4.2, -10 + h, 4.2, 4, c); oval(b, 1.6, -10 + h, 4.2, 4, c); }, null, { depth: 2.2 });
+  lamp(b, -4, -10 + h, 2.3, lit); lamp(b, 1.8, -10 + h, 2.3, lit);
+  if (pose === 'warn') { line(b, -7, -14, -3, -12, I('#14151c')); line(b, 4, -14, 0, -12, I('#14151c')); }
+  part(b, GOLD, c => poly(b, [[-3, -9 + h], [1, -9 + h], [-1.4, -5 + h]], c));
+  for (const x of [-4, 1]) { rect(b, x, -1, 3, 2, I('#c98f24')); put(b, x, 0, I('#ffcf4a')); put(b, x + 2, 0, I('#ffcf4a')); }
+  outline(b); return mk(b);
+});
+PX.drawOwl = e => {
+  const sw = e.state === 'swoop' && e.st > 6, sit = e.state === 'perch' || e.state === 'warn', lit = e.state === 'warn' || e.state === 'swoop';
+  posed(e, e.x, e.y, 1, () => at(sw ? PX.owl('swoop', true, 0) : PX.owl(sit ? e.state : 'fly', lit, sit ? 0 : Math.round(Math.sin(e.t * 0.6) * 4)), 0, 0));
+};
+
+// ---- DIGGER: a fat steel mole with a brass drill for a nose, goggles, and shovels for paws -----------------------------
+const SOIL = P('#38241a', '#543825', '#7a5838', '#a27c50'), SLATE = P('#23272f', '#3c424e', '#5e6674', '#8b95a6', '#c3cdd8');
+PX.mound = memoK((f, near) => {
+  const b = buf(44, 24, 22, 18);
+  part(b, SOIL, c => { oval(b, 0, 1, 14, 6 + (near ? 1 : 0), c); oval(b, -1 + f, -3, 8, 4.4, c); }, null, { depth: 5, gain: 0.9 });
+  rect(b, -20, 1, 42, 8, M8.px.NONE);
+  for (const [x, y] of [[-10, -2], [-4 + f, -5], [5, -3], [9, -1], [1, -1]]) { put(b, x, y, I('#c8a070')); put(b, x + 1, y + 1, I('#38241a')); }
+  for (const [x, y] of [[-6 + f, -8], [3 + f, -8], [-12, -4], [11, -4]]) { put(b, x, y, I('#6fae3a')); put(b, x + 1, y - 1, I('#4f8a3a')); put(b, x + 1, y, I('#4f8a3a')); put(b, x + 2, y, I('#6fae3a')); }
+  outline(b); rect(b, -20, 1, 42, 8, M8.px.NONE); return mk(b);
+});
+PX.mole = memoK((spin, hurt) => {
+  const b = buf(50, 50, 25, 22);
+  part(b, SLATE, c => { oval(b, 0, 9, 11, 11, c); rect(b, -11, 9, 22, 16, c); }, null, { depth: 7, gain: 0.9 });
+  part(b, P('#8a7a5a', '#c9b98a', '#efe4bc'), c => oval(b, 0, 16, 6, 7, c), null, { depth: 3 });
+  // the drill: brass cone with a turning thread
+  part(b, GOLD, c => poly(b, [[-5.5, 0], [0, -12], [5.5, 0]], c), null, { depth: 3, gain: 0.9 });
+  for (let y = -10 + spin; y < 0; y += 3) { const w = (y + 12) * 0.46; line(b, -w, y + 1, w, y - 1, I('#7a5410')); }
+  part(b, STD, c => rect(b, -6, -1, 12, 3, c)); rv(b, -5, 0); rv(b, 3, 0);
+  // goggles on a strap
+  rect(b, -11, 5, 22, 2, I('#5b3a1e'));
+  for (const x of [-4, 4]) { part(b, GOLD, c => oval(b, x, 6, 3.9, 3.9, c), null, { depth: 1.5 }); oval(b, x, 6, 2.6, 2.6, I('#14151c')); oval(b, x, 6, 2, 2, I('#ffb000')); put(b, x - 1, 5, 0xffffff); put(b, x, 7, I('#7a5410')); }
+  rect(b, -2, 11, 2, 3, 0xffffff); rect(b, 1, 11, 2, 3, 0xffffff); put(b, 0, 11, I('#23272f'));                         // two front teeth
+  for (const s of [-1, 1]) { limb(b, SLATE, [[s * 9, 12], [s * 13, 9]], 2.4, 2); part(b, ST, c => { poly(b, [[s * 10, 6], [s * 17, 5], [s * 17, 11], [s * 11, 12]], c); }, null, { depth: 2 }); for (let i = 0; i < 3; i++) put(b, s * (11 + i * 2.4), 4, I('#f2f7fb')); }
+  outline(b); return mk(b);
+});
+PX.drawMound = (e, x, gy) => at(PX.mound(Math.round(Math.sin(e.t * 0.4)), e.state === 'warn'), x, gy);
+// y: the top of its head, gy: the field it comes out of
+PX.drawMole = (e, x, y, gy) => {
+  ctx.save(); ctx.beginPath(); ctx.rect(x - 24, gy - 60, 48, 60); ctx.clip(); FLASH = e.hitT > 0; at(PX.mole((e.t >> 1) % 3), x, y); FLASH = false; ctx.restore();
+  at(PX.heap(), x, gy);
+};
+PX.heap = memo(() => {
+  const b = buf(48, 14, 24, 10); part(b, SOIL, c => { oval(b, -11, 1, 7, 4.6, c); oval(b, 10, 1, 8, 5, c); oval(b, 0, 2, 9, 3.4, c); }, null, { depth: 3, gain: 0.9 });
+  for (const [x, y] of [[-12, -2], [8, -2], [13, 0], [-5, 0]]) put(b, x, y, I('#c8a070')); put(b, -15, -1, I('#6fae3a')); put(b, 16, -1, I('#6fae3a'));
+  outline(b); rect(b, -24, 2, 48, 3, M8.px.NONE); return mk(b);
+});
+
+// ---- SCAREBOT: a tin scarecrow on a spring: straw hat, bucket head, checked shirt with patches, rakes for hands --------
+const STRAW = P('#8a6230', '#bf8f58', '#e8c48c', '#fff0c0'), CHECK = P('#1c3a66', '#2c5590', '#3f77bc', '#7ab0e4');
+PX.scare = memoK((awake, stuck, sq) => {
+  const b = buf(64, 70, 32, 60), droop = stuck ? 3 : 0, arm = stuck ? 5 : 0, by = -31 + sq;
+  // pole, spring, foot
+  part(b, WD, c => rect(b, -1, -17 + sq, 3, 12 - sq, c)); part(b, GD, c => rect(b, -4, -2, 9, 2, c));
+  for (let i = 0; i < 3; i++) part(b, ST, c => capsule(b, -3, -7 + i * 2 + sq * (1 - i / 3), 3.5, -7.6 + i * 2 + sq * (1 - i / 3), 0.9, 0.9, c), null, { depth: 1 });
+  // arms: a broom pole through the sleeves, straw cuffs, rakes
+  for (const s of [-1, 1]) {
+    limb(b, WD, [[s * 8, by + 4], [s * 19, by + 4 + arm]], 1.1, 1.1);
+    part(b, CHECK, c => poly(b, [[s * 7, by + 1], [s * 15, by + 1 + arm * 0.6], [s * 15, by + 7 + arm * 0.6], [s * 7, by + 7]], c), null, { depth: 2 });
+    for (let i = 0; i < 4; i++) put(b, s * 16 - (s < 0 ? 1 : 0), by + 1 + i * 2 + Math.round(arm * 0.7), I(i % 2 ? '#e8c48c' : '#fff0c0')), put(b, s * 17 - (s < 0 ? 1 : 0), by + 2 + i * 2 + Math.round(arm * 0.7), I('#bf8f58'));
+    part(b, STD, c => rect(b, s > 0 ? 19 : -21, by - 1 + arm, 2, 10, c)); for (let i = 0; i < 4; i++) { rect(b, s > 0 ? 21 : -24, by - 1 + i * 3 + arm, 3, 1, I('#c3cdd8')); put(b, s > 0 ? 23 : -24, by - 1 + i * 3 + arm, 0xffffff); }
+  }
+  // shirt
+  part(b, CHECK, c => poly(b, [[-9, by], [9, by], [8, by + 15], [5, by + 14], [2, by + 16], [-2, by + 14], [-5, by + 16], [-8, by + 14]], c), null, { depth: 4, gain: 0.8 });
+  for (let y = 1; y < 15; y++) for (let x = -8; x < 8; x++) if ((x + 8) % 5 === 0 !== (y % 5 === 0)) { const q = (y + by + b.oy) * b.w + x + b.ox; if (b.d[q] !== M8.px.NONE) b.d[q] = M8.mixI(b.d[q], 0xbfe0ff, 0.35); }
+  part(b, RED, c => rect(b, 2, by + 7, 5, 5, c), null, { depth: 1.5, amb: 0.4 }); for (const [x, y] of [[1, 7], [1, 10], [7, 8], [7, 11], [3, 6], [5, 12]]) put(b, x, by + y, I('#fff0c0'));
+  part(b, P('#7a5410', '#c98f24', '#ffcf4a'), c => rect(b, -6, by + 9, 4, 4, c)); rect(b, 0, by + 1, 1, 13, I('#1c3a66')); for (const y of [3, 7, 11]) put(b, 0, by + y, I('#fff0b0'));
+  for (let i = 0; i < 5; i++) { put(b, -7 + i * 3.4, by + 16, I('#e8c48c')); put(b, -6 + i * 3.4, by + 17, I('#bf8f58')); }
+  // neckerchief and bucket head
+  const hy = by - 10 + droop;
+  part(b, RED, c => { poly(b, [[-6, by - 1], [6, by - 1], [0, by + 5]], c); }, null, { depth: 1.6 });
+  part(b, ST, c => poly(b, [[-6, hy], [6, hy], [5, hy + 10], [-5, hy + 10]], c), null, { depth: 4, gain: 0.8 }); rect(b, -5, hy + 9, 10, 1, I('#56606e'));
+  for (const x of [-3, 2.6]) { oval(b, x, hy + 5, 2.5, 2.5, I('#14151c')); if (awake && !stuck) { oval(b, x, hy + 5, 1.8, 1.8, I('#ffd84d')); put(b, x - 0.5, hy + 4, 0xffffff); } else if (stuck) { put(b, x - 1, hy + 4, I('#ffd84d')); put(b, x + 1, hy + 4, I('#ffd84d')); put(b, x, hy + 5, I('#ffd84d')); put(b, x - 1, hy + 6, I('#ffd84d')); put(b, x + 1, hy + 6, I('#ffd84d')); } else rect(b, x - 1, hy + 5, 3, 1, I('#56606e')); }
+  for (let i = 0; i < 4; i++) { put(b, -3 + i * 2, hy + 8, I('#14151c')); put(b, -2 + i * 2, hy + (stuck ? 9 : 8), I('#14151c')); }
+  // hat: a wide floppy brim, a band and a crow's feather
+  part(b, STRAW, c => { oval(b, 0, hy, 13, 2.6, c); poly(b, [[-13, hy], [-15, hy + 3], [-10, hy + 1]], c); }, null, { depth: 2 });
+  part(b, STRAW, c => poly(b, [[-7, hy - 1], [-5, hy - 7], [2, hy - 8], [6, hy - 6], [7, hy - 1]], c), null, { depth: 3 });
+  rect(b, -6, hy - 2, 13, 2, I('#a81f1c')); rect(b, -6, hy - 2, 13, 1, I('#e8382c')); limb(b, RB, [[5, hy - 3], [9, hy - 9]], 1.1, 0.6);
+  for (let x = -11; x < 12; x += 4) put(b, x, hy, I('#8a6230')); put(b, -2, hy - 5, I('#8a6230')); put(b, 2, hy - 6, I('#8a6230'));
+  outline(b); return mk(b);
+});
+// (x, y): the pole's foot
+PX.drawScare = (e, x, y, sq) => { shadow(x, groundAt(x), 9, Math.max(0, groundAt(x) - y)); posed(e, x, y, 1, () => at(PX.scare(e.state !== 'sleep', e.state === 'stuck', sq), 0, 0)); };
+}
+</script>
+<script>
+// ---- src/characters_derby.js ----
+'use strict';
+// =====================================================================================================================
+// The cast, repainted (characters polish, 2026-12-22): the racecourse robots and the big machines of the GREAT EGGCUP
+// DERBY (Mission 9). PAINT ONLY: the draws in src/level9_art.js, level9_machines.js, level9_robots.js and level9_bellows.js
+// call the painters here and add their own warnings, words and moving parts. All positions are the ones they had.
+// The three machines (TICKET PUNCH, BELLOWS, PHOTO FINISH) glint at a hit; the small robots turn white.
+// Needs src/characters.js and src/characters_robots.js. Notes: tools/characters/notes.md.
+// =====================================================================================================================
+{
+const { NONE, buf, put, rect, oval, poly, capsule, line, outline, mk } = M8.px, { I, P, memo } = M8, { part, limb, memoK, at, posed, rv, shadow } = CHR;
+const INK = I('#202534'), ST = P('#2b3140', '#56606e', '#8a97a8', '#c3cdd8', '#f2f7fb'), STD = P('#1f2430', '#3b424d', '#56606e', '#7f8c9c');
+const TL = P('#0f383e', '#1c5a5e', '#2f8584', '#5cb9a4', '#b4f0d4'), CR = P('#5c1420', '#97282e', '#d34c47', '#f28a70', '#ffd0b4'), GOLD = P('#6e430e', '#b9761f', '#efaa44', '#ffd884', '#fff6d0');
+const WD = P('#3a1d1c', '#532c28', '#754238', '#9c6248', '#c89264'), CREAM = P('#a98d5e', '#dcc796', '#fff0bd', '#ffffff'), CLOTH = P('#1f1828', '#342840', '#4c3c5e', '#6e5a82'), LEATHER = P('#4a1118', '#7c1f26', '#b83a38', '#e06a54');
+const lens = (b, x, y, r, c = '#2f6a78', l = '#a4edcf') => { oval(b, x, y, r, r, I('#10222c')); oval(b, x, y + 0.3, r * 0.82, r * 0.8, I(c)); oval(b, x + r * 0.2, y + r * 0.3, r * 0.45, r * 0.38, I(l)); rect(b, x - r * 0.55, y - r * 0.55, Math.max(1, Math.round(r * 0.34)), Math.max(1, Math.round(r * 0.34)), 0xffffff); };
+const box = (b, x, y, w, h, r, o) => part(b, r, c => { rect(b, x + 1, y, w - 2, h, c); rect(b, x, y + 1, w, h - 2, c); }, null, o || { depth: 2.4, gain: 0.7 });
+const D = CHR.derby = {};
+const draw = (s, x, y) => at(s, x, y);
+
+// ---- shared pieces: the wheel, the wind-up key, the brass bell and its hatch, the roll of tickets ----------------------
+const wheelF = memoK((r, f) => {
+  const b = buf(r * 2 + 6, r * 2 + 6, r + 3, r + 3), a0 = f * Math.PI / 24;
+  part(b, STD, c => oval(b, 0, 0, r, r, c), null, { depth: 1.6 }); oval(b, 0, 0, r - 1.6, r - 1.6, I('#3a1d1c'));
+  part(b, WD, c => { for (let y = -r; y < r; y++) for (let x = -r; x < r; x++) { const q = Math.hypot(x + 0.5, y + 0.5); if (q < r - 1.4 && q > r - 3.6) put(b, x, y, c); } }, null, { depth: 1.2 });
+  for (let k = 0; k < 6; k++) { const a = a0 + k * Math.PI / 3; line(b, -0.5, -0.5, Math.cos(a) * (r - 3) - 0.5, Math.sin(a) * (r - 3) - 0.5, I(k % 2 ? '#dcc796' : '#fff0bd'), r > 9 ? 2 : 1); }
+  part(b, GOLD, c => oval(b, 0, 0, Math.max(1.8, r * 0.26), Math.max(1.8, r * 0.26), c), null, { depth: 1.2 });
+  outline(b, INK); return mk(b);
+});
+D.wheel = (x, y, r, turn) => draw(wheelF(Math.round(r), ((Math.round(turn / (Math.PI / 24)) % 8) + 8) % 8), x, y);
+const keyF = memoK(k => {
+  const b = buf(36, 36, 8, 24);
+  part(b, GOLD, c => capsule(b, 0, 0, 12, -7, 1.7, 1.5, c), null, { depth: 1.4 });
+  for (const d of [-1, 1]) { const x = 13 + d * 3, y = -9 + d * (2 + k); part(b, GOLD, c => oval(b, x, y, 4.4, 4.4, c), c => oval(b, x, y, 5.2, 5.2, c), { depth: 2, line: INK }); oval(b, x, y, 1.6, 1.6, INK); }
+  outline(b, INK); return mk(b);
+});
+D.key = (x, y, t) => draw(keyF(Math.round(Math.abs(Math.sin(t / 12)) * 4)), x, y);
+const bellF = memoK(k => {
+  const b = buf(40, 36, 20, 20), a = k * 0.06, C = Math.cos(a), S = Math.sin(a), q = L => L.map(([x, y]) => [x * C - y * S, x * S + y * C]);
+  part(b, GOLD, c => { const m = q([[0, 7]])[0]; oval(b, m[0] - k * 0.6, m[1], 3, 3, c); }, null, { depth: 2 });
+  part(b, GOLD, c => poly(b, q([[-12, 5], [-7.5, -1], [-6.5, -9], [-3, -13], [4, -13], [7.5, -9], [8, -1], [12.5, 5]]), c), null, { depth: 5, gain: 1 });
+  part(b, GOLD, c => poly(b, q([[-13, 3], [13, 3], [13, 6], [-13, 6]]), c), null, { depth: 1.4 });
+  const h = q([[-3, -9], [-4, 0]]); line(b, h[0][0], h[0][1], h[1][0], h[1][1], 0xffffff); const t = q([[0, -14]])[0]; part(b, GOLD, c => oval(b, t[0], t[1], 2.4, 2.2, c));
+  outline(b, INK); return mk(b);
+});
+D.bell = (x, y, swing) => draw(bellF(Math.round(Math.sin(swing) * 3)), x, y);
+const hatch = memo(() => {
+  const b = buf(30, 24, 15, 14); box(b, -12, -11, 24, 18, ST, { depth: 2.4, gain: 0.7, amb: 0.35 });
+  rect(b, -9, -8, 18, 12, I('#2a3f4a')); for (let y = -7; y < 4; y += 3) { rect(b, -8, y, 16, 2, I('#4d6b74')); rect(b, -8, y, 16, 1, I('#90b8a7')); }
+  for (const x of [-11, 10]) for (const y of [-10, 5]) put(b, x, y, I('#f2f7fb')); part(b, GOLD, c => { oval(b, 0, -1, 3.4, 3.4, c); }, null, { depth: 1.6 }); rect(b, -1, -1, 2, 3, INK);
+  outline(b, INK); return mk(b);
+});
+D.hatch = (x, y) => draw(hatch(), x, y);
+const rollF = memoK(f => {
+  const b = buf(56, 36, 30, 18), a0 = f * Math.PI / 12;
+  // the loose end of the strip trails behind, with punched holes
+  part(b, CREAM, c => poly(b, [[-26, 8], [-15, 4.5], [-5, 6], [-5, 10], [-15, 8.5], [-26, 12.5]], c), null, { depth: 1.4 }); for (const [x, y] of [[-22, 9], [-18, 7], [-14, 6], [-10, 7]]) rect(b, x, y, 2, 1, I('#754238'));
+  part(b, CR, c => oval(b, 0, 0, 13, 13, c), null, { depth: 3 }); part(b, CREAM, c => oval(b, 0, 0, 10, 10, c), null, { depth: 2.4 });
+  for (const r of [8, 6.2]) for (let i = 0; i < 40; i++) { const a = i / 40 * Math.PI * 2; if ((i + f) % 5) put(b, Math.cos(a) * r - 0.5, Math.sin(a) * r - 0.5, I('#dcc796')); }
+  for (let k = 0; k < 2; k++) { const a = a0 + k * Math.PI; line(b, Math.cos(a) * 4 - 0.5, Math.sin(a) * 4 - 0.5, Math.cos(a) * 9 - 0.5, Math.sin(a) * 9 - 0.5, I('#d34c47'), 2); }
+  for (let k = 0; k < 8; k++) { const a = a0 + k * Math.PI / 4; put(b, Math.cos(a) * 11.4 - 0.5, Math.sin(a) * 11.4 - 0.5, I('#fff0bd')); }
+  part(b, GOLD, c => oval(b, 0, 0, 3.6, 3.6, c), null, { depth: 2 }); oval(b, 0, 0, 1.4, 1.4, INK);
+  outline(b, INK); return mk(b);
+});
+D.ticketRoll = (x, y, dir, turn) => { ctx.save(); ctx.translate(Math.round(x), Math.round(y)); if (dir < 0) ctx.scale(-1, 1); draw(rollF(((Math.round(turn / (Math.PI / 12)) % 24) + 24) % 24), 0, 0); ctx.restore(); };
+
+// ---- the egg in its cup, on the racing cart ----------------------------------------------------------------------------
+const eggF = memoK((tilt, cracked, peek) => {
+  const b = buf(56, 48, 28, 40), a = tilt * 0.05, C = Math.cos(a), S = Math.sin(a), q = (x, y) => [x * C - y * S, x * S + y * C];
+  const pts = []; for (let i = 0; i < 28; i++) { const u = i / 28 * Math.PI * 2, y = -15 + Math.sin(u) * 15.5, w = 14.5 * (1 + (y + 15) * 0.014); pts.push(q(Math.cos(u) * w, y)); }
+  part(b, P('#7d8a52', '#c4b878', '#f0e2a4', '#fff8d4'), c => poly(b, pts, c), null, { depth: 9, gain: 1 });
+  for (const [x, y, r] of [[-7, -17, 2.6], [3, -8, 3], [5, -22, 2.4], [-3, -25, 1.8], [9, -14, 1.8], [-9, -8, 1.6]]) { const p = q(x, y); part(b, TL, c => oval(b, p[0], p[1], r, r * 0.9, c), null, { depth: 2 }); }
+  if (cracked) { const Z = [[-11, -17], [-6, -13], [-2, -18], [2, -13], [6, -17], [11, -13]].map(p => q(...p)); for (let i = 0; i < 5; i++) { line(b, ...Z[i], ...Z[i + 1], INK); line(b, Z[i][0], Z[i][1] + 1, Z[i + 1][0], Z[i + 1][1] + 1, I('#7d8a52')); } }
+  if (peek) { const e = q(0, -14); oval(b, e[0], e[1], 7, 3.6, INK); for (const s of [-1, 1]) { const p = q(s * 3, -14.5); oval(b, p[0], p[1], 1.8, 2, 0xfff0bd); put(b, p[0], p[1], INK); } }
+  outline(b, INK); return mk(b);
+});
+D.egg = (x, y, cracked, tilt, peek) => draw(eggF(Math.round(tilt / 0.05), !!cracked, !!peek), x, y);
+const cartF = memo(() => {
+  const b = buf(70, 36, 35, 30);
+  part(b, STD, c => rect(b, -18, -7, 36, 2, c));
+  part(b, CR, c => poly(b, [[-25, -24], [25, -24], [19, -9], [-17, -9]], c), null, { depth: 4, gain: 0.8 });
+  for (let i = 0; i < 9; i++) { rect(b, -19 + i * 4.6, -21, 1, 9, I('#97282e')); } rect(b, -15, -12, 32, 1, I('#5c1420'));
+  part(b, GOLD, c => { rect(b, -27, -27, 54, 4, c); }, null, { depth: 1.6 }); for (let x = -24; x < 26; x += 6) put(b, x, -25, I('#6e430e'));
+  part(b, GOLD, c => { rect(b, -17, -11, 35, 2, c); }, null, { depth: 1 });
+  part(b, CREAM, c => oval(b, 0, -17, 6.6, 6.6, c), c => oval(b, 0, -17, 7.6, 7.6, c), { depth: 2, line: INK }); rect(b, -1, -21, 2, 8, INK); put(b, -2, -20, INK); rect(b, -2, -14, 4, 1, INK);
+  outline(b, INK); return mk(b);
+});
+D.cart = (x, y) => draw(cartF(), x, y);
+
+// ---- DERBY REEL: a runaway film reel: the rim turns, the eye in the hub does not ---------------------------------------
+const reelF = memoK((r, f) => {
+  const b = buf(r * 2 + 6, r * 2 + 6, r + 3, r + 3), a0 = f * Math.PI / 20;
+  part(b, STD, c => oval(b, 0, 0, r, r, c), null, { depth: 1.6 }); part(b, TL, c => oval(b, 0, 0, r - 1.5, r - 1.5, c), null, { depth: 3, gain: 0.8 });
+  for (let k = 0; k < 5; k++) { const a = a0 + k * Math.PI * 0.4, q = r * 0.58; oval(b, Math.cos(a) * q, Math.sin(a) * q, r * 0.23, r * 0.23, I('#0c2228')); put(b, Math.cos(a) * q, Math.sin(a) * q + r * 0.18, I('#5cb9a4')); }
+  for (let k = 0; k < 10; k++) { const a = a0 + k * Math.PI / 5; put(b, Math.cos(a) * (r - 1) - 0.5, Math.sin(a) * (r - 1) - 0.5, I('#c3cdd8')); }
+  part(b, GOLD, c => oval(b, 0, 0, r * 0.3, r * 0.3, c), null, { depth: 1.6 });
+  outline(b, INK); return mk(b);
+});
+const reelAt = (x, y, r, turn) => draw(reelF(r, ((Math.round(turn / (Math.PI / 20)) % 8) + 8) % 8), x, y);
+const reelEye = memoK((tell, look) => { const b = buf(16, 16, 8, 8); part(b, GOLD, c => oval(b, 0, 0, 5.2, 5.2, c), null, { depth: 1.4 }); oval(b, 0, 0, 3.8, 3.8, INK); oval(b, 0, 0, 3, 3, I(tell ? '#ffe276' : '#a4edcf')); oval(b, look, 0.3, 1.3, 1.6, INK); put(b, -2, -2, 0xffffff); if (tell) { line(b, -4, -4, 0, -2, INK, 2); line(b, 3, -4, 0, -2, INK, 2); } return mk(b); });
+D.reelBot = e => {
+  shadow(e.x, e.y, 13); D.key(e.x + 7, e.y - 18, e.t);
+  FLASH = e.hitT > 0; reelAt(e.x, e.y - 13, 13, e.turn); draw(reelEye(e.phase === 'tell' || e.phase === 'roll', e.facing), e.x, e.y - 13); FLASH = false;
+};
+
+// ---- the barrier across the track --------------------------------------------------------------------------------------
+const barrierF = memo(() => {
+  const b = buf(44, 50, 22, 42);
+  for (const x of [-9, 6]) { part(b, WD, c => rect(b, x, -28, 5, 28, c), null, { depth: 1.8 }); put(b, x + 2, -14, I('#3a1d1c')); part(b, STD, c => rect(b, x - 2, -2, 9, 2, c)); }
+  part(b, WD, c => rect(b, -6, -14, 13, 3, c), null, { depth: 1.2 });
+  part(b, STD, c => rect(b, -17, -37, 34, 16, c), null, { depth: 1.6 });
+  for (let y = -35; y < -23; y++) for (let x = -15; x < 15; x++) { const k = ((x - y + 80) >> 2) % 2; put(b, x, y, I(k ? (y < -33 ? '#ffd884' : y > -26 ? '#b9761f' : '#efaa44') : '#24252e')); }
+  for (const x of [-16, 15]) for (const y of [-36, -23]) put(b, x, y, I('#f2f7fb')); line(b, 4, -34, 7, -30, I('#fff6d0')); line(b, -9, -27, -7, -24, I('#6e430e'));
+  for (const x of [-12, 11]) { part(b, GOLD, c => rect(b, x - 2, -39, 5, 2, c)); part(b, P('#8a1c1c', '#e8382c', '#ff9a80'), c => oval(b, x + 0.5, -40, 2.4, 2, c), null, { depth: 1.6 }); }
+  outline(b, INK); return mk(b);
+});
+D.barrier = e => { shadow(e.x, e.y, 15); FLASH = e.hitT > 0; draw(barrierF(), e.x, e.y); FLASH = false; };
+
+// ---- SHUTTERBUG: a flying box camera with a bug's face: the lens is its nose, two feelers, six little legs --------------
+const bugF = memoK((tilt, leg, wink) => {
+  const b = buf(64, 50, 28, 26);
+  for (let i = 0; i < 3; i++) limb(b, STD, [[-6 + i * 5, 6], [-7 + i * 5 + leg, 10], [-5 + i * 5 + leg, 12]], 0.9, 0.7);
+  box(b, -10, -9, 20, 16, TL, { depth: 3, gain: 0.8 }); part(b, WD, c => rect(b, -10, -2, 20, 5, c), null, { depth: 1.4 }); for (let x = -8; x < 9; x += 4) put(b, x, 0, I('#c89264'));
+  part(b, GOLD, c => { rect(b, -10, -9, 3, 3, c); rect(b, 7, -9, 3, 3, c); rect(b, -10, 4, 3, 3, c); rect(b, 7, 4, 3, 3, c); }, null, { depth: 1 });
+  part(b, STD, c => rect(b, -4, -13, 8, 4, c), null, { depth: 1.4 }); rect(b, -3, -12, 6, 2, I(tilt ? '#ffe276' : '#fff0bd'));                       // the flash bulb's window
+  for (let i = 0; i < 3; i++) part(b, i % 2 ? CLOTH : LEATHER, c => rect(b, 9 + i * 3, -6 + i + tilt * (i + 1) / 3, 3, 12 - i * 2, c), null, { depth: 1.4 });
+  part(b, GOLD, c => oval(b, 19, tilt, 5.4, 5.6, c), c => oval(b, 19, tilt, 6.2, 6.4, c), { depth: 1.8, line: INK }); lens(b, 19, tilt, 3.8, tilt ? '#8a5a1c' : '#2f6a78', tilt ? '#ffe276' : '#a4edcf');
+  if (wink) rect(b, 15, tilt - 1, 8, 2, I('#b9761f'));
+  limb(b, STD, [[6, -9], [10, -14], [14, -14]], 0.8, 0.6); put(b, 14, -15, I('#ffd884')); limb(b, STD, [[2, -13], [5, -17], [9, -18]], 0.8, 0.6); put(b, 9, -19, I('#ffd884'));
+  outline(b, INK); return mk(b);
+});
+D.shutterbug = e => {
+  const x = Math.round(e.x), y = Math.round(e.y), f = e.facing, w = Math.abs(Math.sin(e.t / 2)) * 12 + 3;
+  R(x - 14, y - 19, 28, 1, 'rgba(255,240,189,0.35)'); R(x - w, y - 19, w * 2, 2, '#202534'); R(x - w + 1, y - 19, w * 2 - 2, 1, '#ffd884'); R(x - 1, y - 18, 2, 5, '#202534');
+  ctx.save(); ctx.translate(x - f * 12, y - 2); ctx.scale(-f, 1); D.key(0, 0, e.t); ctx.restore();
+  posed(e, x, y, f, () => draw(bugF(e.state === 'aim' ? 4 : 0, Math.round(Math.sin(e.t / 7)), e.t % 130 < 5 && e.state !== 'aim'), 0, 0));
+};
+
+// ---- SPRINGFIN: a tin flying fish on a jack-in-the-box spring ----------------------------------------------------------
+const FISH = P('#22383e', '#3e5c62', '#648890', '#9cc4c4', '#e0f8f0');
+const finF = memoK((up, k) => {
+  const b = buf(56, 60, 28, 34);
+  for (let i = 0; i < 5; i++) part(b, i % 2 ? GOLD : STD, c => capsule(b, -4.5, 3 + i * k, 4.5, 4.6 + i * k, 1.1, 1.1, c), null, { depth: 1 });
+  part(b, GOLD, c => { poly(b, [[-10, -8], [-19, -15], [-16, -7], [-19, 1]], c); }, null, { depth: 2 }); for (const y of [-11, -7, -3]) line(b, -17, y, -11, -7, I('#b9761f'));     // tail
+  part(b, FISH, c => { oval(b, 0, -8, 11, 9.6, c); }, null, { depth: 6, gain: 1 });
+  part(b, CREAM, c => { for (let y = -5; y < 2; y++) for (let x = -9; x < 10; x++) if (((x + 0.5) / 10.2) ** 2 + ((y + 8.5) / 8.8) ** 2 < 1) put(b, x, y, c); }, null, { depth: 2 }); for (let x = -7; x < 8; x += 3) rect(b, x, -4, 1, 5, I('#dcc796'));
+  for (const [x, y] of [[-6, -12], [-3, -9], [-7, -8], [-2, -13], [-4, -6]]) { put(b, x, y, I('#e0f8f0')); put(b, x, y + 1, I('#3e5c62')); }                                       // scales
+  part(b, GOLD, c => poly(b, up ? [[-8, -15], [-4, -24], [3, -23], [5, -16]] : [[-9, -14], [-9, -21], [-1, -21], [5, -16]], c), null, { depth: 2 }); for (let i = 0; i < 3; i++) line(b, -5 + i * 3, -16, -5 + i * 3, -21, I('#b9761f'));
+  part(b, GOLD, c => poly(b, up ? [[-2, -6], [-9, 1], [-3, 0], [2, -4]] : [[-2, -6], [-10, -10], [-7, -4], [2, -4]], c), c => poly(b, up ? [[-2, -7], [-11, 2], [-3, 1], [3, -4]] : [[-2, -7], [-12, -11], [-8, -3], [3, -3]], c), { depth: 1.6, line: INK });
+  oval(b, 5, -11, 4.2, 4.2, INK); oval(b, 5, -11, 3.3, 3.3, 0xfff0bd); oval(b, 6, -11, 1.6, 1.8, INK); put(b, 5, -12, 0xffffff); line(b, 1, -15, 6, -14, INK, 2);
+  rect(b, 6, -5, 5, 2, INK); put(b, 7, -5, 0xffffff); put(b, 9, -5, 0xffffff);
+  outline(b, INK); return mk(b);
+});
+D.springfin = (e, x, y, up) => {
+  D.key(x - 6, y - 15, e.t); posed(e, x, y, 1, () => draw(finF(up, up ? 4 : 3), 0, 0));
+  if (up) for (let i = 0; i < 3; i++) R(x - 6 + i * 5, y + 8 + i * 3, 2, 3, i % 2 ? '#ffe276' : '#ff8a3d');
+};
+
+// ---- PEEPER: a brass steam whistle with wings, a bird's face and a lid that lifts before it blows ------------------------
+const peepF = memoK((tell, wing, wink) => {
+  const b = buf(48, 48, 24, 28), cap = tell ? 3 : 0;
+  for (const s of [-1, 1]) for (let i = 1; i >= 0; i--) part(b, i ? WD : TL, c => poly(b, [[s * 7, -6 + i * 3], [s * (17 - i * 2), -10 + wing + i * 3], [s * (15 - i * 2), 0 + wing * 0.4 + i * 2], [s * 7, 2 + i * 2]], c), null, { depth: 1.6 });
+  part(b, GOLD, c => { oval(b, 0, 4, 8.4, 7, c); rect(b, -8, -12, 16, 16, c); }, null, { depth: 5, gain: 1 });
+  rect(b, -8, 3, 16, 1, I('#6e430e')); part(b, WD, c => rect(b, -5, 5, 10, 3, c)); rect(b, -4, 6, 8, 1, INK);                                           // the whistle's slot
+  for (const x of [-4, 3]) { oval(b, x + 0.5, -6, 3, 3, INK); if (wink) rect(b, x - 2, -6, 5, 1, I('#ffd884')); else { oval(b, x + 0.5, -6, 2.2, 2.2, I(tell ? '#ffe276' : '#a4edcf')); rect(b, x, -6, 2, 2, INK); put(b, x - 1, -8, 0xffffff); } }
+  part(b, CR, c => poly(b, [[-3, -3], [3, -3], [0, 2]], c), null, { depth: 1.4 });
+  part(b, GOLD, c => { rect(b, -10, -16 - cap, 20, 3, c); oval(b, 0, -17 - cap, 6, 3, c); }, null, { depth: 1.6 }); part(b, CR, c => oval(b, 0, -20 - cap, 2, 2, c)); if (cap) rect(b, -6, -13, 12, 1, I('#e0f8f0'));
+  outline(b, INK); return mk(b);
+});
+D.peeper = (e, x, y) => { D.key(x + 8, y - 2, e.t); posed(e, x, y, 1, () => draw(peepF(e.state === 'warn', e.state === 'quiet' ? 0 : Math.round(Math.sin(e.t / 2) * 3), e.state === 'quiet' && e.t % 100 < 5), 0, 0)); };
+
+// ---- PHOTO FINISH: a plate camera on brass legs, with the photographer leaning out of its dark cloth -------------------
+const camBody = memo(() => {
+  const b = buf(100, 70, 44, 104);
+  box(b, -35, -92, 71, 45, TL, { depth: 5, gain: 0.8 });
+  part(b, WD, c => rect(b, -34, -56, 69, 8, c), null, { depth: 2 }); for (let x = -30; x < 34; x += 9) put(b, x, -52, I('#c89264'));
+  rect(b, -31, -88, 62, 1, I('#5cb9a4')); rect(b, -31, -59, 62, 1, I('#0f383e'));
+  part(b, GOLD, c => { for (const x of [-35, 29]) for (const y of [-92, -54]) { rect(b, x, y, 7, 3, c); rect(b, x === 29 ? 33 : -35, y, 3, 7, c); } }, null, { depth: 1.4 });
+  for (const x of [-33, 34]) for (const y of [-91, -49]) put(b, x, y, I('#6e430e'));
+  // speaker louvres and a maker's plate
+  for (let i = 0; i < 4; i++) { rect(b, 9, -69 + i * 3, 21, 2, I('#0f383e')); rect(b, 9, -68 + i * 3, 21, 1, I('#5cb9a4')); }
+  part(b, STD, c => rect(b, -13, -48, 26, 5, c), null, { depth: 1.6 }); rect(b, -11, -47, 22, 1, I('#c3cdd8'));
+  // axles of the film reels
+  for (const x of [-16, 14]) part(b, STD, c => rect(b, x - 2, -96, 4, 5, c));
+  outline(b, INK); return mk(b);
+});
+const camLens = memoK((r, tell) => {
+  const b = buf(52, 52, 26, 26);
+  part(b, STD, c => oval(b, 0, 0, 19.5, 19.5, c), null, { depth: 2 }); part(b, GOLD, c => oval(b, 0, 0, 18, 18, c), null, { depth: 3.4, gain: 1 });
+  for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; put(b, Math.cos(a) * 15.4 - 0.5, Math.sin(a) * 15.4 - 0.5, I('#6e430e')); }
+  oval(b, 0, 0, 13, 13, INK); part(b, P('#142a38', '#203e50', '#2f5a6c', '#4a8290'), c => oval(b, 0, 0, 12, 12, c), null, { depth: 4 });
+  // iris blades round the opening
+  for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 + 0.4; line(b, Math.cos(a) * r, Math.sin(a) * r, Math.cos(a + 0.7) * 11, Math.sin(a + 0.7) * 11, I('#142a38')); }
+  oval(b, 0, 0, r + 1, r + 1, I('#0c1a22')); oval(b, 0, 0, r, r, I(r < 5 ? '#0c1a22' : tell ? '#ffe276' : '#a4edcf')); if (r > 5) { oval(b, 2, 2, r * 0.62, r * 0.58, I(tell ? '#fff6d0' : '#d8fff0')); }
+  oval(b, 0.5, 0.5, Math.min(3, r * 0.5), Math.min(3.4, r * 0.55), I('#0c1a22')); rect(b, -6, -7, 4, 4, 0xffffff); rect(b, 4, 5, 2, 2, I('#d8fff0'));
+  outline(b, INK); return mk(b);
+});
+const camLeg = memoK((side, step) => {
+  const b = buf(50, 34, 25, 28); limb(b, GOLD, [[0, -23], [step, -5]], 2.4, 1.8); part(b, TL, c => { rect(b, step - 9, -5, 18, 5, c); rect(b, step - 7, -6, 13, 2, c); }, null, { depth: 2 }); rect(b, step - 9, -1, 18, 1, I('#0f383e'));
+  part(b, TL, c => oval(b, 0, -23, 4, 4, c), null, { depth: 2 }); put(b, -1, -24, I('#b4f0d4')); outline(b, INK); return mk(b);
+});
+const camThigh = memoK((side, up) => { const b = buf(90, 70, 45, 64); limb(b, GOLD, [[side * 15, -48 + up], [side * 30, -23]], 3, 2.6); outline(b, INK); return mk(b); });
+const operator = memoK(sleepy => {
+  const b = buf(56, 34, 6, 110);
+  part(b, CLOTH, c => poly(b, [[2, -91], [6, -102], [14, -108], [25, -106], [30, -99], [41, -88], [30, -90], [22, -90]], c), null, { depth: 5, gain: 0.9 }); for (const [x0, y0, x1, y1] of [[24, -102, 32, -91], [28, -103, 37, -91]]) line(b, x0, y0, x1, y1, I('#1f1828'));
+  part(b, P('#3e6640', '#6f9c62', '#a5cf95', '#dcf4bc'), c => { oval(b, 15.5, -96, 8, 6, c); oval(b, 8.4, -93.6, 3.4, 2.6, c); }, null, { depth: 4 });                        // a green snout
+  put(b, 6, -95, I('#3e6640')); rect(b, 7, -92, 6, 1, I('#3e6640')); part(b, P('#3e6640', '#6f9c62', '#a5cf95'), c => oval(b, 21, -99, 2.4, 3, c));
+  part(b, GOLD, c => oval(b, 13, -98, 4, 4, c), null, { depth: 1.4 }); if (sleepy) { oval(b, 13, -98, 2.8, 2.8, I('#6f9c62')); rect(b, 10, -98, 6, 1, INK); } else { oval(b, 13, -98, 2.8, 2.8, 0xfff0bd); rect(b, 11, -99, 2, 3, INK); put(b, 13, -100, 0xffffff); }
+  part(b, CR, c => { oval(b, 16, -104, 9, 2.8, c); oval(b, 18, -106, 6, 2.6, c); }, null, { depth: 2 }); rect(b, 18, -109, 1, 2, I('#97282e'));                                     // a beret
+  outline(b, INK); return mk(b);
+});
+const hood = memo(() => { const b = buf(12, 24, 6, 12); part(b, GOLD, c => rect(b, -3, -9, 5, 19, c), null, { depth: 1.8 }); rect(b, -1, -7, 1, 15, I('#6e430e')); outline(b, INK); return mk(b); });
+D.camera = e => {
+  const x = Math.round(e.x), y = Math.round(e.y), active = e.phase === 'open', tall = e.max - e.hp >= 5 ? 20 : 0, walk = e.phase === 'walk';
+  const bob = Math.round((walk ? Math.sin(e.t / 5) * 3 : 0) - tall), B = y + bob;
+  for (const s of [-1, 1]) { draw(camThigh(s, bob), x, y); draw(camLeg(s, walk ? Math.round(Math.sin(e.t / 5 + s) * 8) : 0), x + s * 30, y); }
+  D.key(x + 35, B - 67, e.t);
+  // the film between two turning reels
+  R(x - 16, B - 111, 30, 1, '#202534'); R(x - 16, B - 110, 30, 1, '#754238');
+  draw(camBody(), x, B); reelAt(x - 16, B - 98, 12, e.t / 12); reelAt(x + 14, B - 98, 12, e.t / 12);
+  draw(operator(e.phase === 'reset' && e.clock % 30 < 15), x + 13, B + (e.phase === 'reset' ? 2 : 0));
+  // film windows fill as the exposures are taken
+  for (let i = 0; i < e.max; i++) { const on = i < e.max - e.hp; RO(x + 1 + i * 5, B - 83, 5, 10, '#0f383e'); R(x + 2 + i * 5, B - 81, 3, 6, on ? '#fff0bd' : '#2f6a6c'); if (on) R(x + 2 + i * 5, B - 78, 3, 1, '#dcc796'); }
+  // the bellows push the lens hood out while it aims
+  const ext = e.phase === 'aim' ? Math.min(11, e.clock / 5) : 2;
+  for (let i = 0; i < ext; i += 3) { R(x - 45 - i, B - 77, 4, 17, '#202534'); R(x - 44 - i, B - 76, 2, 15, i % 2 ? '#7c1f26' : '#b83a38'); }
+  draw(camLens(active ? 3 : 9, e.phase === 'aim'), x - 29, B - 68);
+  if (e.phase === 'aim') { const gap = Math.max(1, Math.round(9 - 7 * (e.clock % 72) / 72)); for (const s of [-1, 1]) { const q = x - 29 + s * (gap + 3); for (let j = 0; j < 14; j++) R(q - 1 - Math.round(s * j / 5), B - 75 + j, 4, 1, j === 0 || j === 13 ? '#202534' : '#477478'); } }
+  draw(hood(), x - 44 - Math.round(ext), B - 69);
+  R(x - 1, y - 43 - tall, 3, 15 + tall, '#202534'); R(x, y - 43 - tall, 1, 15 + tall, '#efaa44');
+};
+
+// ---- TICKET PUNCH: a conductor's punch press: a face with a cap, a ticket on its chest, a long arm with the red die ----
+const punchBody = memo(() => {
+  const b = buf(110, 100, 72, 108);
+  // the boom over the track and its brace
+  part(b, TL, c => rect(b, -64, -96, 90, 9, c), null, { depth: 3, gain: 0.8 }); for (let x = -58; x < 24; x += 8) put(b, x, -92, I('#0f383e')); part(b, GOLD, c => { rect(b, -65, -97, 5, 11, c); }, null, { depth: 1.4 });
+  limb(b, TL, [[14, -58], [-39, -87]], 3, 3); rect(b, -30, -82, 1, 1, I('#b4f0d4'));
+  part(b, STD, c => rect(b, -55, -88, 14, 5, c), null, { depth: 1.6 });                                                                                   // the piston's collar
+  part(b, P('#2a4450', '#446676', '#6c94a0', '#b4dcd0'), c => rect(b, 14, -90, 12, 72, c), null, { depth: 3 }); for (let y = -50; y < -22; y += 6) rect(b, 16, y, 8, 1, I('#2a4450'));
+  // chassis
+  box(b, -24, -21, 60, 12, TL, { depth: 3.4, gain: 0.8 }); rect(b, -20, -12, 52, 1, I('#0f383e')); part(b, GOLD, c => { rect(b, -24, -21, 4, 12, c); rect(b, 32, -21, 4, 12, c); }, null, { depth: 1.4 });
+  // the chest with its two windows for eyes
+  box(b, -13, -87, 45, 37, TL, { depth: 4, gain: 0.85 }); rect(b, -10, -83, 39, 10, I('#0f383e')); rect(b, -9, -82, 37, 8, I('#193946')); rect(b, -9, -82, 37, 1, I('#2f6a78'));
+  for (const x of [-12, 30]) for (const y of [-86, -52]) put(b, x, y, I('#b4f0d4'));
+  // the ticket: cream card with a torn edge
+  part(b, CREAM, c => rect(b, -11, -71, 42, 17, c), null, { depth: 1.8 }); for (let y = -70; y < -55; y += 3) { put(b, -11, y, I('#1c5a5e')); put(b, 30, y, I('#1c5a5e')); } rect(b, -8, -56, 36, 1, I('#a98d5e'));
+  // the conductor's cap
+  part(b, P('#1c1e30', '#2e3450', '#48527c', '#7484b0'), c => { poly(b, [[-13, -90], [-10, -100], [4, -104], [22, -103], [30, -98], [32, -90]], c); }, null, { depth: 5, gain: 0.9 });
+  part(b, CR, c => rect(b, -13, -92, 46, 3, c), null, { depth: 1.4 }); part(b, STD, c => poly(b, [[-20, -87], [-14, -90], [12, -90], [10, -87]], c), null, { depth: 1.6 });
+  part(b, GOLD, c => { oval(b, 8, -97, 4, 4, c); }, null, { depth: 1.8 }); rect(b, 7, -98, 2, 3, INK);
+  outline(b, INK); return mk(b);
+});
+const dieF = memo(() => {
+  const b = buf(64, 26, 32, 12); part(b, STD, c => rect(b, -14, -5, 28, 5, c), null, { depth: 1.8 });
+  part(b, CR, c => rect(b, -27, 0, 54, 13, c), null, { depth: 3, gain: 0.9 }); for (let y = 8; y < 12; y++) for (let x = -26; x < 26; x++) put(b, x, y, I(((x + y + 40) >> 2) % 2 ? (y < 10 ? '#ffd884' : '#efaa44') : '#24252e'));
+  for (const x of [-24, -12, 0, 12, 23]) put(b, x, 3, I('#ffd0b4')); for (let i = 0; i < 7; i++) rect(b, -23 + i * 7, 13, 3, 1, I('#c3cdd8'));
+  outline(b, INK); return mk(b);
+});
+D.punch = (e, lift) => {
+  const x = Math.round(e.x), y = Math.round(e.y), jaw = x - 48, bed = Math.round(groundAt(jaw)), dy = bed - Math.round(lift) - 15;
+  shadow(x + 6, y, 32);
+  for (const dx of [-13, 25]) D.wheel(x + dx, y - 8, 8, e.x / 7);
+  // the piston behind the boom, and its die
+  const top = y - 85, ph = Math.max(4, dy - top); R(jaw - 5, top, 10, ph, '#202534'); R(jaw - 4, top, 8, ph, '#8a97a8'); R(jaw - 3, top, 2, ph, '#f2f7fb'); R(jaw + 2, top, 2, ph, '#56606e');
+  D.key(x + 27, y - 70, e.t);
+  draw(punchBody(), x, y); draw(dieF(), jaw, dy);
+  RO(jaw - 34, bed - 4, 66, 5, '#dcc796'); R(jaw - 34, bed - 4, 66, 1, '#ffffff'); for (let j = 0; j < 7; j++) R(jaw - 29 + j * 9, bed - 3, 1, 2, '#754238');
+  const shut = e.phase === 'aim' && e.clock >= 72, wide = e.phase === 'aim';
+  for (const dx of [-4, 16]) { R(x + dx - 1, y - 81, 7, shut ? 2 : 6, wide ? '#ffe276' : '#fff0bd'); if (!shut) { R(x + dx + (e.phase === 'open' ? 1 : -1), y - 80, 3, 4, '#202534'); R(x + dx + (e.phase === 'open' ? 1 : -1), y - 80, 1, 1, '#ffffff'); } }
+};
+
+// ---- BELLOWS: the old steam organ: a carved cabinet, a fan of brass pipes, two dials for eyes ---------------------------
+const PIPE = i => ({ px: -30 + i * 15, h: 36 + [0, 10, 18, 10, 0][i], lean: (i - 2) * 3 });
+const organF = memo(() => {
+  const b = buf(120, 150, 60, 142);
+  for (const i of [0, 4, 1, 3, 2]) {
+    const { px, h, lean } = PIPE(i); part(b, GOLD, c => poly(b, [[px - 4.5, -71], [px + lean - 4.5, -72 - h], [px + lean + 4.5, -72 - h], [px + 4.5, -71]], c), c => poly(b, [[px - 5.6, -71], [px + lean - 5.6, -73 - h], [px + lean + 5.6, -73 - h], [px + 5.6, -71]], c), { depth: 4.4, gain: 1.1, line: INK });
+    const mx = px + lean * 0.2, my = -79; oval(b, mx, my, 2.6, 2, INK); rect(b, mx - 3, my - 3, 6, 1, I('#fff6d0'));                              // each pipe's mouth
+    part(b, GOLD, c => rect(b, Math.round(px + lean * 0.62) - 5, -72 - Math.round(h * 0.62), 11, 2, c), null, { depth: 1 });
+  }
+  // cabinet: plinth, carved cornice, three painted panels
+  part(b, WD, c => rect(b, -45, -71, 90, 58, c), null, { depth: 4, gain: 0.8 }); part(b, WD, c => { rect(b, -48, -74, 96, 5, c); rect(b, -48, -17, 96, 6, c); }, null, { depth: 2, amb: 0.65 });
+  for (let x = -44; x < 46; x += 6) part(b, GOLD, c => oval(b, x + 1, -69, 1.9, 1.7, c), null, { depth: 1.2 });
+  rect(b, -45, -14, 90, 1, I('#ffd884'));
+  for (const x of [-39, -9, 21]) {
+    part(b, GOLD, c => rect(b, x, -63, 23, 37, c), null, { depth: 1.4 }); part(b, TL, c => rect(b, x + 2, -61, 19, 33, c), null, { depth: 2.4, gain: 0.6, amb: 0.4 });
+    for (const s of [-1, 1]) for (let i = 0; i < 7; i++) { const a = i / 6 * Math.PI * 1.2; put(b, x + 11 + s * (2 + Math.sin(a) * 4), -34 + Math.cos(a) * 3 - i * 0.4, I('#5cb9a4')); }
+    put(b, x + 11, -31, I('#ffd884'));
+  }
+  for (const x of [-14, 14]) { part(b, GOLD, c => oval(b, x, -44, 9, 9, c), c => oval(b, x, -44, 10, 10, c), { depth: 1.8, line: INK }); oval(b, x, -44, 7, 7, INK); }
+  // the keyboard is its grin
+  rect(b, -20, -25, 40, 7, INK); for (let i = 0; i < 13; i++) { rect(b, -19 + i * 3, -24, 2, 5, 0xfff0bd); if (i % 7 !== 2 && i % 7 !== 6 && i < 12) rect(b, -18 + i * 3, -24, 2, 3, INK); }
+  outline(b, INK); return mk(b);
+});
+const capF = memo(() => { const b = buf(20, 10, 10, 6); part(b, GOLD, c => { rect(b, -6, -1, 12, 3, c); oval(b, 0, -1, 4, 2.4, c); }, null, { depth: 1.4 }); outline(b, INK); return mk(b); });
+const pumpF = memoK(p => {
+  const b = buf(34, 56, 6, 28), Q = [[0, -20], [13 + p, -10], [1, 0], [13 + p, 10], [0, 20]]; part(b, LEATHER, c => poly(b, Q, c), null, { depth: 3, gain: 0.9 });
+  line(b, 0, -20, 12 + p, -10, I('#e06a54')); line(b, 1, 0, 12 + p, 10, I('#e06a54')); line(b, 0, -1, 12 + p, -9, I('#4a1118')); part(b, WD, c => { rect(b, -2, -22, 6, 3, c); rect(b, -2, 19, 6, 3, c); }, null, { depth: 1.2 });
+  for (const y of [-10, 10]) put(b, 11 + p, y, I('#ffd884')); outline(b, INK); return mk(b);
+});
+// x: the cabinet's middle; cap: the pipe whose lid lifts (or -1)
+D.organ = (e, x, gy, tell, cap) => {
+  shadow(x, gy, 46);
+  for (const dx of [-36, -14, 14, 36]) D.wheel(x + dx, gy - 7, 7, e.t / 20);
+  draw(pumpF(Math.round(Math.sin(e.pump) * 5)), x + 45, gy - 40); D.key(x + 50, gy - 74, e.t); draw(organF(), x, gy);
+  for (let i = 0; i < 5; i++) {
+    const { px, h, lean } = PIPE(i), f = (G.t + i * 12) % 36; draw(capF(), x + px + lean, gy - 75 - h - (cap === i ? 4 : 0));
+    ctx.save(); ctx.globalAlpha *= (1 - f / 36) * 0.5; ctx.fillStyle = '#cfede5'; circ(x + px + lean, gy - 80 - h - f * 0.6, 2 + f * 0.08); ctx.restore();    // steam puffs in time with its waltz
+  }
+  for (const dx of [-14, 14]) {
+    ctx.fillStyle = tell ? '#ffe276' : '#a4edcf'; circ(x + dx, gy - 44, 6); R(x + dx - 4, gy - 49, 3, 2, '#ffffff');
+    for (let i = 0; i < 6; i++) R(x + dx + Math.cos(e.t / 9) * i - 1, gy - 44 + Math.sin(e.t / 9) * i - 1, 2, 2, '#202534');
+  }
+};
+
+// ---- CORNY: a striped popcorn cart with an awning, glass tank, brass trim and a cheeky face --------------------------
+const CRM = P('#b89a70', '#e8d4a8', '#fff2d0', '#ffffff'), CRR = P('#6a1218', '#b02a2c', '#e04a40', '#ff8a78');
+const cornyF = memoK((spin, tell, pop, key) => {
+  const b = buf(84, 80, 42, 66);
+  // wind-up key at the back
+  part(b, GOLD, c => rect(b, -20, -21, 8, 2, c)); const kw = [5, 3.4, 1.6, 3.4][key]; part(b, GOLD, c => { oval(b, -22, -20 - 4, kw * 0.8 + 1, 3.6, c); oval(b, -22, -20 + 4, kw * 0.8 + 1, 3.6, c); }, null, { depth: 2 }); if (kw > 2) { put(b, -22, -24, I('#7a5410')); put(b, -22, -16, I('#7a5410')); }
+  // cart body: stripes lit as one round drum
+  for (let i = 0; i < 6; i++) part(b, i % 2 ? CRM : CRR, c => rect(b, -12 + i * 4, -27, 4, 19, c), null, { depth: 2, amb: [0.3, 0.45, 0.6, 0.7, 0.55, 0.4][i], gain: 0.25 });
+  part(b, GOLD, c => { rect(b, -14, -10, 28, 3, c); rect(b, -14, -29, 28, 2, c); }, null, { depth: 1.4 }); for (let x = -12; x < 13; x += 5) put(b, x, -9, I('#7a5410'));
+  // face
+  const ly = -21; rect(b, -5, ly - 2, 17, 8, I('#14151c')); rect(b, -4, ly - 1, 15, 6, I('#20303a'));
+  for (const x of [-1, 7]) { oval(b, x + 0.5, ly + 1.5, 2.4, 2.4, I(tell ? '#ffe276' : '#8af0cc')); put(b, x, ly, 0xffffff); put(b, x + 1, ly + 2, I('#14151c')); } if (tell) { rect(b, -3, ly - 1, 4, 1, I('#14151c')); rect(b, 7, ly - 1, 4, 1, I('#14151c')); }
+  rect(b, 1, ly + 7, 7, 2, I('#6a1218')); for (let i = 0; i < 3; i++) put(b, 2 + i * 2, ly + 7, 0xffffff);
+  // the glass tank and the popcorn heaped in it
+  part(b, P('#5f98a0', '#9ed0d0', '#d8f4f0'), c => rect(b, -10, -40, 20, 11, c), null, { depth: 3 });
+  const K = [[-7, -32], [-3, -31.5], [1, -32], [5, -31.5], [8, -32.5], [-5, -35], [0, -35.5], [4, -35], [-2, -38 + pop], [6, -37 - pop]]; for (const [x, y] of K) part(b, P('#d0a050', '#ffe8a0', '#fff8e0', '#ffffff'), c => { oval(b, x, y, 2.4, 2, c); }, null, { depth: 1.8 });
+  rect(b, -9, -39, 1, 9, 0xffffff); rect(b, 9, -40, 1, 11, I('#5f98a0'));
+  // awning lid with a scalloped edge
+  const L = tell ? 5 : 0; for (let i = 0; i < 6; i++) part(b, i % 2 ? CRM : CRR, c => { poly(b, [[-9 + i * 3, -48 - L], [-6 + i * 3, -48 - L], [-8 + i * 4, -42 - L], [-12 + i * 4, -42 - L]], c); rect(b, -12 + i * 4, -43 - L, 4, 2, c); rect(b, -11 + i * 4, -41 - L, 2, 1, c); }, null, { depth: 2, gain: 0.35, amb: 0.4 + i * 0.05 });
+  part(b, GOLD, c => oval(b, 0, -50 - L, 2.2, 2.2, c));
+  if (L) for (const [x, y] of [[-6, -42 + pop], [0, -44 - pop], [6, -42]]) part(b, P('#d0a050', '#ffe8a0', '#fff8e0', '#ffffff'), c => oval(b, x, y, 2.4, 2, c), null, { depth: 1.8 });
+  // brass wheels
+  for (const x of [-8, 8]) { oval(b, x, -6, 6, 6, I('#14151c')); part(b, GOLD, c => oval(b, x, -6, 5.2, 5.2, c), null, { depth: 2 }); oval(b, x, -6, 3.6, 3.6, I('#5b3a1e')); for (let i = 0; i < 3; i++) { const a = spin * Math.PI / 12 + i * Math.PI / 3; M8.px.line(b, x + Math.cos(a) * 3.4, -6 + Math.sin(a) * 3.4, x - Math.cos(a) * 3.4, -6 - Math.sin(a) * 3.4, I('#ffcf4a')); } oval(b, x, -6, 1.4, 1.4, 0xfff0b0); }
+  outline(b); return mk(b);
+});
+D.corny = e => {
+  shadow(e.x, e.y, 14);
+  ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y)); ctx.scale(e.facing || -1, 1); FLASH = e.hitT > 0;
+  const tell = e.state === 'tell' || (e.kernels || []).length > 0; at(cornyF(((Math.round((e.turn || 0) * 4) % 4) + 4) % 4, tell, tell ? (e.t >> 2) % 2 : 0, (e.t >> 3) % 4), 0, 0); FLASH = false; ctx.restore();
+};
 }
 </script>
 <script>

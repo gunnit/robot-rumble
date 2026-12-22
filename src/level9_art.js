@@ -15,24 +15,9 @@ const DerbyArt = (() => {
   function disk(x, y, r, colour) {
     ctx.fillStyle = colour; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
   }
-  function wheel(x, y, radius, turn) {
-    disk(x, y, radius, ink); disk(x, y, radius - 2, '#87765c');
-    for (let k = 0; k < 3; k++) {
-      const a = turn + k * Math.PI * 2 / 3;
-      line(x, y, x + Math.cos(a) * (radius-3), y + Math.sin(a) * (radius-3), 2, cream);
-    }
-    disk(x, y, 2, brass);
-  }
-  function egg(x, y, cracked, tilt = 0, peek = false) {
-    ctx.save(); ctx.translate(Math.round(x), Math.round(y)); if (tilt) ctx.rotate(tilt);
-    shape([[-12,0],[-15,-7],[-13,-17],[-7,-28],[-2,-31],[5,-29],[12,-19],[16,-8],[13,0]], ink);
-    shape([[-10,-2],[-12,-8],[-10,-17],[-4,-27],[1,-28],[6,-24],[12,-13],[12,-4]], '#a2cf9a');
-    shape([[-8,-5],[-10,-10],[-7,-18],[-2,-26],[2,-25],[8,-15],[8,-6]], '#f6e8aa');
-    for (const [a,b] of [[-5,-16],[2,-10],[3,-22]]) R(a,b,3,3,teal);
-    if (cracked) { line(-8,-16,-2,-12,2,ink); line(-2,-12,1,-17,2,ink); line(1,-17,6,-13,2,ink); }
-    if (peek) { R(-5,-15,3,3,ink); R(1,-16,3,3,ink); R(-4,-15,1,1,cream); R(2,-16,1,1,cream); }
-    ctx.restore();
-  }
+  // wheel, egg, cart, bell, key, ticket roll and the two machines: the pictures are painted in src/characters_derby.js
+  const wheel = (x, y, radius, turn) => CHR.derby.wheel(x, y, radius, turn);
+  const egg = (x, y, cracked, tilt = 0, peek = false) => CHR.derby.egg(x, y, cracked, tilt, peek);
   function cart(x, y, spin, hatch = 0, stir = 0) {
     wheel(x-15,y-4,6,spin); wheel(x+15,y-4,6,spin);
     // stir 0..1: now and then the egg rocks in its cup and hops; near the end a crack opens and two eyes look out
@@ -40,22 +25,10 @@ const DerbyArt = (() => {
     if (hatch < 75) egg(x, y-18-(hatch ? Math.abs(Math.sin(hatch/5))*3 : Math.abs(k)*stir*3), hatch > 20 || stir >= 0.6,
       k*stir*0.2, stir >= 1 && G.t % 300 < 150);
     else shape([[x-12,y-22],[x-14,y-34],[x-8,y-30],[x-4,y-35],[x,y-29],[x+5,y-34],[x+10,y-29],[x+14,y-34],[x+12,y-22]], cream);
-    shape([[x-26,y-25],[x+26,y-25],[x+20,y-9],[x-18,y-9]], ink);
-    shape([[x-23,y-23],[x+22,y-23],[x+18,y-12],[x-16,y-12]], red);
-    R(x-26,y-26,52,4,brass); R(x-14,y-14,28,2,'#963c46'); RO(x-5,y-23,10,12,cream);
-    text('1',x,y-21,ink,1,'center',null);
+    CHR.derby.cart(x, y);
   }
-  function bell(x,y,swing=0) {
-    ctx.save(); ctx.translate(Math.round(x),Math.round(y)); ctx.rotate(Math.sin(swing)*0.18);
-    shape([[-13,5],[-8,-1],[-7,-10],[-2,-14],[4,-14],[8,-10],[9,-1],[13,5]],ink);
-    shape([[-10,3],[-6,-2],[-5,-9],[-1,-12],[3,-11],[6,-7],[6,-2],[10,3]],brass);
-    R(-4,-9,3,8,cream); R(-12,3,24,2,cream); disk(0,7,3,brass); ctx.restore();
-  }
-  function key(x,y,t) {
-    line(x,y,x+12,y-7,4,brass);
-    const spread=2+Math.abs(Math.sin(t/12))*4;
-    for(const dir of [-1,1]) { disk(x+13+dir*3,y-9+dir*spread,5,ink); disk(x+13+dir*3,y-9+dir*spread,3,brass); }
-  }
+  const bell = (x, y, swing = 0) => CHR.derby.bell(x, y, swing);
+  const key = (x, y, t) => CHR.derby.key(x, y, t);
   function photograph(x,y,shot) {
     ctx.save();ctx.translate(Math.round(x),Math.round(y));
     RO(-13,-12,26,24,cream);R(-10,-9,20,15,'#46888c');
@@ -89,84 +62,23 @@ const DerbyArt = (() => {
       bell(x,y,e.t/6);
       for(const d of [-1,1]) line(x+d*16,y-10,x+d*20,y-14,2,cream);
     } else {
-      RO(x-12,y-11,24,18,'#36515a');R(x-9,y-9,18,2,'#90b8a7');
-      for(let i=0;i<3;i++) R(x-7+i*6,y-2,3,2,brass);
+      CHR.derby.hatch(x,y);
     }
   }
-  function ticketRoll(x,y,dir,turn) {
-    ctx.save();ctx.translate(Math.round(x),Math.round(y));ctx.scale(dir,1);
-    shape([[-25,7],[-13,3],[-5,4],[-5,10],[-15,9],[-26,13]],ink);
-    line(-24,10,-7,6,3,cream);disk(0,0,14,ink);disk(0,0,12,red);disk(0,0,9,cream);
-    ctx.rotate(turn);line(-7,-3,6,4,2,wood);disk(0,0,4,brass);disk(0,0,2,ink);
-    ctx.restore();
-  }
-  function camera(e) {
-    const x=e.x, y=e.y, active=e.phase==='open', tall=e.max-e.hp>=5?20:0;
-    const bob=(e.phase==='walk'? Math.sin(e.t/5)*3 : 0)-tall;
-    ctx.save();ctx.translate(x,y);
-    for(const side of [-1,1]) {
-      const dx=side*30, step=e.phase==='walk'?Math.sin(e.t/5+side)*8:0;
-      line(side*15,-48+bob,dx,-23,8,ink); line(dx,-23,dx+step,-4,7,ink);
-      line(side*15,-48+bob,dx,-23,4,brass); line(dx,-23,dx+step,-4,3,'#cfbe93');
-      RO(dx-10+step,-5,18,5,teal); disk(dx,-23,4,teal);
-    }
-    ctx.translate(0,bob); RO(-35,-92,71,45,teal); R(-32,-89,65,6,'#80c6a9');
-    // Three film windows fill as the exposures are taken.
-    for(let i=0;i<e.max;i++) {
-      RO(1+i*5,-83,5,10,'#174958');
-      R(2+i*5,-81,3,6,i<e.max-e.hp?cream:'#417572');
-    }
-    for(let i=0;i<3;i++)R(12,-68+i*4,15,2,'#184f56');
-    wheel(-16,-98,12,e.t/12); wheel(14,-98,12,e.t/12); key(35,-67,e.t);
-    disk(-29,-68,20,ink); disk(-29,-68,17,brass); disk(-29,-68,13,'#264456');
-    disk(-29,-68,active?3:9,active?ink:mint); R(-34,-74,4,4,cream);
-    if(e.phase==='aim') {
-      const gap=Math.max(1,Math.round(9-7*(e.clock%72)/72));
-      for(const side of [-1,1]) {
-        const dx=-29+side*(gap+4);
-        line(dx,-76,dx-side*4,-61,3,'#477478');
-      }
-    }
-    // The operator leans out of the dark cloth to wind the next exposure.
-    const head=e.phase==='reset'?2:0;
-    shape([[3,-92],[8,-103],[23,-105],[29,-98],[40,-87],[21,-91]],'#433653');
-    R(10,-100+head,14,9,'#a5cf95');R(7,-96+head,9,5,'#c7e4a6');
-    R(13,-98+head,3,3,ink);R(13,-98+head,1,1,cream);
-    line(7,-102,23,-104,3,red);
-    const extend=e.phase==='aim'?Math.min(11,e.clock/5):2;
-    for(let i=0;i<extend;i+=3) R(-44-i,-76,3,15,i%2?ink:'#5c777c');
-    RO(-46-extend,-78,5,19,brass);
-    R(-12,-47,24,4,ink);R(-10,-47,20,1,cream);
-    ctx.restore();
-    line(x,y-43-tall,x,y-28,3,ink);bellDoor(x,y-22,e);
-  }
+  const ticketRoll = (x, y, dir, turn) => CHR.derby.ticketRoll(x, y, dir, turn);
+  function camera(e) { CHR.derby.camera(e); bellDoor(Math.round(e.x),Math.round(e.y)-22,e); }
   function punch(e) {
-    const x=e.x,y=e.y,jaw=x-48,bed=groundAt(jaw);
+    const x=Math.round(e.x),y=Math.round(e.y);
     const lift=e.phase==='aim'&&e.shot==='stamp'&&e.clock>=66?Math.max(0,40-(e.clock-66)*7):
       e.phase==='open'&&e.shot==='stamp'?Math.min(40,e.clock*3):40;
-    // Wheels and a counterweight carry the overhanging die clear of the player.
-    for(const dx of [-13,25]) wheel(x+dx,y-6,8,e.x/7);
-    RO(x-23,y-21,58,12,teal);R(x-17,y-18,44,2,mint);
-    RO(x+14,y-90,12,71,'#446676');R(x+18,y-87,3,59,'#9cc8b6');
-    line(x+15,y-59,jaw+7,y-87,8,ink);line(x+15,y-59,jaw+7,y-87,4,teal);
-    RO(jaw-16,y-95,89,9,teal);R(jaw-13,y-94,82,2,mint);
-    RO(jaw-6,y-85,12,Math.max(4,bed-lift-19-(y-85)),'#a4b8aa');
-    RO(jaw-27,bed-lift-15,54,13,red);
-    for(let j=0;j<5;j++)line(jaw-23+j*9,bed-lift-5,jaw-17+j*9,bed-lift-13,3,brass);
-    RO(jaw-34,bed-4,66,5,cream);
-    for(let j=0;j<7;j++)R(jaw-29+j*9,bed-3,1,2,wood);
+    CHR.derby.punch(e,lift);
     // The ticket on its chest has four numbered holes, punched one by one.
-    RO(x-12,y-86,43,35,teal);R(x-9,y-82,37,8,'#193946');
-    for(const dx of [-4,16]) R(x+dx,y-80,5,e.phase==='aim'&&e.clock>=72?1:4,cream);
-    shape([[x-17,y-88],[x-8,y-99],[x+19,y-102],[x+30,y-91],[x+33,y-87]],ink);
-    line(x-16,y-88,x+29,y-89,3,brass);disk(x+7,y-96,3,brass);
-    RO(x-11,y-70,42,16,cream);R(x-9,y-56,38,1,wood);
     for(let i=0;i<4;i++){
       const tx=x-6+i*10;
       if(i<e.max-e.hp) disk(tx+2,y-62,3,ink);
       else text(String(i+1),tx+2,y-66,wood,1,'center',null);
     }
-    key(x+27,y-70,e.t);bellDoor(x+18,y-25,e);
+    bellDoor(x+18,y-25,e);
   }
   function flags(x,y,w) {
     for(let i=0;i<12;i++){

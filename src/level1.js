@@ -11,119 +11,43 @@
 // Enemy sprites
 // ============================================================
 const ROBOT_HEAD = makeSprite([
-  '....kkkkk....',
-  '..kkmllllkk..',
-  '.kmmlllmmmmk.',
-  '.kmllmmmmmmmk',
-  'kmmlmmmmmmmmk',
-  'kmmmmmkkkkkkk',
-  'kdmmmkrrrRRRk',
-  'kddmmkrrrrrrk',
-  'kdddmkkkkkkkk',
-  '.kdddmmmmmdk.',
-  '..kkkkkkkkk..'
-], { k: OUT, m: MET, l: METL, d: METD, r: '#d62a20', R: '#ffb3a8' });
+  '.....kkk.......',
+  '....krrrk......',
+  '..kkkkkkkkk....',
+  '.klllmmmmmmk...',
+  'klllmmmmmmmmk..',
+  'kllmmmmmmmmmmk.',
+  'klmmmkkkkkkkkk.',
+  'kmmmmkeerrrrrk.',
+  'kmdmmkRReeeeek.',
+  'kddmmkkkkkkkkk.',
+  '.kdddmmmmmmdk..',
+  '..kkkgkgkgkk...',
+  '....kkkkkkk....'
+], { k: OUT, m: '#8a97a8', l: '#dfe8f0', d: '#56606e', g: '#76849a', r: '#a81f1c', e: '#ff5a3c', R: '#ffd0c4' });
 
-function robotLeg(lx, lift, back) {
-  const y = -11 - lift, c = back ? METD : MET;
-  RO(lx, y, 3, 4, c); RO(lx, y + 4, 2, 1, METDD); RO(lx, y + 5, 4, 4, c);
-  if (!back) R(lx + 3, y + 5, 1, 4, METL);
-  RO(lx - 1, y + 9, 7, 2, back ? METDD : METD);
-}
-
+// The pictures of the soldier, the drone, the tank and the prisoner are painted in src/characters_robots.js.
 function drawSoldier(e) {
+  CHR.robots.drawSoldier(e);
+  if (e.state === 'aim') soldierCharge(e);
+}
+// the aim flash: a red charge at the muzzle that grows and blinks faster until the shot
+function soldierCharge(e) {
   ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y)); ctx.scale(e.facing, 1);
-  FLASH = e.hitT > 0;
-  let legs = [[-5, 0], [1, 0]], bob = 0;
-  if (e.moving) { const f = Math.floor(e.t / 6) % 6; legs = RUN6[f]; bob = f === 2 || f === 5 ? -1 : 0; }
-  const ty = -21 + bob, aiming = e.state === 'aim';
-  robotLeg(legs[0][0], legs[0][1], true);
-  // back shoulder + arm
-  RO(-6, ty + 1, 4, 4, METD);
-  RO(-2, ty + 5, 9, 2, METDD);
-  // pelvis + torso
-  RO(-5, -13 + bob, 10, 2, METDD);
-  RO(-6, ty, 12, 9, MET); R(-6, ty, 2, 9, METD); R(-4, ty, 9, 1, METL);
-  RO(-2, ty + 2, 6, 5, METL); R(-2, ty + 6, 6, 1, METD);
-  R(0, ty + 3, 2, 2, e.t % 40 < 20 ? EVIL : '#7a1f1f');
-  // head + antenna
-  spr(ROBOT_HEAD, -6, ty - 10);
-  R(-3, ty - 13, 1, 3, METDD); R(-3, ty - 14, 1, 1, e.t % 30 < 15 ? EVIL : '#ffd0cc');
-  if (!FLASH) { const sx = 1 + Math.floor(e.t / 5) % 5; R(sx, ty - 4, 1, 1, aiming ? '#ffffff' : '#ff8a80'); }
-  robotLeg(legs[1][0], legs[1][1], false);
-  // shoulder pad + rifle
-  RO(-2, ty, 6, 4, METL); R(-2, ty + 3, 6, 1, METD);
-  RO(2, ty + 4, 13, 3, '#2c3440'); R(3, ty + 4, 11, 1, '#4d5866'); RO(15, ty + 5, 4, 1, METDD);
-  RO(5, ty + 7, 2, 3, '#2c3440');
-  R(18, ty + 5, 1, 1, EVIL);
-  // the aim flash: a red charge at the muzzle that grows and blinks faster until the shot
-  if (aiming) {
-    const k = clamp(1 - e.st / SOLDIER_AIM, 0, 1), on = e.st % (e.st < 16 ? 4 : 8) < (e.st < 16 ? 2 : 4), r = 2 + Math.round(k * 3);
-    ctx.fillStyle = 'rgba(255,70,50,' + (on ? 0.55 : 0.3) + ')'; circ(20, ty + 5, r + 2);
-    ctx.fillStyle = on ? '#ffffff' : '#ff8a80'; circ(20, ty + 5, r);
-    ctx.fillStyle = on ? '#ff8a80' : '#ff3b30'; circ(20, ty + 5, Math.max(1, r - 2));
-    for (let i = 0; i < 3; i++) R(23 + r + i * 4, ty + 5, 2, 1, on ? '#ffffff' : '#ff3b30');
-  }
-  FLASH = false; ctx.restore();
-  if (aiming && e.st % 10 < 7) text('!', Math.round(e.x) + 1, Math.round(e.y) - 49 + bob, e.st < 16 ? '#ffe066' : '#ff3b30', 1, 'center');
+  const k = clamp(1 - e.st / SOLDIER_AIM, 0, 1), on = e.st % (e.st < 16 ? 4 : 8) < (e.st < 16 ? 2 : 4), r = 2 + Math.round(k * 3);
+  ctx.fillStyle = 'rgba(255,70,50,' + (on ? 0.55 : 0.3) + ')'; circ(20, -16, r + 2);
+  ctx.fillStyle = on ? '#ffffff' : '#ff8a80'; circ(20, -16, r);
+  ctx.fillStyle = on ? '#ff8a80' : '#ff3b30'; circ(20, -16, Math.max(1, r - 2));
+  for (let i = 0; i < 3; i++) R(23 + r + i * 4, -16, 2, 1, on ? '#ffffff' : '#ff3b30');
+  ctx.restore();
+  if (e.st % 10 < 7) text('!', Math.round(e.x) + 1, Math.round(e.y) - 49, e.st < 16 ? '#ffe066' : '#ff3b30', 1, 'center');
 }
 
-function drawDrone(e) {
-  ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y)); ctx.scale(e.facing, 1);
-  FLASH = e.hitT > 0;
-  const f = Math.floor(e.t / 2) % 3;
-  // arms + rotors
-  RO(-13, -16, 26, 2, METDD);
-  for (const rx of [-12, 12]) {
-    RO(rx - 1, -19, 2, 3, METD);
-    const bw = [14, 6, 10][f];
-    R(rx - bw / 2, -20, bw, 1, '#e8eef3'); R(rx - 7, -20, 14, 1, 'rgba(230,238,243,0.25)');
-  }
-  // body
-  RO(-9, -14, 18, 8, MET); R(-9, -14, 18, 2, METL); R(-9, -8, 18, 2, METD);
-  R(-7, -12, 2, 2, e.t % 30 < 15 ? EVIL : '#5a1a1a'); R(5, -12, 2, 2, e.t % 30 >= 15 ? EVIL : '#5a1a1a');
-  // eye lens follows the player
-  RO(-3, -11, 7, 5, '#22303c');
-  const look = clamp(Math.round((nearestPlayer(e.x).x - e.x) * e.facing / 20), -2, 2);
-  R(look + 0, -10, 2, 3, EVIL); R(look + 0, -10, 1, 1, '#ffd0cc');
-  // bomb bay + hanging bomb when ready
-  RO(-3, -6, 6, 2, METDD);
-  if (e.cd < 40) { RO(-2, -4, 4, 4, '#2c3e50'); R(-1, -1, 2, 1, e.t % 10 < 5 ? EVIL : '#2c3e50'); }
-  FLASH = false; ctx.restore();
-}
+function drawDrone(e) { CHR.robots.drawDrone(e); }
 
 function drawTank(e) {
+  CHR.robots.drawTank(e);
   ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y)); ctx.scale(e.facing, 1);
-  FLASH = e.hitT > 0;
-  const KH = '#8c7e3e', KHL = '#b3a55c', KHD = '#5e5427', KHDD = '#3f381a';
-  // tracks
-  RO(-34, -12, 68, 12, '#2b2b2b');
-  const off = Math.floor(e.tread) % 6;
-  for (let i = -34 + ((off + 6) % 6); i < 34; i += 6) { R(i, -12, 3, 1, '#666666'); R(i, -1, 3, 1, '#666666'); }
-  for (let i = 0; i < 6; i++) {
-    const wx = -29 + i * 11;
-    RO(wx, -9, 8, 7, '#7f8c8d'); R(wx + 1, -9, 6, 1, '#a9b4b5');
-    const sp = Math.floor(e.tread / 2) % 2;
-    R(wx + 3, -7, 2, 3, '#2b2b2b'); R(wx + (sp ? 2 : 1), -6, sp ? 4 : 6, 1, '#4a4a4a');
-  }
-  RO(-35, -14, 70, 2, KHD);
-  // hull
-  RO(-30, -24, 58, 10, KH); R(-30, -24, 58, 2, KHL); R(-30, -16, 58, 2, KHD);
-  RO(28, -22, 4, 8, KH); RO(32, -19, 2, 5, KHD);
-  for (let i = 0; i < 6; i++) R(-26 + i * 9, -20, 1, 1, KHDD);
-  RO(-24, -21, 9, 5, '#2c2c2c'); R(-23, -20, 3, 2, EVIL); R(-19, -20, 3, 2, EVIL);
-  // exhaust
-  RO(-36, -30, 4, 8, '#4a4a4a'); R(-36, -30, 4, 1, '#777777');
-  // turret
-  RO(-16, -34, 30, 10, KHD); R(-16, -34, 30, 2, KH); R(-16, -26, 30, 2, KHDD);
-  RO(-6, -38, 12, 4, KHD); R(-6, -38, 12, 1, KH);
-  R(-12, -46, 1, 12, '#333333'); R(-12, -47, 1, 1, e.t % 30 < 15 ? EVIL : '#ffd0cc');
-  RO(6, -31, 6, 3, '#22303c'); R(7, -30, 4, 1, EVIL);
-  // machine gun + cannon
-  RO(26, -29, 10, 3, '#333333');
-  const rc = Math.round(e.recoil || 0);
-  RO(14 - rc, -32, 28, 5, '#4a4420'); R(14 - rc, -32, 28, 1, '#6a6430');
-  RO(42 - rc, -33, 5, 7, '#2f2f2f');
   // machine gun warning: the muzzle blinks and a red sight line shows where the burst will fly (duck under it)
   const mg = e.mgT > 0 || e.burst > 0;
   if (mg) {
@@ -131,7 +55,7 @@ function drawTank(e) {
     R(35, -30, 4, 5, on ? '#ffffff' : '#ff3b30');
     for (let i = 4 + (G.t >> 1) % 8; i < len; i += 8) { R(37 + i, -30, 6, 4, 'rgba(30,10,10,0.5)'); R(38 + i, -29, 4, 2, on ? '#ff3b30' : '#ffe066'); }
   }
-  FLASH = false; ctx.restore();
+  ctx.restore();
   for (const p of missionPlayers()) {
     if (mg || G.eb.some(b => b.k === 'mg' && (p.x - b.x) * b.vx > 0)) heroHint(p, 'DUCK!', false, '#ffe066', e.y - 28);
   }
@@ -212,50 +136,22 @@ function drawCrab(e) {
 
 const POW_HEAD = makeSprite([
   '...kkkkkk...',
-  '..khhjhhhk..',
-  '.khhhhhhhhk.',
-  '.khhhhssssk.',
-  'khhhhsssHHk.',
-  'khhhSssswek.',
-  'khhhSssswesk',
-  'khhbSsssssbk',
-  '.kbbbbbbbbk.',
-  '.kbbbmmbbbk.',
-  '..kbbbbbbk..',
-  '...kbbbbk...',
-  '....kkkk....'
-], { ...FACE, h: '#5d4037', H: '#3e2a24', j: '#8d6e63', b: '#7b5a48' });
+  '..khjjjhhk..',
+  '.khjhhhhhhk.',
+  '.krrrrrrrrk.',
+  'khhhHssssSk.',
+  'khhHSssbbsbk',
+  'kHhSSswesewk',
+  'kHBbSssssssk',
+  '.kBbbLLssLbk',
+  '.kBbbbbmmbbk',
+  '..kBbbbbbbk.',
+  '...kBBbbkk..',
+  '....kkkk....'], { k: OUT, s: '#f8cfa8', S: '#dfa57e', D: '#b97a58', w: '#ffffff', e: '#2b1d14', m: '#a83c3c', h: '#6b4a3c', H: '#3e2a24', j: '#94705f', b: '#86624e', B: '#5d4236', L: '#a88470', g: '#e8d9b0', G: '#b89c5c', r: '#c0392b' });
 
 function drawPrisoner(o) {
-  ctx.save(); ctx.translate(Math.round(o.x), Math.round(o.y));
-  const SH = '#f2efe6', SHD = '#c9c3b3', PN = '#8a6b4a', PND = '#6b5236', ROPE = '#c49a5a';
-  if (o.state === 'tied') {
-    const w = Math.floor(o.t / 18) % 4 === 0 ? 1 : 0;
-    // post
-    RO(-11, -36, 5, 36, '#7a5230'); R(-11, -36, 1, 36, '#5b3a1e'); R(-10, -36, 3, 1, '#9a7048');
-    // sitting legs + bare feet
-    RO(-3, -5, 11, 5, PN); R(-3, -5, 11, 1, '#a88760'); RO(8, -4, 3, 4, SKIN);
-    // torso + ropes
-    RO(-6, -19 + w, 10, 14, SH); R(-6, -19 + w, 2, 14, SHD); R(-2, -14 + w, 2, 2, '#d8d2c0');
-    R(-11, -15 + w, 15, 2, ROPE); R(-11, -10 + w, 15, 2, ROPE); R(-11, -13 + w, 15, 1, '#8a6a3a');
-    spr(POW_HEAD, -6, -31 + w);
-    if (Math.floor(o.t / 40) % 2 === 0) text('HELP!', 0, -46, '#ffffff', 1, 'center');
-  } else {
-    const run = o.state === 'run';
-    if (run) ctx.scale(-1, 1);
-    let legs = [[-4, 0], [0, 0]], bob = 0;
-    if (run) { const f = Math.floor(o.t / 3) % 6; legs = RUN6[f]; bob = f === 2 || f === 5 ? -1 : 0; }
-    else if (o.state === 'free') bob = -Math.round(Math.abs(Math.sin(o.t * 0.25)) * 4);
-    ctx.translate(0, bob);
-    for (const [i, lg] of legs.entries()) { RO(lg[0], -11 - lg[1], 3, 8, i ? PN : PND); RO(lg[0], -3 - lg[1], 4, 3, SKIN); }
-    RO(-5, -21, 10, 10, SH); R(-5, -21, 2, 10, SHD); R(-3, -21, 1, 6, '#8a6b4a'); R(2, -21, 1, 6, '#8a6b4a');
-    RO(-5, -13, 10, 2, PN);
-    spr(POW_HEAD, -6, -33);
-    if (o.state === 'salute') { RO(3, -23, 2, 6, SKIN); RO(4, -30, 2, 7, SKIN); }
-    else if (o.state === 'free') { RO(-8, -27, 2, 8, SKIN); RO(5, -27, 2, 8, SKIN); }
-    else RO(1, -19, 2, 7, SKIN);
-  }
-  ctx.restore();
+  CHR.robots.drawPrisoner(o);
+  if (o.state === 'tied' && Math.floor(o.t / 40) % 2 === 0) text('HELP!', Math.round(o.x), Math.round(o.y) - 46, '#ffffff', 1, 'center');
 }
 
 // ============================================================
@@ -1012,6 +908,6 @@ const L1 = {
 };
 LEVELS.push(L1);
 // for level1_minis.js (the mini-bosses and the new robots of the 2026-12 upgrade)
-globalThis.L1K = { POW_HEAD, SOLDIER_AIM, GATE_SOLDIER, gateOpen, gate, MG_TELL, TANK_CD, drawTank, drawDrone, drawSoldier, heroHint, hintArrow, landRing, throwHeart, impact, rescueHeart, surfaceBelow, RING_R, RING_Y, L1 };
+globalThis.L1K = { POW_HEAD, ROBOT_HEAD, SOLDIER_AIM, GATE_SOLDIER, gateOpen, gate, MG_TELL, TANK_CD, drawTank, drawDrone, drawSoldier, soldierCharge, heroHint, hintArrow, landRing, throwHeart, impact, rescueHeart, surfaceBelow, RING_R, RING_Y, L1 };
 
 }
