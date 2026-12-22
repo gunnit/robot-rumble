@@ -70,7 +70,7 @@ const DerbyMachines = (() => {
       }
     },
     draw(e) {
-      A.key(e.x+7,e.y-18,e.t); A.wheel(e.x,e.y-13,13,e.turn);
+      CHR.derby.reelBot(e);
       if(e.phase==='tell') { text('!',e.x,e.y-39,A.brass,1,'center'); text(e.facing<0?'<<<':'>>>',e.x+e.facing*26,e.y-9,A.cream,1,'center'); }
     },
     onKill(e) { debris(e.x,e.y-12,7,A.brass); sparks(e.x,e.y-13,6,A.mint); addScore(100,e.x,e.y-20); }
@@ -78,9 +78,7 @@ const DerbyMachines = (() => {
   ENEMY_TYPES.derbyBarrier = {
     hp:6, contact:'block', box:e=>({x:e.x-12,y:e.y-36,w:24,h:36}), update(){},
     draw(e) {
-      RO(e.x-9,e.y-27,6,27,A.wood); RO(e.x+6,e.y-27,6,27,A.wood);
-      RO(e.x-16,e.y-37,33,16,A.ink);
-      for(let i=0;i<4;i++) A.line(e.x-14+i*8,e.y-24,e.x-7+i*8,e.y-34,4,A.brass);
+      CHR.derby.barrier(e);
     },
     onKill(e) { debris(e.x,e.y-26,12,A.brass); Snd.noise(0.13,0.13,520); addScore(100,e.x,e.y-29); Derby.breakBarrier(e.x); }
   };

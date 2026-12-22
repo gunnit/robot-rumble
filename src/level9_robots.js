@@ -96,17 +96,7 @@ ENEMY_TYPES.corny = {
       const x = k.sx + (k.x - k.sx) * q, y = k.sy + (gy - k.sy) * q - Math.sin(q * Math.PI) * 90;
       A.disk(x, y, 4, A.ink); A.disk(x, y, 3, A.cream); R(x - 1, y - 2, 2, 1, '#ffe276');
     }
-    const x = Math.round(e.x), y = Math.round(e.y), f = e.facing, tell = e.state === 'tell' || e.kernels.length > 0;
-    for (const dx of [-8, 8]) A.wheel(x + dx, y - 6, 6, e.turn);
-    RO(x - 13, y - 28, 26, 20, A.ink);
-    for (let i = 0; i < 6; i++) R(x - 12 + i * 4, y - 27, 4, 18, i % 2 ? A.cream : A.red);
-    const lid = e.state === 'tell' ? 4 : 0;
-    RO(x - 8, y - 38 - lid, 16, 10, '#cfede5');
-    for (const [kx, ky] of [[-5, -33], [0, -35], [4, -32], [-2, -31], [3, -36]]) A.disk(x + kx, y + ky - lid, 2, A.cream);
-    R(x - 10, y - 40 - lid, 20, 3, A.ink);
-    R(x + f * 3 - 6, y - 22, 12, 7, A.ink);
-    for (const dx of [-3, 3]) R(x + f * 3 + dx - 1, y - 20, 3, 3, tell ? '#ffe276' : A.mint);
-    A.key(x - f * 14, y - 20, e.t);
+    CHR.derby.corny(e);
   },
   onKill(e) { debris(e.x, e.y - 18, 9, A.red); sparks(e.x, e.y - 20, 8, A.cream); addScore(200, e.x, e.y - 30); }
 };
@@ -168,15 +158,7 @@ ENEMY_TYPES.shutterbug = {
     }
   },
   draw(e) {
-    const x = Math.round(e.x), y = Math.round(e.y), f = e.facing, tilt = e.state === 'aim' ? 4 : 0;
-    // propeller
-    const spin = Math.sin(e.t / 2) * 6;
-    A.line(x - spin, y - 15, x + spin, y - 15, 3, A.brass); R(x - 1, y - 14, 2, 5, A.ink);
-    RO(x - 10, y - 9, 20, 16, A.teal); R(x - 8, y - 7, 16, 2, A.mint);
-    // accordion bellows and lens, tilting to the floor at a tell
-    for (let i = 0; i < 3; i++) RO(x + f * (10 + i * 3) - 2, y - 6 + i + tilt / 2, 4, 12 - i * 2, i % 2 ? A.ink : A.wood);
-    A.disk(x + f * 19, y + tilt, 5, A.ink); A.disk(x + f * 19, y + tilt, 3, A.mint);
-    A.key(x - f * 12, y - 2, e.t);
+    CHR.derby.shutterbug(e);
   },
   onKill(e) { debris(e.x, e.y, 7, A.teal); sparks(e.x, e.y, 6, A.brass); addScore(200, e.x, e.y - 12); }
 };
@@ -228,15 +210,7 @@ ENEMY_TYPES.springfin = {
     const x = Math.round(e.mx);
     if (e.state !== 'leap1' && e.state !== 'leap2') return;
     const y = Math.round(e.y), up = e.st < SF.LEAP / 2;
-    // spring below the fish
-    for (let i = 0; i < 4; i++) A.line(x - 4, y + 2 + i * 4, x + 4, y + 4 + i * 4, 2, i % 2 ? A.brass : A.ink);
-    A.disk(x, y - 8, 11, A.ink); A.disk(x, y - 8, 9, '#5c777c');
-    R(x - 7, y - 4, 14, 4, A.cream);
-    for (const dx of [-5, 0, 5]) R(x + dx, y - 13, 1, 1, A.brass);
-    A.disk(x + 4, y - 11, 4, A.red); A.disk(x + 4, y - 11, 3, A.cream); R(x + 4, y - 12, 2, 2, A.ink);
-    A.shape([[x - 9, y - 14], [x - 3, y - 22], [x + 1, y - 16]], A.brass);
-    A.key(x - 12, y - 9, e.t);
-    if (up) for (let i = 0; i < 3; i++) R(x - 6 + i * 5, y + 4 + i * 3, 2, 3, '#ff8a3d');
+    CHR.derby.springfin(e, x, y, up);
   },
   onKill(e) { debris(e.mx, e.y - 8, 8, A.brass); sparks(e.mx, e.y - 8, 8, A.brass); addScore(200, e.mx, e.y - 20); e.x = e.mx; }
 };
@@ -270,12 +244,7 @@ ENEMY_TYPES.peeper = {
       for (let yy = y + 12; yy < gy; yy += 8) { const w = 10 + ((yy + e.st * 3) % 16) / 2; R(x - w, yy, w * 2, 6, '#cfede5'); }
       ctx.globalAlpha = 1;
     }
-    const cap = e.state === 'warn' ? 3 : 0, wing = e.state === 'quiet' ? 0 : Math.sin(e.t / 2) * 3;
-    for (const d of [-1, 1]) A.shape([[x + d * 8, y - 4], [x + d * 16, y - 8 + wing], [x + d * 14, y + 2]], A.ink);
-    RO(x - 8, y - 12, 16, 22, A.brass); R(x - 6, y - 10, 2, 18, A.cream);
-    R(x - 5, y + 2, 10, 3, A.wood);
-    RO(x - 9, y - 15 - cap, 18, 4, '#b77a2c');
-    A.key(x + 8, y - 2, e.t);
+    CHR.derby.peeper(e, x, y);
     if (e.state !== 'blow') { ctx.globalAlpha = 0.6; A.disk(x + Math.sin(e.t / 20) * 3, y - 24 - (e.t % 40) / 4, 3, '#cfede5'); ctx.globalAlpha = 1; }
   },
   marks(e) {
