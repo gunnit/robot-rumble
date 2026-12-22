@@ -69,6 +69,10 @@ picture live in `src/online-room.js` and `src/online-picture.js`. The two-seat W
 `node tools/coop/vigo-combat-test.mjs` for Vigo combat and `node tools/coop/rescue-test.mjs` for revives.
 Local setup, direct and relay controls, and the two-player pilot are in `tools/coop/notes.md`.
 
+The heroes, the plain robots of Missions 1 and 2, the prisoner and the derby's cast are painted in `src/characters.js`,
+`src/characters_robots.js` and `src/characters_derby.js` (characters polish, 2026-12; notes `tools/characters/notes.md`). They only
+paint: each type's own `draw` calls its painter and then draws its warnings. Look at a change with `node tools/characters/sheet.mjs`.
+
 Story across missions (THE OGGLE CASE FILE): `src/story.js` (briefings, a clue per boss, the Case File, the bridge
 card after Mission 7, the ending after Mission 8 and CASE CLOSED once all eight clues are found; the two last
 pictures are Mission 8's, `src/level8_story.js`); notes and its test in `tools/audit/`

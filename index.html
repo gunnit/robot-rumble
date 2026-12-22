@@ -473,7 +473,7 @@ const Music = {
 // Heroes
 // ============================================================
 const SKIN = '#f8cfa8', SKIND = '#d9a07c';
-const BOOT = '#5b3a26', BOOTL = '#7d5236', SOLE = '#2a1a12';
+const BOOT = '#5b3a26', BOOTD = '#3f281a', BOOTL = '#7d5236', SOLE = '#2a1a12';
 const INES_HAIR = { h: '#e8762c', H: '#b4521a', j: '#ffab5e', y: '#ffd84d' };
 const HEROES = [
   {
@@ -17155,27 +17155,6 @@ function cornBuf(seed) {
   return b;
 }
 const CORN = [141, 142].map(s => mk(cornBuf(s), 8, 49));
-function scarecrowBuf() {
-  const b = buf(34, 52), cx = 17;
-  rect(b, cx - 1, 18, 3, 34, WOOD[1]); put(b, cx + 1, 30, WOOD[0]);
-  rect(b, 3, 21, 28, 2, WOOD[2]);
-  // checked shirt with sleeves along the bar
-  for (let y = 19; y < 36; y++) for (let x = 7; x < 28; x++) {
-    if (y < 25 ? false : (x < 11 || x > 23)) continue;
-    const ck = ((x >> 1) + (y >> 1)) % 2;
-    put(b, x, y, ck ? I('#d83a30') : I('#f0e6d8'));
-    if (x % 4 === 0 || y % 4 === 0) put(b, x, y, I('#a82a24'));
-  }
-  rect(b, 4, 19, 3, 5, I('#e0c878')); rect(b, 28, 19, 3, 5, I('#e0c878')); put(b, 3, 23, I('#c8a858')); put(b, 31, 22, I('#c8a858'));
-  rect(b, 11, 36, 4, 8, I('#4a6aa8')); rect(b, 19, 36, 4, 8, I('#4a6aa8')); put(b, 12, 44, I('#e0c878')); put(b, 21, 44, I('#e0c878')); put(b, 20, 40, I('#e8b84a'));
-  // sack head with a stitched smile and a straw hat
-  oval(b, cx, 13, 5, 5, I('#d8c8a0')); put(b, cx - 2, 12, OUTI); put(b, cx + 2, 12, OUTI);
-  for (const x of [-2, -1, 0, 1, 2]) put(b, cx + x, 15 + (Math.abs(x) === 2 ? -1 : 0), I('#7a4a2a'));
-  rect(b, cx - 9, 7, 19, 2, I('#e8c860')); rect(b, cx - 5, 2, 11, 5, I('#d8b048')); rect(b, cx - 5, 5, 11, 1, I('#c03a2a')); put(b, cx + 9, 7, I('#c8a040'));
-  outline(b);
-  return b;
-}
-const SCARECROW = mk(scarecrowBuf(), 17, 51);
 function palleiroBuf() {
   const b = buf(34, 46), cx = 17, by = 45;
   for (let y = 8; y <= by; y++) {
@@ -17816,7 +17795,7 @@ function drawDecor(d, cx) {
       }
       break;
     }
-    case 'scarecrow': if (L2.scareUp) break; swayBlit(SCARECROW, x, g + 2, sway(2.1, 0.8), 6); break;
+    case 'scarecrow': if (!L2.scareUp) CHR.at(CHR.robots.scare(false, false, 0), x, g); break;   // SCAREBOT asleep: the same picture it wakes up from
     case 'backrow': {
       const pf = 0.86, x0 = Math.floor((cx * pf - 50 - x) / 62);
       for (let i = Math.max(0, x0); ; i++) {

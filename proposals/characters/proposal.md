@@ -1,6 +1,6 @@
 # Characters polish: proposal (2026-12-22)
 
-STATUS: proposal, waiting for the owner's pick. Nothing here is loaded by the game (not in `src/manifest.json`).
+STATUS: BUILT 2026-12-22 (the owner picked "Heroes and all the plain robots"). The code is in `src/characters*.js`, notes in `tools/characters/notes.md`; the draft files named below are gone.
 
 The owner's ask: "lets make the game characters better more polished".
 

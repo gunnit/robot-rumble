@@ -3,7 +3,7 @@
 // Heroes
 // ============================================================
 const SKIN = '#f8cfa8', SKIND = '#d9a07c';
-const BOOT = '#5b3a26', BOOTL = '#7d5236', SOLE = '#2a1a12';
+const BOOT = '#5b3a26', BOOTD = '#3f281a', BOOTL = '#7d5236', SOLE = '#2a1a12';
 const INES_HAIR = { h: '#e8762c', H: '#b4521a', j: '#ffab5e', y: '#ffd84d' };
 const HEROES = [
   {
