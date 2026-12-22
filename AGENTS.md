@@ -56,7 +56,8 @@ Coral Kingdom's sea life answers the hero (`src/level4_life.js`: a school that p
 pull in, an octopus that changes colour, sea sparkle, bubble trails); it only paints.
 
 Link scenes (2026-12, batch 1) play in place of the briefing card before Missions 6, 7, 10 and 11 (`src/scenes.js`; the
-scene into Mission 7 is the Count's escape). Missions 10 and 11 have openings (`src/level10_opening.js`,
+scene into Mission 7 is the Count's escape) and, batch 2, before Missions 2, 3, 4 and 12 (`src/scenes_more.js`). Missions 5 and 9
+open with a chapter card and Mission 8 with the tracker card. Missions 10 and 11 have openings (`src/level10_opening.js`,
 `src/level11_opening.js`) and Mission 5 a HE GOT AWAY! moment after the boss (`src/level5_escape.js`). Scenes never end
 on fire keys before their last shot; Enter skips. Run `node tools/audit/scenes-test.mjs`; notes in `tools/review2/notes.md`.
 

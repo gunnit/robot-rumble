@@ -797,6 +797,7 @@ function drawBoatAt(bx, ky, k, seat, bump) {
   spr(HULL, hx, hy);
   ctx.restore();
 }
+L3.drawBoatAt = drawBoatAt;   // the scene into this mission (scenes_more.js)
 // the wave the boat rides in on: the sea washes up the black sand to x front (it recedes once the boat is aground),
 // over the hull's bottom, with a foam crest; a bow wave and a wake while it moves
 function boatWater(b, front) {

@@ -1,8 +1,8 @@
 # The story campaign: Count Clockfang
 
-STATUS (2026-12-22): step 2 of the story campaign (story map, the Count's escape, key pieces, new words) built on branch
-`count-clockfang-story`. Next: a short scene for each link that has none (into Missions 2, 3, 4, 5, 8, 9 and 12), then
-a picture proposal for Mission 13, the Midnight Clock Tower. Step 1 was the difficulty (`tools/difficulty/notes.md`).
+STATUS (2026-12-22): step 2 of the story campaign (story map, the Count's escape, key pieces, new words) is live (PR 29).
+Step 3, the scenes into Missions 2, 3, 4 and 12 (`src/scenes_more.js`), is built on branch `link-scenes`. The links into
+Missions 5 and 9 have their chapter card and Mission 8 the tracker card, so every link has a picture story. Next: a picture proposal for Mission 13, the Midnight Clock Tower. Step 1 was the difficulty (`tools/difficulty/notes.md`).
 
 The owner picked "Count Clockfang, with a new last mission" on 2026-12-22. Missions keep their levels and bosses: only
 the words, cards and scenes around them changed.
@@ -30,4 +30,4 @@ When Mission 13 is built: add it to `CHAPTERS` and `NAMES` in the map, and make 
 ## Checks
 
 `node tools/story/count-test.mjs` (pictures in `tools/story/shots/`), `tools/audit/story-test.mjs`,
-`tools/audit/scenes-test.mjs`, `tools/campaign/campaign-test.mjs`.
+`tools/audit/scenes-test.mjs` (`ONLY=2,3` for some scenes), `tools/campaign/campaign-test.mjs`.
