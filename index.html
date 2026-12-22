@@ -81977,10 +81977,11 @@ SCENES.def(11, {
     } },
     { frames: 150, line: 'THE COUNT DROPS HIS MASK!', draw(t) {
       L12.cast.sky(2);
-      const dx = 214, dy = 172 + Math.round(Math.sin(t * 0.06) * 5);
+      const dx = 292,   // the tail runs off the picture
+        dy = 172 + Math.round(Math.sin(t * 0.06) * 5);
       L12.cast.dragon(dx, dy, t);
-      COUNT.far(lerp(330, 240, CUT.ease(t, 0, 40)) + Math.max(0, t - 60) * 0.9, 52 - Math.max(0, t - 60) * 0.12, 1.9, t, '#05040c');
-      const f = clamp((t - 44) / 70, 0, 1); if (t >= 44) L12.cast.mask(lerp(236, dx + 6, f), lerp(60, dy - 6, f * f));
+      COUNT.far(lerp(400, 316, CUT.ease(t, 0, 40)) + Math.max(0, t - 60) * 0.9, 52 - Math.max(0, t - 60) * 0.12, 1.9, t, '#05040c');
+      const f = clamp((t - 44) / 70, 0, 1); if (t >= 44) L12.cast.mask(lerp(312, dx + 6, f), lerp(60, dy - 6, f * f));
     } },
     { frames: 210, hold: 120, line: "IT STEALS THE DRAGON'S SONG!", order: 'WIN A NOTE IN EACH DISTRICT!', draw(t) {
       L12.cast.sky(3);
