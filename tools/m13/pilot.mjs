@@ -7,7 +7,8 @@ import {boot} from '../mission4/runtime.mjs';
 import {fileURLToPath} from 'node:url';
 const ROUTE=[0,1,'w0',2,4,5,'w1',6,7,8,'w2',9,11,12,'w3',13,14];
 export function play(e,o={}){
-  const {hero=0,dodge=0,doors=[0,1,2,3],from=0,max=60*60*14,watch}=o,g=e.get;
+  const {hero=0,dodge=0,doors=[0,1,2,3],from=0,max=60*60*14,watch,seed=1}=o,g=e.get;
+  let rs=seed*7919,idle=0; const rnd=()=>{rs=(rs*16807+11)%2147483647;return rs/2147483647;};   // a child's small pauses, from the seed
   if(!o.keep)g('devStart')({level:13,x:from||100,hero,god:false});
   if(o.diff!=null)g('DIFF').set?.(o.diff);
   const G=g('G'),L=g('L13'),S=L.s,keys=g('keys'),pressed=g('pressed');
@@ -17,9 +18,9 @@ export function play(e,o={}){
   const threat=p=>{                                   // what is about to hit him, and from where
     for(const b of G.eb){ if(b.still)continue; const dx=b.x-p.x; if(b.k==='noise13'&&dx*b.vx<0&&Math.abs(dx)<46&&Math.abs(b.y-p.y)<22)return 'jump';
       if(b.k==='gear13'&&Math.abs(dx)<26)return dx>0?'left':'right';
-      if(/sand|cog|bat/.test(b.k)&&dx*b.vx<0&&Math.abs(dx)<44){const y=b.y+b.vy*(dx/-(b.vx||1)); if(y>p.y-38&&y<p.y+4)return y>p.y-17?'jump':'duck';} }
+      if(/sand|cog|bat/.test(b.k)&&dx*b.vx<0&&Math.abs(dx)<44){const y=b.y+b.vy*(dx/-(b.vx||1)); if(y>p.y-38&&y<p.y+4)return y>p.y-24?'jump':'duck';} }
     for(const q of G.enemies){ if(!q.active||q.dead||L.frozen())continue; const dx=q.x-p.x;
-      if(q.type==='penny13'&&q.state==='strike'&&dx*q.dir<0&&Math.abs(dx)<52&&near(q.y,p.y,24))return 'jump';
+      if(q.type==='penny13'&&q.state==='strike'&&dx*q.dir<0&&Math.abs(dx)<62&&near(q.y,p.y,24))return 'jump';
       if(q.type==='minute13'&&(q.state==='tell'&&q.st>30||q.state==='strike')&&Math.abs(dx)<125&&near(q.y,p.y,24))return Math.abs(dx)<60?'jump':dx>0?'left':'right';
       if(q.type==='cuckoo13'&&q.state==='tell'&&near(q.tx,p.x,28))return p.x<q.tx?'left':'right';
       if(q.type==='count13'&&q.state==='tell'&&q.move==='dive'&&near(q.tx,p.x,58))return p.x<G.cam.x+100?'right':'left';
@@ -30,7 +31,7 @@ export function play(e,o={}){
   for(;r.frames<max;r.frames++){
     const p=G.p; for(const n in k)delete k[n];
     if(watch)watch(r.frames,r);
-    if(G.state==='gameover'||G.state==='continue'){ e.step(1,['enter']); e.step(1); if(++air>2000)break; continue; }
+    if(G.state==='over'){ e.step(1,['enter']); e.step(1); if(++air>2000)break; continue; }
     if(G.state!=='play'){ r.state=G.state; break; }
     if(S.scene){ r.ending=true; if(o.stopAtEnding)break; if(r.frames%40===0)k.enter=1; }
     const sec=Math.min(5,G.section), T=G.time, th=dodge&&!p.ride&&!p.dead?threat(p):'';
@@ -47,7 +48,7 @@ export function play(e,o={}){
       k.right=1;
     } else if(S.room){
       const m=S.room,cx=m.cx; let tx=null;
-      if(m.i===0){ const q=foe; if(q){ if(Math.abs(q.x-p.x)>110)k[q.x>p.x?'right':'left']=1; else if(p.facing!==(q.x>p.x?1:-1))k[q.x>p.x?'right':'left']=1; } }
+      if(m.i===0){ const q=foe; if(q){ if(p.onPlat&&T%30<4){k.down=1;pressed.KeyZ=true;} if(Math.abs(q.x-p.x)>110)k[q.x>p.x?'right':'left']=1; else if(p.facing!==(q.x>p.x?1:-1))k[q.x>p.x?'right':'left']=1; } }
       if(m.i===1){ const t=m.goals.filter(q=>!q.done).sort((a,b)=>a.x-b.x)[0]; if(t){ if(t.x>p.x+5)k.right=1; if(t.x<p.x-5)k.left=1; zHold=p.y-16>t.y; if(p.onGround&&zHold&&zWas)zHold=false; } }
       if(m.i===2){ const t=m.goals.find(q=>!q.done); if(t){ if(t.x-p.x>90)k.right=1; else if(p.facing<0&&t.x>p.x)k.right=1; else if(t.x<p.x)k.left=1; }
         if(dodge)for(const q of m.rocks)if(near(q.x,p.x,30)){delete k.left;delete k.right;k[p.x>=q.x&&p.x<cx+330?'right':'left']=1;} }
@@ -65,7 +66,8 @@ export function play(e,o={}){
       else t=L.ledges[n];
       if(t){ const c=t.x+t.w/2, a=t.x+10,b=t.x+t.w-10, u=Math.max(a,Math.min(b,p.x)), gap=Math.abs(u-p.x), up=p.y-t.y;
         if(p.onGround){ if(up<=52&&up>-20&&gap<(up>30?48:70)){ jumpFor=30; k[u>p.x+2?'right':u<p.x-2?'left':'_']=1; }
-          else if(at&&at.t!=='step'){ const x=Math.max(at.x+4,Math.min(at.x+at.w-4,u)); if(x>p.x+3)k.right=1; if(x<p.x-3)k.left=1; } else if(!at){ if(u>p.x+3)k.right=1; if(u<p.x-3)k.left=1; } }
+          else if(at&&at.t!=='step'){ const x=Math.max(at.x+4,Math.min(at.x+at.w-4,u)); if(x>p.x+3)k.right=1; if(x<p.x-3)k.left=1; } else if(!at){ if(u>p.x+3)k.right=1; if(u<p.x-3)k.left=1; }
+          else if(up<70&&up>-10){ const x=Math.max(at.x+6,Math.min(at.x+at.w-6,u)); if(x>p.x+3)k.right=1; if(x<p.x-3)k.left=1; } }
         else { if(c>p.x+3)k.right=1; if(c<p.x-3)k.left=1; } }
       if(dodge)for(const w of S.weights)if(w.y!=null&&w.t<80&&near(w.x+L.SHAFT,p.x,20)&&p.onGround&&!(at&&at.t==='step')){jumpFor=0;delete k.left;delete k.right;k[at&&p.x+30>at.x+at.w?'left':'right']=1;}
     } else if(sec===5){
@@ -92,7 +94,8 @@ export function play(e,o={}){
     if(dodge&&sec!==4&&!L.frozen()&&!S.room&&foeNear){ const b=G.props.find(q=>q.k==='bell13'&&!q.cd&&Math.abs(q.x-p.x)<120&&(q.x>p.x)===(p.facing>0)); if(b&&p.onGround&&T%30===0)jumpFor=Math.max(jumpFor,16); }
     // stuck for four seconds: hop
     if(Math.abs(p.x-lx)>10||Math.abs(p.y-ly)>10){lx=p.x;ly=p.y;stuck=0;}else if(++stuck>240){jumpFor=20;stuck=120;}
-    if(jumpFor>0){jumpFor--;zHold=true;}
+    if(idle>0){idle--;for(const n of ['left','right','fire'])delete k[n];}else if(rnd()<1/140&&p.onGround&&!S.grab)idle=8+rnd()*34|0;
+    if(jumpFor>0){jumpFor--;zHold=!(p.onGround&&zWas);}
     if(zHold&&!zWas)pressed.KeyZ=true; keys.KeyZ=zHold; zWas=zHold;
     if(k.enter)keys.Enter=false; if(k.bomb)keys.KeyC=false;
     const h=p.hearts,s0=p.dead,cont=G.continues,near0=[...G.eb.filter(b=>Math.hypot(b.x-p.x,b.y-p.y+16)<44).map(b=>b.k),...G.enemies.filter(q=>q.active&&Math.hypot(q.x-p.x,q.y-p.y)<60).map(q=>q.type)][0]||'other';
@@ -106,7 +109,7 @@ export function play(e,o={}){
   return r;
 }
 if(process.argv[1]===fileURLToPath(import.meta.url)){
-  const [,,seed='1',dodge='0',doors='0123',from='0',max='840']=process.argv,e=boot(+seed);
-  const r=play(e,{hero:+seed%2,dodge:+dodge,doors:[...doors].map(Number).filter(n=>n<4),from:+from,max:+max*60,log:process.env.LOG});
+  const [,,seed='1',dodge='0',doors='0123',from='0',max='420']=process.argv,e=boot(+seed);
+  const r=play(e,{seed:+seed,hero:+seed%2,dodge:+dodge,doors:[...doors].map(Number).filter(n=>n<4),from:+from,max:+max*60,log:process.env.LOG});
   console.log(JSON.stringify(r)); if(e.errors.length)console.log(e.errors[0]); process.exit(0);
 }

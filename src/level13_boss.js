@@ -14,7 +14,7 @@ const Math = globalThis.Math;
 const { abs, min, max, sin, cos, round, hypot, PI } = Math;
 const S = L13.s, { CLOCK, level, tip } = L13;
 const HUB = { x: CLOCK + 236, y: 190 }, LEN = 170, HOME = CLOCK + 378, GY = 238, SECONDS = 80;
-const HP = 150, AIR = 118;
+const HP = 420, AIR = 118;
 const go = (e, state) => { e.state = state; e.st = 0; };
 const ping = () => Snd.tone('triangle', 660, 895, 0.14, 0.12);
 level.locks.push({ at: CLOCK, boss: true, waves: [{ t: 'count13', side: 1, d: 60 }] });
@@ -40,7 +40,7 @@ L13.onHand = () => {                                  // after the hero has move
 };
 
 // ---- his attacks --------------------------------------------------------------------------------------------------
-EB_TYPES.cog13 = { r: 7, shootable: true, draw(b) {
+EB_TYPES.cog13 = { r: 7, draw(b) {
   ctx.save(); ctx.translate(round(b.x), round(b.y)); ctx.rotate((b.still ? 0 : G.time) * 0.18);
   for (let i = 0; i < 6; i++) { ctx.rotate(PI / 3); R(-2, -9, 4, 5, '#ff8a3c'); }
   ctx.fillStyle = '#7a1420'; circ(0, 0, 7); ctx.fillStyle = '#d8413e'; circ(0, 0, 6); ctx.fillStyle = '#ffe9a0'; circ(0, 0, 2.5); ctx.restore();
@@ -49,8 +49,8 @@ EB_TYPES.gear13 = { r: 10, draw(b) { M8.ring(b.x, GY, 20, true); ctx.save(); ctx
   onGround(b) { dust(b.x, GY, 7); debris(b.x, GY - 6, 5, '#c49a3e'); G.shake = max(G.shake, 3); Snd.noise(0.2, 0.14, 420); } };
 const ORDER = [['discs', 'stroke'], ['dive', 'discs', 'alarm', 'stroke'], ['rain', 'discs', 'dive', 'double', 'alarm']];
 const TELL = { discs: 60, stroke: 58, double: 60, dive: 66, alarm: 50, rain: 66 };
-const TIMES = { discs: 62, stroke: 40, double: 86, dive: 40, alarm: 30, rain: 60 };
-const HELP = { discs: 'OFF THE DOTTED LINE!', stroke: 'JUMP THE WAVE, OR STAND ON THE HAND!', double: 'TWO WAVES! GET ON THE HAND!', dive: 'GET AWAY FROM THE RING!', alarm: 'HE CALLS THE ALARMOS!', rain: 'STEP BETWEEN THE RINGS!' };
+const TIMES = { discs: 46, stroke: 40, double: 86, dive: 40, alarm: 30, rain: 60 };
+const HELP = { discs: 'GET OFF THE DOTTED LINE!', stroke: 'JUMP THE WAVE, OR STAND ON THE HAND!', double: 'TWO WAVES! GET ON THE HAND!', dive: 'GET AWAY FROM THE RING!', alarm: 'HE CALLS THE ALARMOS!', rain: 'STEP BETWEEN THE RINGS!' };
 const wave = (x, v) => { L13.noise(x, GY, v, 190); Snd.tone('sine', 190, 60, 0.5, 0.3); };
 function prepare(e) {
   const list = ORDER[e.act], cx = G.cam.x;
@@ -62,7 +62,7 @@ function prepare(e) {
 }
 function attack(e, t) {
   const sx = e.x - 34, sy = e.y - 76;
-  if (e.move === 'discs' && t % 22 === 1 && t < 46 + e.act * 1) { const d = hypot(e.tx - sx, e.ty - sy) || 1; G.eb.push({ k: 'cog13', x: sx, y: sy, vx: (e.tx - sx) / d * 2.7, vy: (e.ty - sy) / d * 2.7, life: 220 }); Snd.throw(); }
+  if (e.move === 'discs' && t % 9 === 1 && t < (e.act ? 20 : 11)) { const d = hypot(e.tx - sx, e.ty - sy) || 1; G.eb.push({ k: 'cog13', x: sx, y: sy, vx: (e.tx - sx) / d * 2.7, vy: (e.ty - sy) / d * 2.7, life: 220 }); Snd.throw(); }
   if (e.move === 'stroke' && t === 1) { bong(); wave(e.x - 40, -2.7); }
   if (e.move === 'double' && (t === 1 || t === 46)) { bong(); wave(e.x - 40, -2.7); }
   if (e.move === 'alarm' && t === 1) for (const s of [-1, 1]) { const a = makeEnemy({ t: 'alarmo13', x: s < 0 ? G.cam.x - 14 : G.cam.x + 290 }); if (s > 0) { a.y = GY; dust(a.x, GY, 8); } a.active = true; G.enemies.push(a); }
@@ -70,7 +70,7 @@ function attack(e, t) {
   if (e.move === 'dive') {
     if (t <= 14) { const k = t / 14; e.x = M8.lerp(e.fx, e.tx, k * k); e.y = M8.lerp(AIR, GY, k * k); }
     if (t === 14) { G.shake = max(G.shake, 6); dust(e.x, GY, 14); Snd.boom(false); }
-    if (t >= 10 && t <= 20 && !G.p.dead && !S.onHand && abs(G.p.x - e.x) < 42 && G.p.y > GY - 60) hurtPlayer();
+    if (t >= 13 && t <= 20 && !G.p.dead && !S.onHand && abs(G.p.x - e.x) < 42 && G.p.y > GY - 60) hurtPlayer();
   }
 }
 const bong = () => { Snd.tone('sine', 196, 194, 1.2, 0.24); Snd.tone('triangle', 98, 97, 1.4, 0.2); G.shake = max(G.shake, 4); };
@@ -144,7 +144,7 @@ ENEMY_TYPES.count13 = {
     Object.assign(e, { act: 0, turn: 0, keys: 4, y: GY - 60, inv: true, move: '' });
     go(e, 'intro'); S.act = 0; S.calls = []; S.guest = null; S.back = 0;
     // after a GAME OVER he keeps at most three quarters, at least a quarter, of the damage he took
-    if (S.keep.boss > 0 && G.continues > 0) { const k = clamp(1 - S.keep.boss, 0.25, 0.75); e.hp = Math.round(e.max * k); }
+    if (S.keep.boss > 0 && G.continues > 0) { const k = clamp(1 - S.keep.boss, 0.25, 0.75); e.max = HP; e.hp = Math.round(HP * k); }
   },
   box: e => ({ x: e.x - 28, y: e.y - 128, w: 56, h: 126 }),
   shield(e, d) {

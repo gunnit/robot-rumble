@@ -613,11 +613,11 @@ const DIFF = (() => {
   const HERO = 1, NEUTRAL = { hearts: 3, last: 1, gap: 1, gifts: 0, shot: 1, boss: 1, tough: 1, inv: 1, crowd: 0 };
   // Shots that only fly straight. Any other kind is timed to a ring, a jump cue or an animation of its own.
   const STRAIGHT = new Set(['laser', 'orb', 'mg', 'stinger', 'oceanBolt', 'oceanInk', 'pufferSpike', 'crabShell', 'ogring',
-    'clockfangSpark', 'matriarchEcho', 'l7Spark', 'walnut10', 'spark12']);
+    'clockfangSpark', 'matriarchEcho', 'l7Spark', 'walnut10', 'spark12', 'sand13', 'batshot13']);
   // The common robots of each mission: they carry no lesson, no set piece and no prisoner, so one more or one less is safe
   const COMMON = new Set(['soldier', 'drone', 'wolf', 'bee', 'frog', 'roboctopus', 'robojelly', 'roboray', 'oggle', 'roller',
     'caveBat', 'caveRobotBat', 'quayCrab', 'coilKite', 'compy', 'derbyCompy', 'derbyReel', 'ticktock', 'skitock', 'bobble',
-    'clawbot', 'rolly', 'pterodrone', 'hare12', 'drone12', 'wheel12']);
+    'clawbot', 'rolly', 'pterodrone', 'hare12', 'drone12', 'wheel12', 'alarmo13', 'penny13']);
   const PLAIN = new Set(['t', 'x', 'y', 'cd', 'alt']);   // a spawn with any other key has a part to play: left alone
 
   let level = HERO, active = false;
@@ -78837,7 +78837,7 @@ const LEDGES = [
   { x: 100, w: 124, h: 206 }, { x: 384, w: 62, h: 196, item: 'heart' }, { x: 36, w: 84, h: 246 }, { x: 150, w: 92, h: 284 },
   { x: 34, w: 412, h: MID, floor: true },
   { x: 330, w: 100, h: 482 }, { x: 214, w: 84, h: 520 },
-  { x: 250, w: 120, h: 644 }, { x: 36, w: 60, h: 640, item: 'heart' }, { x: 372, w: 74, h: 682 }, { x: 262, w: 84, h: 720 },
+  { x: 222, w: 148, h: 644 }, { x: 36, w: 60, h: 640, item: 'heart' }, { x: 372, w: 74, h: 682 }, { x: 262, w: 84, h: 720 },
   { x: 268, w: 130, h: 842 },
   { x: 0, w: 480, h: TOP, floor: true }
 ];
@@ -79051,17 +79051,17 @@ const level = {
   mission: 'MISSION 13', title: 'MIDNIGHT CLOCK TOWER', end: END, heroStart: 90, freedLabel: 'FRIENDS FREED',
   briefFrom: 'THE TOWN CLOCK', briefNote: 'THE LAST MISSION', briefGuide: ['TOWER GUIDE', 'SHOOT A BELL: TIME STOPS', 'HOLD Z: GRAB A PENDULUM'],
   pauseHint: 'SHOOT BELLS TO STOP TIME. Z TO SWING. ENTER AT DOORS.',
-  startText: 'MISSION 13 START!', startSay: 'Mission thirteen. Stop the clock!', music: 'tower13', bossMusic: 'count13', clearMusic: 'dawn13',
+  startText: 'MISSION 13 START!', startSay: 'Mission thirteen. Stop the clock!', music: 'tower13', bossMusic: 'count13', clearMusic: 'victory',
   terrain, plats, load, beforePlayerUpdate: before, update: tick,
   sections: ['THE SQUARE THAT STOPPED', 'THE GEAR SHAFT', 'CUCKOO ROW', 'THE HALL OF HOURS', "THE DRAGON'S CLIMB", 'BEFORE THE THIRTEENTH STROKE']
     .map((name, i) => ({ x: [0, SHAFT, ROW, HALL, FLIGHT, CLOCK][i], name: (i < 5 ? 'AREA ' + (i + 1) : 'FINAL') + ': ' + name })),
   spawns: [
-    { t: A, x: 430 }, { t: N, x: 640 }, { t: A, x: 760 }, { t: Y, x: 860 }, { t: N, x: 1230 }, { t: M, x: 1320 }, { t: A, x: 1430 },
-    { t: K, x: 2230, y: 150 }, { t: A, x: 2235 }, { t: M, x: 2560 }, { t: K, x: 2610, y: 146 }, { t: N, x: 2650 }, { t: K, x: 2880, y: 150 }, { t: Y, x: 2940 },
-    { t: N, x: 3010 }, { t: K, x: 3270, y: 150 }, { t: M, x: 3300 },
-    { t: Y, x: 3620 }, { t: N, x: 3800 }, { t: M, x: 3960 }, { t: A, x: 4180 }, { t: K, x: 4300, y: 150 }, { t: M, x: 4400 }
+    { t: A, x: 430 }, { t: N, x: 480 }, { t: Y, x: 880 }, { t: N, x: 1200 }, { t: M, x: 1400 }, { t: A, x: 1450 }, { t: Y, x: 1500 },
+    { t: K, x: 2230, y: 150 }, { t: A, x: 2235 }, { t: N, x: 2275 }, { t: M, x: 2540 }, { t: K, x: 2610, y: 146 }, { t: Y, x: 2650 }, { t: K, x: 2880, y: 150 }, { t: A, x: 2920 }, { t: Y, x: 2970 },
+    { t: N, x: 3020 }, { t: K, x: 3270, y: 150 }, { t: M, x: 3300 }, { t: N, x: 3345 },
+    { t: Y, x: 3620 }, { t: N, x: 3680 }, { t: N, x: 3860 }, { t: M, x: 3960 }, { t: A, x: 4020 }, { t: A, x: 4180 }, { t: K, x: 4300, y: 150 }, { t: Y, x: 4350 }, { t: M, x: 4400 }
   ],
-  pows: [{ x: 560, item: 'H', kind: 'town13' }, { x: 1180, item: 'heart', kind: 'town13' }, { x: 2580, item: 'S', kind: 'town13' },
+  pows: [{ x: 560, item: 'heart', kind: 'town13' }, { x: 1180, item: 'H', kind: 'town13' }, { x: 2580, item: 'S', kind: 'town13' },
     ...[0, 1, 2, 3].map(i => ({ x: HALL + 170 + i * 260, kind: 'friend13' }))],
   props: [
     { k: 'bell13', x: 350 }, { k: 'bell13', x: 820 }, { k: 'bell13', x: 1270 }, { k: 'bell13', x: 2170 }, { k: 'bell13', x: 2640 }, { k: 'bell13', x: 3760 }, { k: 'bell13', x: 4290 },
@@ -79069,7 +79069,8 @@ const level = {
     { k: 'crate', x: 2100, item: 'H' }, { k: 'crate', x: 2470, item: 'heart' }, { k: 'crate', x: 2985, item: 'coin' }, { k: 'crate', x: 3340, item: 'heart' }, { k: 'crate', x: 3570, item: 'B' }, { k: 'crate', x: 4090, item: 'coin' }, { k: 'crate', x: 4480, item: 'heart' }
   ],
   locks: [
-    { at: 900, waves: [{ t: N, side: 1, d: 30 }, { t: A, side: -1, d: 90 }, { t: M, side: 1, d: 210 }, { t: Y, side: 1, d: 330 }] },
+{ at: 400, waves: [{ t: A, side: 1, d: 20 }, { t: N, side: -1, d: 30 }, { t: N, side: 1, d: 70 }, { t: Y, side: -1, d: 100 }, { t: A, side: -1, d: 130 }, { t: Y, side: 1, d: 130 }] },
+    { at: 900, waves: [{ t: N, side: 1, d: 20 }, { t: A, side: -1, d: 30 }, { t: M, side: 1, d: 80 }, { t: N, side: -1, d: 130 }, { t: Y, side: 1, d: 160 }, { t: Y, side: -1, d: 200 }, { t: M, side: -1, d: 250 }, { t: A, side: 1, d: 280 }] },
     { at: SHAFT, waves: [{ t: A, side: 1, d: Infinity }] },       // never sent: the climb itself opens this lock (climb())
   ],
   saveProgress: () => ({ friends: [...G.freed], base: S.keep.base }),
@@ -79117,7 +79118,7 @@ function step(e, dx) {
   if (L13.pit(x + Math.sign(dx) * 12) && !L13.pit(e.x)) return false;
   e.x = x; return true;
 }
-function begin(e) { e.dir = e.facing = G.p.x < e.x ? -1 : 1; e.tx = G.p.x; e.ty = G.p.y - (G.p.crouch ? 10 : 17); go(e, 'tell'); ping(); S.next = G.time + 58; }
+function begin(e) { e.dir = e.facing = G.p.x < e.x ? -1 : 1; e.tx = G.p.x; e.ty = G.p.y - (G.p.crouch ? 10 : 17); go(e, 'tell'); ping(); S.next = G.time + 36; }
 
 EB_TYPES.sand13 = { r: 3, shootable: true, draw(b) { M13.shot(round(b.x), round(b.y)); } };
 EB_TYPES.batshot13 = EB_TYPES.sand13;
@@ -79126,33 +79127,33 @@ EB_TYPES.noise13 = { r: 6, draw(b) {
   const x = round(b.x), y = round(b.y) + 6, s = Math.sign(b.vx || (b.still ? b.still.vx : 1));
   for (let i = 0; i < 3; i++) { const h = 15 - i * 3; R(x - s * i * 5 - 1, y - h, 4, h, '#4a1034'); R(x - s * i * 5, y - h + 1, 2, h - 2, i ? '#ff8a4a' : '#fff0a0'); }
 } };
-L13.noise = (x, y, vx, life = 74) => G.eb.push({ k: 'noise13', x, y: y - 6, vx, vy: 0, life });
+L13.noise = (x, y, vx, life = 104) => G.eb.push({ k: 'noise13', x, y: y - 6, vx, vy: 0, life });
 
 const ROBOTS = {
-  alarmo13: { hp: 4, w: 14, h: 40, reach: 128, walk: 0.8,
+  alarmo13: { hp: 6, w: 14, h: 40, reach: 225, walk: 0.8,
     strike(e) { if (e.st === 1) { L13.noise(e.x - 10, foot(e), -2.3); L13.noise(e.x + 10, foot(e), 2.3); Snd.tone('square', 1200, 1100, 0.3, 0.07); Snd.tone('square', 1500, 1400, 0.3, 0.05, 0.1); } return e.st > 22; } },
-  sandy13: { hp: 5, w: 13, h: 50, reach: 220, walk: 0.5,
+  sandy13: { hp: 7, w: 13, h: 50, reach: 290, walk: 0.5,
     strike(e) {
-      if (e.st === 1 || e.st === 26) { const d = hypot(e.tx - e.x, e.ty - (e.y - 25)) || 1, v = 2.1; G.eb.push({ k: 'sand13', x: e.x + e.dir * 22, y: e.y - 25, vx: (e.tx - e.x) / d * v, vy: (e.ty - e.y + 25) / d * v, life: 220 }); Snd.tone('triangle', 450, 118, 0.2, 0.1); }
-      return e.st > 34;
+      if (e.st === 1 || e.st === 44) { const d = hypot(e.tx - e.x, e.ty - (e.y - 25)) || 1, v = 2.1; G.eb.push({ k: 'sand13', x: e.x + e.dir * 22, y: e.y - 25, vx: (e.tx - e.x) / d * v, vy: (e.ty - e.y + 25) / d * v, life: 220 }); Snd.tone('triangle', 450, 118, 0.2, 0.1); }
+      return e.st > 52;
     } },
-  minute13: { hp: 7, w: 12, h: 54, reach: 92, walk: 0.95, contact: true, rest: 74,
+  minute13: { hp: 11, w: 12, h: 54, reach: 104, walk: 1.25, contact: true, rest: 74,
     strike(e) { if (e.st < 25) step(e, e.dir * 4.2); if (e.st === 1) Snd.slash(); return e.st > 30; } },
-  penny13: { hp: 3, w: 14, h: 31, reach: 170, walk: 0.6, contact: true,
+  penny13: { hp: 5, w: 14, h: 31, reach: 235, walk: 0.8, contact: true,
     strike(e) {
       if (e.st % 12 === 1) Snd.noise(0.05, 0.05, 900);
       if (!step(e, e.dir * 3.1) || e.x < G.cam.x + 16 || e.x > G.cam.x + W - 16) { e.dir = -e.dir; e.facing = e.dir; e.x = clamp(e.x, G.cam.x + 16, G.cam.x + W - 16); if (++e.turns > 1) return true; }
-      return e.st > 78;
+      return e.st > 92;
     } }
 };
 function walker(id, q) {
   ENEMY_TYPES[id] = {
     hp: q.hp, melee: true, activateMargin: 0,
-    make(e, o) { go(e, 'seek'); e.pl = o.pl || null; e.y = foot(e); e.dir = -1; e.turns = 0; e.hurtT = 0; },
+    make(e, o) { go(e, 'seek'); e.pl = o.pl || null; const hole = !e.pl && L13.pit(e.x); if (hole) e.x = hole[0] - 16; e.y = foot(e); e.dir = -1; e.turns = 0; e.hurtT = 0; },
     box: e => ({ x: e.x - q.w, y: e.y - q.h, w: q.w * 2, h: q.h }),
     contact: e => q.contact && e.state === 'strike' && !L13.frozen() ? 'hurt' : 'none',
     // Sir Minute parries from the front while he walks, and is wide open after his lunge
-    shield(e, d) { if (id !== 'minute13') { if (id === 'sandy13' && e.state === 'tell') e.hurtT += d; return d; } if (L13.frozen() || e.state === 'rest') return d * 1.6; return e.state === 'seek' && (G.p.x < e.x ? -1 : 1) === e.facing ? d * 0.6 : d; },
+    shield(e, d) { if (id !== 'minute13') { if (id === 'sandy13' && e.state === 'tell') e.hurtT += d; return d; } if (L13.frozen() || e.state === 'rest') return d * 1.6; return e.state === 'seek' && (G.p.x < e.x ? -1 : 1) === e.facing ? d * 0.4 : d; },
     update(e) {
       e.y = foot(e);
       if (G.intro || L13.frozen()) return;
@@ -79164,7 +79165,7 @@ function walker(id, q) {
         if (!inside && !e.pl) step(e, (e.x < cx + W / 2 ? 1 : -1) * 1.3);
         else if (dist > q.reach) step(e, clamp(dx, -q.walk, q.walk));
         else if (dist < 46 && e.st % 90 < 40) step(e, -clamp(dx, -q.walk, q.walk));
-        if (inside && dist <= q.reach + 6 && abs(p.y - e.y) < 74 && e.st > 26 && seen(e) && token()) { e.hurtT = 0; e.turns = 0; begin(e); }
+        if (inside && dist <= q.reach + 6 && abs(p.y - e.y) < 74 && e.st > 6 && seen(e) && token()) { e.hurtT = 0; e.turns = 0; begin(e); }
       } else if (e.state === 'tell') {
         if (e.st === TELL[id] - 14) ping();
         if (id === 'sandy13' && e.hurtT >= 3) { go(e, 'rest'); sparks(e.x, e.y - 30, 8, '#ffc860'); G.texts.push({ x: e.x, y: e.y - 60, s: 'STOPPED!', t: 60, c: '#7ae4d0' }); return; }
@@ -79203,14 +79204,14 @@ const OUT_T = 14, HOLD_T = 20, IN_T = 22;
 const bird = e => { const t = e.state !== 'strike' ? 0 : e.st < OUT_T ? e.st / OUT_T : e.st < OUT_T + HOLD_T ? 1 : max(0, 1 - (e.st - OUT_T - HOLD_T) / IN_T); return { k: t, x: M8.lerp(e.x, e.tx, t), y: M8.lerp(e.y, e.ty, t) }; };
 L13.bird = bird;
 ENEMY_TYPES.cuckoo13 = {
-  hp: 5, flying: true, activateMargin: 0, contact: 'none',
+  hp: 6, flying: true, activateMargin: 0, contact: 'none',
   make(e, o) { go(e, 'seek'); e.y = o.y || 150; e.tx = e.x; e.ty = e.y; e.cd = 30; },
   box: e => ({ x: e.x - 20, y: e.y - 30, w: 40, h: 56 }),
   update(e) {
     if (G.intro || L13.frozen()) return;
     e.st++;
     const p = G.p, d = hypot(p.x - e.x, p.y - 16 - e.y);
-    if (e.state === 'seek') { if (e.st > e.cd && d < 138 && seen(e) && token()) { begin(e); const k = min(1, 118 / max(1, hypot(e.tx - e.x, e.ty - e.y))); e.tx = e.x + (e.tx - e.x) * k; e.ty = e.y + (e.ty - e.y) * k; } }
+    if (e.state === 'seek') { if (e.st > e.cd && d < 150 && seen(e) && token()) { begin(e); const k = min(1, 118 / max(1, hypot(e.tx - e.x, e.ty - e.y))); e.tx = e.x + (e.tx - e.x) * k; e.ty = e.y + (e.ty - e.y) * k; } }
     else if (e.state === 'tell') { if (e.st % 18 === 1) Snd.clank(); if (e.st >= TELL.cuckoo13) { go(e, 'strike'); Snd.tone('square', 880, 880, 0.12, 0.09); Snd.tone('square', 660, 660, 0.2, 0.09, 0.14); } }
     else if (e.state === 'strike') {
       const b = bird(e);
@@ -79289,8 +79290,8 @@ function enter(d) {
   G.locks = [{ at: cx, waves: [], done: false, active: true, t: 0, queue: [{ d: Infinity }] }];   // the camera stays
   p.x = cx + 60; p.y = FLOOR; p.vx = p.vy = 0; p.facing = 1; p.inv = max(p.inv, 80);
   const r = S.room, bot = (t, x, extra) => { const e = makeEnemy({ t, x: cx + x, ...extra }); e.active = true; G.enemies.push(e); };
-  if (d.i === 0) { bot('penny13', 330); bot('alarmo13', 400); bot('minute13', 450); L13.plats.push({ x: cx + 170, y: 180, w: 90, t: 'wood' }); }
-  if (d.i === 1) { for (const [x, y] of [[130, 150], [190, 92], [250, 160], [310, 84], [370, 140], [430, 96]]) r.goals.push({ x: cx + x, y, y0: y }); bot('penny13', 420); }
+  if (d.i === 0) { bot('penny13', 280); bot('alarmo13', 325); bot('minute13', 355); bot('sandy13', 385); L13.plats.push({ x: cx + 170, y: 180, w: 90, t: 'wood' }); }
+  if (d.i === 1) { for (const [x, y] of [[130, 150], [190, 92], [250, 160], [310, 84], [370, 140], [430, 96]]) r.goals.push({ x: cx + x, y, y0: y }); bot('penny13', 340); bot('sandy13', 385); }
   if (d.i === 2) { for (const x of [170, 270, 370]) r.goals.push({ x: cx + x, y: FLOOR, hp: 5 }); }
   if (d.i === 3) {
     for (const [x, y, w] of [[110, 184, 80], [214, 148, 80], [318, 184, 80], [400, 146, 66]]) L13.plats.push({ x: cx + x, y, w, t: 'roof' });
@@ -79343,7 +79344,7 @@ L13.hall = () => {
   S.near = null;
   if (G.section !== 3 || p.dead || G.intro) return;
   if (S.room) { room(); return; }
-  if (!anyFriend() && p.x > GATE - 16) { p.x = GATE - 16; L13.tip('ONE FRIEND OPENS THIS GATE. TRY A DOOR!', 90); }
+  if (!anyFriend() && p.x > GATE - 16 && p.x < GATE + 40) { p.x = GATE - 16; L13.tip('ONE FRIEND OPENS THIS GATE. TRY A DOOR!', 90); }
   S.near = DOORS.find(d => abs(d.x - p.x) < 30 && !freed(d.i)) || null;
   if (S.near && pressed.Enter && p.onGround) enter(S.near);
 };
@@ -79452,7 +79453,7 @@ const Math = globalThis.Math;
 const { abs, min, max, sin, cos, round, hypot, PI } = Math;
 const S = L13.s, { CLOCK, level, tip } = L13;
 const HUB = { x: CLOCK + 236, y: 190 }, LEN = 170, HOME = CLOCK + 378, GY = 238, SECONDS = 80;
-const HP = 150, AIR = 118;
+const HP = 420, AIR = 118;
 const go = (e, state) => { e.state = state; e.st = 0; };
 const ping = () => Snd.tone('triangle', 660, 895, 0.14, 0.12);
 level.locks.push({ at: CLOCK, boss: true, waves: [{ t: 'count13', side: 1, d: 60 }] });
@@ -79478,7 +79479,7 @@ L13.onHand = () => {                                  // after the hero has move
 };
 
 // ---- his attacks --------------------------------------------------------------------------------------------------
-EB_TYPES.cog13 = { r: 7, shootable: true, draw(b) {
+EB_TYPES.cog13 = { r: 7, draw(b) {
   ctx.save(); ctx.translate(round(b.x), round(b.y)); ctx.rotate((b.still ? 0 : G.time) * 0.18);
   for (let i = 0; i < 6; i++) { ctx.rotate(PI / 3); R(-2, -9, 4, 5, '#ff8a3c'); }
   ctx.fillStyle = '#7a1420'; circ(0, 0, 7); ctx.fillStyle = '#d8413e'; circ(0, 0, 6); ctx.fillStyle = '#ffe9a0'; circ(0, 0, 2.5); ctx.restore();
@@ -79487,8 +79488,8 @@ EB_TYPES.gear13 = { r: 10, draw(b) { M8.ring(b.x, GY, 20, true); ctx.save(); ctx
   onGround(b) { dust(b.x, GY, 7); debris(b.x, GY - 6, 5, '#c49a3e'); G.shake = max(G.shake, 3); Snd.noise(0.2, 0.14, 420); } };
 const ORDER = [['discs', 'stroke'], ['dive', 'discs', 'alarm', 'stroke'], ['rain', 'discs', 'dive', 'double', 'alarm']];
 const TELL = { discs: 60, stroke: 58, double: 60, dive: 66, alarm: 50, rain: 66 };
-const TIMES = { discs: 62, stroke: 40, double: 86, dive: 40, alarm: 30, rain: 60 };
-const HELP = { discs: 'OFF THE DOTTED LINE!', stroke: 'JUMP THE WAVE, OR STAND ON THE HAND!', double: 'TWO WAVES! GET ON THE HAND!', dive: 'GET AWAY FROM THE RING!', alarm: 'HE CALLS THE ALARMOS!', rain: 'STEP BETWEEN THE RINGS!' };
+const TIMES = { discs: 46, stroke: 40, double: 86, dive: 40, alarm: 30, rain: 60 };
+const HELP = { discs: 'GET OFF THE DOTTED LINE!', stroke: 'JUMP THE WAVE, OR STAND ON THE HAND!', double: 'TWO WAVES! GET ON THE HAND!', dive: 'GET AWAY FROM THE RING!', alarm: 'HE CALLS THE ALARMOS!', rain: 'STEP BETWEEN THE RINGS!' };
 const wave = (x, v) => { L13.noise(x, GY, v, 190); Snd.tone('sine', 190, 60, 0.5, 0.3); };
 function prepare(e) {
   const list = ORDER[e.act], cx = G.cam.x;
@@ -79500,7 +79501,7 @@ function prepare(e) {
 }
 function attack(e, t) {
   const sx = e.x - 34, sy = e.y - 76;
-  if (e.move === 'discs' && t % 22 === 1 && t < 46 + e.act * 1) { const d = hypot(e.tx - sx, e.ty - sy) || 1; G.eb.push({ k: 'cog13', x: sx, y: sy, vx: (e.tx - sx) / d * 2.7, vy: (e.ty - sy) / d * 2.7, life: 220 }); Snd.throw(); }
+  if (e.move === 'discs' && t % 9 === 1 && t < (e.act ? 20 : 11)) { const d = hypot(e.tx - sx, e.ty - sy) || 1; G.eb.push({ k: 'cog13', x: sx, y: sy, vx: (e.tx - sx) / d * 2.7, vy: (e.ty - sy) / d * 2.7, life: 220 }); Snd.throw(); }
   if (e.move === 'stroke' && t === 1) { bong(); wave(e.x - 40, -2.7); }
   if (e.move === 'double' && (t === 1 || t === 46)) { bong(); wave(e.x - 40, -2.7); }
   if (e.move === 'alarm' && t === 1) for (const s of [-1, 1]) { const a = makeEnemy({ t: 'alarmo13', x: s < 0 ? G.cam.x - 14 : G.cam.x + 290 }); if (s > 0) { a.y = GY; dust(a.x, GY, 8); } a.active = true; G.enemies.push(a); }
@@ -79508,7 +79509,7 @@ function attack(e, t) {
   if (e.move === 'dive') {
     if (t <= 14) { const k = t / 14; e.x = M8.lerp(e.fx, e.tx, k * k); e.y = M8.lerp(AIR, GY, k * k); }
     if (t === 14) { G.shake = max(G.shake, 6); dust(e.x, GY, 14); Snd.boom(false); }
-    if (t >= 10 && t <= 20 && !G.p.dead && !S.onHand && abs(G.p.x - e.x) < 42 && G.p.y > GY - 60) hurtPlayer();
+    if (t >= 13 && t <= 20 && !G.p.dead && !S.onHand && abs(G.p.x - e.x) < 42 && G.p.y > GY - 60) hurtPlayer();
   }
 }
 const bong = () => { Snd.tone('sine', 196, 194, 1.2, 0.24); Snd.tone('triangle', 98, 97, 1.4, 0.2); G.shake = max(G.shake, 4); };
@@ -79582,7 +79583,7 @@ ENEMY_TYPES.count13 = {
     Object.assign(e, { act: 0, turn: 0, keys: 4, y: GY - 60, inv: true, move: '' });
     go(e, 'intro'); S.act = 0; S.calls = []; S.guest = null; S.back = 0;
     // after a GAME OVER he keeps at most three quarters, at least a quarter, of the damage he took
-    if (S.keep.boss > 0 && G.continues > 0) { const k = clamp(1 - S.keep.boss, 0.25, 0.75); e.hp = Math.round(e.max * k); }
+    if (S.keep.boss > 0 && G.continues > 0) { const k = clamp(1 - S.keep.boss, 0.25, 0.75); e.max = HP; e.hp = Math.round(HP * k); }
   },
   box: e => ({ x: e.x - 28, y: e.y - 128, w: 56, h: 126 }),
   shield(e, d) {
@@ -79750,7 +79751,7 @@ function hall(cx) {
     blit(ART.arch(), d.x, FLOOR);
     text(d.name, d.x, 46, L13.freedFriend(i) ? '#8be0a8' : '#ffe066', 1, 'center');
     if (L13.freedFriend(i)) text('FRIEND FREE!', d.x, 58, '#8be0a8', 1, 'center');
-    else if (S.near === d) { R(d.x - 40, 190, 80, 12, 'rgba(10,8,28,0.8)'); text('PRESS ENTER', d.x, 192, '#ffffff', 1, 'center'); }
+    else if (S.near === d) { R(d.x - 40, 160, 80, 12, 'rgba(10,8,28,0.8)'); text('PRESS ENTER', d.x, 162, '#ffffff', 1, 'center'); }
   });
   if (!DOORS.some(d => L13.freedFriend(d.i)) && seen(GATE, 30, cx)) blit(ART.gate(), GATE, FLOOR);
 }
@@ -79885,7 +79886,7 @@ level.drawOverlay = cx => {
 };
 level.drawHUD = () => {
   if (S.scene) return;
-  if (L13.frozen()) { R(200, 34, 80, 12, 'rgba(10,8,28,0.75)'); text('TIME STOPPED', 240, 35, '#7ae4ff', 1, 'center'); R(204, 43, round(72 * min(1, S.stop / 190)), 2, '#7ae4ff'); }
+  if (L13.frozen()) { R(262, 4, 84, 16, 'rgba(10,8,28,0.75)'); text('TIME STOPPED', 304, 6, '#7ae4ff', 1, 'center'); R(268, 16, round(72 * min(1, S.stop / 190)), 2, '#7ae4ff'); }
   if (L13.inShaft()) { const k = S.up / L13.TOP; RO(462, 60, 6, 150, '#1a1f42'); R(462, 210 - round(150 * k), 6, round(150 * k), '#ffd95e'); R(460, 134, 10, 2, '#8be0a8'); }
   if (S.act === 2 && S.clock > 0 && !G.winT) { const s = Math.ceil(S.clock / 60); R(206, 76, 60, 12, 'rgba(10,8,28,0.75)'); text('0' + floor(s / 60) + ':' + (s % 60 < 10 ? '0' : '') + s % 60, 236, 78, s <= 10 ? '#ff6a4a' : '#ffffff', 1, 'center'); }
 };
@@ -79965,11 +79966,11 @@ const hero = (h, x, y, f, pose = 'idle', sc = 1.5) => { ctx.save(); ctx.translat
 const count = (x, y, sc) => { ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc); ENEMY_TYPES.countClockfang.draw({ x: 0, y: 0, t: G.t, timer: 20, state: 'rest', facing: -1, hp: 80, max: 86, hitT: 0, turn: 0, attack: 'fan' }); ctx.restore(); };
 function party(t) {
   const A = L13.art;
-  blit(A.dusk(), 0, 0); blit(A.far(), 0, 74); M8.glow(392, 126, 70, '#ffe9a0', 0.4); blit(A.tower(), 392, 218); blit(A.near(), -40, 66);
+  blit(A.dusk(), 0, 0); blit(A.far(), 0, 74); M8.glow(330, 126, 70, '#ffe9a0', 0.4); blit(A.tower(), 330, 218); blit(A.near(), -40, 66);
   // slow fireworks: one opens about every second, small and far away
   for (let i = 0; i < 5; i++) { const u = (t + i * 58) % 290, x = 50 + hsh(i + floor((t + i * 58) / 290) * 7) * 280, y = 44 + hsh(i * 3 + floor((t + i * 58) / 290)) * 50; if (u < 70) for (let j = 0; j < 18; j++) { const a = j * PI / 9, r = u * 0.45 * (j % 2 ? 1 : 0.6); ctx.globalAlpha = 1 - u / 70; R(round(x + cos(a) * r), round(y + sin(a) * r + u * u * 0.003), 2, 2, ['#ffe066', '#ff8a9a', '#7ae4ff', '#8be0a8', '#d7a6ef'][i]); } ctx.globalAlpha = 1; }
   blit(A.street(), 0, FLOOR);
-  L12.cast.dragon(300, 70 + sin(t * 0.04) * 5, t, 250);
+  ctx.save(); ctx.translate(214, 0); ctx.scale(-1, 1); L12.cast.dragon(0, 82 + sin(t * 0.04) * 5, t, 250); ctx.restore();
   blit(A.fountain(), 238, FLOOR); ctx.save(); ctx.translate(238, FLOOR - 14 + sin(t * 0.07) * 2); ctx.scale(0.5, 0.5); L11.drawPaddles(0, 0, -1, floor(t / 20) % 2, 0); ctx.restore();
   count(424, FLOOR, 0.95);
   L13.drawTops(334, FLOOR, -1); L12.cast.wick(196, 150 + sin(t * 0.06) * 5);
@@ -79994,7 +79995,7 @@ level.drawScene = () => {
   R(0, 0, W, 20, '#0b0d1c'); R(0, H - 36, W, 36, '#0b0d1c'); R(0, H - 36, W, 1, '#3a4270');
   const n = floor(max(0, t - 10) * 1.3), L = LINES[q.k];
   text(L[0].slice(0, n), W / 2, H - 30, '#ffffff', 1, 'center'); text(L[1].slice(0, max(0, n - L[0].length)), W / 2, H - 19, '#ffe066', 1, 'center');
-  if (q.k === LAST && t > 60) { text('THE END', W / 2, 5, '#ffe066', 1, 'center'); }
+  if (q.k === LAST && t > 60) text('THE END', W / 2, 24, '#ffe066', 2, 'center');
   if (t > 60 && floor(G.t / 25) % 2 === 0) text('ENTER', W - 8, H - 9, '#8a93b0', 1, 'right', null);
   if (G.fade > 0) { ctx.fillStyle = 'rgba(0,0,0,' + G.fade.toFixed(2) + ')'; ctx.fillRect(0, 0, W, H); }
   return true;
@@ -81555,7 +81556,7 @@ window.draw = draw;
 // scenes.js paint of him, and the golden key.
 //  - He flies off after Mission 6 (scene into Mission 7, scenes.js), Mega Oggle names him after Mission 8, and each
 //    boss of Missions 9 to 12 leaves one of the four pieces of his golden key. After Mission 12 he snatches the whole
-//    key: the door to the last mission.
+//    key: the door to the last mission (Mission 13, src/level13*.js).
 //  - A piece is found when its mission was won: it reads the saved stars, so nothing new is stored and an older
 //    save already has the pieces it earned.
 // Paint and counting only: no game state changes here. Loads after screens.js and before story.js.
@@ -81564,7 +81565,7 @@ window.draw = draw;
 const COUNT = (() => {
   const G1 = '#f1c40f', GL = '#fff3a0', GD = '#b7950b', DARK = '#1a1826', OFF = '#2a2e44';
   const FIRST = 8, PIECES = 4;     // Missions 9 to 12
-  const has = k => !!(G.rec && G.rec[FIRST + k] && G.rec[FIRST + k].stars > 0);
+  const has = k => !!(k >= 0 && k < PIECES && G.rec && G.rec[FIRST + k] && G.rec[FIRST + k].stars > 0);
   const count = () => { let n = 0; for (let k = 0; k < PIECES; k++) if (has(k)) n++; return n; };
   const all = () => [true, true, true, true];
   const mine = () => [0, 1, 2, 3].map(has);
@@ -81689,7 +81690,8 @@ window.COUNT = COUNT;
 // Mission 8's briefing. After Mission 8 the ending card plays (morning in the valley: level8_story.js paints it),
 // then CASE CLOSED for a full file. The next morning's derby awards a finish photo outside the case.
 // Missions 9 to 12 are the second case: Count Clockfang and the four pieces of his golden key (src/count_story.js).
-// With all four, the card after Mission 12 shows him snatching the key: the way to the last mission.
+// With all four, the card after Mission 12 shows him snatching the key: the way to
+// Mission 13, the Midnight Clock Tower, which ends the story (src/level13_ending.js).
 // Loads after screens.js and before main.js: it wraps update, draw and startMission and changes nothing else.
 // The briefing only follows startMission (menus, the win screen): devStart and the harness never see it.
 // Global: STORY only.
@@ -81712,7 +81714,8 @@ const STORY = (() => {
     // from here on no clue of the Oggle case: a piece of the golden key instead, and the mission's own radio (the level's briefFrom, briefNote, briefGuide)
     ['SNOW IS FALLING, BUT EVERY PRESENT IS GONE!', "THE COUNT'S JACK-IN-THE-BOX KING TOOK THEM ALL.", 'SLED TO HIS TOY WORKS AND BRING THEM HOME!'],
     ["THE COUNT'S LIGHTNING WOKE A LAB ON A LOST ISLAND.", 'ITS ROBOT SEA CREATURES PUT THE BABIES IN CAGES!', 'RIDE THE LONG-NECK AND SET THEM FREE!'],
-    ['PADDLES FOUND WICK, A LITTLE LANTERN FISH.', "THE COUNT'S MASK STOLE THE PARADE DRAGON'S SONG!", 'WIN A NOTE IN EACH DISTRICT. FREE THE DRAGON!']
+    ['PADDLES FOUND WICK, A LITTLE LANTERN FISH.', "THE COUNT'S MASK STOLE THE PARADE DRAGON'S SONG!", 'WIN A NOTE IN EACH DISTRICT. FREE THE DRAGON!'],
+    ['THE COUNT WINDS THE TOWN CLOCK WITH HIS GOLDEN KEY!', 'IF IT STRIKES THIRTEEN, TIME STOPS FOR EVER.', 'CLIMB THE TOWER AND STOP HIM BEFORE MIDNIGHT!']
   ];
   // one line at a time (Enter: the next one): the trail after Mission 7, and CASE CLOSED after all eight clues
   const BRIDGE = ['THE POD TRACKER LEADS TO A HIDDEN VALLEY.', 'MEGA OGGLE IS THERE, BUILDING ROBOT DINOSAURS!', 'NEXT MISSION: DINOSAUR VALLEY!'];
@@ -81720,7 +81723,7 @@ const STORY = (() => {
   // typed into the box after Mission 8
   const ENDING = ['THE MASTER SWITCH IS OFF! THE DINOSAURS ARE FREE!', 'MEGA OGGLE SIGHS: I ONLY BOUGHT THE CLOCKWORK...', 'COUNT CLOCKFANG SOLD IT TO ME. HE IS STILL FREE!'];
   // after Mission 12, with all four pieces of the golden key
-  const SNATCH = ['THE FOUR PIECES CLICK TOGETHER: A GOLDEN KEY!', 'COUNT CLOCKFANG SNATCHES IT! IT STARTS HIS GREAT CLOCK!', 'HE FLIES TO HIS CLOCK TOWER. TO BE CONTINUED!'];
+  const SNATCH = ['THE FOUR PIECES CLICK TOGETHER: A GOLDEN KEY!', 'COUNT CLOCKFANG SNATCHES IT! IT STARTS HIS GREAT CLOCK!', 'HE FLIES TO THE CLOCK TOWER IN TOWN. AFTER HIM!'];
 
   let on = true;      // STORY.enabled = false: the old flow, for the engine's own flow tests
   let scenesOn = true; // STORY.scenes = false: today's briefing card in place of every link scene (src/scenes.js)
@@ -82096,9 +82099,9 @@ const STORYMAP = (() => {
   const CHAPTERS = [
     { name: 'CHAPTER 1: WHO BUILT THE ROBOTS?', col: '#8be0a8', n: 4 },
     { name: 'CHAPTER 2: THE HUNT FOR MEGA OGGLE', col: '#bfe3ff', n: 4 },
-    { name: "CHAPTER 3: THE COUNT'S GOLDEN KEY", col: '#ffc08a', n: 4 }
+    { name: "CHAPTER 3: THE COUNT'S GOLDEN KEY", col: '#ffc08a', n: 5 }
   ];
-  const NAMES = ['ROBOT JUNGLE', 'VIGO HILLS', 'VOLCANO ISLAND', 'CORAL KINGDOM', 'MOTHERSHIP', 'CLOCKFANG', 'LIGHTHOUSE', 'DINO VALLEY', 'EGGCUP DERBY', 'TOY WORKS', 'LOST SEAS', 'SKY DRAGON'];
+  const NAMES = ['ROBOT JUNGLE', 'VIGO HILLS', 'VOLCANO ISLAND', 'CORAL KINGDOM', 'MOTHERSHIP', 'CLOCKFANG', 'LIGHTHOUSE', 'DINO VALLEY', 'EGGCUP DERBY', 'TOY WORKS', 'LOST SEAS', 'SKY DRAGON', 'CLOCK TOWER'];
   let still = null;
 
   // where mission i's picture sits
@@ -82341,7 +82344,7 @@ const CAMPAIGN = (() => {
     if (pick === 0) info = save ? 'START AGAIN FROM MISSION 1' : 'START THE STORY FROM MISSION 1';
     else if (pick === 1) info = missionName(save.level) + (save.cp ? ' - CHECKPOINT' : '') + '   ' + DIFF.LEVELS[DIFF.byId(save.diff)].name;
     else info = 'PLAY ANY MISSION YOU LIKE';
-    if (pick !== 1 && finished()) { info = 'ALL MISSIONS DONE! NEW ONES ARE COMING SOON'; col = '#8be0a8'; }
+    if (pick !== 1 && finished()) { info = 'THE STORY IS COMPLETE! PLAY AGAIN ANY TIME'; col = '#8be0a8'; }
     R(W / 2 - 150, 137, 300, 11, 'rgba(10,10,30,0.6)');
     text(info, W / 2, 139, col, 1, 'center');
   }
@@ -82551,7 +82554,7 @@ const CAMPAIGN = (() => {
       }
       if (G.state === 'allclear' && run && G.endT > 60) {
         R(0, 146, W, 13, 'rgba(10,10,30,0.7)');
-        text(COUNT.full() ? 'TO BE CONTINUED: THE COUNT HAS THE KEY!' : 'TO BE CONTINUED... NEW MISSIONS ARE COMING!', W / 2, 149, '#8be0a8', 1, 'center');
+        text('THE END. THE CLOCK RUNS AGAIN, THANKS TO YOU!', W / 2, 149, '#8be0a8', 1, 'center');
       }
     } catch (err) { errorOnce(err); }
   };

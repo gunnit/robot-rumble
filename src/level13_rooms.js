@@ -30,8 +30,8 @@ function enter(d) {
   G.locks = [{ at: cx, waves: [], done: false, active: true, t: 0, queue: [{ d: Infinity }] }];   // the camera stays
   p.x = cx + 60; p.y = FLOOR; p.vx = p.vy = 0; p.facing = 1; p.inv = max(p.inv, 80);
   const r = S.room, bot = (t, x, extra) => { const e = makeEnemy({ t, x: cx + x, ...extra }); e.active = true; G.enemies.push(e); };
-  if (d.i === 0) { bot('penny13', 330); bot('alarmo13', 400); bot('minute13', 450); L13.plats.push({ x: cx + 170, y: 180, w: 90, t: 'wood' }); }
-  if (d.i === 1) { for (const [x, y] of [[130, 150], [190, 92], [250, 160], [310, 84], [370, 140], [430, 96]]) r.goals.push({ x: cx + x, y, y0: y }); bot('penny13', 420); }
+  if (d.i === 0) { bot('penny13', 280); bot('alarmo13', 325); bot('minute13', 355); bot('sandy13', 385); L13.plats.push({ x: cx + 170, y: 180, w: 90, t: 'wood' }); }
+  if (d.i === 1) { for (const [x, y] of [[130, 150], [190, 92], [250, 160], [310, 84], [370, 140], [430, 96]]) r.goals.push({ x: cx + x, y, y0: y }); bot('penny13', 340); bot('sandy13', 385); }
   if (d.i === 2) { for (const x of [170, 270, 370]) r.goals.push({ x: cx + x, y: FLOOR, hp: 5 }); }
   if (d.i === 3) {
     for (const [x, y, w] of [[110, 184, 80], [214, 148, 80], [318, 184, 80], [400, 146, 66]]) L13.plats.push({ x: cx + x, y, w, t: 'roof' });
@@ -84,7 +84,7 @@ L13.hall = () => {
   S.near = null;
   if (G.section !== 3 || p.dead || G.intro) return;
   if (S.room) { room(); return; }
-  if (!anyFriend() && p.x > GATE - 16) { p.x = GATE - 16; L13.tip('ONE FRIEND OPENS THIS GATE. TRY A DOOR!', 90); }
+  if (!anyFriend() && p.x > GATE - 16 && p.x < GATE + 40) { p.x = GATE - 16; L13.tip('ONE FRIEND OPENS THIS GATE. TRY A DOOR!', 90); }
   S.near = DOORS.find(d => abs(d.x - p.x) < 30 && !freed(d.i)) || null;
   if (S.near && pressed.Enter && p.onGround) enter(S.near);
 };

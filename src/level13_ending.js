@@ -34,11 +34,11 @@ const hero = (h, x, y, f, pose = 'idle', sc = 1.5) => { ctx.save(); ctx.translat
 const count = (x, y, sc) => { ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc); ENEMY_TYPES.countClockfang.draw({ x: 0, y: 0, t: G.t, timer: 20, state: 'rest', facing: -1, hp: 80, max: 86, hitT: 0, turn: 0, attack: 'fan' }); ctx.restore(); };
 function party(t) {
   const A = L13.art;
-  blit(A.dusk(), 0, 0); blit(A.far(), 0, 74); M8.glow(392, 126, 70, '#ffe9a0', 0.4); blit(A.tower(), 392, 218); blit(A.near(), -40, 66);
+  blit(A.dusk(), 0, 0); blit(A.far(), 0, 74); M8.glow(330, 126, 70, '#ffe9a0', 0.4); blit(A.tower(), 330, 218); blit(A.near(), -40, 66);
   // slow fireworks: one opens about every second, small and far away
   for (let i = 0; i < 5; i++) { const u = (t + i * 58) % 290, x = 50 + hsh(i + floor((t + i * 58) / 290) * 7) * 280, y = 44 + hsh(i * 3 + floor((t + i * 58) / 290)) * 50; if (u < 70) for (let j = 0; j < 18; j++) { const a = j * PI / 9, r = u * 0.45 * (j % 2 ? 1 : 0.6); ctx.globalAlpha = 1 - u / 70; R(round(x + cos(a) * r), round(y + sin(a) * r + u * u * 0.003), 2, 2, ['#ffe066', '#ff8a9a', '#7ae4ff', '#8be0a8', '#d7a6ef'][i]); } ctx.globalAlpha = 1; }
   blit(A.street(), 0, FLOOR);
-  L12.cast.dragon(300, 70 + sin(t * 0.04) * 5, t, 250);
+  ctx.save(); ctx.translate(214, 0); ctx.scale(-1, 1); L12.cast.dragon(0, 82 + sin(t * 0.04) * 5, t, 250); ctx.restore();
   blit(A.fountain(), 238, FLOOR); ctx.save(); ctx.translate(238, FLOOR - 14 + sin(t * 0.07) * 2); ctx.scale(0.5, 0.5); L11.drawPaddles(0, 0, -1, floor(t / 20) % 2, 0); ctx.restore();
   count(424, FLOOR, 0.95);
   L13.drawTops(334, FLOOR, -1); L12.cast.wick(196, 150 + sin(t * 0.06) * 5);
@@ -63,7 +63,7 @@ level.drawScene = () => {
   R(0, 0, W, 20, '#0b0d1c'); R(0, H - 36, W, 36, '#0b0d1c'); R(0, H - 36, W, 1, '#3a4270');
   const n = floor(max(0, t - 10) * 1.3), L = LINES[q.k];
   text(L[0].slice(0, n), W / 2, H - 30, '#ffffff', 1, 'center'); text(L[1].slice(0, max(0, n - L[0].length)), W / 2, H - 19, '#ffe066', 1, 'center');
-  if (q.k === LAST && t > 60) { text('THE END', W / 2, 5, '#ffe066', 1, 'center'); }
+  if (q.k === LAST && t > 60) text('THE END', W / 2, 24, '#ffe066', 2, 'center');
   if (t > 60 && floor(G.t / 25) % 2 === 0) text('ENTER', W - 8, H - 9, '#8a93b0', 1, 'right', null);
   if (G.fade > 0) { ctx.fillStyle = 'rgba(0,0,0,' + G.fade.toFixed(2) + ')'; ctx.fillRect(0, 0, W, H); }
   return true;

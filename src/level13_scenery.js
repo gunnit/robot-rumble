@@ -141,7 +141,7 @@ function hall(cx) {
     blit(ART.arch(), d.x, FLOOR);
     text(d.name, d.x, 46, L13.freedFriend(i) ? '#8be0a8' : '#ffe066', 1, 'center');
     if (L13.freedFriend(i)) text('FRIEND FREE!', d.x, 58, '#8be0a8', 1, 'center');
-    else if (S.near === d) { R(d.x - 40, 190, 80, 12, 'rgba(10,8,28,0.8)'); text('PRESS ENTER', d.x, 192, '#ffffff', 1, 'center'); }
+    else if (S.near === d) { R(d.x - 40, 160, 80, 12, 'rgba(10,8,28,0.8)'); text('PRESS ENTER', d.x, 162, '#ffffff', 1, 'center'); }
   });
   if (!DOORS.some(d => L13.freedFriend(d.i)) && seen(GATE, 30, cx)) blit(ART.gate(), GATE, FLOOR);
 }
@@ -276,7 +276,7 @@ level.drawOverlay = cx => {
 };
 level.drawHUD = () => {
   if (S.scene) return;
-  if (L13.frozen()) { R(200, 34, 80, 12, 'rgba(10,8,28,0.75)'); text('TIME STOPPED', 240, 35, '#7ae4ff', 1, 'center'); R(204, 43, round(72 * min(1, S.stop / 190)), 2, '#7ae4ff'); }
+  if (L13.frozen()) { R(262, 4, 84, 16, 'rgba(10,8,28,0.75)'); text('TIME STOPPED', 304, 6, '#7ae4ff', 1, 'center'); R(268, 16, round(72 * min(1, S.stop / 190)), 2, '#7ae4ff'); }
   if (L13.inShaft()) { const k = S.up / L13.TOP; RO(462, 60, 6, 150, '#1a1f42'); R(462, 210 - round(150 * k), 6, round(150 * k), '#ffd95e'); R(460, 134, 10, 2, '#8be0a8'); }
   if (S.act === 2 && S.clock > 0 && !G.winT) { const s = Math.ceil(S.clock / 60); R(206, 76, 60, 12, 'rgba(10,8,28,0.75)'); text('0' + floor(s / 60) + ':' + (s % 60 < 10 ? '0' : '') + s % 60, 236, 78, s <= 10 ? '#ff6a4a' : '#ffffff', 1, 'center'); }
 };

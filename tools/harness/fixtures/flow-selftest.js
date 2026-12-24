@@ -1,5 +1,5 @@
 // Mission flow check (title, mission select, hero select, checkpoints, continue, next mission, intro,
-// all clear) on the real twelve-mission campaign. Runs at load time and prints FLOW lines:
+// all clear) on the real thirteen-mission campaign. Runs at load time and prints FLOW lines:
 //   node harness.mjs sim --level 1 --frames 1 --extra fixtures/flow-selftest.js 2>&1 | grep FLOW
 // (Before Mission 2 existed this ran with engine-selftest.js as a stand-in mission 2; with the real Mission 2 loaded
 // that stand-in would be a third mission, so the check now runs without it.)

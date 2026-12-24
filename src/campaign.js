@@ -182,7 +182,7 @@ const CAMPAIGN = (() => {
     if (pick === 0) info = save ? 'START AGAIN FROM MISSION 1' : 'START THE STORY FROM MISSION 1';
     else if (pick === 1) info = missionName(save.level) + (save.cp ? ' - CHECKPOINT' : '') + '   ' + DIFF.LEVELS[DIFF.byId(save.diff)].name;
     else info = 'PLAY ANY MISSION YOU LIKE';
-    if (pick !== 1 && finished()) { info = 'ALL MISSIONS DONE! NEW ONES ARE COMING SOON'; col = '#8be0a8'; }
+    if (pick !== 1 && finished()) { info = 'THE STORY IS COMPLETE! PLAY AGAIN ANY TIME'; col = '#8be0a8'; }
     R(W / 2 - 150, 137, 300, 11, 'rgba(10,10,30,0.6)');
     text(info, W / 2, 139, col, 1, 'center');
   }
@@ -392,7 +392,7 @@ const CAMPAIGN = (() => {
       }
       if (G.state === 'allclear' && run && G.endT > 60) {
         R(0, 146, W, 13, 'rgba(10,10,30,0.7)');
-        text(COUNT.full() ? 'TO BE CONTINUED: THE COUNT HAS THE KEY!' : 'TO BE CONTINUED... NEW MISSIONS ARE COMING!', W / 2, 149, '#8be0a8', 1, 'center');
+        text('THE END. THE CLOCK RUNS AGAIN, THANKS TO YOU!', W / 2, 149, '#8be0a8', 1, 'center');
       }
     } catch (err) { errorOnce(err); }
   };

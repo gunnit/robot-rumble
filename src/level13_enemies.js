@@ -30,7 +30,7 @@ function step(e, dx) {
   if (L13.pit(x + Math.sign(dx) * 12) && !L13.pit(e.x)) return false;
   e.x = x; return true;
 }
-function begin(e) { e.dir = e.facing = G.p.x < e.x ? -1 : 1; e.tx = G.p.x; e.ty = G.p.y - (G.p.crouch ? 10 : 17); go(e, 'tell'); ping(); S.next = G.time + 58; }
+function begin(e) { e.dir = e.facing = G.p.x < e.x ? -1 : 1; e.tx = G.p.x; e.ty = G.p.y - (G.p.crouch ? 10 : 17); go(e, 'tell'); ping(); S.next = G.time + 36; }
 
 EB_TYPES.sand13 = { r: 3, shootable: true, draw(b) { M13.shot(round(b.x), round(b.y)); } };
 EB_TYPES.batshot13 = EB_TYPES.sand13;
@@ -39,33 +39,33 @@ EB_TYPES.noise13 = { r: 6, draw(b) {
   const x = round(b.x), y = round(b.y) + 6, s = Math.sign(b.vx || (b.still ? b.still.vx : 1));
   for (let i = 0; i < 3; i++) { const h = 15 - i * 3; R(x - s * i * 5 - 1, y - h, 4, h, '#4a1034'); R(x - s * i * 5, y - h + 1, 2, h - 2, i ? '#ff8a4a' : '#fff0a0'); }
 } };
-L13.noise = (x, y, vx, life = 74) => G.eb.push({ k: 'noise13', x, y: y - 6, vx, vy: 0, life });
+L13.noise = (x, y, vx, life = 104) => G.eb.push({ k: 'noise13', x, y: y - 6, vx, vy: 0, life });
 
 const ROBOTS = {
-  alarmo13: { hp: 4, w: 14, h: 40, reach: 128, walk: 0.8,
+  alarmo13: { hp: 6, w: 14, h: 40, reach: 225, walk: 0.8,
     strike(e) { if (e.st === 1) { L13.noise(e.x - 10, foot(e), -2.3); L13.noise(e.x + 10, foot(e), 2.3); Snd.tone('square', 1200, 1100, 0.3, 0.07); Snd.tone('square', 1500, 1400, 0.3, 0.05, 0.1); } return e.st > 22; } },
-  sandy13: { hp: 5, w: 13, h: 50, reach: 220, walk: 0.5,
+  sandy13: { hp: 7, w: 13, h: 50, reach: 290, walk: 0.5,
     strike(e) {
-      if (e.st === 1 || e.st === 26) { const d = hypot(e.tx - e.x, e.ty - (e.y - 25)) || 1, v = 2.1; G.eb.push({ k: 'sand13', x: e.x + e.dir * 22, y: e.y - 25, vx: (e.tx - e.x) / d * v, vy: (e.ty - e.y + 25) / d * v, life: 220 }); Snd.tone('triangle', 450, 118, 0.2, 0.1); }
-      return e.st > 34;
+      if (e.st === 1 || e.st === 44) { const d = hypot(e.tx - e.x, e.ty - (e.y - 25)) || 1, v = 2.1; G.eb.push({ k: 'sand13', x: e.x + e.dir * 22, y: e.y - 25, vx: (e.tx - e.x) / d * v, vy: (e.ty - e.y + 25) / d * v, life: 220 }); Snd.tone('triangle', 450, 118, 0.2, 0.1); }
+      return e.st > 52;
     } },
-  minute13: { hp: 7, w: 12, h: 54, reach: 92, walk: 0.95, contact: true, rest: 74,
+  minute13: { hp: 11, w: 12, h: 54, reach: 104, walk: 1.25, contact: true, rest: 74,
     strike(e) { if (e.st < 25) step(e, e.dir * 4.2); if (e.st === 1) Snd.slash(); return e.st > 30; } },
-  penny13: { hp: 3, w: 14, h: 31, reach: 170, walk: 0.6, contact: true,
+  penny13: { hp: 5, w: 14, h: 31, reach: 235, walk: 0.8, contact: true,
     strike(e) {
       if (e.st % 12 === 1) Snd.noise(0.05, 0.05, 900);
       if (!step(e, e.dir * 3.1) || e.x < G.cam.x + 16 || e.x > G.cam.x + W - 16) { e.dir = -e.dir; e.facing = e.dir; e.x = clamp(e.x, G.cam.x + 16, G.cam.x + W - 16); if (++e.turns > 1) return true; }
-      return e.st > 78;
+      return e.st > 92;
     } }
 };
 function walker(id, q) {
   ENEMY_TYPES[id] = {
     hp: q.hp, melee: true, activateMargin: 0,
-    make(e, o) { go(e, 'seek'); e.pl = o.pl || null; e.y = foot(e); e.dir = -1; e.turns = 0; e.hurtT = 0; },
+    make(e, o) { go(e, 'seek'); e.pl = o.pl || null; const hole = !e.pl && L13.pit(e.x); if (hole) e.x = hole[0] - 16; e.y = foot(e); e.dir = -1; e.turns = 0; e.hurtT = 0; },
     box: e => ({ x: e.x - q.w, y: e.y - q.h, w: q.w * 2, h: q.h }),
     contact: e => q.contact && e.state === 'strike' && !L13.frozen() ? 'hurt' : 'none',
     // Sir Minute parries from the front while he walks, and is wide open after his lunge
-    shield(e, d) { if (id !== 'minute13') { if (id === 'sandy13' && e.state === 'tell') e.hurtT += d; return d; } if (L13.frozen() || e.state === 'rest') return d * 1.6; return e.state === 'seek' && (G.p.x < e.x ? -1 : 1) === e.facing ? d * 0.6 : d; },
+    shield(e, d) { if (id !== 'minute13') { if (id === 'sandy13' && e.state === 'tell') e.hurtT += d; return d; } if (L13.frozen() || e.state === 'rest') return d * 1.6; return e.state === 'seek' && (G.p.x < e.x ? -1 : 1) === e.facing ? d * 0.4 : d; },
     update(e) {
       e.y = foot(e);
       if (G.intro || L13.frozen()) return;
@@ -77,7 +77,7 @@ function walker(id, q) {
         if (!inside && !e.pl) step(e, (e.x < cx + W / 2 ? 1 : -1) * 1.3);
         else if (dist > q.reach) step(e, clamp(dx, -q.walk, q.walk));
         else if (dist < 46 && e.st % 90 < 40) step(e, -clamp(dx, -q.walk, q.walk));
-        if (inside && dist <= q.reach + 6 && abs(p.y - e.y) < 74 && e.st > 26 && seen(e) && token()) { e.hurtT = 0; e.turns = 0; begin(e); }
+        if (inside && dist <= q.reach + 6 && abs(p.y - e.y) < 74 && e.st > 6 && seen(e) && token()) { e.hurtT = 0; e.turns = 0; begin(e); }
       } else if (e.state === 'tell') {
         if (e.st === TELL[id] - 14) ping();
         if (id === 'sandy13' && e.hurtT >= 3) { go(e, 'rest'); sparks(e.x, e.y - 30, 8, '#ffc860'); G.texts.push({ x: e.x, y: e.y - 60, s: 'STOPPED!', t: 60, c: '#7ae4d0' }); return; }
@@ -116,14 +116,14 @@ const OUT_T = 14, HOLD_T = 20, IN_T = 22;
 const bird = e => { const t = e.state !== 'strike' ? 0 : e.st < OUT_T ? e.st / OUT_T : e.st < OUT_T + HOLD_T ? 1 : max(0, 1 - (e.st - OUT_T - HOLD_T) / IN_T); return { k: t, x: M8.lerp(e.x, e.tx, t), y: M8.lerp(e.y, e.ty, t) }; };
 L13.bird = bird;
 ENEMY_TYPES.cuckoo13 = {
-  hp: 5, flying: true, activateMargin: 0, contact: 'none',
+  hp: 6, flying: true, activateMargin: 0, contact: 'none',
   make(e, o) { go(e, 'seek'); e.y = o.y || 150; e.tx = e.x; e.ty = e.y; e.cd = 30; },
   box: e => ({ x: e.x - 20, y: e.y - 30, w: 40, h: 56 }),
   update(e) {
     if (G.intro || L13.frozen()) return;
     e.st++;
     const p = G.p, d = hypot(p.x - e.x, p.y - 16 - e.y);
-    if (e.state === 'seek') { if (e.st > e.cd && d < 138 && seen(e) && token()) { begin(e); const k = min(1, 118 / max(1, hypot(e.tx - e.x, e.ty - e.y))); e.tx = e.x + (e.tx - e.x) * k; e.ty = e.y + (e.ty - e.y) * k; } }
+    if (e.state === 'seek') { if (e.st > e.cd && d < 150 && seen(e) && token()) { begin(e); const k = min(1, 118 / max(1, hypot(e.tx - e.x, e.ty - e.y))); e.tx = e.x + (e.tx - e.x) * k; e.ty = e.y + (e.ty - e.y) * k; } }
     else if (e.state === 'tell') { if (e.st % 18 === 1) Snd.clank(); if (e.st >= TELL.cuckoo13) { go(e, 'strike'); Snd.tone('square', 880, 880, 0.12, 0.09); Snd.tone('square', 660, 660, 0.2, 0.09, 0.14); } }
     else if (e.state === 'strike') {
       const b = bird(e);

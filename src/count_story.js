@@ -4,7 +4,7 @@
 // scenes.js paint of him, and the golden key.
 //  - He flies off after Mission 6 (scene into Mission 7, scenes.js), Mega Oggle names him after Mission 8, and each
 //    boss of Missions 9 to 12 leaves one of the four pieces of his golden key. After Mission 12 he snatches the whole
-//    key: the door to the last mission.
+//    key: the door to the last mission (Mission 13, src/level13*.js).
 //  - A piece is found when its mission was won: it reads the saved stars, so nothing new is stored and an older
 //    save already has the pieces it earned.
 // Paint and counting only: no game state changes here. Loads after screens.js and before story.js.
@@ -13,7 +13,7 @@
 const COUNT = (() => {
   const G1 = '#f1c40f', GL = '#fff3a0', GD = '#b7950b', DARK = '#1a1826', OFF = '#2a2e44';
   const FIRST = 8, PIECES = 4;     // Missions 9 to 12
-  const has = k => !!(G.rec && G.rec[FIRST + k] && G.rec[FIRST + k].stars > 0);
+  const has = k => !!(k >= 0 && k < PIECES && G.rec && G.rec[FIRST + k] && G.rec[FIRST + k].stars > 0);
   const count = () => { let n = 0; for (let k = 0; k < PIECES; k++) if (has(k)) n++; return n; };
   const all = () => [true, true, true, true];
   const mine = () => [0, 1, 2, 3].map(has);

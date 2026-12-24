@@ -250,17 +250,17 @@ const level = {
   mission: 'MISSION 13', title: 'MIDNIGHT CLOCK TOWER', end: END, heroStart: 90, freedLabel: 'FRIENDS FREED',
   briefFrom: 'THE TOWN CLOCK', briefNote: 'THE LAST MISSION', briefGuide: ['TOWER GUIDE', 'SHOOT A BELL: TIME STOPS', 'HOLD Z: GRAB A PENDULUM'],
   pauseHint: 'SHOOT BELLS TO STOP TIME. Z TO SWING. ENTER AT DOORS.',
-  startText: 'MISSION 13 START!', startSay: 'Mission thirteen. Stop the clock!', music: 'tower13', bossMusic: 'count13', clearMusic: 'dawn13',
+  startText: 'MISSION 13 START!', startSay: 'Mission thirteen. Stop the clock!', music: 'tower13', bossMusic: 'count13', clearMusic: 'victory',
   terrain, plats, load, beforePlayerUpdate: before, update: tick,
   sections: ['THE SQUARE THAT STOPPED', 'THE GEAR SHAFT', 'CUCKOO ROW', 'THE HALL OF HOURS', "THE DRAGON'S CLIMB", 'BEFORE THE THIRTEENTH STROKE']
     .map((name, i) => ({ x: [0, SHAFT, ROW, HALL, FLIGHT, CLOCK][i], name: (i < 5 ? 'AREA ' + (i + 1) : 'FINAL') + ': ' + name })),
   spawns: [
-    { t: A, x: 430 }, { t: N, x: 640 }, { t: A, x: 760 }, { t: Y, x: 860 }, { t: N, x: 1230 }, { t: M, x: 1320 }, { t: A, x: 1430 },
-    { t: K, x: 2230, y: 150 }, { t: A, x: 2235 }, { t: M, x: 2560 }, { t: K, x: 2610, y: 146 }, { t: N, x: 2650 }, { t: K, x: 2880, y: 150 }, { t: Y, x: 2940 },
-    { t: N, x: 3010 }, { t: K, x: 3270, y: 150 }, { t: M, x: 3300 },
-    { t: Y, x: 3620 }, { t: N, x: 3800 }, { t: M, x: 3960 }, { t: A, x: 4180 }, { t: K, x: 4300, y: 150 }, { t: M, x: 4400 }
+    { t: A, x: 430 }, { t: N, x: 480 }, { t: Y, x: 880 }, { t: N, x: 1200 }, { t: M, x: 1400 }, { t: A, x: 1450 }, { t: Y, x: 1500 },
+    { t: K, x: 2230, y: 150 }, { t: A, x: 2235 }, { t: N, x: 2275 }, { t: M, x: 2540 }, { t: K, x: 2610, y: 146 }, { t: Y, x: 2650 }, { t: K, x: 2880, y: 150 }, { t: A, x: 2920 }, { t: Y, x: 2970 },
+    { t: N, x: 3020 }, { t: K, x: 3270, y: 150 }, { t: M, x: 3300 }, { t: N, x: 3345 },
+    { t: Y, x: 3620 }, { t: N, x: 3680 }, { t: N, x: 3860 }, { t: M, x: 3960 }, { t: A, x: 4020 }, { t: A, x: 4180 }, { t: K, x: 4300, y: 150 }, { t: Y, x: 4350 }, { t: M, x: 4400 }
   ],
-  pows: [{ x: 560, item: 'H', kind: 'town13' }, { x: 1180, item: 'heart', kind: 'town13' }, { x: 2580, item: 'S', kind: 'town13' },
+  pows: [{ x: 560, item: 'heart', kind: 'town13' }, { x: 1180, item: 'H', kind: 'town13' }, { x: 2580, item: 'S', kind: 'town13' },
     ...[0, 1, 2, 3].map(i => ({ x: HALL + 170 + i * 260, kind: 'friend13' }))],
   props: [
     { k: 'bell13', x: 350 }, { k: 'bell13', x: 820 }, { k: 'bell13', x: 1270 }, { k: 'bell13', x: 2170 }, { k: 'bell13', x: 2640 }, { k: 'bell13', x: 3760 }, { k: 'bell13', x: 4290 },
@@ -268,7 +268,8 @@ const level = {
     { k: 'crate', x: 2100, item: 'H' }, { k: 'crate', x: 2470, item: 'heart' }, { k: 'crate', x: 2985, item: 'coin' }, { k: 'crate', x: 3340, item: 'heart' }, { k: 'crate', x: 3570, item: 'B' }, { k: 'crate', x: 4090, item: 'coin' }, { k: 'crate', x: 4480, item: 'heart' }
   ],
   locks: [
-    { at: 900, waves: [{ t: N, side: 1, d: 30 }, { t: A, side: -1, d: 90 }, { t: M, side: 1, d: 210 }, { t: Y, side: 1, d: 330 }] },
+{ at: 400, waves: [{ t: A, side: 1, d: 20 }, { t: N, side: -1, d: 30 }, { t: N, side: 1, d: 70 }, { t: Y, side: -1, d: 100 }, { t: A, side: -1, d: 130 }, { t: Y, side: 1, d: 130 }] },
+    { at: 900, waves: [{ t: N, side: 1, d: 20 }, { t: A, side: -1, d: 30 }, { t: M, side: 1, d: 80 }, { t: N, side: -1, d: 130 }, { t: Y, side: 1, d: 160 }, { t: Y, side: -1, d: 200 }, { t: M, side: -1, d: 250 }, { t: A, side: 1, d: 280 }] },
     { at: SHAFT, waves: [{ t: A, side: 1, d: Infinity }] },       // never sent: the climb itself opens this lock (climb())
   ],
   saveProgress: () => ({ friends: [...G.freed], base: S.keep.base }),
