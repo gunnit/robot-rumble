@@ -81,7 +81,7 @@ for(const t of ['roboctopus','roboray','robojelly','robopuffer','robocrab','robo
   T.onKill=function(e,cx,cy,b){
     const r=kill?kill.call(this,e,cx,cy,b):undefined,p=G.p;
     if(t==='robocuttle')dropItem('heart',cx,cy,0);
-    else if(p&&!p.dead&&p.hearts===1&&rescueSec!==G.section){rescueSec=G.section;dropItem('heart',cx,cy,0);}
+    else if(p&&!p.dead&&DIFF.low(p)&&rescueSec!==G.section){rescueSec=G.section;dropItem('heart',cx,cy,0);}
     return r;
   };
 }

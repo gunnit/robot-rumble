@@ -1,5 +1,5 @@
 // Link scenes (src/scenes.js, cut scenes batch 1): node tools/audit/scenes-test.mjs
-// For every scene (into Missions 6, 10 and 11), entered after the win, from CHOOSE MISSION (startMission) and from
+// For every scene (into Missions 2, 3, 4, 6, 7, 10, 11 and 12), entered after the win, from CHOOSE MISSION (startMission) and from
 // CONTINUE: the fire keys never end it before its last shot has played, an Enter held over from the screen before is
 // ignored, Enter after 30 frames jumps to the last shot and a second Enter starts the mission, untouched it reaches its
 // held picture, the mission under it is the one startMission builds (one loadLevel), captions follow the reading rule,
@@ -8,7 +8,9 @@ import { boot } from '../mission4/runtime.mjs';
 let fails = 0, n = 0;
 const ok = (c, m) => { n++; if (c) console.log('ok   ' + m); else { fails++; console.log('FAIL ' + m); } };
 const HTML = process.env.RR_HTML || null;
-const SC = [[5, 'MISSION 6'], [9, 'MISSION 10'], [10, 'MISSION 11']];
+const ALL = [[1, 'MISSION 2'], [2, 'MISSION 3'], [3, 'MISSION 4'], [5, 'MISSION 6'], [6, 'MISSION 7'], [9, 'MISSION 10'], [10, 'MISSION 11'], [11, 'MISSION 12']];
+// ONLY=2,3 checks the scenes into Missions 2 and 3 alone (four such runs side by side are quicker than one)
+const ONLY = (process.env.ONLY || '').split(',').filter(Boolean).map(Number), SC = ONLY.length ? ALL.filter(([i]) => ONLY.includes(i + 1)) : ALL;
 const lum = g => { const d = g.canvas.getContext('2d').getImageData(0, 0, 480, 270).data, L = new Float32Array(480 * 270); for (let i = 0; i < L.length; i++) L[i] = (0.2126 * d[i * 4] + 0.7152 * d[i * 4 + 1] + 0.0722 * d[i * 4 + 2]) / 255; return L; };
 const tap = (g, k) => { g.step(1, [k]); g.step(1, []); };
 function enterScene(i, how, hold = false) {
@@ -59,9 +61,9 @@ for (const [i, name] of SC) {
     for (let f = 1; f <= total + 30; f++) {
       a.g.step(1); b.g.step(1);
       if (heldAt < 0 && a.g.run('STORY.scene()?.held')) heldAt = f;
-      a.g.run('draw()');
+      a.g.run('draw()'); b.g.run('draw()');   // both paint every frame: Mission 2's sparkles move on as they are painted
       const L = lum(a.g);
-      if (f % 60 === 0) { b.g.run('draw()'); const M = lum(b.g); for (let k = 0; k < L.length; k += 7) if (Math.abs(L[k] - M[k]) > 0.002) { same = false; break; } }
+      if (f % 60 === 0) { const M = lum(b.g); for (let k = 0; k < L.length; k += 7) if (Math.abs(L[k] - M[k]) > 0.002) { same = false; break; } }
       // a flash: a 60 x 60 block (3600 px) whose mean brightness jumps by a tenth of white in one frame; count the jumps
       const B = []; for (let by = 0; by < 4; by++) for (let bx = 0; bx < 8; bx++) { let m = 0; for (let y = by * 60 + 15; y < by * 60 + 75; y += 2) for (let x = bx * 60; x < bx * 60 + 60; x += 2) m += L[y * 480 + x]; B.push(m / 900); }
       if (prev) for (let k = 0; k < B.length; k++) if (Math.abs(B[k] - prev[k]) >= 0.1) runs.push(f);

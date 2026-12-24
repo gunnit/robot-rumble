@@ -10,8 +10,10 @@
 // and Enter starts the mission. X, Z and Space never end a shot: only once the last shot has played to its end does a
 // fresh press of one of them start the mission. A key that does nothing makes ENTER: SKIP glow gold for half a second.
 // Batch 1: into Mission 6 (HE GOT AWAY!, with the clue moment inside Mission 5's boss ending, src/level5_escape.js),
-// into Mission 10 (THE TOY TRAIN ROBBERY, the CHAPTER 2 room; its opening is src/level10_opening.js) and into Mission 11
-// (LOST ISLAND CALLING, the CHAPTER 3 room; its opening is src/level11_opening.js). Every other mission keeps its card.
+// into Mission 10 (THE TOY TRAIN ROBBERY, the winter room; its opening is src/level10_opening.js) and into Mission 11
+// (LOST ISLAND CALLING, the same room in spring; its opening is src/level11_opening.js). Into Mission 7 (THE COUNT
+// ESCAPES, 2026-12-22) the first shots show Count Clockfang fly off: he is behind every mission from here on.
+// Batch 2 (into Missions 2, 3, 4 and 12) is in src/scenes_more.js. Every other mission keeps its card.
 // A scene paints only the mission that is loaded (any camera x) and still pictures. Deterministic: hsh() and frame
 // numbers only. STORY.scenes = false brings back the cards; STORY.scene() is null or { i, shot, t, held }.
 // Global: SCENES.
@@ -91,7 +93,7 @@ function frame(st) {
   try { s.draw(t, st); } catch (err) { errorOnce(err); } finally { ctx.restore(); ctx.globalAlpha = 1; }
   const held = isHeld(sc, k, t);
   if (held) heldCard(st.i, t - (s.hold || 0));
-  const a = 1 - Math.min(1, t / 8, last ? 1 : (s.frames - t) / 8);
+  const fd = sc.fade || 8, a = 1 - Math.min(1, t / fd, last ? 1 : (s.frames - t) / fd);   // fade: longer for bright pictures
   if (a > 0) { ctx.fillStyle = 'rgba(0,0,0,' + a.toFixed(2) + ')'; ctx.fillRect(0, 0, W, H); }
   R(0, 0, W, BAR_T, '#0b0d1c'); R(0, BAR_T - 1, W, 1, '#3a4270');
   R(0, H - BAR_B, W, BAR_B, '#0b0d1c'); R(0, H - BAR_B, W, 1, '#3a4270');
@@ -233,14 +235,6 @@ function room(t) {
     const x = k ? W / 2 + 124 : W / 2 - 124, face = turn ? (k ? -1 : 1) : (k ? 1 : -1);
     CUT.hero(k, x, GROUND, { pose: 'idle', facing: face, scale: 3, t: G.t + k * 16, empty: true });
   }
-  // the chapter's gold band over the whole first shot (2 s)
-  const a = Math.min(1, t / 10, (120 - t) / 10);
-  if (a > 0) {
-    ctx.save(); ctx.globalAlpha = a;
-    R(0, 30, W, 30, 'rgba(8,10,20,0.78)'); R(0, 30, W, 1, GOLD); R(0, 59, W, 1, GOLD);
-    text('CHAPTER 3: THE LOST ISLAND', W / 2, 38, GOLD, 2, 'center');
-    ctx.restore();
-  }
 }
 
 // ------------------------------------------------------------------------------------------- shot 2: the lab wakes
@@ -307,6 +301,8 @@ function lab(t) {
     R(lx - 1, base - 63 + Y, 2, 2, '#e8ffe8');
     ctx.restore();
   }
+  // the Count circles over his lightning
+  COUNT.far(lx - 74 + Math.sin(t * 0.03) * 26, 62 + Math.sin(t * 0.07) * 5, 1, t, '#05040c');
   // the robots' eyes and the baby's call stay readable in the dark
   if (t > 16) M8.bubble(gx, gy + Y - 34, 'HELP!');
 }
@@ -317,7 +313,7 @@ SCENES.def(10, {
   tag: 'AFTER MISSION 10',
   shots: [
     { frames: 120, line: 'SPRING. THE RADIO CRACKLES...', draw(t) { room(t); } },
-    { frames: 180, hold: 112, line: 'LIGHTNING WAKES AN OLD OGGLE LAB!', order: 'RIDE PADDLES. FREE THE BABY SEA ANIMALS!', draw(t) { lab(t); } }
+    { frames: 180, hold: 112, line: 'THE COUNT WAKES AN OLD LAB!', order: 'RIDE PADDLES. FREE THE BABY SEA ANIMALS!', draw(t) { lab(t); } }
   ]
 });
 
@@ -325,7 +321,8 @@ SCENES.def(10, {
 // shot 1: the room of the old Chapter 2 tale (campaign.js), the derby finish photo on the sill where the cup stood
 function winterRoom(t) {
   CAMPAIGN.art.winter(t + 120, (x, y) => photo(x + 34, y));
-  CUT.band('CHAPTER 2: NEW ADVENTURES', t);
+  // far off over the houses the Count flies past the window's upper right pane
+  ctx.save(); ctx.beginPath(); ctx.rect(242, 92, 88, 45); ctx.clip(); COUNT.far(338 - t * 0.55, 112 + Math.sin(t * 0.05) * 4, 0.8, t); ctx.restore();
 }
 // shot 2: Snowfall Village at night; the toy train puffs through, piled with presents, a puppy in a cage; on the last
 // wagon the King's box springs open and he laughs. It stops at the right with him bobbing: the held picture.
@@ -372,7 +369,7 @@ function train(t) {
 SCENES.def(9, {
   tag: 'AFTER THE DERBY',
   shots: [
-    { frames: 150, line: 'WINTER COMES TO VIGO HILLS.', draw(t) { winterRoom(t); } },
+    { frames: 210, line: 'WINTER! THE COUNT HAS A NEW TOY...', draw(t) { winterRoom(t); } },
     { frames: 210, hold: HOLD10, line: 'THE JACK-IN-THE-BOX KING TAKES THE PRESENTS!', order: 'SLED TO HIS TOY WORKS. BRING THEM HOME!', draw(t) { train(t); } }
   ]
 });
@@ -602,4 +599,61 @@ SCENES.def(9, {
     ]
   });
 }
+}
+
+// ------------------------------------------------------------------------- 6 > 7: THE COUNT ESCAPES
+{
+  const CUT = SCENES.CUT;
+  const lerp = (a, b, k) => a + (b - a) * k;
+  // cogs and springs of the broken clock rain down round him
+  function cogs(x, y, t, n) {
+    for (let i = 0; i < n; i++) {
+      const u = (t * 1.6 + i * 23) % 90, cx = Math.round(x + (hsh(i + 500) - 0.5) * 90), cy = Math.round(y + u * 1.5), r = 2 + i % 3;
+      ctx.globalAlpha = 1 - u / 90;
+      ctx.fillStyle = '#1a1826'; circ(cx, cy, r + 1); ctx.fillStyle = i % 2 ? '#d6a54a' : '#9fb0c4'; circ(cx, cy, r); R(cx, cy, 1, 1, '#1a1826');
+    }
+    ctx.globalAlpha = 1;
+  }
+  // the coast in his storm: Mission 7's own sky and sea, a dark wind over it, far lightning that only glows
+  function coast(t) {
+    CUT.menu(7);
+    ctx.fillStyle = 'rgba(16,26,52,0.72)'; ctx.fillRect(0, 0, W, H);
+    for (let i = 0; i < 9; i++) {   // low storm clouds and mist roll in from the right
+      const x = W + 60 - ((hsh(i + 640) * 620 + t * (0.5 + i % 3 * 0.25)) % 620), y = 34 + (i % 4) * 15 + (i > 5 ? 118 : 0), r = 26 + i % 3 * 9;
+      ctx.fillStyle = i > 5 ? 'rgba(120,140,170,0.16)' : 'rgba(26,34,58,0.55)';
+      for (let j = 0; j < 4; j++) { ctx.beginPath(); ctx.ellipse(x + j * r * 0.8, y + (j % 2) * 5, r, r * 0.42, 0, 0, Math.PI * 2); ctx.fill(); }
+    }
+    const glow = 0.10 + 0.08 * Math.sin(t * 0.045);
+    const g = ctx.createRadialGradient(330, 50, 8, 330, 50, 170); g.addColorStop(0, 'rgba(160,200,255,' + glow.toFixed(3) + ')'); g.addColorStop(1, 'rgba(160,200,255,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    for (let i = 0; i < 90; i++) {
+      const x = (hsh(i + 610) * (W + 80) - t * 5.5 * (0.7 + hsh(i) * 0.5)) % (W + 80), y = (hsh(i + 700) * H + t * 7) % H;
+      R(Math.round((x + W + 80) % (W + 80)) - 20, Math.round(y), 1, 5, 'rgba(190,215,240,0.45)');
+    }
+    const k = CUT.ease(t, 0, 200);
+    COUNT.far(lerp(70, 400, k), 92 - k * 22 + Math.sin(t * 0.08) * 5, lerp(2.2, 1.2, k), t, '#04030a');
+  }
+  SCENES.def(6, {
+    tag: 'AFTER MISSION 6',
+    shots: [
+      { frames: 180, line: 'HA HA! I CAN STILL FLY!', draw(t) {
+        CUT.menu(6); CUT.night(0.3);
+        const up = CUT.ease(t, 14, 170), x = lerp(210, 300, up), y = lerp(300, 176, up) + Math.sin(t * 0.09) * 3;
+        cogs(x, y - 60, t, 9);
+        COUNT.draw(x, y, 1.15, -1, t);
+        for (let k = 0; k < 2; k++) CUT.hero(k, 46 + k * 44, 236, { scale: 2, facing: 1, aim: 'up', pose: 'idle', t: t + k * 16 });
+      } },
+      { frames: 150, line: 'HE DROPPED HIS STORM KEY!', draw(t) {
+        CUT.menu(6); CUT.night(0.42);
+        COUNT.far(300 + t * 0.9, 84 - t * 0.22, 1.7 - t * 0.006, t);
+        // the key turns as it falls into the heroes' hands, then they hold it up in its glow
+        const f = Math.min(1, t / 54), y = lerp(40, 124, f * f) + (f === 1 ? Math.round(Math.sin(t / 12) * 2) : 0);
+        const g = ctx.createRadialGradient(W / 2, y, 4, W / 2, y, 58); g.addColorStop(0, 'rgba(156,242,255,0.34)'); g.addColorStop(1, 'rgba(156,242,255,0)');
+        ctx.fillStyle = g; ctx.fillRect(W / 2 - 60, y - 60, 120, 120);
+        ctx.save(); ctx.translate(W / 2, Math.round(y)); if (f < 1) ctx.rotate((1 - f) * 7); ctx.scale(4, 4); STORY.clueIcon(5, -7, -7, true); ctx.restore();
+        for (let k = 0; k < 2; k++) CUT.hero(k, k ? W / 2 + 62 : W / 2 - 62, 236, { scale: 3, facing: k ? -1 : 1, aim: 'up', pose: 'idle', t: t + k * 16, empty: true });
+      } },
+      { frames: 210, hold: 150, line: 'HIS STORM HIDES THE WHOLE COAST!', order: 'LIGHT THE LIGHTHOUSE!', draw(t) { coast(t); } }
+    ]
+  });
 }

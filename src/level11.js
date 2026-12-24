@@ -172,7 +172,7 @@ L11.inCave = x => inM11() && x >= CAVE0 && x < CAVE1;
 // ---------------------------------------------------------------------------------------------------------------------
 L11.robotDown = function (e, cx, cy, gap = PITY) {
   const p = G.p;
-  if (!inM11() || !p || p.dead || p.hearts !== 1 || G.time - ST.heartAt < gap) return;
+  if (!inM11() || !p || p.dead || !DIFF.low(p) || G.time - ST.heartAt < DIFF.gap(gap)) return;
   ST.heartAt = G.time;
   dropItem('heart', cx, Math.min(cy, groundAt(cx) - 12), 0);
 };

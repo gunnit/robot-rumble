@@ -153,7 +153,7 @@ L10.run = {
     for (const q of RUN.picks) {
       if (q.got || Math.abs(p.x - q.x) > 18 || Math.abs(r.jy + 12 - q.h) > 24) continue;
       q.got = true; Snd.pickup();
-      if (q.k === 'heart') { if (p.hearts < 3) { p.hearts++; G.texts.push({ x: q.x, y: p.y - 30, s: '+1 HEART', t: 70, c: '#ff8a9a' }); } else addScore(500, q.x, p.y - 26); }
+      if (q.k === 'heart') { if (p.hearts < DIFF.hearts()) { p.hearts++; G.texts.push({ x: q.x, y: p.y - 30, s: '+1 HEART', t: 70, c: '#ff8a9a' }); } else addScore(500, q.x, p.y - 26); }
       else addScore(200, q.x, p.y - 26);
     }
     if (RUN.whee > 0) RUN.whee--;
@@ -259,7 +259,7 @@ RIDES.sled = {
       p.dead = 1; p.vy = -4.5; p.vx = 0.8; p.rot = 0; p.knife = 0; p.muzzle = 0;
       RUN.sledX = p.x; RUN.sledV = 0;
       Snd.die();
-    } else { p.inv = 110; Snd.hurt(); }
+    } else { p.inv = DIFF.safe(110); Snd.hurt(); }
   },
   hud() {
     text('SLED', 131, 8, '#ffe066');

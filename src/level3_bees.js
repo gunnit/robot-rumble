@@ -1274,7 +1274,7 @@ ITEMS.honey = {
     addScore(1000, it.x, it.y - 20);
     G.texts.push({ x: it.x, y: it.y - 32, s: 'YUM! HONEY', t: 70, c: '#ffcf4a' });
     // retune: honey heals (a hive or the queen shot down pays back a heart): +1 heart when hurt, as a heart does
-    if (p.hearts < 3) { p.hearts++; G.texts.push({ x: it.x, y: it.y - 44, s: '+1 HEART', t: 70, c: '#ff8a9a' }); }
+    if (p.hearts < DIFF.hearts()) { p.hearts++; G.texts.push({ x: it.x, y: it.y - 44, s: '+1 HEART', t: 70, c: '#ff8a9a' }); }
     Snd.tone('triangle', 660, 990, 0.1, 0.06); Snd.tone('triangle', 880, 1320, 0.12, 0.06, 0.1);
   }
 };

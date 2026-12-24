@@ -7,6 +7,9 @@
 // After Mission 7 the pod tracker's trail plays (the night valley, a dinosaur with a green robot eye) and leads into
 // Mission 8's briefing. After Mission 8 the ending card plays (morning in the valley: level8_story.js paints it),
 // then CASE CLOSED for a full file. The next morning's derby awards a finish photo outside the case.
+// Missions 9 to 12 are the second case: Count Clockfang and the four pieces of his golden key (src/count_story.js).
+// With all four, the card after Mission 12 shows him snatching the key: the way to
+// Mission 13, the Midnight Clock Tower, which ends the story (src/level13_ending.js).
 // Loads after screens.js and before main.js: it wraps update, draw and startMission and changes nothing else.
 // The briefing only follows startMission (menus, the win screen): devStart and the harness never see it.
 // Global: STORY only.
@@ -23,25 +26,29 @@ const STORY = (() => {
     ['THE TAG SAYS: DELIVER TO THE DEEP.', 'THE ROBOT PARTS ARE GOING UNDER THE SEA.', 'DIVE IN AND FOLLOW THEM!'],
     ['THE PLAN SAYS: PICK-UP TONIGHT, VIGO HILLS.', 'SOMETHING IS COMING FROM THE SKY...', "IT'S THE OGGLES! THEY BUILT EVERY ROBOT!"],
     ['MEGA OGGLE GOT AWAY IN AN ESCAPE POD!', 'HIS SHIP DROPPED ITS ENGINE INTO A MOUNTAIN CAVE.', 'COUNT CLOCKFANG FOUND IT FIRST.'],
-    ['CLOCKFANG GAVE THE OGGLES A STORM KEY.', 'NOW THE STORM MANTA HIDES THE WHOLE COAST.', 'LIGHT THE LIGHTHOUSE. BRING THE SHIPS HOME!'],
+    ['COUNT CLOCKFANG FLEW OFF AND DROPPED A STORM KEY.', 'NOW HIS STORM MANTA HIDES THE WHOLE COAST.', 'LIGHT THE LIGHTHOUSE. BRING THE SHIPS HOME!'],
     ['THE TRACKER FOUND THE POD IN A VALLEY OF DINOSAURS!', 'MEGA OGGLE CAGED THE BABIES TO BUILD ROBOT COPIES.', 'FREE THEM AND SWITCH HIM OFF FOR GOOD!'],
-    ['MORNING IN THE VALLEY. OGGLE IS COUNTING EGGS.', 'A BABY PULLS THE OLD DERBY STARTER CORD.', 'THAT EGG HAS WHEELS! BRING IT HOME!'],
-    // from here on every mission is an adventure of its own: no clue, its own radio (the level's briefFrom, briefNote, briefGuide)
-    ['SNOW IS FALLING, BUT EVERY PRESENT IS GONE!', 'THE JACK-IN-THE-BOX KING TOOK THEM, PETS AND ALL.', 'SLED TO HIS TOY WORKS AND BRING THEM HOME!'],
-    ['LIGHTNING WOKE AN OLD OGGLE LAB ON A LOST ISLAND.', 'ITS ROBOT SEA CREATURES PUT THE BABIES IN CAGES!', 'RIDE THE LONG-NECK AND SET THEM FREE!'],
-    ['PADDLES FOUND WICK, A LITTLE LANTERN FISH.', 'A ROBOT MASK STOLE THE PARADE DRAGON AND ITS SONG!', 'WIN A NOTE IN EACH DISTRICT. FREE THE DRAGON!']
+    ['A BABY PULLS THE OLD DERBY STARTER CORD...', 'TICK TOCK! THE COUNT WOUND UP THE RACE ROBOTS!', 'THAT EGG HAS WHEELS! BRING IT HOME!'],
+    // from here on no clue of the Oggle case: a piece of the golden key instead, and the mission's own radio (the level's briefFrom, briefNote, briefGuide)
+    ['SNOW IS FALLING, BUT EVERY PRESENT IS GONE!', "THE COUNT'S JACK-IN-THE-BOX KING TOOK THEM ALL.", 'SLED TO HIS TOY WORKS AND BRING THEM HOME!'],
+    ["THE COUNT'S LIGHTNING WOKE A LAB ON A LOST ISLAND.", 'ITS ROBOT SEA CREATURES PUT THE BABIES IN CAGES!', 'RIDE THE LONG-NECK AND SET THEM FREE!'],
+    ['PADDLES FOUND WICK, A LITTLE LANTERN FISH.', "THE COUNT'S MASK STOLE THE PARADE DRAGON'S SONG!", 'WIN A NOTE IN EACH DISTRICT. FREE THE DRAGON!'],
+    ['THE COUNT WINDS THE TOWN CLOCK WITH HIS GOLDEN KEY!', 'IF IT STRIKES THIRTEEN, TIME STOPS FOR EVER.', 'CLIMB THE TOWER AND STOP HIM BEFORE MIDNIGHT!']
   ];
   // one line at a time (Enter: the next one): the trail after Mission 7, and CASE CLOSED after all eight clues
   const BRIDGE = ['THE POD TRACKER LEADS TO A HIDDEN VALLEY.', 'MEGA OGGLE IS THERE, BUILDING ROBOT DINOSAURS!', 'NEXT MISSION: DINOSAUR VALLEY!'];
   const EPILOGUE = ['ALL 8 CLUES FOUND! THE OGGLE CASE FILE IS CLOSED.', 'MEGA OGGLE HAS A NEW JOB: DINOSAUR BABYSITTER!', 'CASE CLOSED. WELL DONE, ' + HEROES.map(h => h.name).join(' AND ') + '!'];
   // typed into the box after Mission 8
-  const ENDING = ['THE MASTER SWITCH IS OFF!', 'EVERY ROBOT IN THE VALLEY FALLS ASLEEP.', 'THE DINOSAURS HAVE THEIR VALLEY BACK!'];
+  const ENDING = ['THE MASTER SWITCH IS OFF! THE DINOSAURS ARE FREE!', 'MEGA OGGLE SIGHS: I ONLY BOUGHT THE CLOCKWORK...', 'COUNT CLOCKFANG SOLD IT TO ME. HE IS STILL FREE!'];
+  // after Mission 12, with all four pieces of the golden key
+  const SNATCH = ['THE FOUR PIECES CLICK TOGETHER: A GOLDEN KEY!', 'COUNT CLOCKFANG SNATCHES IT! IT STARTS HIS GREAT CLOCK!', 'HE FLIES TO THE CLOCK TOWER IN TOWN. AFTER HIM!'];
 
   let on = true;      // STORY.enabled = false: the old flow, for the engine's own flow tests
   let scenesOn = true; // STORY.scenes = false: today's briefing card in place of every link scene (src/scenes.js)
   const sceneFor = i => scenesOn && typeof SCENES !== 'undefined' && SCENES.has(i);
   let brief = null;   // { i, t }: the briefing before mission i, shown over a paused mission start
   let card = null;    // { mode: 'bridge' | 'ending' | 'epilogue', t } while G.state === 'story'
+  let passed = false;  // the golden key's card has played for this win
   let collecting = false;  // a win in this mission can supply the last missing clue
 
   const found = i => !!(G.rec && G.rec[i] && G.rec[i].stars > 0);
@@ -244,6 +251,12 @@ const STORY = (() => {
   }
 
   // ---- CASE CLOSED (all eight clues): the full file, the stamp, and Mega Oggle's new job ----
+  function drawSnatch() {
+    const k = slideAt(SNATCH, card.t);
+    COUNT.snatch(k, card.t - slideStart(k));
+    bands("THE COUNT'S GOLDEN KEY", 'CHAPTER 3');
+    slides(SNATCH, card.t);
+  }
   function drawEpilogue() {
     const t = card.t, RED = '#d23a2a';
     screenBG('#1b2a3e', '#0a1018');
@@ -289,13 +302,15 @@ const STORY = (() => {
     if (G.state === 'story' && card) {
       idle(); card.t++;
       if (card.mode === 'epilogue' && card.t === 44) { Snd.noise(0.18, 0.4, 700); Snd.tone('sine', 120, 50, 0.2, 0.3); }   // the stamp
-      const lines = card.mode === 'bridge' ? BRIDGE : card.mode === 'epilogue' ? EPILOGUE : null;
+      const lines = card.mode === 'bridge' ? BRIDGE : card.mode === 'epilogue' ? EPILOGUE : card.mode === 'snatch' ? SNATCH : null;
+      if (card.mode === 'snatch' && card.t === slideStart(1) + 46) { Snd.clank(); Snd.tone('sawtooth', 260, 90, 0.5, 0.1); }
       const k0 = lines ? slideAt(lines, card.t) : 0, since = lines ? card.t - slideStart(k0) : card.t;
       if (card.t > 20 && storyKey(since)) {
         const k = k0;
         if (lines && k < lines.length - 1) { card.t = slideStart(k + 1); Snd.select(); }   // Enter: the next line
         else if (lines ? card.t < slideStart(k) + 20 : !done(ENDING, card.t)) { if (!lines) card.t = 1e4; }   // typed card: Enter first shows the whole message
         else if (card.mode === 'bridge') { card = null; startMission(FINAL); }
+        else if (card.mode === 'snatch') { card = null; passed = true; G.state = 'win'; G.endT = 1e4; baseUpdate(); }   // on to what the last win always led to
         else if (card.mode === 'ending' && full()) closeCase();
         else if (card.mode === 'epilogue' && G.level === FINAL-1) showBridge();
         else startMission(G.level+1);
@@ -329,12 +344,18 @@ const STORY = (() => {
       if (TRACKS.dinodawn) Music.play('dinodawn');
       return;
     }
+    // the last piece of the golden key: the Count comes for it
+    if (won && !passed && G.level === COUNT.FIRST + COUNT.PIECES - 1 && COUNT.full()) {
+      card = { mode: 'snatch', t: 0 }; G.state = 'story'; G.fade = 1; Snd.select();
+      return;
+    }
+    if (G.state !== 'win') passed = false;
     baseUpdate();
   };
 
   window.draw = function () {
     if (G.state === 'story' && card) {
-      if (card.mode === 'ending') drawEnding(); else if (card.mode === 'bridge') drawBridge(); else drawEpilogue();
+      if (card.mode === 'ending') drawEnding(); else if (card.mode === 'snatch') drawSnatch(); else if (card.mode === 'bridge') drawBridge(); else drawEpilogue();
       if (G.fade > 0) { ctx.fillStyle = 'rgba(0,0,0,' + G.fade.toFixed(2) + ')'; ctx.fillRect(0, 0, W, H); }
       return;
     }
@@ -347,9 +368,10 @@ const STORY = (() => {
     try {
       if (G.state === 'missions') {
         R(0, 247, W, 20, 'rgba(10,10,30,0.7)');
-        const w = 60 + CLUES.length * 17 + 46, x = Math.round(W / 2 - w / 2);
+        const w = 60 + CLUES.length * 17 + 46 + 108, x = Math.round(W / 2 - w / 2);
         const end = fileStrip(x, 250, true);
         text(count() + ' / ' + CLUES.length, end + 6, 254, count() === CLUES.length ? GOLD : '#c8cde0', 1, 'left', null);
+        text('GOLDEN KEY', end + 46, 254, DIM, 1, 'left', null); COUNT.icon(end + 110, 251);
       } else if (G.state === 'win' && G.level <= FINAL && LEVELS[G.level] === LV && G.endT > 20) {   // the clue from the first moment, not at 1.7 s on a screen that closes at 2 s
         const i = G.level, pop = G.endT < 32 ? 2 : 1;
         panel(352, 146, 120, 46);
@@ -357,6 +379,15 @@ const STORY = (() => {
         ctx.save(); ctx.translate(358 + 7, 166 + 7); ctx.scale(pop, pop); clueIcon(i, -7, -7, true); ctx.restore();
         text(CLUES[i], 376, 166, PAPER, 1, 'left');
         text('CASE FILE ' + count() + ' / ' + CLUES.length, 376, 179, DIM, 1, 'left', null);
+      } else if (G.state === 'win' && COUNT.has(G.level - COUNT.FIRST) && LEVELS[G.level] === LV && G.endT > 20) {   // a piece of the golden key (lower on the derby's screen: its photo hangs above)
+        const k = G.level - COUNT.FIRST, y = k === 0 ? 216 : 146;
+        panel(352, y, 120, 50);
+        text('KEY PIECE ' + (k + 1) + ' FOUND!', 412, y + 5, GOLD, 1, 'center');
+        COUNT.key(367, y + 28, 1, COUNT.mine());
+        text(COUNT.count() + ' / ' + COUNT.PIECES, 466, y + 38, DIM, 1, 'right', null);
+      } else if (G.state === 'allclear' && full() && !COUNT.full() && G.endT > 60) {
+        R(0, 236, W, 11, 'rgba(10,10,30,0.7)');
+        text('FIND ALL ' + COUNT.PIECES + ' PIECES OF THE GOLDEN KEY!', W / 2, 238, MINT, 1, 'center');
       } else if (G.state === 'allclear' && !full() && G.endT > 60) {
         R(0, 236, W, 11, 'rgba(10,10,30,0.7)');
         text('FIND ALL ' + CLUES.length + ' CLUES TO CLOSE THE CASE FILE!', W / 2, 238, MINT, 1, 'center');
@@ -367,5 +398,5 @@ const STORY = (() => {
   return { get enabled() { return on; }, set enabled(v) { on = !!v; if (!on) { brief = null; card = null; } },
     get scenes() { return scenesOn; }, set scenes(v) { scenesOn = !!v; },
     sceneFor, scene: () => brief && brief.sc ? SCENES.state(brief.sc) : null,
-    CLUES, BRIEF, count, full, briefing: () => brief, card: () => card, clueIcon };
+    CLUES, BRIEF, SNATCH, count, full, briefing: () => brief, card: () => card, clueIcon };
 })();

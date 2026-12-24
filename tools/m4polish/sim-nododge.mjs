@@ -2,7 +2,8 @@ import {rescueRoute} from '../mission4/rescue-route.mjs';
 import {boot} from '../mission4/runtime.mjs';
 const hero=+(process.argv[2]||0),seed=+(process.argv[3]||1),useSub=process.argv[4]==='sub';
 const e=boot(seed,process.env.RR_HTML||null),g=e.get,G=g('G');
-g('devStart')({level:4,hero});const hits=[0,0,0,0];g('dbg').onHurt=i=>{if(G.p.ride?.type!=='scuba')hits[i]++;};
+// DIFF=explorer|hero|legend: on a level of src/difficulty.js
+g('devStart')({level:4,hero,diff:process.env.DIFF});const hits=[0,0,0,0];g('dbg').onHurt=i=>{if(G.p.ride?.type!=='scuba')hits[i]++;};
 let frames=0,boarded=false,seenModes=new Set(),lastDead=0,deaths=0,sections=new Set(),shots=0;
 const start=Date.now();
 for(;frames<45000&&G.state!=='win';frames++){

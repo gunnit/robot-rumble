@@ -85,14 +85,7 @@ ENEMY_TYPES.dangler = {
     for (let yy = 0; yy < vy; yy += 2) R(x + (e.state === 'shake' ? (G.t >> 1) % 2 : 0), yy, 1, 2, '#4a6b2a');
     for (let yy = 8; yy < vy; yy += 14) R(x + 1, yy, 3, 2, '#6fae3a');
     if (e.state === 'shake') return;
-    ctx.save(); ctx.translate(x, y);
-    FLASH = e.hitT > 0;
-    // grippers on the vine
-    R(-3, -11, 2, 3, METD); R(1, -11, 2, 3, METD);
-    RO(-7, -8, 14, 14, MET); R(-7, -8, 14, 3, METL); R(-7, 3, 14, 3, METD); R(-6, -6, 1, 9, METL);
-    RO(-3, -3, 6, 5, '#22303c'); R(-1 + (e.facing > 0 ? 1 : -1), -2, 2, 3, '#d62a20'); R(-1 + (e.facing > 0 ? 1 : -1), -2, 1, 1, '#ffb3a8');
-    RO(-2, 6, 4, 3, METDD); R(e.facing > 0 ? 2 : -5, 7, 3, 1, '#2c3440');
-    FLASH = false; ctx.restore();
+    CHR.robots.drawDangler(e);
     if (e.state === 'aim') chargeDot(x + e.facing * 6, y + 8, e.st);
   },
   onKill(e, cx, cy, b) { boom(cx, cy, 0.6); debris(cx, cy, 6, MET); addScore(150, cx, b.y); L1K.rescueHeart(cx, cy); }
@@ -122,16 +115,10 @@ ENEMY_TYPES.nestgun = {
     }
   },
   draw(e) {
-    const x = Math.round(e.x), y = Math.round(e.y), KH = '#8c7e3e';
-    paintGlintPieces(e, () => {
-      RO(x - 7, y - 16, 14, 4, '#5d6d7e');
-      RO(x - 10, y - 28, 20, 12, KH); R(x - 9, y - 28, 18, 3, '#b3a55c'); R(x - 10, y - 19, 20, 3, '#5e5427');
-      RO(x - 3 + Math.round(e.look), y - 26, 7, 6, '#22303c'); R(x - 1 + Math.round(e.look), y - 24, 3, 3, '#d62a20');
-      RO(x + (e.facing > 0 ? 9 : -19), y - 29, 10, 2, '#333333'); RO(x + (e.facing > 0 ? 9 : -19), y - 26, 10, 2, '#333333');
-    });
-    // its sandbags in front
-    for (let i = 0; i < 3; i++) { RO(x - 14 + i * 10, y - 8, 9, 8, '#a8935c'); R(x - 13 + i * 10, y - 8, 7, 2, '#c9b47a'); }
-    RO(x - 9, y - 15, 9, 7, '#a8935c'); RO(x + 1, y - 15, 9, 7, '#a8935c');
+    const x = Math.round(e.x), y = Math.round(e.y);
+    CHR.shadow(x, y, 18);
+    paintGlintPieces(e, () => CHR.robots.drawNest(e));
+    CHR.at(CHR.robots.bags(), x, y);   // its sandbags in front
     const mg = e.mgT > 0 || e.burst > 0;
     if (mg) {
       const on = G.t % 20 < 10, mx = x + e.facing * 20, end = e.facing > 0 ? G.cam.x + W : G.cam.x;
@@ -181,15 +168,12 @@ ENEMY_TYPES.basher = {
     const py = e.y; e.vy = Math.min(e.vy + 0.26, 6); e.y += e.vy; land(e, py);
   },
   draw(e) {
-    drawSoldier(e);
+    CHR.robots.drawSoldier(e, 'b');
+    if (e.state === 'aim') L1K.soldierCharge(e);
     // the riot shield: up in front, or lowered while it aims
     const x = Math.round(e.x), y = Math.round(e.y), f = e.facing, down = e.state === 'aim' ? 1 : e.state === 'plant' || e.state === 'lift' ? 0.5 : 0;
     const sy = Math.round(y - 29 + down * 12), sx = x + f * 9 - (f > 0 ? 0 : 6);
-    FLASH = e.hitT > 0;
-    RO(sx, sy, 6, 24, '#5d6d7e'); R(sx + (f > 0 ? 5 : 0), sy, 1, 24, '#95a5a6');
-    R(sx, sy + 15, 6, 2, '#f4d03f'); R(sx, sy + 17, 6, 1, '#2c3e50'); R(sx, sy + 19, 6, 2, '#f4d03f');
-    R(sx + 1, sy + 5, 4, 2, '#22303c'); R(sx + 2, sy + 5, 2, 1, e.sleep ? '#5a1a1a' : EVIL);
-    FLASH = false;
+    CHR.robots.drawShield(e, sx, sy);
     if (e.sleep) text('Z', x + 6, y - 44 - (G.t >> 4) % 3, '#c3cdd8', 1, 'center');
   },
   onKill(e, cx, cy, b) { boom(cx, cy, 0.7); debris(cx, cy, 7, MET); debris(cx, cy, 4, '#5d6d7e'); addScore(200, cx, b.y); L1K.rescueHeart(cx, cy); }
@@ -232,13 +216,7 @@ ENEMY_TYPES.buzzwheel = {
     }
     if (e.state !== 'roll') return;
     const x = Math.round(e.x), y = Math.round(e.y) - 7;
-    ctx.save(); ctx.translate(x, y); ctx.rotate(e.rot);
-    FLASH = e.hitT > 0;
-    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; R(Math.round(Math.cos(a) * 7) - 1, Math.round(Math.sin(a) * 7) - 1, 2, 2, '#d3dcde'); }
-    ctx.fillStyle = OUT; circ(0, 0, 6); ctx.fillStyle = '#3d4a57'; circ(0, 0, 5);
-    ctx.fillStyle = '#f4d03f'; ctx.fillRect(-5, -1, 10, 2);
-    ctx.fillStyle = '#d62a20'; ctx.fillRect(-1, -1, 2, 2);
-    FLASH = false; ctx.restore();
+    CHR.shadow(x, y + 7, 7); CHR.robots.drawWheel(e, x, y);
     for (const p of heroes()) {
       const left = (e.x - p.x) * e.side;
       if (left <= -6) continue;

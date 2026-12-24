@@ -28,6 +28,7 @@ const waitFor = async (page, test, ms) => { for (let t = 0; t < ms; t += 50) { i
 let page = await open();
 ok(await page.evaluate(() => G.state === 'title' && CAMPAIGN.menu().pick === 0 && !CAMPAIGN.save()), 'a fresh page: the title menu on NEW GAME, no save');
 await page.screenshot({ path: path.join(OUT, '1-title.png') });
+await tapKey(page, 'Enter'); ok(await waitFor(page, () => G.state === 'difficulty', 2000), 'Enter: the level screen');
 await tapKey(page, 'Enter'); ok(await waitFor(page, () => G.state === 'select', 2000), 'Enter: hero select');
 await tapKey(page, 'Enter'); ok(await waitFor(page, () => G.state === 'play' && CAMPAIGN.tale()?.i === 0, 2000), 'Enter: the prologue');
 await page.waitForTimeout(1500); await page.screenshot({ path: path.join(OUT, '2-prologue.png') });
@@ -52,7 +53,7 @@ await page.close();
 page = await open();
 ok(await page.evaluate(() => G.state === 'title' && CAMPAIGN.menu().pick === 1), 'the page opened again: CONTINUE is highlighted');
 await page.screenshot({ path: path.join(OUT, '3-title-continue.png') });
-await tapKey(page, 'Enter'); await tapKey(page, 'Enter');
+await tapKey(page, 'Enter'); await tapKey(page, 'Enter'); await tapKey(page, 'Enter');
 ok(await waitFor(page, () => G.state === 'play' && G.level === 0 && G.cam.x === CAMPAIGN.save().cp, 3000), 'CONTINUE: Mission 1 at checkpoint ' + s1.cp);
 await page.waitForTimeout(1500); await page.screenshot({ path: path.join(OUT, '4-continued.png') });
 ok(!errors.length, 'no error from the page' + (errors.length ? ': ' + errors[0] : ''));

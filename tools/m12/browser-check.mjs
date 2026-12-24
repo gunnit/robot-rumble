@@ -35,9 +35,9 @@ try{
   await page.screenshot({path:out+'/select.png'});
   await press('Enter');await press('ArrowRight');await press('Enter');
   await page.waitForFunction(()=>G.hero===1&&STORY.briefing()?.i===11);
-  await page.waitForFunction(()=>STORY.briefing()?.t>24);
-  await press('Enter');
-  if(await page.evaluate(()=>!!STORY.briefing()))await press('Enter');
+  // the scene into the mission: Enter jumps to its last shot, a second Enter starts
+  await page.waitForFunction(()=>STORY.scene()?.f>40);await press('Enter');
+  await page.waitForFunction(()=>STORY.scene()?.shot===2&&STORY.scene().t>40);await press('Enter');
   await page.waitForFunction(()=>!STORY.briefing()&&G.intro&&G.state==='play');
   await page.waitForTimeout(1500);
   await page.screenshot({path:out+'/intro.png'});

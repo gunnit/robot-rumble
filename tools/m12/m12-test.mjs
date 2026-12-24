@@ -130,13 +130,15 @@ check(G.freed.size===3&&!S.cats.size,'old note array works, fresh run clears cat
 const C=g('CAMPAIGN'),story=g('STORY');
 const key=()=>{step(1,['enter']);step();};
 e.storage[C.KEY]=JSON.stringify({v:1,level:11,cp:0,hero:1,score:1234,score0:1234});
-C.reload();G.state='title';step(2);key();key();
+C.reload();G.state='title';step(2);key();key();key();
 check(story.briefing()?.i===11&&G.hero===1&&G.score===1234,'old completed campaign unlocks the parade');
-step(235);key();step(250);
+check(C.map()?.i===11,'the story map shows first');step(30);key();
+for(let n=0;n<4&&g('STORY').scene();n++){step(31);key();}   // the scene: its last shot, then the mission
+step(250);
 G.enemies=[];G.p.x=320;step(1,['enter']);solve();
 check(C.save().progress?.notes[0]===0,'checkpoint saves the instrument');
 const save=JSON.stringify(C.save());
-C.reload();G.state='title';step(2);key();key();
+C.reload();G.state='title';step(2);key();key();key();
 check(G.checkpoint===140&&G.freed.has(0)&&!G.pows.some(o=>o.id===0),'resume restores the band without duplicate notes');
 check(JSON.stringify(C.save())===save,'resuming alone does not rewrite the save');
 check(!e.errors.length&&!e.warnings.length,'no errors or warnings '+e.errors.join(' ')+e.warnings.join(' '));

@@ -613,7 +613,7 @@ ITEMS.cherry = {
     if (it.t % 50 < 5) R(x - 5, y - 6 + bob, 1, 1, '#ffffff');
   },
   collect(it, p) {
-    if (p.hearts < 3) { p.hearts++; G.texts.push({ x: it.x, y: it.y - 24, s: '+1 HEART', t: 70, c: '#ff8a9a' }); }
+    if (p.hearts < DIFF.hearts()) { p.hearts++; G.texts.push({ x: it.x, y: it.y - 24, s: '+1 HEART', t: 70, c: '#ff8a9a' }); }
     else addScore(300, it.x, it.y - 20);
   }
 };

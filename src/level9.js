@@ -270,7 +270,7 @@ const Derby = (() => {
       // The ticket inspector is a mini-boss now: its own WARNING band and tune (the camera's come with the boss lock).
       if(e.type!=='photoFinish') {G.warnT=160;Snd.noise(1.2,0.25,300);}
     }
-    if(G.p.hearts===1 && !G.p.dead && G.time-s.lastHeart>=1200 && !G.intro && !s.hatch) {
+    if(DIFF.low(G.p) && !G.p.dead && G.time-s.lastHeart>=DIFF.gap(1200) && !G.intro && !s.hatch) {
       s.lastHeart=G.time;dropItem('heart',G.p.x+30,groundAt(G.p.x+30)-40,0);
     }
     if(s.hatch)return;

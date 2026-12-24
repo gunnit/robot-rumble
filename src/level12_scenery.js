@@ -186,13 +186,19 @@ function friend(){
     Parade.jewel(p,12,-27,6,sun);
   });
 }
-function ending(){
-  const t=S.win;
-  const x=round(480-Math.min(1,t/80)*147),y=round(118+sin(t*.061)*6);
-  for(let j=165;j>=0;j-=3){
+// the free dragon with its long tail, facing left, head at (x, y)
+function freeDragon(x,y,t,len=165){   // len: how much of its back shows (Mission 13 flies on it)
+  for(let j=len;j>=0;j-=3){
     ctx.drawImage(band().img,j,0,3,69,x+30+j,y-26+round(21*sin(t*.06+j/37)),3,58);
   }
   blit(sprite('smile',friend),x,y);
+}
+// for the scene into this mission (scenes_more.js)
+L12.cast={dragon:freeDragon,mask:(x,y)=>blit(sprite('brassjaw',Parade.head),round(x),round(y)),wick:(x,y)=>blit(wick(),round(x),round(y)),sky:k=>blit(horizon[k](),0,0)};
+function ending(){
+  const t=S.win;
+  const x=round(480-Math.min(1,t/80)*147),y=round(118+sin(t*.061)*6);
+  freeDragon(x,y,t);
   blit(wick(),x-112,y-8);
   for(let i=0;i<6;i++)if(i< G.freed.size){
     const a=t*.033+i*PI/3;

@@ -23,6 +23,7 @@ A side-scrolling run-and-gun HTML5 canvas game (480x270) a parent is making for 
 | 10 | WINTER TOY WORKS | `src/level10*.js`, proposals `proposals/level10/` and `proposals/level10-more/`, design `docs/superpowers/specs/2026-12-05-mission10-winter-toy-works-design.md`, notes and checks `tools/m10/` |
 | 11 | PREHISTORIC SEAS | `src/level11*.js`, proposals `proposals/level11/`, `proposals/level11-concepts/` and `proposals/level11-upgrade/`, notes and checks `tools/m11/` |
 | 12 | SKY DRAGON PARADE | `src/level12*.js`, storyboard `proposals/level12/`, notes and checks `tools/m12/` |
+| 13 | MIDNIGHT CLOCK TOWER | `src/level13*.js`, proposal `proposals/level13/`, notes and checks `tools/m13/` |
 
 Engine API for mission authors: `docs/engine-api.md`.
 
@@ -57,10 +58,18 @@ pull in, an octopus that changes colour, sea sparkle, bubble trails); it only pa
 On land the ground answers the hero too (`src/react_life.js`, a `ZONES` table per mission: grass that bends, birds
 that fly up, litter kicked up, puddles that splash, snow footprints); it only paints.
 
-Link scenes (2026-12, batch 1) play in place of the briefing card before Missions 6, 10 and 11 (`src/scenes.js`; the
-scene into Mission 10 now opens Chapter 2). Missions 10 and 11 have openings (`src/level10_opening.js`,
+Link scenes (2026-12, batch 1) play in place of the briefing card before Missions 6, 7, 10 and 11 (`src/scenes.js`; the
+scene into Mission 7 is the Count's escape) and, batch 2, before Missions 2, 3, 4 and 12 (`src/scenes_more.js`). Missions 5 and 9
+open with a chapter card and Mission 8 with the tracker card. Missions 10 and 11 have openings (`src/level10_opening.js`,
 `src/level11_opening.js`) and Mission 5 a HE GOT AWAY! moment after the boss (`src/level5_escape.js`). Scenes never end
 on fire keys before their last shot; Enter skips. Run `node tools/audit/scenes-test.mjs`; notes in `tools/review2/notes.md`.
+
+Count Clockfang ties the missions together (2026-12-22, the owner's pick; notes `tools/story/notes.md`). Chapter 1 WHO BUILT
+THE ROBOTS? (Missions 1-4), Chapter 2 THE HUNT FOR MEGA OGGLE (5-8), Chapter 3 THE COUNT'S GOLDEN KEY (9-13). He escapes after
+Mission 6, the bosses of Missions 9 to 12 each leave a piece of his golden key (`src/count_story.js`, read from the saved
+stars) and he snatches the whole key after Mission 12. Mission 13 ends the story: he becomes the keeper of the town clock. The story
+map between missions of a campaign run is `src/story_map.js`: a new mission needs a place in its `CHAPTERS` and a name in
+`NAMES`. Run `node tools/story/count-test.mjs`.
 
 Robot Jungle and Vigo Hills support two-computer co-op from **2 players online** on the title screen.
 Ines hosts and Mathias joins by invite or code. Ines presses Enter after Mission 1 to take both heroes
@@ -70,6 +79,10 @@ picture live in `src/online-room.js` and `src/online-picture.js`. The two-seat W
 `online/` runs separately from GitHub Pages. Run `node tools/coop/campaign-test.mjs` for the campaign,
 `node tools/coop/vigo-combat-test.mjs` for Vigo combat and `node tools/coop/rescue-test.mjs` for revives.
 Local setup, direct and relay controls, and the two-player pilot are in `tools/coop/notes.md`.
+
+The heroes, the plain robots of Missions 1 and 2, the prisoner and the derby's cast are painted in `src/characters.js`,
+`src/characters_robots.js` and `src/characters_derby.js` (characters polish, 2026-12; notes `tools/characters/notes.md`). They only
+paint: each type's own `draw` calls its painter and then draws its warnings. Look at a change with `node tools/characters/sheet.mjs`.
 
 Story across missions (THE OGGLE CASE FILE): `src/story.js` (briefings, a clue per boss, the Case File, the bridge
 card after Mission 7, the ending after Mission 8 and CASE CLOSED once all eight clues are found; the two last
@@ -108,12 +121,28 @@ and Brassjaw in `src/level12_boss.js`. See `tools/m12/notes.md` for routes and b
 The original eight clues are unchanged. Campaign checkpoints support optional `LV.saveProgress()` and
 `LV.restoreProgress(data)` hooks. Mission 12 stores notes and lucky cats and accepts old note arrays.
 
+Midnight Clock Tower (Mission 13) is the last mission of the story. Bells stop time for the robots, the gear shaft is climbed
+straight up (no vertical camera: `S.up` in `src/level13.js` moves the screen's objects), pendulums are held with Z, four doors lead
+into old missions and free a friend each (`src/level13_rooms.js`), the parade dragon flies to the clock (`src/level13_flight.js`) and the
+Count fights in three acts (`src/level13_boss.js`). The harness bot cannot play it: use `node tools/m13/seeds.mjs 8 0`. Run
+`node tools/m13/m13-test.mjs` (parts 1, 2, 3 can run side by side) and `node tools/m13/browser-check.mjs`. Rules and numbers: `tools/m13/notes.md`.
+
 Campaign (`src/campaign.js`, notes and checks in `tools/campaign/`): the title screen offers NEW GAME (Mission 1 onwards,
 with a prologue), CONTINUE (the saved checkpoint or mission, localStorage `robotRumbleCampaign`) and CHOOSE MISSION (the
-free mission select, which never touches the save). Story cards between chapters are `TALES` there (a mission with a
-link scene skips its tale: Chapter 2 now opens in the scene before Winter Toy Works). A new mission needs no change in it: a finished campaign's CONTINUE picks the new mission up
+free mission select, which never touches the save). Story cards between chapters are `TALES` there (they open
+Missions 1, 5 and 9; a mission with a link scene must not have one). In a run each win leads to the story map, so a walk
+from one mission to the next takes one Enter more. A new mission needs no change in it: a finished campaign's CONTINUE picks the new mission up
 by itself. A test that goes from the title to the mission select presses Right twice (to CHOOSE MISSION) before Enter.
 Run `node tools/campaign/campaign-test.mjs` and `node tools/campaign/browser-check.mjs`.
+
+Difficulty (`src/difficulty.js`, 2026-12-22): EXPLORER, HERO and LEGEND, asked on NEW GAME and CONTINUE, UP / DOWN on the
+mission select. All dials are in `LEVELS_D` there, one number per chapter (Missions 1-4, 5-8, 9 and later), so the game
+gets harder as the story goes on. They count only in a game started from the menus: `devStart`, the harness and two
+players online play every mission as tuned (add `--diff hero` to the harness, `?diff=hero` in the browser). New code
+asks `DIFF.hearts()` for the full hearts of a hero, `DIFF.low(p)` before a helping heart and `DIFF.safe(n)` for safe time
+after a hit; never write 3 for full hearts. A new common robot goes into `COMMON`, a new straight shot into `STRAIGHT`.
+Run `node tools/difficulty/difficulty-test.mjs`; measure with `node tools/difficulty/measure.mjs`. Numbers:
+`tools/difficulty/notes.md`.
 
 For Coral Kingdom, run `node tools/mission4/test.mjs` for the swim controls, net and shipwreck.
 Use `node tools/m4polish/sim-nododge.mjs 0 1` for a full scuba run and append `sub` for the mini-sub.

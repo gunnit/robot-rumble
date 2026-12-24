@@ -180,7 +180,7 @@ L10.onRun = x => inM10() && x > S0 && x < S1;
 // ---------------------------------------------------------------------------------------------------------------------
 L10.robotDown = function (e, cx, cy, gap = PITY) {
   const p = G.p;
-  if (!inM10() || !p || p.dead || p.hearts !== 1 || G.time - ST.heartAt < gap) return;
+  if (!inM10() || !p || p.dead || !DIFF.low(p) || G.time - ST.heartAt < DIFF.gap(gap)) return;
   ST.heartAt = G.time;
   dropItem('heart', cx, Math.min(cy, groundAt(cx) - 12), 0);
 };

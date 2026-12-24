@@ -1100,7 +1100,7 @@ function release(e, c, oy) {
   c.held = false;
   if (c.kind === 'crate') c.b = { k: 'mocrate', x, y: oy + CARRY_Y + 44, vx: 0, vy: 0.8, g: 0.3, life: 400, land, t: 0, landed: false };
   else {
-    const p = G.p, item = p && p.hearts < 3 ? 'heart' : e.gifts++ % 2 ? 'B' : 'H';
+    const p = G.p, item = p && p.hearts < DIFF.hearts() ? 'heart' : e.gifts++ % 2 ? 'B' : 'H';
     c.b = { k: 'mopod', x, y: oy + CARRY_Y + 70, vx: 0, vy: 0.8, g: 0.26, life: 900, land, t: 0, ph: 'fall', landed: false, item };
   }
   G.eb.push(c.b); sfx.drop();
@@ -1360,6 +1360,7 @@ function solid(x, y, vx) {
   return true;
 }
 function eyeDamage(e, d, x, y) {
+  d = DIFF.damage(e, d);
   e.hp -= d; e.hitT = 4; e.eyeT = 6; e.shutDmg += d; e.hpSeen = e.hp;
   sparks(x, y, 3, '#ffe066'); sparks(x, y, 2, WHITE);
   if (e.hp <= 0) { killEnemy(e); return; }

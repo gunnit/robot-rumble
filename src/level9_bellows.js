@@ -131,35 +131,13 @@ ENEMY_TYPES.bellows = {
 function drawOrgan(e) {
   {
     const x = Math.round(e.x) + 30, gy = e.gy, tell = e.state === 'pipe' || e.state === 'notes' || (e.state === 'high' && e.st < BO.CLIMB);
-    // four brass wheels
-    for (const dx of [-36, -14, 14, 36]) A.wheel(x + dx, gy - 7, 7, e.t / 20);
-    // the cabinet
-    RO(x - 45, gy - 72, 90, 60, A.wood); R(x - 42, gy - 69, 84, 3, '#8a5a48');
-    for (const dx of [-38, -8, 22]) { RO(x + dx, gy - 62, 22, 34, A.teal); R(x + dx + 2, gy - 60, 18, 2, A.mint); }
-    // five brass pipes in a fan
-    for (let i = 0; i < 5; i++) {
-      const px = x - 30 + i * 15, h = 30 + [0, 10, 18, 10, 0][i] + 6, lean = (i - 2) * 3;
-      const cap = (e.state === 'pipe' && e.pipe === i && e.st < BO.PIPE) ? 4 : 0;
-      A.line(px, gy - 72, px + lean, gy - 72 - h, 9, A.ink); A.line(px, gy - 72, px + lean, gy - 72 - h, 6, A.brass);
-      A.line(px - 1, gy - 74, px - 1 + lean, gy - 70 - h, 1, A.cream);
-      RO(px + lean - 6, gy - 76 - h - cap, 12, 4, A.ink);
-      // steam puffs in time with its waltz
-      const f = (G.t + i * 12) % 36;
-      ctx.globalAlpha = (1 - f / 36) * 0.5; A.disk(px + lean, gy - 80 - h - f * 0.6, 2 + f * 0.08, '#cfede5'); ctx.globalAlpha = 1;
-    }
-    // dial eyes, yellow at a tell
-    for (const dx of [-14, 14]) { A.disk(x + dx, gy - 44, 8, A.ink); A.disk(x + dx, gy - 44, 6, tell ? '#ffe276' : A.mint); A.line(x + dx, gy - 44, x + dx + Math.cos(e.t / 9) * 5, gy - 44 + Math.sin(e.t / 9) * 5, 2, A.ink); }
-    // the red leather bellows pumping at its side, the wind-up key on its back
-    const pump = Math.sin(e.pump) * 5;
-    A.shape([[x + 45, gy - 60], [x + 58 + pump, gy - 50], [x + 45, gy - 40], [x + 58 + pump, gy - 30], [x + 45, gy - 20]], A.red);
-    A.line(x + 45, gy - 60, x + 58 + pump, gy - 50, 1, A.ink); A.line(x + 45, gy - 40, x + 58 + pump, gy - 30, 1, A.ink);
-    A.key(x + 50, gy - 74, e.t);
+    CHR.derby.organ(e, x, gy, tell, e.state === 'pipe' && e.st < BO.PIPE ? e.pipe : -1);
     // the brass bell door in front; at HIGH NOTE the bell climbs the pipes on a rail
     const b = bellPos(e), open = e.state === 'open' || (e.state === 'high' && e.st >= BO.CLIMB);
     if (e.state === 'high') { A.line(b.x, gy - 28, b.x, b.y, 3, A.ink); A.line(b.x, gy - 28, b.x, b.y, 1, A.brass); }
     if (open) { A.disk(b.x, b.y - 8, 5, A.brass); A.disk(b.x, b.y - 8, 2, A.ink); A.bell(b.x, b.y + 8, e.t / 6);
       const y = b.y - 32; RO(b.x - 19, y, 38, 12, A.ink); text('RING!', b.x, y + 3, A.cream, 1, 'center', null);
-    } else { RO(b.x - 12, b.y - 11, 24, 18, '#36515a'); R(b.x - 9, b.y - 9, 18, 2, '#90b8a7'); for (let i = 0; i < 3; i++) R(b.x - 7 + i * 6, b.y - 2, 3, 2, A.brass); }
+    } else CHR.derby.hatch(b.x, b.y);
     // the note balls falling onto their rings
     for (const n of e.notes) {
       if (n.t >= BO.FALL) continue;

@@ -243,7 +243,7 @@ const CaveRail6 = (() => {
     },
     hurt(p,r) {
       p.hearts--; r.brake=20; G.shake=Math.max(G.shake,4);
-      if (p.hearts>0) {p.inv=100; Snd.hurt(); return;}
+      if (p.hearts>0) {p.inv=DIFF.safe(100); Snd.hurt(); return;}
       exitRide(p,true); p.dead=1; p.vy=-4.5; p.vx=-1; p.rot=0; p.knife=0; p.muzzle=0; Snd.die();
     },
     draw(p,r) {cart(p.x,railY(p.x)-r.height,r.rotation,p);},
