@@ -1,7 +1,7 @@
 # Mission 13: MIDNIGHT CLOCK TOWER
 
-STATUS (2026-12-24): built on branch `mission13-proposal` (PR 31) after the owner's pick "Build all six areas"; checks green;
-**not live: the owner is asked before the merge.** Not yet played by the kids. Proposal: `proposals/level13/`.
+STATUS (2026-12-24): built after the owner's pick "Build all six areas"; checks green;
+**merged on the owner's yes of 2026-12-24 (PR 31), so it is in the live game.** Not yet played by the kids. Proposal: `proposals/level13/`.
 
 ## The mission
 

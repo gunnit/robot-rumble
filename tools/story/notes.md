@@ -1,6 +1,6 @@
 # The story campaign: Count Clockfang
 
-STATUS (2026-12-22): step 2 of the story campaign (story map, the Count's escape, key pieces, new words) is live (PR 29).
+STATUS (2026-12-22): step 2 of the story campaign (story map, the Count's escape, key pieces, new words) is live (PR 29). The last step, Mission 13, is in too (PR 31, 2026-12-24; notes `tools/m13/notes.md`).
 Step 3, the scenes into Missions 2, 3, 4 and 12 (`src/scenes_more.js`), is live (PR 30). The links into Missions 5 and 9
 have their chapter card and Mission 8 the tracker card, so every link has a picture story. Step 4, Mission 13, the Midnight Clock Tower
 (`tools/m13/notes.md`), ends the story: built on branch `mission13-proposal` (PR 31), the owner is asked before it goes live. Step 1 was the difficulty (`tools/difficulty/notes.md`).
