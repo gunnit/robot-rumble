@@ -55,6 +55,8 @@ Missions 1 to 5 have small living things in the air of each area (butterflies, l
 `src/early_life.js`; it only paints, after `drawBehind`.
 Coral Kingdom's sea life answers the hero (`src/level4_life.js`: a school that parts, kelp that bends, anemones that
 pull in, an octopus that changes colour, sea sparkle, bubble trails); it only paints.
+On land the ground answers the hero too (`src/react_life.js`, a `ZONES` table per mission: grass that bends, birds
+that fly up, litter kicked up, puddles that splash, snow footprints); it only paints.
 
 Link scenes (2026-12, batch 1) play in place of the briefing card before Missions 6, 7, 10 and 11 (`src/scenes.js`; the
 scene into Mission 7 is the Count's escape) and, batch 2, before Missions 2, 3, 4 and 12 (`src/scenes_more.js`). Missions 5 and 9

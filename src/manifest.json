@@ -145,6 +145,7 @@
   "level12_routes.js",
   "level12_festival.js",
   "level12_scenery.js",
+  "react_life.js",
   "level13_kit.js",
   "level13.js",
   "level13_enemies.js",

@@ -1,6 +1,6 @@
 # Graphics polish round (2026-12-19): notes
 
-STATUS: [2026-12-21] The audit list and the air life of Missions 1 to 5 are merged (PR 19 to 24). Coral Kingdom's reactive sea life (`src/level4_life.js`) is on branch `gfx-coral`. Lesson: run the FULL suite with `RR_GAME` set before any merge and grep its outputs for FAIL (the fixtures exit 0).
+STATUS: [2026-12-21] Merged: PR 19 to 25 (the audit list, air life in Missions 1 to 5, Coral Kingdom's sea life). The ground's reactions in the land missions (`src/react_life.js`) are on branch `gfx-reactions`. Lesson: run the FULL suite with `RR_GAME` set before any merge and grep its outputs for FAIL (the fixtures exit 0).
 
 The owner's ask: "lets run a round of polishing", "meaning improving grafics".
 
@@ -72,3 +72,14 @@ trail. `src/level4_life.js` wraps `drawGround` and `drawFront` of `LEVELS[3]`:
   at floor height in `drawGround`, hence the front pass.
 - no anglerfish lure: the deep already has anglerfish in its own art.
 - the harness draws only at a shot, so a probe of the trails must call `draw()` each step (`tools/review3/coral.mjs`).
+
+## The ground answers the hero, as built (2026-12-21)
+
+`src/react_life.js` (last in the manifest's level files) wraps `drawGround` of the levels in its `ZONES` table: grass
+and flowers that bend (Missions 1, 2, 3, 8), birds that fly up (1, 2, 3), litter kicked up by running feet (leaves and
+petals in Mission 2, confetti in Mission 12), puddles that splash (Mission 2's farm; Mission 7's quay, where the
+puddles themselves are `src/walkway_lights.js` and the same formula places them), snow footprints and kicked snow
+(Mission 10's village). Not built: swinging lanterns in Mission 12 (its lanterns are part of the baked street art;
+confetti took their place). Lessons: grass in the ground's own greens is invisible, it needs a dark rim and light
+tips; a bird under 10 px does not read. `tools/review3/react.mjs` shoots ten places and counts changed pixels;
+`tools/review3/bird.mjs` shoots a bird.
