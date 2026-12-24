@@ -3,6 +3,7 @@
 // Sound (all generated, no files needed)
 // ============================================================
 const Snd = {
+  on: true,   // N switches the sound effects and the spoken lines (M is the music)
   ac: null, out: null, sfxBus: null, musBus: null, nbuf: null,
   init() {
     if (this.ac) { if (this.ac.state === 'suspended') this.ac.resume(); return; }
@@ -10,13 +11,19 @@ const Snd = {
       const AC = window.AudioContext || window.webkitAudioContext;
       this.ac = new AC();
       this.out = this.ac.createGain(); this.out.gain.value = 0.6; this.out.connect(this.ac.destination);
-      this.sfxBus = this.ac.createGain(); this.sfxBus.gain.value = 0.8; this.sfxBus.connect(this.out);
+      this.sfxBus = this.ac.createGain(); this.sfxBus.gain.value = this.on ? 0.8 : 0; this.sfxBus.connect(this.out);
       this.musBus = this.ac.createGain(); this.musBus.gain.value = 0.3; this.musBus.connect(this.out);
       const len = this.ac.sampleRate * 2;
       this.nbuf = this.ac.createBuffer(1, len, this.ac.sampleRate);
       const d = this.nbuf.getChannelData(0);
       for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     } catch (e) { this.ac = null; }
+  },
+  toggle() {
+    this.on = !this.on;
+    if (this.sfxBus) this.sfxBus.gain.value = this.on ? 0.8 : 0;
+    if (!this.on && window.speechSynthesis) speechSynthesis.cancel();
+    this.select();
   },
   tone(type, f1, f2, dur, vol, delay = 0, bus) {
     if (!this.ac) return;
@@ -67,7 +74,7 @@ const Snd = {
 // Spoken lines use the browser's built-in voice
 function say(text, pitch = 1, rate = 1) {
   try {
-    if (!window.speechSynthesis) return;
+    if (!window.speechSynthesis || !Snd.on) return;
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
     u.lang = 'en-US'; u.pitch = pitch; u.rate = rate; u.volume = 1;

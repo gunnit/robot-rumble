@@ -230,7 +230,7 @@ const tipBusy = () => !!ST.tip && ST.tip.t > 1 && ST.tip.t0 - ST.tip.t < TIP_REA
 function showTip(s, t) {
   const p = G.p, cam = G.cam.x;
   if (ST.tip) ST.tip.t = Math.min(ST.tip.t, 2);
-  ST.tip = { x: 0, y: 84, s, t, t0: t, c: '#ffe066', sx: clamp((p ? p.x : cam + 200) + 30 - cam, s.length * 3 + 8, W - s.length * 3 - 8) };
+  ST.tip = { fixed: true, x: 0, y: 84, s, t, t0: t, c: '#ffe066', sx: clamp((p ? p.x : cam + 200) + 30 - cam, s.length * 3 + 8, W - s.length * 3 - 8) };
   ST.tip.x = cam + ST.tip.sx;
   G.texts.push(ST.tip);
 }

@@ -227,7 +227,7 @@ function drawTitle() {
   text('ARROWS: MOVE, AIM UP, CROUCH', W / 2, 157, '#ffffff', 1, 'center');
   text('Z: JUMP   X: SHOOT   C: GRENADE', W / 2, 171, '#ffffff', 1, 'center');
   text('RESCUE EVERYONE FOR POWER-UPS!', W / 2, 188, '#8be0a8', 1, 'center');
-  text('P: PAUSE   M: MUSIC ON/OFF', W / 2, 204, '#9aa3c0', 1, 'center');
+  text('P: PAUSE   M: MUSIC   N: SOUNDS', W / 2, 204, '#9aa3c0', 1, 'center');
   // records: stars won over all missions, and the best score
   const got = LEVELS.reduce((a, L, i) => a + (G.rec[i] ? G.rec[i].stars | 0 : 0), 0);
   if (got) { miniStar(W / 2 - 46, 240, true); text(got + ' / ' + LEVELS.length * 3 + ' STARS', W / 2 + 6, 236, '#ffe066', 1, 'center'); }
@@ -397,7 +397,12 @@ function missionCard(i, bx, by, bw, bh, big) {
     const info = areas + (bossLine ? '   ' + bossLine : ''), ic = sel ? c3 : '#666677';
     if (info.length * 6 - 1 <= room) text(info, cx, by + 146, ic, 1, 'center');
     else if (!bossLine || bossLine.length * 6 - 1 <= room) { text(areas, cx, by + 142, ic, 1, 'center'); if (bossLine) text(bossLine, cx, by + 154, ic, 1, 'center'); }
-    else { text(areas, cx, by + 140, ic, 1, 'center'); text('BOSS:', cx, by + 151, ic, 1, 'center'); text(boss.bossName, cx, by + 161, ic, 1, 'center'); } // a long boss name gets its own line
+    else {   // a long boss name gets its own line, or two when it would touch the card's edge
+      const nm = boss.bossName, cut = nm.lastIndexOf(' '), two = nm.length * 6 - 1 > room - 12 && cut > 0;
+      text(two ? areas + '   BOSS:' : areas, cx, by + 139, ic, 1, 'center');
+      if (two) { text(nm.slice(0, cut), cx, by + 149, ic, 1, 'center'); text(nm.slice(cut + 1), cx, by + 159, ic, 1, 'center'); }
+      else { text('BOSS:', cx, by + 149, ic, 1, 'center'); text(nm, cx, by + 159, ic, 1, 'center'); }
+    }
   } else {
     text('MISSION ' + (i + 1), cx, by + 112, '#9a9ab0', 1, 'center');
     text('COMING SOON', cx, by + 124, G.lockT > 0 && G.lockT % 10 < 5 ? '#ffe066' : '#b8a060', 2, 'center');
@@ -420,7 +425,7 @@ function drawMissions() {
     if (first > 0) text('<', 8, 124, '#ffe066', 1, 'center');
     if (first + n < total) text('>', W - 8, 124, '#ffe066', 1, 'center');
   }
-  if (blinkOn(25)) text(LEVELS.length > 1 ? 'LEFT / RIGHT: CHOOSE      ENTER: GO!' : 'ENTER: GO!', W / 2, 238, '#ffffff', 1, 'center');
+  if (blinkOn(25)) text(LEVELS.length > 1 ? 'LEFT / RIGHT: CHOOSE    ENTER: GO!    ESC: BACK' : 'ENTER: GO!    ESC: BACK', W / 2, 238, '#ffffff', 1, 'center');
 }
 
 function drawSelect() {
@@ -441,7 +446,7 @@ function drawSelect() {
     text(h.name, cx, by + 128, sel ? '#ffffff' : '#777788', 2, 'center');
     text(lines[i], cx, by + 148, sel ? h.col : '#666677', 1, 'center');
   }
-  if (blinkOn(25)) text('LEFT / RIGHT: CHOOSE      ENTER: GO!', W / 2, 238, '#ffffff', 1, 'center');
+  if (blinkOn(25)) text('LEFT / RIGHT: CHOOSE    ENTER: GO!    ESC: BACK', W / 2, 238, '#ffffff', 1, 'center');
 }
 
 function drawOver() {
@@ -561,7 +566,7 @@ function drawPause() {
   text(controls[0], W / 2, 119, '#ffffff', 1, 'center');
   text(controls[1], W / 2, 133, '#ffffff', 1, 'center');
   const music = 'M: MUSIC ' + (Music.on ? 'ON' : 'OFF');
-  text(G.p2 ? 'HOLD DOWN TO HELP A FALLEN FRIEND' : music + '   Q: QUIT TO TITLE', W / 2, 150, '#9aa3c0', 1, 'center');
+  text(G.p2 ? 'HOLD DOWN TO HELP A FALLEN FRIEND' : music + '  N: SOUNDS ' + (Snd.on ? 'ON' : 'OFF') + '  Q: QUIT', W / 2, 150, '#9aa3c0', 1, 'center');
   if (ride && ride.help && !ride.controls) text(ride.help, W / 2, 174, '#8be0a8', 1, 'center');
   else if (LV.pauseHint) text(LV.pauseHint, W / 2, 174, '#cbe7e3', 1, 'center');
   if (G.p2) text('EITHER PLAYER: P OR ENTER TO RESUME', W / 2, 190, '#ffe066', 1, 'center');

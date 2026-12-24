@@ -141,7 +141,7 @@ const CAMPAIGN = (() => {
       for (let j = 0; j < d.hearts; j++) drawHeart(Math.round(cx - d.hearts * 5 + j * 10), y + 111, 1, true);
       L.lines.forEach((s, j) => text(s, cx, y + 127 + j * 13, sel ? L.light : '#8790b0', 1, 'center'));
     });
-    if (blink(25)) text('LEFT / RIGHT: CHOOSE      ENTER: GO!', W / 2, 231, '#ffffff', 1, 'center');
+    if (blink(25)) text('LEFT / RIGHT: CHOOSE    ENTER: GO!    ESC: BACK', W / 2, 231, '#ffffff', 1, 'center');
     R(W / 2 - 134, 244, 268, 13, 'rgba(10,10,30,0.7)');
     text(pending === 'continue' ? 'YOUR SAVED GAME GOES ON AT THIS LEVEL' : 'YOU CAN CHANGE IT WHENEVER YOU CONTINUE', W / 2, 247, '#c8d0ec', 1, 'center', null);
   }
@@ -359,6 +359,7 @@ const CAMPAIGN = (() => {
     if (G.state !== 'title') { pick = null; ask = null; }
     if (on && G.state === 'title') { run = false; DIFF.active = false; updateTitle(); return; }
     if (on && G.state === 'difficulty') { updateLevels(); return; }
+    if (on && pending && G.state === 'select' && (tap('pause') || tap('quit'))) { idle(); G.state = 'difficulty'; G.fade = 1; Snd.select(); return; }
     if (on && G.state === 'missions') { if (tap('up')) changeLevel(1); if (tap('down')) changeLevel(-1); }
     baseUpdate();
     // keep the save up to date during a NEW GAME / CONTINUE run (never online, never the test arena)
