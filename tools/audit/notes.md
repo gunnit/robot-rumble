@@ -42,3 +42,22 @@ Mission 4 was last); not touched.
   loaded only the backdrop shows.
 - `node tools/audit/story-test.mjs [outdir]` checks the whole flow on the eight missions (screenshots to `outdir`).
 - `STORY.enabled = false` still restores the plain engine flow (flow-selftest sets it).
+
+## Fixes after the whole-game audit (2026-12-24)
+
+STATUS: built, on branch `audit-fixes`. Checks: `node tools/audit/fixes-test.mjs`.
+
+- Escape, P or Q leads back from the mission select (to the title) and the hero select (to the mission select, or to the
+  level screen on NEW GAME / CONTINUE).
+- The common jump forgives a press 7 frames before landing and 5 frames after walking off an edge (`JUMP_EARLY`,
+  `JUMP_LATE` in `src/engine.js`): falling only, never after a jump, a knock or a drop through a platform. The two
+  numbers are Mission 7's belfry's own.
+- `drawWords()` lifts a floating word that would cover another (paint only, decided once per word). Mission 6's sunbell
+  labels wait while a word is over them.
+- A boss name too long for its mission card takes two lines (JACK-IN-THE-BOX KING).
+- N switches sound effects and spoken lines off and on; M is still the music.
+- "TO BE CONTINUED" over the heroes' faces went away with Mission 13 (looked at again on the final screen).
+
+Not done from the audit, each a choice for the owner or a job of its own: gamepad and two players on one computer, evening
+out the loudness between missions (needs ears), the difficulty shape, the freeze at the start of Missions 3, 2 and 8, the
+art of Missions 6, 7, 9, 10 and 11.
