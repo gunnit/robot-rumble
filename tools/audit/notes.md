@@ -45,7 +45,7 @@ Mission 4 was last); not touched.
 
 ## Fixes after the whole-game audit (2026-12-24)
 
-STATUS: built, on branch `audit-fixes`. Checks: `node tools/audit/fixes-test.mjs`.
+STATUS: built and tested, PR 32. Checks: `node tools/audit/fixes-test.mjs`.
 
 - Escape, P or Q leads back from the mission select (to the title) and the hero select (to the mission select, or to the
   level screen on NEW GAME / CONTINUE).
@@ -61,3 +61,8 @@ STATUS: built, on branch `audit-fixes`. Checks: `node tools/audit/fixes-test.mjs
 Not done from the audit, each a choice for the owner or a job of its own: gamepad and two players on one computer, evening
 out the loudness between missions (needs ears), the difficulty shape, the freeze at the start of Missions 3, 2 and 8, the
 art of Missions 6, 7, 9, 10 and 11.
+
+The harness bot taps jump every 42 frames, which is as long as one jump, so many of its taps used to come a few frames
+before landing and were lost; now they count and it hops more often (Mission 10: 162 jumps against 138). Its reference
+numbers move with that: Mission 10 over 84 runs (`phases.mjs 2 1,2`), hits median 10 -> 14, 134 s -> 152 s, all won. With a
+tap every 56 frames the two versions are alike (13.4 -> 11.9 hits, 8 seeds). Compare later changes with the new numbers.
