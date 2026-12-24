@@ -23,8 +23,9 @@ const ground = (cols, tile, w) => strip(w, 60, b => shape(b, 0, 0, w, 60, () => 
 const ART = {
   dusk: memo(() => layer(b => sky(b, [84, 92, 21]))),
   far: memo(() => strip(576, 150, b => { for (let i = 0; i < 12; i++) house(b, i * 48 + 3, 140, 34 + nz(i, 31) * 8, 30 + nz(i, 32) * 40, i, nz(i, 33) > 0.3); }, 0, 10)),
-  near: memo(() => strip(640, 170, b => { for (const [x, w, h, i] of [[10, 62, 56, 21], [118, 72, 70, 24], [262, 58, 40, 27], [372, 76, 66, 30], [510, 66, 48, 33]]) house(b, x, 160, w, h, i); }, 0, 10)),
+  near: memo(() => strip(640, 170, b => { for (const [x, w, h, i] of [[10, 62, 46, 21], [118, 72, 56, 24], [262, 58, 36, 27], [372, 76, 52, 30], [510, 66, 42, 33]]) house(b, x, 160, w, h, i); }, 0, 10)),
   tower: memo(() => sprite(140, 260, 70, 250, b => towerArt(b, 0, 0, 88, -142, 33, { h: 0.985, m: 0.93 }))),
+  tower12: memo(() => sprite(140, 260, 70, 250, b => towerArt(b, 0, 0, 88, -142, 33, { h: 0, m: 0 }))),   // midnight, for the ending
   street: memo(() => ground(STREET, 22, 528)),
   fountain: memo(() => sprite(96, 50, 48, 44, b => { lit(b, STONE, 5, m => { rect(b, -37, -12, 74, 12, m); rect(b, -5, -40, 10, 30, m); oval(b, 0, -38, 20, 5, m); }); rect(b, -41, -15, 82, 4, STONE[5]); })),
   lamp: memo(() => sprite(30, 90, 15, 82, b => { rect(b, -2, -60, 4, 60, STEEL[0]); rect(b, -1, -60, 1, 60, STEEL[2]); rect(b, -6, -4, 12, 4, STEEL[1]); poly(b, [[-7, -62], [7, -62], [5, -76], [-5, -76]], 0xffd880); rect(b, -8, -78, 16, 3, STEEL[1]); rect(b, -8, -62, 16, 2, STEEL[1]); })),
@@ -62,12 +63,12 @@ const ART = {
   })),
   smallGear: memo(() => sprite(36, 36, 18, 18, b => gear(b, 0, 0, 11, 9, GOLD, 0, 4))),
   // the four doors: a glimpse of Missions 1, 4, 8 and 12, painted by their own scenery
-  views: memo(() => [1, 4, 8, 12].map((m, i) => {
-    const c = M8.px.canvasOf(W, H), g = c.getContext('2d'), L = LEVELS[m - 1], keep = G.t, small = cvs.width === W;
+  ...Object.fromEntries([1, 4, 8, 12].map((m, i) => ['view' + i, memo(() => {
+const c = M8.px.canvasOf(W, H), g = c.getContext('2d'), L = LEVELS[m - 1], keep = G.t, small = cvs.width === W;
     G.t = 20; ctx.save();
     try { if (m === 12) L12.cast.sky(2); else if (L.menuBG) L.menuBG(); else { L.drawBG(300); ctx.save(); ctx.translate(-300, 0); L.drawBehind(300); L.drawGround(300); ctx.restore(); } } catch (err) { errorOnce(err); } finally { G.t = keep; ctx.restore(); }
     g.imageSmoothingEnabled = !small; g.drawImage(cvs, 0, 0, cvs.width, cvs.height, 0, 0, W, H); return c;
-  }))
+  })]))
 };
 let queue = Object.keys(ART);
 L13.warm = () => { const k = queue.shift(); if (k) ART[k](); return queue.length; };
@@ -136,7 +137,7 @@ function hall(cx) {
   DOORS.forEach((d, i) => {
     if (!seen(d.x, 60, cx)) return;
     ctx.save(); ctx.beginPath(); ctx.arc(d.x, FLOOR - 112, 37, PI, 0); ctx.lineTo(d.x + 37, FLOOR); ctx.lineTo(d.x - 37, FLOOR); ctx.closePath(); ctx.clip();
-    ctx.drawImage(ART.views()[i], [170, 180, 150, 180][i], 60, 111, 200, d.x - 37, 77, 74, 149); ctx.restore();
+    ctx.drawImage(ART['view' + i](), [170, 180, 150, 180][i], 60, 111, 200, d.x - 37, 77, 74, 149); ctx.restore();
     glow(d.x, 150, 50, ['#9ee06a', '#5ce0ff', '#ffc070', '#c890ff'][i], L13.freedFriend(i) ? 0.3 : 0.14 + 0.05 * sin(G.t * 0.05));
     blit(ART.arch(), d.x, FLOOR);
     text(d.name, d.x, 46, L13.freedFriend(i) ? '#8be0a8' : '#ffe066', 1, 'center');
@@ -146,7 +147,7 @@ function hall(cx) {
   if (!DOORS.some(d => L13.freedFriend(d.i)) && seen(GATE, 30, cx)) blit(ART.gate(), GATE, FLOOR);
 }
 function backdrop(cx) {                               // inside a door: the old mission's picture fills the screen
-  const i = S.room.i; ctx.drawImage(ART.views()[i], cx, 0);
+  const i = S.room.i; ctx.drawImage(ART['view' + i](), cx, 0);
   if (i === 1) for (let k = 0; k < 16; k++) { const y = 230 - ((G.t * (0.4 + hsh(k) * 0.5) + k * 40) % 230); R(cx + round(hsh(k + 5) * 470), round(y), 2, 2, '#bff2ff'); }
 }
 function terrace(cx) {
@@ -246,7 +247,7 @@ L13.drawCount = e => {
   if (e.state === 'attack' && e.move === 'dive' && e.st < 16) M8.ring(e.tx, 238, 42, true);
   const lean = sit ? min(1, e.st / 60) : 0;
   ctx.save(); ctx.translate(x, y); ctx.rotate(lean * 0.05); ctx.scale(1.3, 1.3 * (1 - lean * 0.12));
-  paintGlint(e, () => ENEMY_TYPES.countClockfang.draw({ x: 0, y: 0, t: still ? 0 : e.t, timer: 20, state: 'rest', facing: -1, hp: 80, max: 86, hitT: 0, turn: 0, attack: 'fan' }));
+  paintGlint(e, () => ENEMY_TYPES.countClockfang.draw({ x: 0, y: 0, t: still ? 0 : e.t, timer: 20, state: 'rest', facing: -1, hp: 80, max: 86, hitT: 0, turn: 0, attack: 'fan' }), glintTint(e) * 0.8);   // he is 1.3 times Mission 6's size: a softer glint
   ctx.restore();
   if (still) for (let i = 0; i < 4; i++) moteFrozen(x + (i % 2 ? 24 : -24), y - 30 - i * 26, G.t + i * 9);
   if (e.state === 'rest' && !still) text('NOW!', x, y - 150, '#7ae4d0', 1, 'center');
@@ -282,13 +283,14 @@ level.drawHUD = () => {
 };
 level.menuBG = () => { blit(ART.dusk(), 0, 0); slide(ART.far(), 576, 74, 40); glow(396, 126, 60, '#ffe9a0', 0.3); blit(ART.tower(), 396, 218); slide(ART.near(), 640, 66, 190); blit(ART.street(), 0, FLOOR); };
 level.preview = (x, y, w, h) => {
+  if (typeof STORY !== 'undefined' && STORY.briefing()?.i === 12) L13.warm();   // while the briefing is read
   ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
   ctx.drawImage(ART.dusk().img, 0, 20, 360, 192, x, y, w, h);
   const s = ART.tower(); ctx.drawImage(s.img, x + w - 78, y - 14, round(s.w * 0.48), round(s.h * 0.48)); glow(x + w - 48, y + 56, 34, '#ffe9a0', 0.3);
   R(x, y + h - 16, w, 16, '#3e3666'); R(x, y + h - 16, w, 1, '#a9a2d4');
   COUNT.far(x + 92, y + 34, 1.1, G.t);
   ctx.save(); ctx.translate(x + 34, y + h - 14); ctx.scale(1.4, 1.4); drawHero(HEROES[G.hero], 0, 0, 1, { pose: 'idle', t: G.t, aim: 'fwd', muzzle: 0 }); ctx.restore();
-  blit(cast.alarmo(0), x + 76, y + h - 14);
+  if (w > 150) blit(cast.alarmo(0), x + 76, y + h - 14);
   ctx.restore();
 };
 }

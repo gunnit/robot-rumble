@@ -171,6 +171,5 @@ CAST.town = [0, 1, 2].map(k => memo(() => sprite(34, 50, 17, 42, b => {
   if (k === 2) { oval(b, 0, -32, 6.5, 4, 0x6a3420); rect(b, -8, -33, 16, 2, hat); rect(b, -4, -37, 8, 4, hat); for (const [x, c] of [[-13, 0xff6a6a], [-10, 0xffe066], [-7, 0xc080ff]]) oval(b, x, -14, 2, 2, c); }
 })));
 
-// a ring of soft light on a flat glow: used by bells, clock faces and lamps
 Object.assign(M13, { ramp, lit, sprite, layer, sky, gear, face, bricks, house, towerArt, floorArt, moteFrozen, ice, pl, arm, shot, ROMAN });
 }

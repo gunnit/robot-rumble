@@ -46,4 +46,4 @@ All of them turn their eyes yellow and show a red "!" before an attack.
 | 5 | Ending | A party on the square with everyone, then THE END |
 | 6 | Music | A new tune with a ticking beat that gets faster in each act |
 
-**Picked:** waiting for the owner.
+**Picked:** 2026-12-24, "Build all six areas", with the suggested answer to each of the six choices.

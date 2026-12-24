@@ -34,7 +34,7 @@ const hero = (h, x, y, f, pose = 'idle', sc = 1.5) => { ctx.save(); ctx.translat
 const count = (x, y, sc) => { ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc); ENEMY_TYPES.countClockfang.draw({ x: 0, y: 0, t: G.t, timer: 20, state: 'rest', facing: -1, hp: 80, max: 86, hitT: 0, turn: 0, attack: 'fan' }); ctx.restore(); };
 function party(t) {
   const A = L13.art;
-  blit(A.dusk(), 0, 0); blit(A.far(), 0, 74); M8.glow(330, 126, 70, '#ffe9a0', 0.4); blit(A.tower(), 330, 218); blit(A.near(), -40, 66);
+  blit(A.dusk(), 0, 0); blit(A.far(), 0, 74); M8.glow(330, 126, 70, '#ffe9a0', 0.4); blit(A.tower12(), 330, 218); blit(A.near(), -150, 66);
   // slow fireworks: one opens about every second, small and far away
   for (let i = 0; i < 5; i++) { const u = (t + i * 58) % 290, x = 50 + hsh(i + floor((t + i * 58) / 290) * 7) * 280, y = 44 + hsh(i * 3 + floor((t + i * 58) / 290)) * 50; if (u < 70) for (let j = 0; j < 18; j++) { const a = j * PI / 9, r = u * 0.45 * (j % 2 ? 1 : 0.6); ctx.globalAlpha = 1 - u / 70; R(round(x + cos(a) * r), round(y + sin(a) * r + u * u * 0.003), 2, 2, ['#ffe066', '#ff8a9a', '#7ae4ff', '#8be0a8', '#d7a6ef'][i]); } ctx.globalAlpha = 1; }
   blit(A.street(), 0, FLOOR);

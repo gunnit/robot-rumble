@@ -2,15 +2,15 @@
 //   dodge 0  walks, climbs and fires, never gets out of the way (the comparison number of the other missions)
 //   dodge 1  answers the warnings: jumps waves and rolls, leaves rings and dotted lines, uses the bells and the hand
 // play(e, { hero, dodge, doors:[0..3], from, max, lives, watch(frame) }) returns what happened.
-// node tools/m13/pilot.mjs [seed] [dodge] [doors e.g. 0123] [from]
+// DIFF=legend node tools/m13/pilot.mjs [seed] [dodge] [doors e.g. 0123] [from]
 import {boot} from '../mission4/runtime.mjs';
 import {fileURLToPath} from 'node:url';
 const ROUTE=[0,1,'w0',2,4,5,'w1',6,7,8,'w2',9,11,12,'w3',13,14];
 export function play(e,o={}){
   const {hero=0,dodge=0,doors=[0,1,2,3],from=0,max=60*60*14,watch,seed=1}=o,g=e.get;
   let rs=seed*7919,idle=0; const rnd=()=>{rs=(rs*16807+11)%2147483647;return rs/2147483647;};   // a child's small pauses, from the seed
-  if(!o.keep)g('devStart')({level:13,x:from||100,hero,god:false});
-  if(o.diff!=null)g('DIFF').set?.(o.diff);
+  if(o.diff){const D=g('DIFF');D.set(D.byId(o.diff));}   // explorer, hero or legend; without it: the mission as tuned
+  if(!o.keep)g('devStart')({level:13,x:from||100,hero,god:false,diff:o.diff||null});
   const G=g('G'),L=g('L13'),S=L.s,keys=g('keys'),pressed=g('pressed');
   const r={frames:0,hits:[0,0,0,0,0,0],time:[0,0,0,0,0,0],deaths:0,continues:0,by:{},state:'',door:[]};
   let want=0,leg=0,last=null,air=0,zWas=false,fireWas=false,stuck=0,lx=0,ly=0,jumpFor=0;
@@ -110,6 +110,6 @@ export function play(e,o={}){
 }
 if(process.argv[1]===fileURLToPath(import.meta.url)){
   const [,,seed='1',dodge='0',doors='0123',from='0',max='420']=process.argv,e=boot(+seed);
-  const r=play(e,{seed:+seed,hero:+seed%2,dodge:+dodge,doors:[...doors].map(Number).filter(n=>n<4),from:+from,max:+max*60,log:process.env.LOG});
+  const r=play(e,{seed:+seed,hero:+seed%2,dodge:+dodge,doors:[...doors].map(Number).filter(n=>n<4),from:+from,max:+max*60,log:process.env.LOG,diff:process.env.DIFF});
   console.log(JSON.stringify(r)); if(e.errors.length)console.log(e.errors[0]); process.exit(0);
 }

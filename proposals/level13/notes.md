@@ -1,6 +1,6 @@
 # Mission 13 proposal: notes
 
-STATUS (2026-12-22): pictures painted, waiting for the owner's picks. Nothing is in the game.
+STATUS (2026-12-24): picked and built (all six areas): `src/level13*.js`, notes `tools/m13/notes.md`.
 
 - `kit.js` holds the scenes and the clock robots (`M13P.scenes`, `M13P.cast`). It is not in `src/manifest.json`.
 - Render: `RR_GAME=$PWD node proposals/level13/render.mjs [scene ...]`, then `RR_GAME=$PWD node proposals/level13/sheet.mjs`.

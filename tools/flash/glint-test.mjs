@@ -72,7 +72,7 @@ function lums(g) {
 // (the bell heron waits on the roof of the belfry, which only a climb opens: a new try from its retry point there;
 // the INK CAPTAIN waits past the sunken wreck at 3876, which a hero walking along the seabed cannot pass: start past it)
 // Parade gates need a note earned inside a door. Use each fight's actual retry point.
-const START = {
+const START = { count13: 'devStart({ level: 13, x: 6240, god: true })',
   boompaw: 'beginMission(L12.BEAT, false)', fanfare: 'beginMission(L12.FAN, false)', brassjaw: 'beginMission(L12.MASK, false)',
   bellHeron: 'beginMission(6460, false)', robocuttle: 'devStart({ level: 4, x: 3920, god: true })' };
 const FIND = t => `G.enemies.findIndex(e => e.type === '${t}' && e.active && !e.dead && !offStage(e) && e.x > G.cam.x + 20 && e.x < G.cam.x + 460)`;
