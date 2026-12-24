@@ -12,9 +12,9 @@ const STORYMAP = (() => {
   const CHAPTERS = [
     { name: 'CHAPTER 1: WHO BUILT THE ROBOTS?', col: '#8be0a8', n: 4 },
     { name: 'CHAPTER 2: THE HUNT FOR MEGA OGGLE', col: '#bfe3ff', n: 4 },
-    { name: "CHAPTER 3: THE COUNT'S GOLDEN KEY", col: '#ffc08a', n: 4 }
+    { name: "CHAPTER 3: THE COUNT'S GOLDEN KEY", col: '#ffc08a', n: 5 }
   ];
-  const NAMES = ['ROBOT JUNGLE', 'VIGO HILLS', 'VOLCANO ISLAND', 'CORAL KINGDOM', 'MOTHERSHIP', 'CLOCKFANG', 'LIGHTHOUSE', 'DINO VALLEY', 'EGGCUP DERBY', 'TOY WORKS', 'LOST SEAS', 'SKY DRAGON'];
+  const NAMES = ['ROBOT JUNGLE', 'VIGO HILLS', 'VOLCANO ISLAND', 'CORAL KINGDOM', 'MOTHERSHIP', 'CLOCKFANG', 'LIGHTHOUSE', 'DINO VALLEY', 'EGGCUP DERBY', 'TOY WORKS', 'LOST SEAS', 'SKY DRAGON', 'CLOCK TOWER'];
   let still = null;
 
   // where mission i's picture sits

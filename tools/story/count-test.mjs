@@ -35,10 +35,11 @@ C.reload();G.state='missions';G.level=8;e.step(5);key('enter');key('enter');ok(G
 win(4);key('enter');ok(C.tale()?.i===4&&!C.map(),'a free pick that wins Mission 4: Chapter 2 opens, without the map');
 g('devStart')({level:4,x:1000});ok(!C.tale(),'a mission started anew closes an open chapter card');
 // the Count takes the key
-stars([8,9]);win(12);key('enter');ok(G.state==='allclear','a piece missing: no card after Mission 12');e.step(80);e.shot(out+'missing-piece.png');
+stars([8,9]);win(12);key('enter');ok(G.state==='play'&&G.level===12&&!S.card(),'a piece missing: no card after Mission 12');e.step(80);e.shot(out+'missing-piece.png');
 stars([8,9,10]);win(12);key('enter');ok(S.card()?.mode==='snatch','all four pieces: the Count comes for the key');ok(flash(700)<=6,'the card does not flash');
-key('enter');ok(G.state==='allclear'&&!S.card(),'then ALL MISSIONS COMPLETE');
+key('enter');ok(G.state==='play'&&G.level===12&&S.briefing()?.i===12&&!S.card(),'then the briefing of Mission 13');
+win(13);ok(K.count()===4&&!K.has(4),'Mission 13 leaves no fifth piece');e.shot(out+'win13.png');key('enter');ok(G.state==='allclear','Mission 13 leads to ALL MISSIONS COMPLETE');
 win(12);key('enter');ok(S.card()?.mode==='snatch','winning Mission 12 again shows it again');
-S.enabled=false;win(12);key('enter');ok(G.state==='allclear','story off: no card');S.enabled=true;
+S.enabled=false;win(12);key('enter');ok(G.state==='play'&&!S.card(),'story off: no card');S.enabled=true;
 ok(!e.errors.length&&!e.warnings.length,'no errors '+[...e.errors,...e.warnings].slice(0,2).join(' | '));
 console.log(fails?fails+' FAILED':'ALL OK');process.exit(fails?1:0);

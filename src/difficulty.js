@@ -27,11 +27,11 @@ const DIFF = (() => {
   const HERO = 1, NEUTRAL = { hearts: 3, last: 1, gap: 1, gifts: 0, shot: 1, boss: 1, tough: 1, inv: 1, crowd: 0 };
   // Shots that only fly straight. Any other kind is timed to a ring, a jump cue or an animation of its own.
   const STRAIGHT = new Set(['laser', 'orb', 'mg', 'stinger', 'oceanBolt', 'oceanInk', 'pufferSpike', 'crabShell', 'ogring',
-    'clockfangSpark', 'matriarchEcho', 'l7Spark', 'walnut10', 'spark12']);
+    'clockfangSpark', 'matriarchEcho', 'l7Spark', 'walnut10', 'spark12', 'sand13', 'batshot13']);
   // The common robots of each mission: they carry no lesson, no set piece and no prisoner, so one more or one less is safe
   const COMMON = new Set(['soldier', 'drone', 'wolf', 'bee', 'frog', 'roboctopus', 'robojelly', 'roboray', 'oggle', 'roller',
     'caveBat', 'caveRobotBat', 'quayCrab', 'coilKite', 'compy', 'derbyCompy', 'derbyReel', 'ticktock', 'skitock', 'bobble',
-    'clawbot', 'rolly', 'pterodrone', 'hare12', 'drone12', 'wheel12']);
+    'clawbot', 'rolly', 'pterodrone', 'hare12', 'drone12', 'wheel12', 'alarmo13', 'penny13']);
   const PLAIN = new Set(['t', 'x', 'y', 'cd', 'alt']);   // a spawn with any other key has a part to play: left alone
 
   let level = HERO, active = false;

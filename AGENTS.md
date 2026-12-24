@@ -23,6 +23,7 @@ A side-scrolling run-and-gun HTML5 canvas game (480x270) a parent is making for 
 | 10 | WINTER TOY WORKS | `src/level10*.js`, proposals `proposals/level10/` and `proposals/level10-more/`, design `docs/superpowers/specs/2026-12-05-mission10-winter-toy-works-design.md`, notes and checks `tools/m10/` |
 | 11 | PREHISTORIC SEAS | `src/level11*.js`, proposals `proposals/level11/`, `proposals/level11-concepts/` and `proposals/level11-upgrade/`, notes and checks `tools/m11/` |
 | 12 | SKY DRAGON PARADE | `src/level12*.js`, storyboard `proposals/level12/`, notes and checks `tools/m12/` |
+| 13 | MIDNIGHT CLOCK TOWER | `src/level13*.js`, proposal `proposals/level13/`, notes and checks `tools/m13/` |
 
 Engine API for mission authors: `docs/engine-api.md`.
 
@@ -62,9 +63,9 @@ open with a chapter card and Mission 8 with the tracker card. Missions 10 and 11
 on fire keys before their last shot; Enter skips. Run `node tools/audit/scenes-test.mjs`; notes in `tools/review2/notes.md`.
 
 Count Clockfang ties the missions together (2026-12-22, the owner's pick; notes `tools/story/notes.md`). Chapter 1 WHO BUILT
-THE ROBOTS? (Missions 1-4), Chapter 2 THE HUNT FOR MEGA OGGLE (5-8), Chapter 3 THE COUNT'S GOLDEN KEY (9-12). He escapes after
+THE ROBOTS? (Missions 1-4), Chapter 2 THE HUNT FOR MEGA OGGLE (5-8), Chapter 3 THE COUNT'S GOLDEN KEY (9-13). He escapes after
 Mission 6, the bosses of Missions 9 to 12 each leave a piece of his golden key (`src/count_story.js`, read from the saved
-stars) and he snatches the whole key after Mission 12. Mission 13, the Midnight Clock Tower, is planned, not built. The story
+stars) and he snatches the whole key after Mission 12. Mission 13 ends the story: he becomes the keeper of the town clock. The story
 map between missions of a campaign run is `src/story_map.js`: a new mission needs a place in its `CHAPTERS` and a name in
 `NAMES`. Run `node tools/story/count-test.mjs`.
 
@@ -117,6 +118,12 @@ and Brassjaw in `src/level12_boss.js`. See `tools/m12/notes.md` for routes and b
 `node tools/m12/m12-test.mjs`, `node tools/m12/seeds.mjs 48` and `node tools/m12/browser-check.mjs`.
 The original eight clues are unchanged. Campaign checkpoints support optional `LV.saveProgress()` and
 `LV.restoreProgress(data)` hooks. Mission 12 stores notes and lucky cats and accepts old note arrays.
+
+Midnight Clock Tower (Mission 13) is the last mission of the story. Bells stop time for the robots, the gear shaft is climbed
+straight up (no vertical camera: `S.up` in `src/level13.js` moves the screen's objects), pendulums are held with Z, four doors lead
+into old missions and free a friend each (`src/level13_rooms.js`), the parade dragon flies to the clock (`src/level13_flight.js`) and the
+Count fights in three acts (`src/level13_boss.js`). The harness bot cannot play it: use `node tools/m13/seeds.mjs 8 0`. Run
+`node tools/m13/m13-test.mjs` (parts 1, 2, 3 can run side by side) and `node tools/m13/browser-check.mjs`. Rules and numbers: `tools/m13/notes.md`.
 
 Campaign (`src/campaign.js`, notes and checks in `tools/campaign/`): the title screen offers NEW GAME (Mission 1 onwards,
 with a prologue), CONTINUE (the saved checkpoint or mission, localStorage `robotRumbleCampaign`) and CHOOSE MISSION (the

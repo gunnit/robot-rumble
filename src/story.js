@@ -8,7 +8,8 @@
 // Mission 8's briefing. After Mission 8 the ending card plays (morning in the valley: level8_story.js paints it),
 // then CASE CLOSED for a full file. The next morning's derby awards a finish photo outside the case.
 // Missions 9 to 12 are the second case: Count Clockfang and the four pieces of his golden key (src/count_story.js).
-// With all four, the card after Mission 12 shows him snatching the key: the way to the last mission.
+// With all four, the card after Mission 12 shows him snatching the key: the way to
+// Mission 13, the Midnight Clock Tower, which ends the story (src/level13_ending.js).
 // Loads after screens.js and before main.js: it wraps update, draw and startMission and changes nothing else.
 // The briefing only follows startMission (menus, the win screen): devStart and the harness never see it.
 // Global: STORY only.
@@ -31,7 +32,8 @@ const STORY = (() => {
     // from here on no clue of the Oggle case: a piece of the golden key instead, and the mission's own radio (the level's briefFrom, briefNote, briefGuide)
     ['SNOW IS FALLING, BUT EVERY PRESENT IS GONE!', "THE COUNT'S JACK-IN-THE-BOX KING TOOK THEM ALL.", 'SLED TO HIS TOY WORKS AND BRING THEM HOME!'],
     ["THE COUNT'S LIGHTNING WOKE A LAB ON A LOST ISLAND.", 'ITS ROBOT SEA CREATURES PUT THE BABIES IN CAGES!', 'RIDE THE LONG-NECK AND SET THEM FREE!'],
-    ['PADDLES FOUND WICK, A LITTLE LANTERN FISH.', "THE COUNT'S MASK STOLE THE PARADE DRAGON'S SONG!", 'WIN A NOTE IN EACH DISTRICT. FREE THE DRAGON!']
+    ['PADDLES FOUND WICK, A LITTLE LANTERN FISH.', "THE COUNT'S MASK STOLE THE PARADE DRAGON'S SONG!", 'WIN A NOTE IN EACH DISTRICT. FREE THE DRAGON!'],
+    ['THE COUNT WINDS THE TOWN CLOCK WITH HIS GOLDEN KEY!', 'IF IT STRIKES THIRTEEN, TIME STOPS FOR EVER.', 'CLIMB THE TOWER AND STOP HIM BEFORE MIDNIGHT!']
   ];
   // one line at a time (Enter: the next one): the trail after Mission 7, and CASE CLOSED after all eight clues
   const BRIDGE = ['THE POD TRACKER LEADS TO A HIDDEN VALLEY.', 'MEGA OGGLE IS THERE, BUILDING ROBOT DINOSAURS!', 'NEXT MISSION: DINOSAUR VALLEY!'];
@@ -39,7 +41,7 @@ const STORY = (() => {
   // typed into the box after Mission 8
   const ENDING = ['THE MASTER SWITCH IS OFF! THE DINOSAURS ARE FREE!', 'MEGA OGGLE SIGHS: I ONLY BOUGHT THE CLOCKWORK...', 'COUNT CLOCKFANG SOLD IT TO ME. HE IS STILL FREE!'];
   // after Mission 12, with all four pieces of the golden key
-  const SNATCH = ['THE FOUR PIECES CLICK TOGETHER: A GOLDEN KEY!', 'COUNT CLOCKFANG SNATCHES IT! IT STARTS HIS GREAT CLOCK!', 'HE FLIES TO HIS CLOCK TOWER. TO BE CONTINUED!'];
+  const SNATCH = ['THE FOUR PIECES CLICK TOGETHER: A GOLDEN KEY!', 'COUNT CLOCKFANG SNATCHES IT! IT STARTS HIS GREAT CLOCK!', 'HE FLIES TO THE CLOCK TOWER IN TOWN. AFTER HIM!'];
 
   let on = true;      // STORY.enabled = false: the old flow, for the engine's own flow tests
   let scenesOn = true; // STORY.scenes = false: today's briefing card in place of every link scene (src/scenes.js)

@@ -60,14 +60,16 @@ ok(G.state==='play'&&G.level===9&&!C.tale()&&S.scene()&&S.scene().i===9,'the der
 ok(save().level===9&&save().cp===0,'saved at Mission 10');
 ok(C.map()?.i===9,'the story map first');e.step(30);key('enter');e.step(60);e.shot(out+'8-chapter2-1.png');key('enter');ok(S.scene()&&S.scene().shot===1,'Enter: the last shot (the train)');e.step(100);e.shot(out+'9-chapter2-2.png');
 key('enter');ok(!S.briefing()&&G.intro,'Enter: Mission 10 with its opening');
-// the last mission's win: TO BE CONTINUED, then CONTINUE waits for a new mission
+// the last mission's win: THE END, then CONTINUE waits for a new mission
 toWinScreen();ok(save().level===10&&save().cp===0,'the Toy Works win saves Mission 11 as next');
 key('enter');ok(G.state==='play'&&G.level===10&&S.scene()&&S.scene().i===10&&!C.tale(),'then the scene into Mission 11 (no chapter card)');ok(C.map()?.i===10,'the story map first');e.step(30);key('enter');e.step(40);key('enter');e.step(40);key('enter');
 toWinScreen();ok(save().level===11&&save().cp===0,'Prehistoric Seas saves the parade as next');
 key('enter');ok(G.state==='play'&&G.level===11&&S.briefing()?.i===11,'Sky Dragon Parade briefing');ok(C.map()?.i===11,'the story map first');e.step(30);key('enter');key('enter');
-ok(N===12&&G.level===N-1,'Mission 12 is the last mission');toWinScreen();ok(save().level===N,'the last win saves past the end');
+toWinScreen();ok(save().level===12&&save().cp===0,'the parade saves the Clock Tower as next');
 key('enter');ok(G.state==='story'&&S.card()?.mode==='snatch','all four key pieces: the Count takes the golden key');for(let k=0;k<3;k++){e.step(60);key('enter');}
-ok(G.state==='allclear','ALL MISSIONS COMPLETE');e.step(130);e.shot(out+'11-to-be-continued.png');
+ok(G.state==='play'&&G.level===12&&S.briefing()?.i===12,'then the Clock Tower briefing');ok(C.map()?.i===12,'the story map first');e.step(30);key('enter');key('enter');
+ok(N===13&&G.level===N-1,'Mission 13 is the last mission');toWinScreen();ok(save().level===N,'the last win saves past the end');key('enter');
+ok(G.state==='allclear','ALL MISSIONS COMPLETE');e.step(130);e.shot(out+'11-the-end.png');
 key('enter');e.step(2);ok(G.state==='title'&&C.menu().pick===0,'title: nothing to continue yet');e.shot(out+'12-title-all-done.png');
 g('LEVELS').push(g('LEVELS[0]'));C.reload();e.step(1);ok(C.menu().pick===1,'a new mission added: CONTINUE comes back for it');g('LEVELS').pop();C.reload();
 // a save from an older page load (localStorage) is read

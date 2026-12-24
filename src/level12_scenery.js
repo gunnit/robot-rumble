@@ -187,8 +187,8 @@ function friend(){
   });
 }
 // the free dragon with its long tail, facing left, head at (x, y)
-function freeDragon(x,y,t){
-  for(let j=165;j>=0;j-=3){
+function freeDragon(x,y,t,len=165){   // len: how much of its back shows (Mission 13 flies on it)
+  for(let j=len;j>=0;j-=3){
     ctx.drawImage(band().img,j,0,3,69,x+30+j,y-26+round(21*sin(t*.06+j/37)),3,58);
   }
   blit(sprite('smile',friend),x,y);

@@ -6,7 +6,7 @@ const e=boot(1,process.env.RR_HTML||null),g=e.get,G=g('G'),S=g('STORY');let fail
 const ok=(c,m)=>{console.log((c?'ok   ':'FAIL ')+m);if(!c)fails++;};
 const enter=()=>{e.step(1,['enter']);e.step(1,[]);};
 const N=S.CLUES.length,LAST=g('LEVELS.length');
-ok(N===8&&LAST===12&&g('LEVELS[7].title')==='DINOSAUR VALLEY'&&g('LEVELS[9].title')==='WINTER TOY WORKS'&&g('LEVELS[10].title')==='PREHISTORIC SEAS'&&g('LEVELS[11].title')==='SKY DRAGON PARADE','eight case clues and four standalone missions');
+ok(N===8&&LAST===13&&g('LEVELS[7].title')==='DINOSAUR VALLEY'&&g('LEVELS[9].title')==='WINTER TOY WORKS'&&g('LEVELS[10].title')==='PREHISTORIC SEAS'&&g('LEVELS[11].title')==='SKY DRAGON PARADE'&&g('LEVELS[12].title')==='MIDNIGHT CLOCK TOWER','eight case clues and five missions after them');
 // mission select with 3 clues found
 G.rec={0:{stars:3,best:1},1:{stars:2,best:1},2:{stars:1,best:1}};
 G.state='missions';G.level=2;e.step(5);e.shot(out+'story-missions.png');
@@ -62,13 +62,14 @@ g('toWin')();e.step(130);e.shot(out+'story-win11.png');
 ok(G.state==='win'&&G.rec[10]?.stars>0,'Mission 11 win saves its stars');
 enter();ok(G.state==='play'&&G.level===11&&S.briefing()?.i===11,'Mission 11 win opens the Mission 12 briefing');
 e.step(260);e.shot(out+'story-brief12.png');passScene();ok(!S.briefing()&&G.intro,'Wick meets the hero');
- // Sky Dragon Parade closes Chapter 3 for now.
-const lastX=g('LEVELS['+(LAST-1)+'].end')-100;
-const lastWin=()=>{g('devStart')({level:LAST,x:lastX,god:true});g('toWin')();e.step(130);};
-lastWin();e.shot(out+'story-win12.png');
-ok(G.state==='win'&&G.rec[LAST-1]?.stars>0,'Mission 12 win saves its stars');
+// the Count takes the key after the parade; the Clock Tower ends the story
+const winOf=n=>{g('devStart')({level:n,x:g('LEVELS['+(n-1)+'].end')-100,god:true});g('toWin')();e.step(130);},lastWin=()=>winOf(LAST);
+winOf(12);e.shot(out+'story-win12.png');
+ok(G.state==='win'&&G.rec[11]?.stars>0,'Mission 12 win saves its stars');
 const passSnatch=()=>{for(let k=0;k<3;k++){e.step(150);e.shot(out+'story-snatch-'+k+'.png');enter();}};
 enter();ok(G.state==='story'&&S.card()?.mode==='snatch','all four key pieces, clues missing: the Count still comes for the key');passSnatch();
+ok(G.state==='play'&&G.level===12&&S.briefing()?.i===12,'then the Clock Tower briefing');
+lastWin();e.shot(out+'story-win13.png');ok(G.rec[12]?.stars>0,'Mission 13 win saves its stars');enter();
 ok(G.state==='allclear','the last mission reaches ALL MISSIONS COMPLETE');
 e.step(80);ok(g('Music.track')===g('TRACKS.victory'),'the victory tune plays under the fireworks');
 e.step(50);e.shot(out+'story-allclear-missing.png');enter();
@@ -86,9 +87,9 @@ const prior=JSON.stringify(Array.from({length:N},(_,i)=>G.rec[i]));
 g('devStart')({level:9,x:finishX,god:true});g('toWin')();e.step(130);enter();
 ok(G.state==='play'&&S.briefing()?.i===9,'second run: the derby leads on to the Toy Works');
 ok(G.rec[8]?.stars>0 && JSON.stringify(Array.from({length:N},(_,i)=>G.rec[i]))===prior,'finish photo has its own record alongside the original eight');
-enter();g('devStart')({level:10,x:g('LEVELS[9].end')-100,god:true});g('toWin')();e.step(130);enter();e.step(30);enter();g('toWin')();e.step(130);enter();e.step(30);enter();lastWin();enter();
+enter();g('devStart')({level:10,x:g('LEVELS[9].end')-100,god:true});g('toWin')();e.step(130);enter();e.step(30);enter();g('toWin')();e.step(130);enter();e.step(30);enter();winOf(12);enter();
 ok(G.state==='story'&&S.card()?.mode==='snatch','all four key pieces: the Count comes for the golden key');
-passSnatch();
+passSnatch();lastWin();enter();
 ok(G.state==='allclear','second run reaches ALL MISSIONS COMPLETE');
 ok(G.rec[9]?.stars>0 && G.rec[10]?.stars>0 && G.rec[11]?.stars>0 && JSON.stringify(Array.from({length:N},(_,i)=>G.rec[i]))===prior,'the Toy Works, Prehistoric Seas and Sky Dragon Parade have their own records alongside the original eight');
 e.step(130);enter();ok(G.state==='title','the fireworks lead back to title');

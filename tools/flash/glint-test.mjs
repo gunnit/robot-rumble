@@ -72,7 +72,7 @@ function lums(g) {
 // (the bell heron waits on the roof of the belfry, which only a climb opens: a new try from its retry point there;
 // the INK CAPTAIN waits past the sunken wreck at 3876, which a hero walking along the seabed cannot pass: start past it)
 // Parade gates need a note earned inside a door. Use each fight's actual retry point.
-const START = {
+const START = { count13: 'devStart({ level: 13, x: 6240, god: true })',
   boompaw: 'beginMission(L12.BEAT, false)', fanfare: 'beginMission(L12.FAN, false)', brassjaw: 'beginMission(L12.MASK, false)',
   bellHeron: 'beginMission(6460, false)', robocuttle: 'devStart({ level: 4, x: 3920, god: true })' };
 const FIND = t => `G.enemies.findIndex(e => e.type === '${t}' && e.active && !e.dead && !offStage(e) && e.x > G.cam.x + 20 && e.x < G.cam.x + 460)`;
@@ -114,7 +114,7 @@ function hitAdds(g, i, more = {}) {
 const BIG = [[1, 'crab'], [1, 'cratecopter'], [1, 'tank'], [2, 'robobear'], [2, 'megabear'], [3, 'megawhale'], [4, 'robocuttle'], [4, 'megaoctopus'], [5, 'megaoggle'],
   [6, 'roostMatriarch'], [6, 'countClockfang'], [7, 'bellHeron'], [7, 'stormManta'], [8, 'clubtail'], [8, 'ogglerex'],
   [9, 'ticketPunch'], [9, 'bellows'], [9, 'photoFinish'], [10, 'jackking'], [11, 'megalodon'], [11, 'snapjaw'], [11, 'clamp11'],
-  [11, 'scorpio'], [11, 'kingcoil'], [12, 'boompaw'], [12, 'fanfare'], [12, 'brassjaw']];
+  [11, 'scorpio'], [11, 'kingcoil'], [12, 'boompaw'], [12, 'fanfare'], [12, 'brassjaw'], [13, 'count13']];
 const FIRE = 150, GAP = 4;
 for (const [n, t] of BIG) {
   if (!on(t) && !on('robots')) continue;
