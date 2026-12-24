@@ -80,6 +80,7 @@ const KEYMAP = {
   ok: ['Enter', 'Space', 'KeyZ', 'KeyX'], pause: ['KeyP', 'Escape'], mute: ['KeyM'], quit: ['KeyQ']
 };
 addEventListener('keydown', e => {
+  if (e.code === 'KeyN' && !e.repeat && !/^(INPUT|TEXTAREA)$/.test(e.target?.tagName || '')) Snd.toggle();   // sound effects on / off, on every screen
   if (window.OnlinePlay?.key(e, true)) return;
   if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
   if (!keys[e.code]) pressed[e.code] = true;

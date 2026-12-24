@@ -148,6 +148,11 @@ For Coral Kingdom, run `node tools/mission4/test.mjs` for the swim controls, net
 Use `node tools/m4polish/sim-nododge.mjs 0 1` for a full scuba run and append `sub` for the mini-sub.
 The land-mission bot cannot steer to the depth of the underwater objectives.
 
+Fixes after the audit of 2026-12-22: Escape, P or Q leads back from the mission select and the hero select; the common jump
+(`updatePlayer` in `src/engine.js`) forgives a press 7 frames early or 5 frames late (`JUMP_EARLY`, `JUMP_LATE`; Missions 4 and 7's
+belfry have their own movement); floating words (`G.texts`) are lifted clear of each other by `drawWords()` (a tip with its own
+plate sets `fixed: true`); N switches sound effects and spoken lines, M the music. Run `node tools/audit/fixes-test.mjs`.
+
 ## Where things live
 
 - **Repo:** https://github.com/gunnit/robot-rumble (branch `main`)

@@ -188,6 +188,7 @@ const KEYMAP = {
   ok: ['Enter', 'Space', 'KeyZ', 'KeyX'], pause: ['KeyP', 'Escape'], mute: ['KeyM'], quit: ['KeyQ']
 };
 addEventListener('keydown', e => {
+  if (e.code === 'KeyN' && !e.repeat && !/^(INPUT|TEXTAREA)$/.test(e.target?.tagName || '')) Snd.toggle();   // sound effects on / off, on every screen
   if (window.OnlinePlay?.key(e, true)) return;
   if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
   if (!keys[e.code]) pressed[e.code] = true;
@@ -348,6 +349,7 @@ function spr(s, x, y) { ctx.drawImage(FLASH ? s.white : s.img, Math.round(x), Ma
 // Sound (all generated, no files needed)
 // ============================================================
 const Snd = {
+  on: true,   // N switches the sound effects and the spoken lines (M is the music)
   ac: null, out: null, sfxBus: null, musBus: null, nbuf: null,
   init() {
     if (this.ac) { if (this.ac.state === 'suspended') this.ac.resume(); return; }
@@ -355,13 +357,19 @@ const Snd = {
       const AC = window.AudioContext || window.webkitAudioContext;
       this.ac = new AC();
       this.out = this.ac.createGain(); this.out.gain.value = 0.6; this.out.connect(this.ac.destination);
-      this.sfxBus = this.ac.createGain(); this.sfxBus.gain.value = 0.8; this.sfxBus.connect(this.out);
+      this.sfxBus = this.ac.createGain(); this.sfxBus.gain.value = this.on ? 0.8 : 0; this.sfxBus.connect(this.out);
       this.musBus = this.ac.createGain(); this.musBus.gain.value = 0.3; this.musBus.connect(this.out);
       const len = this.ac.sampleRate * 2;
       this.nbuf = this.ac.createBuffer(1, len, this.ac.sampleRate);
       const d = this.nbuf.getChannelData(0);
       for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     } catch (e) { this.ac = null; }
+  },
+  toggle() {
+    this.on = !this.on;
+    if (this.sfxBus) this.sfxBus.gain.value = this.on ? 0.8 : 0;
+    if (!this.on && window.speechSynthesis) speechSynthesis.cancel();
+    this.select();
   },
   tone(type, f1, f2, dur, vol, delay = 0, bus) {
     if (!this.ac) return;
@@ -412,7 +420,7 @@ const Snd = {
 // Spoken lines use the browser's built-in voice
 function say(text, pitch = 1, rate = 1) {
   try {
-    if (!window.speechSynthesis) return;
+    if (!window.speechSynthesis || !Snd.on) return;
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
     u.lang = 'en-US'; u.pitch = pitch; u.rate = rate; u.volume = 1;
@@ -1025,6 +1033,7 @@ function shoot(p) {
   if (wp.ammo !== Infinity && --p.ammo <= 0) { p.weapon = 'pistol'; p.ammo = 0; }
 }
 
+const JUMP_EARLY = 7, JUMP_LATE = 5;
 function updatePlayer(p = G.p, control = ctl, controlTap = ctlTap) {
   if (p.dead) {
     p.dead++;
@@ -1044,9 +1053,15 @@ function updatePlayer(p = G.p, control = ctl, controlTap = ctlTap) {
   p.crouch = D && p.onGround;
   p.vx = mv * (p.crouch ? 0.9 : 1.7);
   if (p.kb) { p.vx += p.kb; p.kb *= 0.85; if (Math.abs(p.kb) < 0.15) p.kb = 0; }
-  if (controlTap('jump') && p.onGround) {
-    if (D && p.onPlat) { p.dropT = 12; p.y += 1; p.onGround = false; }
-    else { p.vy = -5.4; p.onGround = false; Snd.jump(); }
+  // A forgiving jump: a press up to JUMP_EARLY frames before landing still counts, and so does one up to JUMP_LATE frames
+  // after walking off an edge (falling only: never after a jump, a knock or a drop through a platform).
+  const jumpTap = controlTap('jump');
+  if (jumpTap) p.jumpT = p.t;
+  if (p.onGround) p.groundT = p.t;
+  if (D && p.onPlat && p.onGround) {
+    if (jumpTap) { p.dropT = 12; p.y += 1; p.onGround = false; p.jumpT = p.groundT = null; }
+  } else if (p.jumpT != null && p.t - p.jumpT <= JUMP_EARLY && (p.onGround || (p.vy >= 0 && p.groundT != null && p.t - p.groundT <= JUMP_LATE))) {
+    p.vy = -5.4; p.onGround = false; p.jumpT = p.groundT = null; Snd.jump();
   }
   if (!control('jump') && p.vy < -2.6) p.vy = -2.6; // short hop when jump is released early
   p.vy = Math.min(p.vy + 0.26, 6);
@@ -1498,12 +1513,14 @@ function update() {
         if (G.level < LEVELS.length - 1) { G.level++; Snd.select(); }
         else { G.lockT = 30; Snd.tone('square', 140, 90, 0.12, 0.08); } // nothing (unlocked) further right: the padlock shakes
       }
-      if (tap('ok')) { G.state = 'select'; G.lockT = 0; G.fade = 1; Snd.select(); } // the padlock shake ends here
+      if (tap('pause') || tap('quit')) { G.state = 'title'; G.lockT = 0; G.fade = 1; Snd.select(); }
+      else if (tap('ok')) { G.state = 'select'; G.lockT = 0; G.fade = 1; Snd.select(); } // the padlock shake ends here
       break;
     case 'select':
       if (tap('left') && G.hero !== 0) { G.hero = 0; Snd.select(); }
       if (tap('right') && G.hero !== 1) { G.hero = 1; Snd.select(); }
-      if (tap('ok')) startGame();
+      if (tap('pause') || tap('quit')) { G.state = 'missions'; G.fade = 1; Snd.select(); } // a NEW GAME / CONTINUE goes back to its level (campaign.js)
+      else if (tap('ok')) startGame();
       break;
     case 'play':
       updatePlay();
@@ -1631,6 +1648,26 @@ function drawMarkers() {
   }
 }
 
+// Floating words never lie on top of each other: a new one that would cover another is lifted to the first free line, once
+// (all of them rise at the same speed, so the gap stays). Short pops (points, x2) may overlap each other. A `fixed` tip
+// (Missions 10 and 11: it has its own plate) stays where it is and the others make room. Paint only.
+const wordBox = (t, up) => { const n = String(t.s).length; return [t.x - n * 3 - 3, t.y - up, n * 6 + 6, 9]; };
+const wordsMeet = (a, b) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3];
+function drawWords() {
+  const put = G.texts.filter(t => t.fixed).map(t => ({ small: false, box: wordBox(t, 0) }));
+  for (const t of G.texts) {
+    if (t.fixed) { text(t.s, t.x, t.y, t.c, 1, 'center'); continue; }
+    const small = String(t.s).length < 5;
+    if (t.up == null) {
+      t.up = 0;
+      while (t.up < 60 && put.some(o => !(small && o.small) && wordsMeet(wordBox(t, t.up), o.box))) t.up += 5;
+    }
+    put.push({ small, box: wordBox(t, t.up) });
+    text(t.s, t.x, t.y - t.up, t.c, 1, 'center');
+  }
+}
+// true where a floating word is near: a sign painted by a prop waits until it is gone
+const wordsAt = (x, y, w, h) => G.texts.some(t => wordsMeet(wordBox(t, t.up || 0), [x - w / 2, y, w, h]));
 function drawFx() {
   for (const r of G.rings) {
     if (r.t < 0) continue;
@@ -1684,7 +1721,7 @@ function drawFx() {
       ctx.fillRect(Math.round(p.x), Math.round(p.y), p.size, p.size);
     }
   }
-  for (const t of G.texts) text(t.s, t.x, t.y, t.c, 1, 'center');
+  drawWords();
 }
 </script>
 <script>
@@ -54664,6 +54701,7 @@ const CaveGear6 = (() => {
             if (aligned) text('WAIT FOR SHOTS', x, y - 37, '#d8b789', 1, 'center');
             return;
           }
+          if (wordsAt(x, y - 50, 90, 24)) return;
           text(o.arena ? 'CLEAR SHOTS' : 'STUN FOES', x, y - 47, '#d8b789', 1, 'center');
           text(aligned ? 'UP + X' : 'STAND BELOW', x, y - 37, aimColor, 1, 'center');
         }
@@ -68901,7 +68939,7 @@ const tipBusy = () => !!ST.tip && ST.tip.t > 1 && ST.tip.t0 - ST.tip.t < TIP_REA
 function showTip(s, t) {
   const p = G.p, cam = G.cam.x;
   if (ST.tip) ST.tip.t = Math.min(ST.tip.t, 2);
-  ST.tip = { x: 0, y: 84, s, t, t0: t, c: '#ffe066', sx: clamp((p ? p.x : cam + 200) + 30 - cam, s.length * 3 + 8, W - s.length * 3 - 8) };
+  ST.tip = { fixed: true, x: 0, y: 84, s, t, t0: t, c: '#ffe066', sx: clamp((p ? p.x : cam + 200) + 30 - cam, s.length * 3 + 8, W - s.length * 3 - 8) };
   ST.tip.x = cam + ST.tip.sx;
   G.texts.push(ST.tip);
 }
@@ -73120,7 +73158,7 @@ const tipBusy = () => !!ST.tip && ST.tip.t > 1 && ST.tip.t0 - ST.tip.t < TIP_REA
 function showTip(s, t) {
   const p = G.p, cam = G.cam.x;
   if (ST.tip) { const i = G.texts.indexOf(ST.tip); if (i >= 0) G.texts.splice(i, 1); }   // the old tip goes at once: two never overlap
-  ST.tip = { x: 0, y: 84, s, t, t0: t, c: '#ffe066', sx: clamp((p ? p.x : cam + 200) + 30 - cam, s.length * 3 + 8, W - s.length * 3 - 8) };
+  ST.tip = { fixed: true, x: 0, y: 84, s, t, t0: t, c: '#ffe066', sx: clamp((p ? p.x : cam + 200) + 30 - cam, s.length * 3 + 8, W - s.length * 3 - 8) };
   ST.tip.x = cam + ST.tip.sx;
   G.texts.push(ST.tip);
 }
@@ -81404,7 +81442,7 @@ function drawTitle() {
   text('ARROWS: MOVE, AIM UP, CROUCH', W / 2, 157, '#ffffff', 1, 'center');
   text('Z: JUMP   X: SHOOT   C: GRENADE', W / 2, 171, '#ffffff', 1, 'center');
   text('RESCUE EVERYONE FOR POWER-UPS!', W / 2, 188, '#8be0a8', 1, 'center');
-  text('P: PAUSE   M: MUSIC ON/OFF', W / 2, 204, '#9aa3c0', 1, 'center');
+  text('P: PAUSE   M: MUSIC   N: SOUNDS', W / 2, 204, '#9aa3c0', 1, 'center');
   // records: stars won over all missions, and the best score
   const got = LEVELS.reduce((a, L, i) => a + (G.rec[i] ? G.rec[i].stars | 0 : 0), 0);
   if (got) { miniStar(W / 2 - 46, 240, true); text(got + ' / ' + LEVELS.length * 3 + ' STARS', W / 2 + 6, 236, '#ffe066', 1, 'center'); }
@@ -81574,7 +81612,12 @@ function missionCard(i, bx, by, bw, bh, big) {
     const info = areas + (bossLine ? '   ' + bossLine : ''), ic = sel ? c3 : '#666677';
     if (info.length * 6 - 1 <= room) text(info, cx, by + 146, ic, 1, 'center');
     else if (!bossLine || bossLine.length * 6 - 1 <= room) { text(areas, cx, by + 142, ic, 1, 'center'); if (bossLine) text(bossLine, cx, by + 154, ic, 1, 'center'); }
-    else { text(areas, cx, by + 140, ic, 1, 'center'); text('BOSS:', cx, by + 151, ic, 1, 'center'); text(boss.bossName, cx, by + 161, ic, 1, 'center'); } // a long boss name gets its own line
+    else {   // a long boss name gets its own line, or two when it would touch the card's edge
+      const nm = boss.bossName, cut = nm.lastIndexOf(' '), two = nm.length * 6 - 1 > room - 12 && cut > 0;
+      text(two ? areas + '   BOSS:' : areas, cx, by + 139, ic, 1, 'center');
+      if (two) { text(nm.slice(0, cut), cx, by + 149, ic, 1, 'center'); text(nm.slice(cut + 1), cx, by + 159, ic, 1, 'center'); }
+      else { text('BOSS:', cx, by + 149, ic, 1, 'center'); text(nm, cx, by + 159, ic, 1, 'center'); }
+    }
   } else {
     text('MISSION ' + (i + 1), cx, by + 112, '#9a9ab0', 1, 'center');
     text('COMING SOON', cx, by + 124, G.lockT > 0 && G.lockT % 10 < 5 ? '#ffe066' : '#b8a060', 2, 'center');
@@ -81597,7 +81640,7 @@ function drawMissions() {
     if (first > 0) text('<', 8, 124, '#ffe066', 1, 'center');
     if (first + n < total) text('>', W - 8, 124, '#ffe066', 1, 'center');
   }
-  if (blinkOn(25)) text(LEVELS.length > 1 ? 'LEFT / RIGHT: CHOOSE      ENTER: GO!' : 'ENTER: GO!', W / 2, 238, '#ffffff', 1, 'center');
+  if (blinkOn(25)) text(LEVELS.length > 1 ? 'LEFT / RIGHT: CHOOSE    ENTER: GO!    ESC: BACK' : 'ENTER: GO!    ESC: BACK', W / 2, 238, '#ffffff', 1, 'center');
 }
 
 function drawSelect() {
@@ -81618,7 +81661,7 @@ function drawSelect() {
     text(h.name, cx, by + 128, sel ? '#ffffff' : '#777788', 2, 'center');
     text(lines[i], cx, by + 148, sel ? h.col : '#666677', 1, 'center');
   }
-  if (blinkOn(25)) text('LEFT / RIGHT: CHOOSE      ENTER: GO!', W / 2, 238, '#ffffff', 1, 'center');
+  if (blinkOn(25)) text('LEFT / RIGHT: CHOOSE    ENTER: GO!    ESC: BACK', W / 2, 238, '#ffffff', 1, 'center');
 }
 
 function drawOver() {
@@ -81738,7 +81781,7 @@ function drawPause() {
   text(controls[0], W / 2, 119, '#ffffff', 1, 'center');
   text(controls[1], W / 2, 133, '#ffffff', 1, 'center');
   const music = 'M: MUSIC ' + (Music.on ? 'ON' : 'OFF');
-  text(G.p2 ? 'HOLD DOWN TO HELP A FALLEN FRIEND' : music + '   Q: QUIT TO TITLE', W / 2, 150, '#9aa3c0', 1, 'center');
+  text(G.p2 ? 'HOLD DOWN TO HELP A FALLEN FRIEND' : music + '  N: SOUNDS ' + (Snd.on ? 'ON' : 'OFF') + '  Q: QUIT', W / 2, 150, '#9aa3c0', 1, 'center');
   if (ride && ride.help && !ride.controls) text(ride.help, W / 2, 174, '#8be0a8', 1, 'center');
   else if (LV.pauseHint) text(LV.pauseHint, W / 2, 174, '#cbe7e3', 1, 'center');
   if (G.p2) text('EITHER PLAYER: P OR ENTER TO RESUME', W / 2, 190, '#ffe066', 1, 'center');
@@ -82519,7 +82562,7 @@ const CAMPAIGN = (() => {
       for (let j = 0; j < d.hearts; j++) drawHeart(Math.round(cx - d.hearts * 5 + j * 10), y + 111, 1, true);
       L.lines.forEach((s, j) => text(s, cx, y + 127 + j * 13, sel ? L.light : '#8790b0', 1, 'center'));
     });
-    if (blink(25)) text('LEFT / RIGHT: CHOOSE      ENTER: GO!', W / 2, 231, '#ffffff', 1, 'center');
+    if (blink(25)) text('LEFT / RIGHT: CHOOSE    ENTER: GO!    ESC: BACK', W / 2, 231, '#ffffff', 1, 'center');
     R(W / 2 - 134, 244, 268, 13, 'rgba(10,10,30,0.7)');
     text(pending === 'continue' ? 'YOUR SAVED GAME GOES ON AT THIS LEVEL' : 'YOU CAN CHANGE IT WHENEVER YOU CONTINUE', W / 2, 247, '#c8d0ec', 1, 'center', null);
   }
@@ -82737,6 +82780,7 @@ const CAMPAIGN = (() => {
     if (G.state !== 'title') { pick = null; ask = null; }
     if (on && G.state === 'title') { run = false; DIFF.active = false; updateTitle(); return; }
     if (on && G.state === 'difficulty') { updateLevels(); return; }
+    if (on && pending && G.state === 'select' && (tap('pause') || tap('quit'))) { idle(); G.state = 'difficulty'; G.fade = 1; Snd.select(); return; }
     if (on && G.state === 'missions') { if (tap('up')) changeLevel(1); if (tap('down')) changeLevel(-1); }
     baseUpdate();
     // keep the save up to date during a NEW GAME / CONTINUE run (never online, never the test arena)

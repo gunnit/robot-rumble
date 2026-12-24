@@ -334,6 +334,7 @@ function shoot(p) {
   if (wp.ammo !== Infinity && --p.ammo <= 0) { p.weapon = 'pistol'; p.ammo = 0; }
 }
 
+const JUMP_EARLY = 7, JUMP_LATE = 5;
 function updatePlayer(p = G.p, control = ctl, controlTap = ctlTap) {
   if (p.dead) {
     p.dead++;
@@ -353,9 +354,15 @@ function updatePlayer(p = G.p, control = ctl, controlTap = ctlTap) {
   p.crouch = D && p.onGround;
   p.vx = mv * (p.crouch ? 0.9 : 1.7);
   if (p.kb) { p.vx += p.kb; p.kb *= 0.85; if (Math.abs(p.kb) < 0.15) p.kb = 0; }
-  if (controlTap('jump') && p.onGround) {
-    if (D && p.onPlat) { p.dropT = 12; p.y += 1; p.onGround = false; }
-    else { p.vy = -5.4; p.onGround = false; Snd.jump(); }
+  // A forgiving jump: a press up to JUMP_EARLY frames before landing still counts, and so does one up to JUMP_LATE frames
+  // after walking off an edge (falling only: never after a jump, a knock or a drop through a platform).
+  const jumpTap = controlTap('jump');
+  if (jumpTap) p.jumpT = p.t;
+  if (p.onGround) p.groundT = p.t;
+  if (D && p.onPlat && p.onGround) {
+    if (jumpTap) { p.dropT = 12; p.y += 1; p.onGround = false; p.jumpT = p.groundT = null; }
+  } else if (p.jumpT != null && p.t - p.jumpT <= JUMP_EARLY && (p.onGround || (p.vy >= 0 && p.groundT != null && p.t - p.groundT <= JUMP_LATE))) {
+    p.vy = -5.4; p.onGround = false; p.jumpT = p.groundT = null; Snd.jump();
   }
   if (!control('jump') && p.vy < -2.6) p.vy = -2.6; // short hop when jump is released early
   p.vy = Math.min(p.vy + 0.26, 6);
@@ -807,12 +814,14 @@ function update() {
         if (G.level < LEVELS.length - 1) { G.level++; Snd.select(); }
         else { G.lockT = 30; Snd.tone('square', 140, 90, 0.12, 0.08); } // nothing (unlocked) further right: the padlock shakes
       }
-      if (tap('ok')) { G.state = 'select'; G.lockT = 0; G.fade = 1; Snd.select(); } // the padlock shake ends here
+      if (tap('pause') || tap('quit')) { G.state = 'title'; G.lockT = 0; G.fade = 1; Snd.select(); }
+      else if (tap('ok')) { G.state = 'select'; G.lockT = 0; G.fade = 1; Snd.select(); } // the padlock shake ends here
       break;
     case 'select':
       if (tap('left') && G.hero !== 0) { G.hero = 0; Snd.select(); }
       if (tap('right') && G.hero !== 1) { G.hero = 1; Snd.select(); }
-      if (tap('ok')) startGame();
+      if (tap('pause') || tap('quit')) { G.state = 'missions'; G.fade = 1; Snd.select(); } // a NEW GAME / CONTINUE goes back to its level (campaign.js)
+      else if (tap('ok')) startGame();
       break;
     case 'play':
       updatePlay();
@@ -940,6 +949,26 @@ function drawMarkers() {
   }
 }
 
+// Floating words never lie on top of each other: a new one that would cover another is lifted to the first free line, once
+// (all of them rise at the same speed, so the gap stays). Short pops (points, x2) may overlap each other. A `fixed` tip
+// (Missions 10 and 11: it has its own plate) stays where it is and the others make room. Paint only.
+const wordBox = (t, up) => { const n = String(t.s).length; return [t.x - n * 3 - 3, t.y - up, n * 6 + 6, 9]; };
+const wordsMeet = (a, b) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3];
+function drawWords() {
+  const put = G.texts.filter(t => t.fixed).map(t => ({ small: false, box: wordBox(t, 0) }));
+  for (const t of G.texts) {
+    if (t.fixed) { text(t.s, t.x, t.y, t.c, 1, 'center'); continue; }
+    const small = String(t.s).length < 5;
+    if (t.up == null) {
+      t.up = 0;
+      while (t.up < 60 && put.some(o => !(small && o.small) && wordsMeet(wordBox(t, t.up), o.box))) t.up += 5;
+    }
+    put.push({ small, box: wordBox(t, t.up) });
+    text(t.s, t.x, t.y - t.up, t.c, 1, 'center');
+  }
+}
+// true where a floating word is near: a sign painted by a prop waits until it is gone
+const wordsAt = (x, y, w, h) => G.texts.some(t => wordsMeet(wordBox(t, t.up || 0), [x - w / 2, y, w, h]));
 function drawFx() {
   for (const r of G.rings) {
     if (r.t < 0) continue;
@@ -993,5 +1022,5 @@ function drawFx() {
       ctx.fillRect(Math.round(p.x), Math.round(p.y), p.size, p.size);
     }
   }
-  for (const t of G.texts) text(t.s, t.x, t.y, t.c, 1, 'center');
+  drawWords();
 }

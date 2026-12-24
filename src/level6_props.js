@@ -210,6 +210,7 @@
             if (aligned) text('WAIT FOR SHOTS', x, y - 37, '#d8b789', 1, 'center');
             return;
           }
+          if (wordsAt(x, y - 50, 90, 24)) return;
           text(o.arena ? 'CLEAR SHOTS' : 'STUN FOES', x, y - 47, '#d8b789', 1, 'center');
           text(aligned ? 'UP + X' : 'STAND BELOW', x, y - 37, aimColor, 1, 'center');
         }
